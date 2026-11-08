@@ -47,6 +47,9 @@ export async function startPushWatch(): Promise<void> {
 }
 
 function recheck(): void {
+	// A tap that woke the app while its page was suspended may have been
+	// signalled to a page that was not running, so ask for it again on return.
+	void openPendingDeeplink();
 	void reconcileNotifications();
 	void loadNotificationCategories();
 	void resyncWhileShown();

@@ -63,7 +63,7 @@ sha2 = "0.10"
 apple-native-keyring-store = { version = "1.0.1", features = ["keychain", "protected"], optional = true }
 security-framework = { version = "3.7", optional = true }
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSEvent", "NSHapticFeedback", "NSRunningApplication", "block2", "objc2-core-foundation"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSBundle", "NSError", "NSString"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSBundle", "NSDictionary", "NSError", "NSString"] }
 rfd = "0.16"
 
 [target.'cfg(any(target_os = "ios", target_os = "macos"))'.dependencies]
