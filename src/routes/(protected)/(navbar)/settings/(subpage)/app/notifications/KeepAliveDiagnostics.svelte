@@ -1,12 +1,17 @@
 <script lang="ts">
+	import { onMount } from "svelte";
 	import { toast } from "svelte-sonner";
 
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { keepAliveLog } from "#lib/push/keep-alive-log.svelte.ts";
 
-	const summary = $derived.by(() => {
-		void keepAliveLog.entries.length;
-		return keepAliveLog.summary();
+	let summary = $state(keepAliveLog.summary());
+
+	onMount(() => {
+		const timer = setInterval(() => {
+			summary = keepAliveLog.summary();
+		}, 3000);
+		return () => clearInterval(timer);
 	});
 
 	async function copy(): Promise<void> {

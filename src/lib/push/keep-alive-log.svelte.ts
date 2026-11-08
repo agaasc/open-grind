@@ -45,7 +45,9 @@ function duration(ms: number): string {
 }
 
 class KeepAliveLog {
-	entries = $state<LogEntry[]>(load());
+	/** Plain on purpose: a reactive array made every entry cost the UI thread. */
+	entries: LogEntry[] = load();
+	#events = 0;
 	#saveTimer: ReturnType<typeof setTimeout> | null = null;
 	#timer: ReturnType<typeof setInterval> | null = null;
 	#lastBeat = 0;
@@ -107,6 +109,11 @@ class KeepAliveLog {
 		window.addEventListener("offline", () => this.add("offline"));
 	}
 
+	/** Counts an incoming event cheaply, it is written out with the heartbeat. */
+	countEvent(): void {
+		this.#events++;
+	}
+
 	#beat(): void {
 		const now = Date.now();
 		const gap = now - this.#lastBeat;
@@ -117,6 +124,10 @@ class KeepAliveLog {
 				`${duration(gap)} without running (${document.visibilityState})`,
 			);
 		this.add("beat", document.visibilityState);
+		if (this.#events > 0) {
+			this.add("ws", `${this.#events} events`);
+			this.#events = 0;
+		}
 	}
 
 	end(): void {
@@ -148,7 +159,7 @@ class KeepAliveLog {
 			`Launches: ${count("launch")}, heartbeats: ${count("beat")}`,
 			`Suspension gaps: ${gaps.length}, longest: ${longest ? duration(longest) : "none"}`,
 			`Location fixes: ${count("fix")}, location errors: ${count("fix-error")}`,
-			`Events received: ${count("ws")}, notifications shown: ${count("notified")}`,
+			`Events received: ${e.filter((x) => x.kind === "ws").reduce((n, x) => n + (parseInt(x.detail ?? "0", 10) || 0), 0)}, notifications shown: ${count("notified")}`,
 		];
 	}
 

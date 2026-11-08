@@ -286,7 +286,7 @@ class WsState {
 				listen<unknown>(
 					`grindr:${type.replaceAll(".", "_")}`,
 					(event) => {
-						keepAliveLog.add("ws", type);
+						keepAliveLog.countEvent();
 						const result = schema.safeParse(event.payload);
 						if (result.success) {
 							handler(result.data);
