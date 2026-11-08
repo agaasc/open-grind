@@ -3,7 +3,8 @@ import { goto } from "$app/navigation";
 
 import { registerPushToken } from "#lib/api/settings/account.ts";
 import { onSignOut } from "#lib/api/sign-out.ts";
-import { isDesktopPlatform } from "#lib/platform/os.ts";
+import { isDesktopPlatform, isIosPlatform } from "#lib/platform/os.ts";
+import { onWindowReturn } from "#lib/platform/window-focus.ts";
 import { loadNotificationCategories } from "./categories.svelte";
 import { watchChatWithdrawals } from "./chat-withdrawals";
 import { routeForDeeplink } from "./deeplink";
@@ -34,17 +35,26 @@ export async function startPushWatch(): Promise<void> {
 	await reconcileNotifications();
 	await loadNotificationCategories();
 	await syncPushToken({ rotated: false });
+	if (isIosPlatform()) {
+		// iOS has no window focus, so coming back to the app is the signal
+		onWindowReturn(recheck);
+		recheckReadsWhileAway();
+		return;
+	}
 	if (!isDesktopPlatform()) return;
 	await recheckWhenFocused();
 	recheckReadsWhileAway();
 }
 
+function recheck(): void {
+	void reconcileNotifications();
+	void loadNotificationCategories();
+	void resyncWhileShown();
+}
+
 function recheckWhenFocused(): Promise<() => void> {
 	return getCurrentWindow().onFocusChanged(({ payload: focused }) => {
-		if (!focused) return;
-		void reconcileNotifications();
-		void loadNotificationCategories();
-		void resyncWhileShown();
+		if (focused) recheck();
 	});
 }
 

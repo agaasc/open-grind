@@ -37,6 +37,7 @@ const readSync = vi.hoisted(() => ({
 const focusListeners = vi.hoisted(
 	() => [] as ((event: { payload: boolean }) => void)[],
 );
+const returnListeners = vi.hoisted(() => [] as (() => void)[]);
 const push = vi.hoisted(() => ({
 	fcmServiceInstalled: vi.fn<() => Promise<boolean>>(),
 	inFastMode: vi.fn<() => Promise<boolean>>(),
@@ -58,6 +59,12 @@ vi.mock("./categories.svelte", () => categories);
 vi.mock("./chat-withdrawals", () => chatWithdrawals);
 vi.mock("./read-sync", () => readSync);
 vi.mock("./index", () => push);
+vi.mock("#lib/platform/window-focus.ts", () => ({
+	onWindowReturn: (listener: () => void) => {
+		returnListeners.push(listener);
+		return () => {};
+	},
+}));
 vi.mock("@tauri-apps/api/window", () => ({
 	getCurrentWindow: () => ({
 		onFocusChanged: (listener: (event: { payload: boolean }) => void) => {
@@ -90,6 +97,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	runningOn("android");
 	focusListeners.length = 0;
+	returnListeners.length = 0;
 	goto.mockResolvedValue(undefined);
 	push.pushAvailableHere.mockReturnValue(true);
 	push.inFastMode.mockResolvedValue(true);
@@ -138,6 +146,29 @@ describe("watching push", () => {
 
 	it("rechecks reads made elsewhere while a desktop window is away", async () => {
 		runningOn("macos");
+		const module = await freshModule();
+
+		await module.startPushWatch();
+
+		expect(readSync.recheckReadsWhileAway).toHaveBeenCalledOnce();
+	});
+
+	it("rechecks notifications each time iOS returns to the app", async () => {
+		runningOn("ios");
+		const module = await freshModule();
+		await module.startPushWatch();
+		vi.clearAllMocks();
+
+		for (const listener of returnListeners) listener();
+
+		expect(notifications.reconcileNotifications).toHaveBeenCalledOnce();
+		expect(categories.loadNotificationCategories).toHaveBeenCalledOnce();
+		expect(readSync.resyncWhileShown).toHaveBeenCalledOnce();
+		expect(focusListeners).toHaveLength(0);
+	});
+
+	it("rechecks reads made elsewhere while iOS is away", async () => {
+		runningOn("ios");
 		const module = await freshModule();
 
 		await module.startPushWatch();

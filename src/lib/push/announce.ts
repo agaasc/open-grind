@@ -1,4 +1,4 @@
-import { isDesktopPlatform } from "#lib/platform/os.ts";
+import { isDesktopPlatform, isIosPlatform } from "#lib/platform/os.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 import { conversationDeeplink, TAPS_DEEPLINK } from "./deeplink";
 import { notify } from "./index";
@@ -40,7 +40,7 @@ function typedText(message: ApiResponseMessage): string {
 }
 
 function announce(announcement: Announcement): void {
-	if (!isDesktopPlatform()) return;
+	if (!isDesktopPlatform() && !isIosPlatform()) return;
 	notify(announcement).catch((error: unknown) => {
 		console.error("Failed to show the notification", error);
 	});

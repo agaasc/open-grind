@@ -1,15 +1,15 @@
+#[cfg(target_vendor = "apple")]
+mod apple;
 #[cfg(target_os = "linux")]
 mod linux;
-#[cfg(target_os = "macos")]
-mod macos;
 mod state;
 #[cfg(target_os = "windows")]
 mod windows;
 
+#[cfg(target_vendor = "apple")]
+use apple as system;
 #[cfg(target_os = "linux")]
 use linux as system;
-#[cfg(target_os = "macos")]
-use macos as system;
 #[cfg(target_os = "windows")]
 use windows as system;
 
@@ -37,16 +37,24 @@ pub fn plugin() -> TauriPlugin<Wry> {
 		.build()
 }
 
+// A tapped notification already brings an iOS app to the front
 fn open(app: &AppHandle, tag: &str, carried: Option<String>) {
 	if app.state::<DesktopPush>().open(tag, carried) {
+		#[cfg(desktop)]
 		crate::focus_main_window(app);
 	}
 }
 
-fn main_window_focused(app: &AppHandle) -> bool {
+#[cfg(desktop)]
+async fn in_front(app: &AppHandle) -> bool {
 	app.get_webview_window(crate::MAIN_WINDOW_LABEL)
 		.and_then(|window| window.is_focused().ok())
 		.unwrap_or(false)
+}
+
+#[cfg(target_os = "ios")]
+async fn in_front(app: &AppHandle) -> bool {
+	system::app_active(app).await
 }
 
 pub async fn addon_ready(_app: &AppHandle) -> Result<(), PushError> {
@@ -165,7 +173,7 @@ pub async fn notify(
 	announcement: Announcement,
 ) -> Result<(), PushError> {
 	let push = app.state::<DesktopPush>();
-	if !push.admits(&announcement) || main_window_focused(app) {
+	if !push.admits(&announcement) || in_front(app).await {
 		return Ok(());
 	}
 	push.record(&announcement);

@@ -45,6 +45,10 @@ export function isMobilePlatform(): boolean {
 	}
 }
 
+export function isIosPlatform(): boolean {
+	return currentPlatform() === "ios";
+}
+
 export function isDesktopPlatform(): boolean {
 	switch (currentPlatform()) {
 		case "android":

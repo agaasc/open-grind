@@ -37,6 +37,27 @@ beforeEach(() => {
 	runningOn("macos");
 });
 
+describe("announcing on iOS", () => {
+	it("shows a message the way desktop does", () => {
+		runningOn("ios");
+
+		announceMessage({
+			message: message("Text", { text: "hey there" }),
+			sender: "James",
+		});
+
+		expect(announced()?.body).toBe("hey there");
+	});
+
+	it("shows a tap", () => {
+		runningOn("ios");
+
+		announceTap({ senderId: 100001, senderName: "James" });
+
+		expect(announced()?.category).toBe("taps");
+	});
+});
+
 describe("announcing on desktop", () => {
 	it("shows what a text message says, under its chat", () => {
 		announceMessage({

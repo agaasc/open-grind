@@ -22,11 +22,37 @@ use super::super::{
 	PushError,
 };
 
+#[cfg(target_os = "macos")]
 const SETTINGS_PANE: &str =
 	"x-apple.systempreferences:com.apple.Notifications-Settings.extension";
 
+#[cfg(target_os = "macos")]
 pub fn settings_url(app: &AppHandle) -> Option<String> {
 	Some(format!("{SETTINGS_PANE}?id={}", app.config().identifier))
+}
+
+// UIApplicationOpenSettingsURLString: the app's own page in Settings, which
+// carries its Notifications switch
+#[cfg(target_os = "ios")]
+pub fn settings_url(_app: &AppHandle) -> Option<String> {
+	Some("app-settings:".to_owned())
+}
+
+// iOS shows no banner for an app that is on screen, and the chat already
+// displays what arrived, so only an app that left the foreground announces
+#[cfg(target_os = "ios")]
+pub async fn app_active(app: &AppHandle) -> bool {
+	use objc2::MainThreadMarker;
+	use objc2_ui_kit::{UIApplication, UIApplicationState};
+
+	let (sent, active) = oneshot::channel();
+	let asked = app.run_on_main_thread(move || {
+		let state = MainThreadMarker::new().map(|main| {
+			UIApplication::sharedApplication(main).applicationState()
+		});
+		let _ = sent.send(state == Some(UIApplicationState::Active));
+	});
+	asked.is_ok() && active.await.unwrap_or(false)
 }
 
 define_class!(
