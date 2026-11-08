@@ -6,6 +6,7 @@ import {
 } from "@tauri-apps/plugin-geolocation";
 
 import { isIosPlatform } from "#lib/platform/os.ts";
+import { keepAliveLog } from "./keep-alive-log.svelte.ts";
 
 /**
  * iOS suspends a backgrounded app within seconds, and the WebSocket that
@@ -33,11 +34,14 @@ class KeepAlive {
 	start(): void {
 		if (!isIosPlatform() || typeof document === "undefined") return;
 		this.#wanted = true;
+		keepAliveLog.begin();
+		keepAliveLog.add("start");
 		this.#play();
 	}
 
 	stop(): void {
 		this.#wanted = false;
+		keepAliveLog.add("stop");
 		this.#clearUnlock();
 		this.running = false;
 		const current = this.#watch;
@@ -73,6 +77,7 @@ class KeepAlive {
 			permissions.location === "prompt-with-rationale"
 		)
 			permissions = await requestPermissions(["location"]);
+		keepAliveLog.add("permission", permissions.location);
 		if (permissions.location !== "granted")
 			throw new Error("location permission not granted");
 		if (!this.#wanted) return;
@@ -80,6 +85,8 @@ class KeepAlive {
 			{ enableHighAccuracy: false, timeout: 0, maximumAge: 0 },
 			(_position, error) => {
 				this.running = !error;
+				if (error) keepAliveLog.add("fix-error");
+				else keepAliveLog.add("fix");
 			},
 		);
 		this.#watch = watch;
@@ -90,6 +97,7 @@ class KeepAlive {
 			throw error;
 		}
 		this.running = this.#wanted;
+		keepAliveLog.add("watching");
 	}
 
 	#waitForGesture(): void {

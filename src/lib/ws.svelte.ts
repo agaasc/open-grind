@@ -7,6 +7,7 @@ import { asAppError } from "#lib/api/methods.ts";
 import { demoSendCommand } from "#lib/demo/index.ts";
 import { tapTypeOrNoneSchema } from "#lib/model/interest/taps.ts";
 import { mediaHashPublicSchema } from "#lib/model/media.ts";
+import { keepAliveLog } from "#lib/push/keep-alive-log.svelte.ts";
 import { apiResponseMessageSchema } from "#lib/model/messaging/messages.ts";
 import { knownValueOrNull } from "#lib/model/tolerance.ts";
 import { unixTimestampMsSchema, unmodeledSchema } from "#lib/model/types.ts";
@@ -285,6 +286,7 @@ class WsState {
 				listen<unknown>(
 					`grindr:${type.replaceAll(".", "_")}`,
 					(event) => {
+						keepAliveLog.add("ws", type);
 						const result = schema.safeParse(event.payload);
 						if (result.success) {
 							handler(result.data);
