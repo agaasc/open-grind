@@ -30,6 +30,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
+      - name: Fetch the vendored Google OAuth submodule
+        # The source zip does not include git submodules.
+        run: |
+          mkdir -p src-tauri/vendor
+          git clone --depth 1 https://git.opengrind.org/open-grind/grindr-google-oauth-webextension.git src-tauri/vendor/grindr-google-oauth-webextension
+          ls src-tauri/vendor/grindr-google-oauth-webextension/shared
       - name: Install dependencies
         run: bun install --frozen-lockfile --no-summary
       - name: Tests for our changes
@@ -72,6 +78,12 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - name: Fetch the vendored Google OAuth submodule
+        # The source zip does not include git submodules.
+        run: |
+          mkdir -p src-tauri/vendor
+          git clone --depth 1 https://git.opengrind.org/open-grind/grindr-google-oauth-webextension.git src-tauri/vendor/grindr-google-oauth-webextension
+          ls src-tauri/vendor/grindr-google-oauth-webextension/shared
       - name: Install dependencies
         run: bun install --frozen-lockfile --no-summary
 
