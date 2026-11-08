@@ -91,6 +91,7 @@ define_class!(
 				let tag = request.identifier().to_string();
 				super::open(self.ivars(), &tag, carried_deeplink(&request));
 			}
+			refresh_badge();
 			completion.call(());
 		}
 	}
@@ -132,6 +133,36 @@ fn carried_deeplink(request: &UNNotificationRequest) -> Option<String> {
 		.downcast_ref::<NSString>()
 		.map(|deeplink| deeplink.to_string())
 }
+
+// The icon's number is how many notifications are waiting in the Notification
+// Center, so it rises with each one that arrives and falls as they are read,
+// withdrawn or dismissed.
+#[cfg(target_os = "ios")]
+fn set_badge(count: usize) {
+	if let Some(center) = bundled_center() {
+		center.setBadgeCount_withCompletionHandler(count as isize, None);
+	}
+}
+
+#[cfg(target_os = "ios")]
+fn refresh_badge() {
+	let Some(center) = bundled_center() else {
+		return;
+	};
+	let completion =
+		RcBlock::new(move |delivered: NonNull<NSArray<UNNotification>>| {
+			set_badge(unsafe { delivered.as_ref() }.count());
+		});
+	center.getDeliveredNotificationsWithCompletionHandler(&completion);
+}
+
+// Setting the badge from the app needs iOS 16, and macOS keeps its Dock icon
+// as it is.
+#[cfg(not(target_os = "ios"))]
+fn set_badge(_count: usize) {}
+
+#[cfg(not(target_os = "ios"))]
+fn refresh_badge() {}
 
 fn bundled_center() -> Option<Retained<UNUserNotificationCenter>> {
 	NSBundle::mainBundle().bundleIdentifier()?;
@@ -202,7 +233,10 @@ pub async fn show(
 	announcement: &Announcement,
 ) -> Result<(), PushError> {
 	match deliver(announcement)?.await {
-		Ok(true) => Ok(()),
+		Ok(true) => {
+			refresh_badge();
+			Ok(())
+		}
 		_ => Err(PushError::Failed),
 	}
 }
@@ -224,6 +258,7 @@ pub fn withdraw(_app: &AppHandle, tags: &[String]) {
 			let Some(center) = bundled_center() else {
 				return;
 			};
+			let waiting = unsafe { delivered.as_ref() }.count();
 			let identifiers: Vec<Retained<NSString>> =
 				unsafe { delivered.as_ref() }
 					.to_vec()
@@ -239,6 +274,7 @@ pub fn withdraw(_app: &AppHandle, tags: &[String]) {
 					&NSArray::from_retained_slice(&identifiers),
 				);
 			}
+			set_badge(waiting.saturating_sub(identifiers.len()));
 		});
 	center.getDeliveredNotificationsWithCompletionHandler(&completion);
 }
@@ -257,6 +293,7 @@ pub fn withdraw_message(
 	center.removeDeliveredNotificationsWithIdentifiers(
 		&NSArray::from_retained_slice(&[identifier]),
 	);
+	refresh_badge();
 }
 
 fn list_delivered() -> Option<oneshot::Receiver<Vec<String>>> {
@@ -279,6 +316,8 @@ fn list_delivered() -> Option<oneshot::Receiver<Vec<String>>> {
 }
 
 pub async fn delivered(_app: &AppHandle) -> Option<Vec<String>> {
+	// Whatever was dismissed while the app was away is only noticed here
+	refresh_badge();
 	let mut conversations: Vec<String> = list_delivered()?
 		.await
 		.ok()?
@@ -330,7 +369,9 @@ fn ask() -> Result<oneshot::Receiver<bool>, PushError> {
 			send(granted.as_bool());
 		});
 	center.requestAuthorizationWithOptions_completionHandler(
-		UNAuthorizationOptions::Alert | UNAuthorizationOptions::Sound,
+		UNAuthorizationOptions::Alert
+			| UNAuthorizationOptions::Badge
+			| UNAuthorizationOptions::Sound,
 		&completion,
 	);
 	Ok(answered)
