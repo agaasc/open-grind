@@ -98,6 +98,30 @@ define_class!(
 
 const DEEPLINK_KEY: &str = "deeplink";
 
+// Each message gets a notification of its own, so a sender's earlier ones are
+// not replaced by the latest. The identifier is the conversation, a separator
+// and the message, and the conversation doubles as the thread that groups them.
+const MESSAGE_SEPARATOR: char = '#';
+
+fn identifier_of(announcement: &Announcement) -> String {
+	match &announcement.message_id {
+		Some(message_id) => {
+			format!("{}{MESSAGE_SEPARATOR}{message_id}", announcement.tag)
+		}
+		None => announcement.tag.clone(),
+	}
+}
+
+fn conversation_of(identifier: &str) -> &str {
+	identifier
+		.split_once(MESSAGE_SEPARATOR)
+		.map_or(identifier, |(conversation, _)| conversation)
+}
+
+fn belongs_to(identifier: &str, tag: &str) -> bool {
+	identifier == tag || conversation_of(identifier) == tag
+}
+
 // The destination travels inside the notification itself, so tapping one that
 // was shown before the app last started still opens the right screen.
 fn carried_deeplink(request: &UNNotificationRequest) -> Option<String> {
@@ -156,8 +180,9 @@ fn deliver(
 	};
 	// SAFETY: a property list of one string, as the setter requires.
 	unsafe { content.setUserInfo(info) };
+	content.setThreadIdentifier(&NSString::from_str(&announcement.tag));
 	let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
-		&NSString::from_str(&announcement.tag),
+		&NSString::from_str(&identifier_of(announcement)),
 		&content,
 		None,
 	);
@@ -191,6 +216,47 @@ pub fn withdraw(_app: &AppHandle, tags: &[String]) {
 	center.removeDeliveredNotificationsWithIdentifiers(
 		&NSArray::from_retained_slice(&identifiers),
 	);
+	// The notifications of a conversation carry their message in the
+	// identifier, so the rest are found among what is delivered.
+	let tags = tags.to_vec();
+	let completion =
+		RcBlock::new(move |delivered: NonNull<NSArray<UNNotification>>| {
+			let Some(center) = bundled_center() else {
+				return;
+			};
+			let identifiers: Vec<Retained<NSString>> =
+				unsafe { delivered.as_ref() }
+					.to_vec()
+					.iter()
+					.map(|notification| notification.request().identifier())
+					.filter(|identifier| {
+						let identifier = identifier.to_string();
+						tags.iter().any(|tag| belongs_to(&identifier, tag))
+					})
+					.collect();
+			if !identifiers.is_empty() {
+				center.removeDeliveredNotificationsWithIdentifiers(
+					&NSArray::from_retained_slice(&identifiers),
+				);
+			}
+		});
+	center.getDeliveredNotificationsWithCompletionHandler(&completion);
+}
+
+pub fn withdraw_message(
+	_app: &AppHandle,
+	conversation_id: &str,
+	message_id: &str,
+) {
+	let Some(center) = bundled_center() else {
+		return;
+	};
+	let identifier = NSString::from_str(&format!(
+		"{conversation_id}{MESSAGE_SEPARATOR}{message_id}"
+	));
+	center.removeDeliveredNotificationsWithIdentifiers(
+		&NSArray::from_retained_slice(&[identifier]),
+	);
 }
 
 fn list_delivered() -> Option<oneshot::Receiver<Vec<String>>> {
@@ -213,7 +279,15 @@ fn list_delivered() -> Option<oneshot::Receiver<Vec<String>>> {
 }
 
 pub async fn delivered(_app: &AppHandle) -> Option<Vec<String>> {
-	list_delivered()?.await.ok()
+	let mut conversations: Vec<String> = list_delivered()?
+		.await
+		.ok()?
+		.iter()
+		.map(|identifier| conversation_of(identifier).to_owned())
+		.collect();
+	conversations.sort();
+	conversations.dedup();
+	Some(conversations)
 }
 
 fn permission_of(status: UNAuthorizationStatus) -> NotificationPermission {
@@ -267,4 +341,25 @@ pub async fn request_permission(
 ) -> Result<NotificationPermission, PushError> {
 	let _ = ask()?.await;
 	permission(app).await
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn a_conversation_is_read_back_from_a_message_identifier() {
+		assert_eq!(conversation_of("12:34#msg-9"), "12:34");
+		assert_eq!(conversation_of("12:34"), "12:34");
+		assert_eq!(conversation_of("tap:56"), "tap:56");
+	}
+
+	#[test]
+	fn a_conversation_owns_its_messages_and_nothing_else() {
+		assert!(belongs_to("12:34#msg-9", "12:34"));
+		assert!(belongs_to("12:34", "12:34"));
+		assert!(!belongs_to("12:345#msg-9", "12:34"));
+		assert!(!belongs_to("12:34#msg-9", "12:3"));
+		assert!(belongs_to("tap:56", "tap:56"));
+	}
 }

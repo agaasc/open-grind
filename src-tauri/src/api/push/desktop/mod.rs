@@ -103,6 +103,12 @@ pub async fn dismiss_conversation(
 ) -> Result<(), PushError> {
 	let push = app.state::<DesktopPush>();
 	let showing = push.withdraw(&conversation_id, message_id.as_deref());
+	// Each message has its own notification, so an unsent one goes alone
+	#[cfg(target_vendor = "apple")]
+	if let Some(message_id) = &message_id {
+		system::withdraw_message(app, &conversation_id, message_id);
+		return Ok(());
+	}
 	if showing || message_id.is_none() {
 		system::withdraw(app, &[conversation_id]);
 	}
