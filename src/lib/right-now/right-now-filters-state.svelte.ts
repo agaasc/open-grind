@@ -1,7 +1,6 @@
 import { showErrorToast } from "#lib/api/error-toast.ts";
 import {
 	getPreferences,
-	preferencesAccount,
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
 import {
@@ -15,28 +14,15 @@ export class RightNowSearchFiltersState {
 	onRefresh: () => void;
 
 	#loading: Promise<void> | null = null;
-	#loadedFor: number | null = null;
 
 	constructor({ onRefresh }: { onRefresh: () => void }) {
 		this.onRefresh = onRefresh;
 		void this.ready;
 	}
 
-	/**
-	 * Resolves once `value` holds the filters stored for the account in use.
-	 *
-	 * Reads again whenever there is nothing loaded or the load belongs to
-	 * another account, so a switch picks up the filters that account was
-	 * browsing with instead of keeping the previous one's in memory.
-	 */
+	/** Resolves once `value` holds the stored filters. */
 	get ready(): Promise<void> {
-		if (
-			this.#loading === null ||
-			this.#loadedFor !== preferencesAccount()
-		) {
-			this.#loadedFor = preferencesAccount();
-			this.#loading = this.#load();
-		}
+		this.#loading ??= this.#load();
 		return this.#loading;
 	}
 
@@ -74,9 +60,7 @@ export class RightNowSearchFiltersState {
 
 	async #load() {
 		try {
-			const forAccount = preferencesAccount();
 			const { rightNowFilters } = await getPreferences();
-			if (forAccount !== preferencesAccount()) return;
 			this.value = rightNowFilters ?? defaultRightNowFilters;
 		} catch (error) {
 			console.error(error);

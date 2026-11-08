@@ -6,7 +6,7 @@ import {
 	updateRightNowPost,
 } from "#lib/api/right-now.ts";
 import { getAccountPreferences } from "#lib/api/settings/account.ts";
-import { getActiveGeohashSnapshot } from "#lib/app-data/preferences.svelte.ts";
+import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 import { decodeGeohash } from "#lib/model/geohash.ts";
 import { postExpired } from "#lib/right-now/post-expiry.ts";
 import { getNow } from "#lib/util/now.ts";
@@ -168,7 +168,7 @@ class MyRightNowPostState {
 		this.busy = true;
 		try {
 			const text = draft.text.trim();
-			const geohash = getActiveGeohashSnapshot();
+			const geohash = preferencesSnapshot().geohash;
 			// No location at all is what the API's own "NONE" means, so a post made
 			// with nothing to go on is sent that way rather than with a made-up
 			// point.

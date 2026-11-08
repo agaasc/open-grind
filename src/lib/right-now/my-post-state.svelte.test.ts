@@ -32,7 +32,7 @@ vi.mock("#lib/app-data/preferences.svelte.ts", async (importOriginal) => ({
 	...(await importOriginal<
 		typeof import("#lib/app-data/preferences.svelte.ts")
 	>()),
-	getActiveGeohashSnapshot: activeGeohashMock,
+	preferencesSnapshot: () => ({ geohash: activeGeohashMock() }),
 }));
 
 import { myRightNowPost } from "./my-post-state.svelte.ts";

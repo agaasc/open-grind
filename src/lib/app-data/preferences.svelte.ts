@@ -4,7 +4,10 @@ import z from "zod";
 
 import { backdropBlurCalibrationSchema } from "#lib/blur/calibration/decide.ts";
 import { backdropBlurQualitySchema } from "#lib/blur/quality.ts";
-import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
+import {
+	gridSearchFiltersSchema,
+	rightNowFiltersSchema,
+} from "#lib/model/browse/grid/filters.ts";
 import { geohashSchema } from "#lib/model/geohash.ts";
 import { unitSystemSchema } from "#lib/util/units.ts";
 import {
@@ -35,6 +38,7 @@ const preferencesSchema = z.object({
 	gridSearchFilters: gridSearchFiltersSchema.optional(),
 	notificationsEnabled: z.boolean().default(false),
 	revealMessageRead: z.boolean().default(false),
+	rightNowFilters: rightNowFiltersSchema.optional(),
 	revealProfileViews: z.boolean().default(false),
 	stayOnline: z.boolean().default(true),
 	units: unitSystemSchema.default("metric"),
@@ -149,6 +153,7 @@ const accountPreferenceKeys = [
 	"geohash",
 	"gridSearchFilters",
 	"notificationsEnabled",
+	"rightNowFilters",
 ] as const;
 
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
