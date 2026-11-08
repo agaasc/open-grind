@@ -1,0 +1,5898 @@
+diff --git a/e2e/accessible-names.spec.ts b/e2e/accessible-names.spec.ts
+index 13cbcb90..a83cc465 100644
+--- a/e2e/accessible-names.spec.ts
++++ b/e2e/accessible-names.spec.ts
+@@ -1,4 +1,4 @@
+-import { test } from "@playwright/test";
++import { expect, test } from "@playwright/test";
+ 
+ import { expectEveryControlNamed } from "./support/a11y";
+ import {
+@@ -82,4 +82,28 @@ test.describe("every control has an accessible name", () => {
+ 			.waitFor({ timeout: 60_000 });
+ 		await expectEveryControlNamed(page, "location picker");
+ 	});
++
++	test("Right Now and its filter sheets", async ({ page }) => {
++		test.setTimeout(240_000);
++		await page.goto("/");
++		await page.locator("nav a").first().waitFor({ timeout: 120_000 });
++		await ensureGridLocation(page);
++		await page
++			.getByRole("navigation", { name: "Main" })
++			.getByRole("link", { name: "Right Now" })
++			.click();
++		await page.getByRole("article").first().waitFor({ timeout: 60_000 });
++		await expectEveryControlNamed(page, "Right Now");
++
++		for (const filter of ["Age", "Position", "Hosting"]) {
++			await page
++				.getByRole("button", { name: filter, exact: true })
++				.click();
++			const sheet = page.getByRole("dialog");
++			await sheet.getByRole("button", { name: "Apply" }).waitFor();
++			await expectEveryControlNamed(page, `${filter} filter`);
++			await page.keyboard.press("Escape");
++			await expect(sheet).toBeHidden();
++		}
++	});
+ });
+diff --git a/e2e/right-now-feed.spec.ts b/e2e/right-now-feed.spec.ts
+new file mode 100644
+index 00000000..2d23cb5f
+--- /dev/null
++++ b/e2e/right-now-feed.spec.ts
+@@ -0,0 +1,243 @@
++import { expect, type Page, test } from "@playwright/test";
++
++import { DEV_SERVER_URL } from "../playwright.config";
++import { METRES_PER_KILOMETRE } from "../src/lib/util/units";
++import {
++	afterTwoFrames,
++	FIRST_ROUTE_COMPILE_MS,
++	installTauriShim,
++	openGrid,
++} from "./support/app";
++import { failDemoRequests } from "./support/demo-faults";
++
++const POST = '[data-slot="right-now-post"]';
++const DISCREET_POST = '[data-slot="right-now-discreet-post"]';
++const POST_DISTANCE = '[data-slot="right-now-post-distance"]';
++const FEED_SCROLLER = '[data-slot="right-now-scroller"]';
++const DEMO_DISCREET_POSTS = 2;
++const ORDERED_DISTANCES_CHECKED = 10;
++const FEED_TIMEOUT = 60_000;
++const SCROLLED_TOP = 1200;
++const METRES_PER_UNIT: Record<string, number> = {
++	m: 1,
++	km: METRES_PER_KILOMETRE,
++};
++
++const articles = (page: Page) => page.getByRole("article");
++const feedScroller = (page: Page) => page.locator(FEED_SCROLLER);
++
++async function goToRightNow(page: Page): Promise<void> {
++	await openGrid(page);
++	await page
++		.getByRole("navigation", { name: "Main" })
++		.getByRole("link", { name: "Right Now" })
++		.click();
++	await expect(page).toHaveURL(/\/right-now$/);
++}
++
++function metres(text: string): number {
++	const [amount = "", unit = ""] = text.trim().split(/\s+/);
++	return Number(amount) * (METRES_PER_UNIT[unit] ?? Number.NaN);
++}
++
++async function nearestFirst(page: Page): Promise<boolean> {
++	const texts = await page.locator(POST_DISTANCE).allTextContents();
++	const distances = texts.map(metres);
++	const ascending = distances.toSorted((a, b) => a - b);
++	return (
++		distances.length >= ORDERED_DISTANCES_CHECKED &&
++		distances.every((distance, index) => distance === ascending[index])
++	);
++}
++
++function feedScrollTop(page: Page): Promise<number> {
++	return feedScroller(page).evaluate((scroller) => scroller.scrollTop);
++}
++
++function scrollFeedToBottom(page: Page): Promise<void> {
++	return feedScroller(page).evaluate((scroller) => {
++		scroller.scrollTop = scroller.scrollHeight;
++	});
++}
++
++function feedScrollRange(page: Page): Promise<number> {
++	return feedScroller(page).evaluate(
++		(scroller) => scroller.scrollHeight - scroller.clientHeight,
++	);
++}
++
++async function openFilter(page: Page, name: string) {
++	await page.getByRole("button", { name, exact: true }).click();
++	const dialog = page.getByRole("dialog");
++	await dialog.waitFor();
++	return dialog;
++}
++
++async function sortByDistance(page: Page): Promise<void> {
++	await page.getByRole("button", { name: "Sort: Newest" }).click();
++	await page.getByRole("button", { name: "Sort: Distance" }).waitFor();
++}
++
++test.describe("the demo feed", () => {
++	test.beforeEach(async ({ page }) => {
++		test.setTimeout(240_000);
++		await installTauriShim(page);
++		await goToRightNow(page);
++		await articles(page).first().waitFor({ timeout: FEED_TIMEOUT });
++	});
++
++	test("posts show their headlines, and discreet posts offer no link or button", async ({
++		page,
++	}) => {
++		await expect(
++			page.locator(POST).first().getByRole("heading"),
++		).not.toBeEmpty();
++
++		const discreet = page.locator(DISCREET_POST);
++		await expect
++			.poll(
++				async () => {
++					await scrollFeedToBottom(page);
++					return discreet.count();
++				},
++				{ timeout: FEED_TIMEOUT },
++			)
++			.toBe(DEMO_DISCREET_POSTS);
++
++		for (const card of await discreet.all()) {
++			await expect(card.getByRole("heading")).not.toBeEmpty();
++			await expect(card.getByRole("link")).toHaveCount(0);
++			await expect(card.getByRole("button")).toHaveCount(0);
++		}
++	});
++
++	test("sorting by Distance lists the closest posts first", async ({
++		page,
++	}) => {
++		expect(await nearestFirst(page)).toBe(false);
++
++		await sortByDistance(page);
++
++		await expect
++			.poll(() => nearestFirst(page), { timeout: FEED_TIMEOUT })
++			.toBe(true);
++	});
++
++	test("applying a filter shows the new feed from the top", async ({
++		page,
++	}) => {
++		await expect
++			.poll(() => feedScrollRange(page), { timeout: FEED_TIMEOUT })
++			.toBeGreaterThan(SCROLLED_TOP);
++		await feedScroller(page).evaluate(
++			(scroller, top) => scroller.scrollTo({ top }),
++			SCROLLED_TOP,
++		);
++		await expect.poll(() => feedScrollTop(page)).toBe(SCROLLED_TOP);
++
++		const shownBefore = await articles(page).first().elementHandle();
++		if (shownBefore === null) throw new Error("the feed shows no post");
++
++		await sortByDistance(page);
++
++		await expect
++			.poll(() => shownBefore.evaluate((card) => card.isConnected), {
++				timeout: FEED_TIMEOUT,
++			})
++			.toBe(false);
++		await articles(page).first().waitFor({ timeout: FEED_TIMEOUT });
++		await afterTwoFrames(page);
++		expect(await feedScrollRange(page)).toBeGreaterThan(SCROLLED_TOP);
++		expect(await feedScrollTop(page)).toBe(0);
++	});
++
++	test("the Hosting filter leaves only posts that are hosting", async ({
++		page,
++	}) => {
++		const unmarked = articles(page).filter({
++			hasNot: page.getByText("Hosting", { exact: true }),
++		});
++		await expect(unmarked.first()).toBeAttached();
++
++		const dialog = await openFilter(page, "Hosting");
++		await dialog.getByRole("switch", { name: "Filter by hosting" }).check();
++		await dialog
++			.getByRole("radio", { name: "Hosting", exact: true })
++			.check();
++		await dialog.getByRole("button", { name: "Apply" }).click();
++
++		await expect
++			.poll(
++				async () => ({
++					shown: (await articles(page).count()) > 0,
++					unmarked: await unmarked.count(),
++				}),
++				{ timeout: FEED_TIMEOUT },
++			)
++			.toEqual({ shown: true, unmarked: 0 });
++	});
++
++	test("an age range nobody posts in shows the empty state, and Reset filters brings posts back", async ({
++		page,
++	}) => {
++		const dialog = await openFilter(page, "Age");
++		await dialog.getByRole("slider", { name: "Minimum age" }).press("End");
++		await dialog.getByRole("button", { name: "Apply" }).click();
++
++		await expect(page.getByText("No posts found")).toBeVisible({
++			timeout: FEED_TIMEOUT,
++		});
++		await expect(articles(page)).toHaveCount(0);
++
++		await page.getByRole("button", { name: "Reset filters" }).click();
++
++		await expect(articles(page).first()).toBeVisible({
++			timeout: FEED_TIMEOUT,
++		});
++		await expect(page.getByText("No posts found")).toHaveCount(0);
++	});
++
++	test("returning from a profile keeps the feed's scroll offset", async ({
++		page,
++	}) => {
++		const card = page.locator(POST).nth(5);
++		await card.evaluate((node) => node.scrollIntoView({ block: "center" }));
++		const offset = await feedScrollTop(page);
++		expect(offset).toBeGreaterThan(0);
++
++		await card.getByRole("link").first().click();
++		await expect(page).toHaveURL(/\/profile\/\d+$/);
++
++		await page.goBack();
++		await expect(page).toHaveURL(/\/right-now$/);
++		await expect
++			.poll(() => feedScrollTop(page), { timeout: FEED_TIMEOUT })
++			.toBe(offset);
++	});
++});
++
++test.describe("a feed whose first load fails", () => {
++	test.use({ baseURL: DEV_SERVER_URL });
++
++	test("shows the error, and Retry loads the posts", async ({ page }) => {
++		test.setTimeout(240_000);
++		await installTauriShim(page);
++		await failDemoRequests(page, {
++			pathPrefix: "/v4/rightnow/feed",
++			times: 1,
++			status: 503,
++		});
++		await goToRightNow(page);
++
++		const retry = page.getByRole("button", { name: "Retry" });
++		await expect(retry).toBeVisible({ timeout: FIRST_ROUTE_COMPILE_MS });
++		expect(await articles(page).count()).toBe(0);
++
++		await retry.click();
++
++		await expect(articles(page).first()).toBeVisible({
++			timeout: FEED_TIMEOUT,
++		});
++		expect(await retry.count()).toBe(0);
++	});
++});
+diff --git a/e2e/support/surfaces.ts b/e2e/support/surfaces.ts
+index 128396cf..5b71dd73 100644
+--- a/e2e/support/surfaces.ts
++++ b/e2e/support/surfaces.ts
+@@ -25,6 +25,8 @@ const shows = (locate: (page: Page) => Locator) => (page: Page) =>
+ const mainNavigation = (page: Page) =>
+ 	page.getByRole("navigation", { name: "Main" });
+ const subpage = (page: Page) => page.locator('[data-slot="subpage-scroller"]');
++const rightNowPost = (page: Page) =>
++	page.locator('[data-slot="right-now-post"]');
+ const suggestAnEdit = (page: Page) =>
+ 	page.getByRole("link", { name: "Suggest an edit" });
+ 
+@@ -49,10 +51,25 @@ export const SURFACES: Surface[] = [
+ 		},
+ 	},
+ 	{
+-		name: "Right Now",
++		name: "Right Now location chooser",
+ 		path: "/right-now",
+ 		bars: { bottom: "nothing" },
+-		ready: shows(mainNavigation),
++		ready: shows((page) =>
++			page.getByRole("button", { name: "Pick manually" }),
++		),
++	},
++	{
++		name: "Right Now",
++		path: "/",
++		bars: BARS_OVER_CONTENT,
++		ready: async (page) => {
++			await shows(mainNavigation)(page);
++			await ensureGridLocation(page);
++			await mainNavigation(page)
++				.getByRole("link", { name: "Right Now" })
++				.click();
++			await shows(rightNowPost)(page);
++		},
+ 	},
+ 	{
+ 		name: "Interest views",
+diff --git a/src/lib/api/browse/unviewable-profiles.ts b/src/lib/api/browse/unviewable-profiles.ts
+new file mode 100644
+index 00000000..6872afcb
+--- /dev/null
++++ b/src/lib/api/browse/unviewable-profiles.ts
+@@ -0,0 +1,7 @@
++import { markBlockedProfilesUnviewable } from "#lib/api/browse/blocks.ts";
++import { markHiddenProfilesUnviewable } from "#lib/api/browse/hides.ts";
++
++export function markBlockedAndHiddenProfilesUnviewable(): void {
++	void markBlockedProfilesUnviewable().catch((error) => console.error(error));
++	void markHiddenProfilesUnviewable().catch((error) => console.error(error));
++}
+diff --git a/src/lib/api/right-now/feed.test.ts b/src/lib/api/right-now/feed.test.ts
+new file mode 100644
+index 00000000..1135fea3
+--- /dev/null
++++ b/src/lib/api/right-now/feed.test.ts
+@@ -0,0 +1,105 @@
++import { beforeEach, describe, expect, it, vi } from "vitest";
++
++const { fetchRestMock, assignmentsOn, markOnlineRefreshedMock } = vi.hoisted(
++	() => ({
++		fetchRestMock: vi.fn(),
++		assignmentsOn: new Set<string>(),
++		markOnlineRefreshedMock: vi.fn(),
++	}),
++);
++
++vi.mock("#lib/api/transport.ts", () => ({ fetchRest: fetchRestMock }));
++vi.mock("#lib/api/analytics/assignments.ts", () => ({
++	isAssignmentOn: ({ key }: { key: string }) =>
++		Promise.resolve(assignmentsOn.has(key)),
++}));
++vi.mock("#lib/presence/online-clock.ts", () => ({
++	markOnlineRefreshed: markOnlineRefreshedMock,
++}));
++
++const { getRightNowFeed, rightNowFeedVersion } = await import("./feed");
++
++function requestedUrl() {
++	return fetchRestMock.mock.calls[0]?.[0] as string;
++}
++
++function requestedParams() {
++	const url = requestedUrl();
++	return new URLSearchParams(url.slice(url.indexOf("?") + 1));
++}
++
++beforeEach(() => {
++	assignmentsOn.clear();
++	markOnlineRefreshedMock.mockReset();
++	fetchRestMock.mockReset();
++	fetchRestMock.mockResolvedValue({
++		jsonParsed: () => ({ items: [], viewerCount: 0 }),
++	});
++});
++
++describe("rightNowFeedVersion", () => {
++	it("reads v4 without the discreet or explicit image assignments", async () => {
++		expect(await rightNowFeedVersion()).toBe("v4");
++	});
++
++	it("reads v5 with discreet posting on", async () => {
++		assignmentsOn.add("right-now-discreet");
++		expect(await rightNowFeedVersion()).toBe("v5");
++	});
++
++	it.each([false, true])(
++		"reads v6 with explicit images on and discreet posting %s",
++		async (discreet) => {
++			assignmentsOn.add("right-now-explicit-images");
++			if (discreet) assignmentsOn.add("right-now-discreet");
++			expect(await rightNowFeedVersion()).toBe("v6");
++		},
++	);
++});
++
++describe("getRightNowFeed", () => {
++	it("requests the chosen version with the query", async () => {
++		await getRightNowFeed({
++			version: "v5",
++			query: {
++				sort: "DISTANCE",
++				hosting: false,
++				ageMin: 20,
++				ageMax: 40,
++				sexualPositions: [1, -1],
++			},
++		});
++
++		expect(requestedUrl().startsWith("/v5/rightnow/feed?")).toBe(true);
++		expect(Object.fromEntries(requestedParams())).toEqual({
++			sort: "DISTANCE",
++			hosting: "false",
++			ageMin: "20",
++			ageMax: "40",
++			sexualPositions: "1,-1",
++		});
++	});
++
++	it("leaves out unset query fields", async () => {
++		await getRightNowFeed({ version: "v4", query: { sort: "NEWEST" } });
++
++		expect(Object.fromEntries(requestedParams())).toEqual({
++			sort: "NEWEST",
++		});
++	});
++
++	it("marks the caller online after the feed answers", async () => {
++		await getRightNowFeed({ version: "v4", query: {} });
++
++		expect(markOnlineRefreshedMock).toHaveBeenCalledOnce();
++	});
++
++	it("does not mark the caller online when the request fails", async () => {
++		fetchRestMock.mockRejectedValue(new Error("offline"));
++
++		await expect(
++			getRightNowFeed({ version: "v4", query: {} }),
++		).rejects.toThrow("offline");
++		expect(markOnlineRefreshedMock).not.toHaveBeenCalled();
++	});
++});
+diff --git a/src/lib/api/right-now/feed.ts b/src/lib/api/right-now/feed.ts
+new file mode 100644
+index 00000000..b2712544
+--- /dev/null
++++ b/src/lib/api/right-now/feed.ts
+@@ -0,0 +1,36 @@
++import { isAssignmentOn } from "#lib/api/analytics/assignments.ts";
++import { fetchRest } from "#lib/api/transport.ts";
++import {
++	type RightNowFeedQuery,
++	rightNowFeedQuerySchema,
++	type RightNowFeedResponse,
++	rightNowFeedResponseSchema,
++} from "#lib/model/right-now/feed.ts";
++import { markOnlineRefreshed } from "#lib/presence/online-clock.ts";
++import { urlSearchParamsCodec } from "#lib/util/url-search-params.ts";
++
++export type RightNowFeedVersion = "v4" | "v5" | "v6";
++
++export async function rightNowFeedVersion(): Promise<RightNowFeedVersion> {
++	const [explicitImages, discreetPosting] = await Promise.all([
++		isAssignmentOn({ key: "right-now-explicit-images" }),
++		isAssignmentOn({ key: "right-now-discreet" }),
++	]);
++	if (explicitImages) return "v6";
++	return discreetPosting ? "v5" : "v4";
++}
++
++export async function getRightNowFeed({
++	version,
++	query,
++}: {
++	version: RightNowFeedVersion;
++	query: RightNowFeedQuery;
++}): Promise<RightNowFeedResponse> {
++	const params = urlSearchParamsCodec(rightNowFeedQuerySchema).encode(query);
++	const feed = await fetchRest(
++		`/${version}/rightnow/feed?${params.toString()}`,
++	).then((res) => res.jsonParsed(rightNowFeedResponseSchema));
++	markOnlineRefreshed();
++	return feed;
++}
+diff --git a/src/lib/api/users/profiles.ts b/src/lib/api/users/profiles.ts
+index 88cf764d..4e9022be 100644
+--- a/src/lib/api/users/profiles.ts
++++ b/src/lib/api/users/profiles.ts
+@@ -14,7 +14,7 @@ import {
+ 	onProfileViewabilityChange,
+ } from "#lib/api/users/profile-viewability.ts";
+ import { mediaHashPublicSchema } from "#lib/model/media.ts";
+-import { rightNowAttributionStatusSchema } from "#lib/model/right-now.ts";
++import { rightNowAttributionStatusSchema } from "#lib/model/right-now/index.ts";
+ import { arrayOfParsableEntries } from "#lib/model/tolerance.ts";
+ import {
+ 	type Profile,
+diff --git a/src/lib/app-data/persisted-filters-state.svelte.test.ts b/src/lib/app-data/persisted-filters-state.svelte.test.ts
+new file mode 100644
+index 00000000..be40b7d0
+--- /dev/null
++++ b/src/lib/app-data/persisted-filters-state.svelte.test.ts
+@@ -0,0 +1,224 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const { getPreferencesMock, setPreferencesMock, showErrorToastMock } =
++	vi.hoisted(() => ({
++		getPreferencesMock: vi.fn(),
++		setPreferencesMock: vi.fn(() => Promise.resolve()),
++		showErrorToastMock: vi.fn(),
++	}));
++
++vi.mock("#lib/api/error-toast.ts", () => ({
++	showErrorToast: showErrorToastMock,
++}));
++
++vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
++	getPreferences: getPreferencesMock,
++	setPreferences: setPreferencesMock,
++}));
++
++import { clearAccountCaches } from "#lib/api/account-caches.ts";
++import {
++	defaultRightNowFeedFilters,
++	type RightNowFeedFilters,
++} from "#lib/model/right-now/filters.ts";
++import { PersistedFiltersState } from "./persisted-filters-state.svelte";
++
++const options = {
++	key: "rightNowFeedFilters",
++	defaults: defaultRightNowFeedFilters,
++	labels: { load: "Failed to load", save: "Failed to save" },
++} as const;
++
++const saved: RightNowFeedFilters = {
++	...defaultRightNowFeedFilters,
++	sort: "DISTANCE",
++	ageEnabled: true,
++	age: [25, 40],
++};
++
++async function loadedState(onQueryChange = vi.fn()) {
++	const state = new PersistedFiltersState({ ...options, onQueryChange });
++	await state.ready;
++	return { state, onQueryChange };
++}
++
++beforeEach(() => {
++	getPreferencesMock.mockReset();
++	setPreferencesMock.mockClear();
++	showErrorToastMock.mockReset();
++	getPreferencesMock.mockResolvedValue({ rightNowFeedFilters: saved });
++});
++
++afterEach(() => {
++	vi.restoreAllMocks();
++});
++
++describe("loading", () => {
++	it("loads the saved filters", async () => {
++		const { state } = await loadedState();
++
++		expect(state.value).toEqual(saved);
++	});
++
++	it("falls back to the defaults when nothing is saved", async () => {
++		getPreferencesMock.mockResolvedValue({});
++
++		const { state } = await loadedState();
++
++		expect(state.value).toEqual(defaultRightNowFeedFilters);
++	});
++
++	it("keeps a change made before the saved filters finish loading", async () => {
++		const { promise, resolve } = Promise.withResolvers<unknown>();
++		getPreferencesMock.mockReturnValueOnce(promise);
++		const state = new PersistedFiltersState({
++			...options,
++			onQueryChange: vi.fn(),
++		});
++
++		state.set({ hostingEnabled: true });
++		resolve({ rightNowFeedFilters: saved });
++		await state.ready;
++
++		expect(state.value).toEqual({
++			...defaultRightNowFeedFilters,
++			hostingEnabled: true,
++		});
++	});
++
++	it("shows a toast when the saved filters fail to load", async () => {
++		getPreferencesMock.mockRejectedValue(new Error("offline"));
++		vi.spyOn(console, "error").mockImplementation(() => {});
++
++		await loadedState();
++
++		expect(showErrorToastMock).toHaveBeenCalledExactlyOnceWith({
++			label: "Failed to load",
++			error: expect.any(Error),
++		});
++	});
++});
++
++describe("current", () => {
++	it("falls back to the defaults before the saved filters load", () => {
++		const state = new PersistedFiltersState({
++			...options,
++			onQueryChange: vi.fn(),
++		});
++
++		expect(state.current).toEqual(defaultRightNowFeedFilters);
++	});
++});
++
++describe("snapshot", () => {
++	it("falls back to the defaults before the saved filters load", () => {
++		const state = new PersistedFiltersState({
++			...options,
++			onQueryChange: vi.fn(),
++		});
++
++		expect(state.snapshot()).toEqual(defaultRightNowFeedFilters);
++	});
++
++	it("detaches the copy from the stored filters", async () => {
++		const { state } = await loadedState();
++
++		const snapshot = state.snapshot();
++		snapshot.age = [30, 50];
++
++		expect(state.value?.age).toEqual([25, 40]);
++	});
++});
++
++describe("set", () => {
++	it("saves the merged filters under the key and queries again", async () => {
++		const { state, onQueryChange } = await loadedState();
++
++		state.set({ hostingEnabled: true });
++
++		const merged = { ...saved, hostingEnabled: true };
++		expect(state.value).toEqual(merged);
++		expect(setPreferencesMock).toHaveBeenCalledExactlyOnceWith({
++			rightNowFeedFilters: merged,
++		});
++		expect(onQueryChange).toHaveBeenCalledOnce();
++	});
++
++	it("ignores a patch equal to the current filters", async () => {
++		const { state, onQueryChange } = await loadedState();
++
++		state.set({ sort: "DISTANCE", age: [25, 40] });
++
++		expect(setPreferencesMock).not.toHaveBeenCalled();
++		expect(onQueryChange).not.toHaveBeenCalled();
++	});
++
++	it("applies a patch that only reorders a nested list", async () => {
++		const { state, onQueryChange } = await loadedState();
++
++		state.set({ age: [40, 25] });
++
++		expect(state.value?.age).toEqual([40, 25]);
++		expect(setPreferencesMock).toHaveBeenCalledOnce();
++		expect(onQueryChange).toHaveBeenCalledOnce();
++	});
++
++	it("shows a toast when the filters fail to save", async () => {
++		setPreferencesMock.mockRejectedValueOnce(new Error("disk full"));
++		vi.spyOn(console, "error").mockImplementation(() => {});
++		const { state } = await loadedState();
++
++		state.set({ hostingEnabled: true });
++
++		await vi.waitFor(() => {
++			expect(showErrorToastMock).toHaveBeenCalledExactlyOnceWith({
++				label: "Failed to save",
++				error: expect.any(Error),
++			});
++		});
++	});
++});
++
++describe("reset", () => {
++	it("restores the defaults without saving or querying", async () => {
++		const { state, onQueryChange } = await loadedState();
++
++		state.reset();
++
++		expect(state.value).toEqual(defaultRightNowFeedFilters);
++		expect(setPreferencesMock).not.toHaveBeenCalled();
++		expect(onQueryChange).not.toHaveBeenCalled();
++	});
++
++	it("saves for the next account only once the account change resets it", async () => {
++		const { state } = await loadedState();
++
++		clearAccountCaches();
++		state.set({ hostingEnabled: true });
++		expect(setPreferencesMock).not.toHaveBeenCalled();
++
++		state.reset();
++		state.set({ sort: "DISTANCE" });
++
++		expect(setPreferencesMock).toHaveBeenCalledExactlyOnceWith({
++			rightNowFeedFilters: {
++				...defaultRightNowFeedFilters,
++				sort: "DISTANCE",
++			},
++		});
++	});
++});
++
++describe("resetFilters", () => {
++	it("restores and saves the defaults, then queries again", async () => {
++		const { state, onQueryChange } = await loadedState();
++
++		state.resetFilters();
++
++		expect(state.value).toEqual(defaultRightNowFeedFilters);
++		expect(setPreferencesMock).toHaveBeenCalledExactlyOnceWith({
++			rightNowFeedFilters: defaultRightNowFeedFilters,
++		});
++		expect(onQueryChange).toHaveBeenCalledOnce();
++	});
++});
+diff --git a/src/lib/app-data/persisted-filters-state.svelte.ts b/src/lib/app-data/persisted-filters-state.svelte.ts
+new file mode 100644
+index 00000000..23ce3373
+--- /dev/null
++++ b/src/lib/app-data/persisted-filters-state.svelte.ts
+@@ -0,0 +1,92 @@
++import {
++	accountEpoch,
++	isAccountEpochCurrent,
++} from "#lib/api/account-caches.ts";
++import { showErrorToast } from "#lib/api/error-toast.ts";
++import { deepEqual } from "#lib/util/deep-equal.ts";
++import {
++	getPreferences,
++	type Preferences,
++	setPreferences,
++} from "./preferences.svelte";
++
++type FiltersKey = "gridSearchFilters" | "rightNowFeedFilters";
++
++type Filters<Key extends FiltersKey> = NonNullable<Preferences[Key]>;
++
++export class PersistedFiltersState<Key extends FiltersKey> {
++	value: Filters<Key> | null = $state(null);
++	readonly ready: Promise<void>;
++
++	readonly #key: Key;
++	readonly #defaults: Filters<Key>;
++	readonly #labels: { load: string; save: string };
++	readonly #onQueryChange: () => void;
++	#epoch = accountEpoch();
++
++	constructor({
++		key,
++		defaults,
++		labels,
++		onQueryChange,
++	}: {
++		key: Key;
++		defaults: Filters<Key>;
++		labels: { load: string; save: string };
++		onQueryChange: () => void;
++	}) {
++		this.#key = key;
++		this.#defaults = defaults;
++		this.#labels = labels;
++		this.#onQueryChange = onQueryChange;
++		this.ready = this.#load();
++	}
++
++	get current(): Filters<Key> {
++		return this.value ?? this.#defaults;
++	}
++
++	snapshot(): Filters<Key> {
++		return { ...this.current };
++	}
++
++	set(filters: Partial<Filters<Key>>) {
++		const newValue = { ...this.snapshot(), ...filters };
++		if (deepEqual(this.value, newValue)) return;
++		this.value = newValue;
++		void this.save();
++		this.#onQueryChange();
++	}
++
++	resetFilters() {
++		this.set(this.#defaults);
++	}
++
++	reset() {
++		this.#epoch = accountEpoch();
++		this.value = { ...this.#defaults };
++	}
++
++	protected async save() {
++		const value = this.value;
++		if (!isAccountEpochCurrent(this.#epoch) || value === null) return;
++		const preferences: Partial<Preferences> = {};
++		preferences[this.#key] = value;
++		try {
++			await setPreferences(preferences);
++		} catch (error) {
++			console.error(error);
++			showErrorToast({ label: this.#labels.save, error });
++		}
++	}
++
++	async #load() {
++		try {
++			const stored = (await getPreferences())[this.#key];
++			if (this.value === null) this.value = stored ?? this.#defaults;
++		} catch (error) {
++			console.error(error);
++			showErrorToast({ label: this.#labels.load, error });
++		}
++	}
++}
+diff --git a/src/lib/app-data/preferences.svelte.ts b/src/lib/app-data/preferences.svelte.ts
+index 51b549df..aa795362 100644
+--- a/src/lib/app-data/preferences.svelte.ts
++++ b/src/lib/app-data/preferences.svelte.ts
+@@ -6,6 +6,7 @@ import { backdropBlurCalibrationSchema } from "#lib/blur/calibration/decide.ts";
+ import { backdropBlurQualitySchema } from "#lib/blur/quality.ts";
+ import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
+ import { geohashSchema } from "#lib/model/geohash.ts";
++import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
+ import { unitSystemSchema } from "#lib/util/units.ts";
+ import {
+ 	existsAppDataFile,
+@@ -32,11 +33,12 @@ const preferencesSchema = z.object({
+ 	notificationsEnabled: z.boolean().default(false),
+ 	revealMessageRead: z.boolean().default(false),
+ 	revealProfileViews: z.boolean().default(false),
++	rightNowFeedFilters: rightNowFeedFiltersSchema.optional(),
+ 	stayOnline: z.boolean().default(true),
+ 	units: unitSystemSchema.default("metric"),
+ });
+ 
+-type Preferences = z.infer<typeof preferencesSchema>;
++export type Preferences = z.infer<typeof preferencesSchema>;
+ 
+ export type BooleanPreference = {
+ 	[Key in keyof Preferences]-?: Preferences[Key] extends boolean
+@@ -145,6 +147,7 @@ const accountPreferenceKeys = [
+ 	"geohash",
+ 	"gridSearchFilters",
+ 	"notificationsEnabled",
++	"rightNowFeedFilters",
+ ] as const;
+ 
+ function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+diff --git a/src/lib/components/filters/QuickFilterButton.svelte b/src/lib/components/filters/QuickFilterButton.svelte
+index 33f0e14e..c3d81f25 100644
+--- a/src/lib/components/filters/QuickFilterButton.svelte
++++ b/src/lib/components/filters/QuickFilterButton.svelte
+@@ -17,6 +17,7 @@
+ <Button
+ 	variant="secondary"
+ 	aria-label={label}
++	data-active={active || undefined}
+ 	{onclick}
+ 	class={{ "bg-white text-popover hover:bg-neutral-200": active }}
+ >
+diff --git a/src/lib/components/filters/QuickFiltersBar.svelte b/src/lib/components/filters/QuickFiltersBar.svelte
+new file mode 100644
+index 00000000..a0807f77
+--- /dev/null
++++ b/src/lib/components/filters/QuickFiltersBar.svelte
+@@ -0,0 +1,22 @@
++<script lang="ts">
++	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
++	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
++
++	let { children }: { children: import("svelte").Snippet } = $props();
++</script>
++
++<ProgressiveBlur
++	data-fixed-header
++	class="fixed top-0 left-0 z-10 w-full"
++	bgClass="bg-linear-to-b from-background to-transparent"
++	contentClass="flex flex-col pt-fixed-header"
++	direction="topToBottom"
++	{@attach topChrome}
++>
++	<div
++		data-scroll-intent="x"
++		class="scrollbar-thin flex gap-0.5 overflow-x-auto p-4 pt-0"
++	>
++		{@render children()}
++	</div>
++</ProgressiveBlur>
+diff --git a/src/routes/(protected)/(navbar)/(root)/top-bar/AgeQuickFilter.svelte b/src/lib/components/filters/age/AgeQuickFilter.svelte
+similarity index 58%
+rename from src/routes/(protected)/(navbar)/(root)/top-bar/AgeQuickFilter.svelte
+rename to src/lib/components/filters/age/AgeQuickFilter.svelte
+index 6995831a..2fd76dae 100644
+--- a/src/routes/(protected)/(navbar)/(root)/top-bar/AgeQuickFilter.svelte
++++ b/src/lib/components/filters/age/AgeQuickFilter.svelte
+@@ -3,20 +3,28 @@
+ 
+ 	import AgeFilterSlider from "#lib/components/filters/age/AgeFilterSlider.svelte";
+ 	import FilterDrawer from "#lib/components/filters/FilterDrawer.svelte";
+-	import { gridState } from "#lib/grid/grid-state.svelte.ts";
+ 	import {
++		AGE_MAX,
++		AGE_MIN,
+ 		ageRangeLabel,
+-		defaultFilters,
+ 	} from "#lib/model/browse/grid/filters.ts";
+ 
+-	let { open = $bindable() }: { open: boolean } = $props();
++	type AgeFilters = { ageEnabled: boolean; age: number[] };
+ 
+-	let filters = $state(gridState.filters.snapshot());
+-	let { ageEnabled: enabled, age: value } = $derived(filters);
++	let {
++		open = $bindable(),
++		filters,
++	}: {
++		open: boolean;
++		filters: { snapshot(): AgeFilters; set(patch: AgeFilters): void };
++	} = $props();
++
++	let draft = $state(untrack(() => filters.snapshot()));
++	let { ageEnabled: enabled, age: value } = $derived(draft);
+ 
+ 	$effect(() => {
+ 		if (open) {
+-			filters = untrack(() => gridState.filters.snapshot());
++			draft = untrack(() => filters.snapshot());
+ 		}
+ 	});
+ 
+@@ -29,9 +37,9 @@
+ 	title="Age"
+ 	switchLabel="Filter by age"
+ 	onreset={() => {
+-		value = defaultFilters.age;
++		value = [AGE_MIN, AGE_MAX];
+ 	}}
+-	onapply={() => gridState.filters.set({ ageEnabled: enabled, age: value })}
++	onapply={() => filters.set({ ageEnabled: enabled, age: value })}
+ >
+ 	<div class="mb-2 w-full text-center">{label}</div>
+ 	<AgeFilterSlider
+diff --git a/src/lib/components/filters/age/AgeQuickFilter.svelte.test.ts b/src/lib/components/filters/age/AgeQuickFilter.svelte.test.ts
+new file mode 100644
+index 00000000..809cc316
+--- /dev/null
++++ b/src/lib/components/filters/age/AgeQuickFilter.svelte.test.ts
+@@ -0,0 +1,108 @@
++// @vitest-environment jsdom
++
++import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
++import { flushSync } from "svelte";
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
++	getPreferences: vi.fn(() => Promise.resolve({})),
++	setPreferences: vi.fn(() => Promise.resolve()),
++}));
++
++import { GridSearchFiltersState } from "#lib/grid/grid-search-filters-state.svelte.ts";
++import {
++	AGE_MAX,
++	AGE_MIN,
++	defaultFilters,
++} from "#lib/model/browse/grid/filters.ts";
++import AgeQuickFilter from "./AgeQuickFilter.svelte";
++
++async function openAgeFilter() {
++	const filters = new GridSearchFiltersState({ onQueryChange: vi.fn() });
++	await filters.ready;
++	const view = render(AgeQuickFilter, { props: { open: true, filters } });
++	flushSync();
++	return { filters, rerender: view.rerender };
++}
++
++const minimumAge = () => screen.getByRole("slider", { name: "Minimum age" });
++
++function switchChecked() {
++	return screen
++		.getByRole("switch", { name: "Filter by age" })
++		.getAttribute("aria-checked");
++}
++
++afterEach(() => {
++	cleanup();
++});
++
++describe("AgeQuickFilter", () => {
++	it("keeps an in-progress edit when the stored filters change underneath", async () => {
++		const { filters } = await openAgeFilter();
++
++		expect(document.body.textContent).toContain("18 years & over");
++
++		filters.set({ age: [30, 40] });
++		flushSync();
++
++		expect(document.body.textContent).toContain("18 years & over");
++		expect(document.body.textContent).not.toContain("30 - 40");
++	});
++
++	it("keeps reset available at the default age range, where it changes nothing", async () => {
++		const { filters } = await openAgeFilter();
++
++		const reset = screen.getByRole("button", { name: "Reset" });
++
++		expect(reset).toHaveProperty("disabled", false);
++
++		await fireEvent.click(reset);
++
++		expect(document.body.textContent).toContain("18 years & over");
++		expect(switchChecked()).toBe("false");
++
++		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
++
++		expect(filters.snapshot()).toEqual(defaultFilters);
++	});
++
++	it("turns the filter on when the range moves, then applies it", async () => {
++		const { filters } = await openAgeFilter();
++
++		expect(switchChecked()).toBe("false");
++
++		await fireEvent.keyDown(minimumAge(), { key: "ArrowRight" });
++		const minimum = Number(minimumAge().getAttribute("aria-valuenow"));
++
++		expect(minimum).toBeGreaterThan(AGE_MIN);
++		expect(switchChecked()).toBe("true");
++
++		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
++
++		const applied = {
++			...defaultFilters,
++			ageEnabled: true,
++			age: [minimum, AGE_MAX],
++		};
++		expect(filters.value).toEqual(applied);
++	});
++
++	it("changes nothing when closed without Apply, and starts over from the saved range", async () => {
++		const { filters, rerender } = await openAgeFilter();
++
++		await fireEvent.keyDown(minimumAge(), { key: "ArrowRight" });
++		expect(switchChecked()).toBe("true");
++
++		await rerender({ open: false });
++
++		expect(filters.value).toEqual(defaultFilters);
++
++		await rerender({ open: true });
++
++		expect(minimumAge().getAttribute("aria-valuenow")).toBe(
++			String(AGE_MIN),
++		);
++		expect(switchChecked()).toBe("false");
++	});
++});
+diff --git a/src/lib/components/filters/position/PositionQuickFilter.svelte b/src/lib/components/filters/position/PositionQuickFilter.svelte
+new file mode 100644
+index 00000000..6b3267cd
+--- /dev/null
++++ b/src/lib/components/filters/position/PositionQuickFilter.svelte
+@@ -0,0 +1,53 @@
++<script lang="ts">
++	import { untrack } from "svelte";
++
++	import FilterDrawer from "#lib/components/filters/FilterDrawer.svelte";
++	import PositionFilterToggle from "#lib/components/filters/position/PositionFilterToggle.svelte";
++	import type { FilterPositionId } from "#lib/model/browse/grid/filters.ts";
++
++	type PositionFilters = {
++		positionEnabled: boolean;
++		positions: FilterPositionId[];
++	};
++
++	let {
++		open = $bindable(),
++		filters,
++	}: {
++		open: boolean;
++		filters: {
++			snapshot(): PositionFilters;
++			set(patch: PositionFilters): void;
++		};
++	} = $props();
++
++	let draft = $state(untrack(() => filters.snapshot()));
++	let { positionEnabled: enabled, positions: value } = $derived(draft);
++
++	$effect(() => {
++		if (open) {
++			draft = untrack(() => filters.snapshot());
++		}
++	});
++</script>
++
++<FilterDrawer
++	bind:open
++	bind:enabled
++	title="Positions"
++	switchLabel="Filter by position"
++	onreset={() => {
++		value = [];
++	}}
++	onapply={() => filters.set({ positionEnabled: enabled, positions: value })}
++>
++	<PositionFilterToggle
++		bind:value={
++			() => value,
++			(next: FilterPositionId[]) => {
++				enabled = true;
++				value = next;
++			}
++		}
++	/>
++</FilterDrawer>
+diff --git a/src/lib/components/filters/position/PositionQuickFilter.svelte.test.ts b/src/lib/components/filters/position/PositionQuickFilter.svelte.test.ts
+new file mode 100644
+index 00000000..ef9b50f7
+--- /dev/null
++++ b/src/lib/components/filters/position/PositionQuickFilter.svelte.test.ts
+@@ -0,0 +1,96 @@
++// @vitest-environment jsdom
++
++import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
++import { flushSync } from "svelte";
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
++	getPreferences: vi.fn(() => Promise.resolve({})),
++	setPreferences: vi.fn(() => Promise.resolve()),
++}));
++
++import { GridSearchFiltersState } from "#lib/grid/grid-search-filters-state.svelte.ts";
++import {
++	defaultFilters,
++	FilterPosition,
++} from "#lib/model/browse/grid/filters.ts";
++import PositionQuickFilter from "./PositionQuickFilter.svelte";
++
++async function openPositionFilter() {
++	const filters = new GridSearchFiltersState({ onQueryChange: vi.fn() });
++	await filters.ready;
++	const view = render(PositionQuickFilter, {
++		props: { open: true, filters },
++	});
++	flushSync();
++	return { filters, rerender: view.rerender };
++}
++
++function switchChecked() {
++	return screen
++		.getByRole("switch", { name: "Filter by position" })
++		.getAttribute("aria-checked");
++}
++
++function pressed(name: string) {
++	return screen.getByRole("button", { name }).getAttribute("aria-pressed");
++}
++
++afterEach(() => {
++	cleanup();
++});
++
++describe("PositionQuickFilter", () => {
++	it("turns the filter on when a position is picked, then applies it", async () => {
++		const { filters } = await openPositionFilter();
++
++		expect(switchChecked()).toBe("false");
++
++		await fireEvent.click(screen.getByRole("button", { name: "Vers Top" }));
++
++		expect(switchChecked()).toBe("true");
++
++		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
++
++		const applied = {
++			...defaultFilters,
++			positionEnabled: true,
++			positions: [FilterPosition.VersTop],
++		};
++		expect(filters.value).toEqual(applied);
++	});
++
++	it("clears the picked positions on Reset without turning the filter off", async () => {
++		const { filters } = await openPositionFilter();
++		await fireEvent.click(screen.getByRole("button", { name: "Top" }));
++
++		await fireEvent.click(screen.getByRole("button", { name: "Reset" }));
++
++		expect(pressed("Top")).toBe("false");
++		expect(switchChecked()).toBe("true");
++
++		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
++
++		expect(filters.value).toEqual({
++			...defaultFilters,
++			positionEnabled: true,
++			positions: [],
++		});
++	});
++
++	it("changes nothing when closed without Apply, and starts over from the saved positions", async () => {
++		const { filters, rerender } = await openPositionFilter();
++
++		await fireEvent.click(screen.getByRole("button", { name: "Bottom" }));
++		expect(pressed("Bottom")).toBe("true");
++
++		await rerender({ open: false });
++
++		expect(filters.value).toEqual(defaultFilters);
++
++		await rerender({ open: true });
++
++		expect(pressed("Bottom")).toBe("false");
++		expect(switchChecked()).toBe("false");
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/(root)/LocationEmpty.svelte b/src/lib/components/location-chooser/LocationEmpty.svelte
+similarity index 100%
+rename from src/routes/(protected)/(navbar)/(root)/LocationEmpty.svelte
+rename to src/lib/components/location-chooser/LocationEmpty.svelte
+diff --git a/src/lib/components/location-chooser/LocationGate.svelte b/src/lib/components/location-chooser/LocationGate.svelte
+new file mode 100644
+index 00000000..931b0845
+--- /dev/null
++++ b/src/lib/components/location-chooser/LocationGate.svelte
+@@ -0,0 +1,24 @@
++<script lang="ts">
++	import type { Snippet } from "svelte";
++
++	import {
++		hydratePreferences,
++		preferencesSnapshot,
++	} from "#lib/app-data/preferences.svelte.ts";
++	import LocationEmpty from "#lib/components/location-chooser/LocationEmpty.svelte";
++
++	let { children }: { children: Snippet<[{ geohash: string }]> } = $props();
++
++	const preferencesHydrated = hydratePreferences();
++	const geohash = $derived(preferencesSnapshot().geohash);
++</script>
++
++{#await preferencesHydrated then}
++	{#if geohash === null}
++		<main class="m-auto flex max-w-full flex-1">
++			<LocationEmpty />
++		</main>
++	{:else}
++		{@render children({ geohash })}
++	{/if}
++{/await}
+diff --git a/src/lib/components/shared/RadioList.svelte b/src/lib/components/shared/RadioList.svelte
+new file mode 100644
+index 00000000..d1cccf3b
+--- /dev/null
++++ b/src/lib/components/shared/RadioList.svelte
+@@ -0,0 +1,18 @@
++<script lang="ts">
++	import * as RadioGroup from "#lib/components/ui/radio-group/index.ts";
++	import { cn } from "#lib/util/utils.ts";
++
++	let {
++		ref = $bindable(null),
++		value = $bindable(),
++		class: className,
++		...restProps
++	}: import("svelte").ComponentProps<typeof RadioGroup.Root> = $props();
++</script>
++
++<RadioGroup.Root
++	bind:ref
++	bind:value
++	class={cn("overflow-hidden rounded-2xl border border-border", className)}
++	{...restProps}
++/>
+diff --git a/src/lib/components/shared/RadioListItem.svelte b/src/lib/components/shared/RadioListItem.svelte
+new file mode 100644
+index 00000000..8a72af35
+--- /dev/null
++++ b/src/lib/components/shared/RadioListItem.svelte
+@@ -0,0 +1,19 @@
++<script lang="ts">
++	import * as Item from "#lib/components/ui/item/index.ts";
++	import * as RadioGroup from "#lib/components/ui/radio-group/index.ts";
++	import { cn } from "#lib/util/utils.ts";
++
++	let {
++		class: className,
++		...restProps
++	}: import("svelte").ComponentProps<typeof RadioGroup.Item> = $props();
++</script>
++
++<RadioGroup.Item
++	class={cn(
++		Item.itemVariants(),
++		"rounded-none border-0 text-left not-first:border-t not-first:border-border focus-visible:ring-inset",
++		className,
++	)}
++	{...restProps}
++/>
+diff --git a/src/lib/components/shared/RadioMark.svelte b/src/lib/components/shared/RadioMark.svelte
+new file mode 100644
+index 00000000..26e69e2c
+--- /dev/null
++++ b/src/lib/components/shared/RadioMark.svelte
+@@ -0,0 +1,14 @@
++<script lang="ts">
++	let { checked }: { checked: boolean } = $props();
++</script>
++
++<span
++	class={[
++		"flex size-5 items-center justify-center rounded-full border-2",
++		{ "border-primary": checked, "border-muted-foreground/70": !checked },
++	]}
++>
++	{#if checked}
++		<span class="size-2.5 rounded-full bg-primary"></span>
++	{/if}
++</span>
+diff --git a/src/lib/demo/mock/right-now.ts b/src/lib/demo/mock/right-now.ts
+new file mode 100644
+index 00000000..958bf447
+--- /dev/null
++++ b/src/lib/demo/mock/right-now.ts
+@@ -0,0 +1,246 @@
++import { FilterPosition } from "#lib/model/browse/grid/filters.ts";
++import { HivStatus } from "#lib/model/users/profiles.ts";
++import {
++	chance,
++	hashString,
++	mulberry32,
++	pick,
++	type Rng,
++} from "#lib/util/random.ts";
++import type {
++	DiscreetPostData,
++	PostData,
++	RightNowPostMediaItem,
++} from "#lib/model/right-now/feed.ts";
++import { DEMO_ID_START, HOUR, MINUTE, NOW } from "../config";
++import { picsum } from "./avatars";
++import { demoFavoriteOf } from "./favorites";
++import { num } from "./grid";
++import {
++	type DemoSeed,
++	distanceForId,
++	onlineUntilOf,
++	photosOf,
++	profileSeed,
++} from "./profiles";
++
++type DemoPostMedia = {
++	type: "image_v1";
++	data: RightNowPostMediaItem["data"] & {
++		contentType: "image/jpeg";
++		state: "APPROVED";
++		source: "RIGHT_NOW";
++	};
++};
++
++type DemoPostItem =
++	| {
++			type: "right_now_post_v3" | "locked_post_v1";
++			data: Omit<PostData, "media"> & { media: DemoPostMedia[] };
++	  }
++	| {
++			type: "discreet_right_now_post_v1";
++			data: Omit<DiscreetPostData, "media"> & { media: DemoPostMedia[] };
++	  };
++
++type DemoFeedItem =
++	| DemoPostItem
++	| { type: "curated_post_v1"; data: { type: "tutorial_hosting_v1" } }
++	| { type: "upsell_insert_v1"; data: { type: "xtra_upsell_v1" } };
++
++type DemoFeedPost = { seed: DemoSeed; item: DemoPostItem };
++
++const POST_TEXTS = [
++	"Free now, coffee nearby? ☕",
++	"Door's open, come over 🏠",
++	"Anyone up for a drink downtown? 🍸",
++	"Bored at home 👀",
++	"Gym's done, now what?",
++	"Just landed, show me around ✈️",
++	"Lorem ipsum dolor sit amet, consectetur adipiscing elit.",
++	"🔥🔥🔥",
++];
++const LOCKED_POST_KINDS = ["xtra_post_v1", "unlimited_post_v1"] as const;
++
++const HOSTING_PROFILE_ID = 100006;
++const AUTHOR_COUNT = 30;
++const AUTHOR_ID_STRIDE = 97;
++const LOCKED_INDEXES = new Set([5, 12, 19, 26]);
++const DISCREET_INDEXES = new Set([9, 22]);
++const POST_ID_START = 880_000;
++const POST_MEDIA_ID_START = 660_000;
++const POST_WINDOW = 55 * MINUTE;
++const POST_LIFETIME = HOUR;
++const CURATED_POSITION = 3;
++const UPSELL_POSITION = 8;
++const VIEWER_COUNT = 3 + (hashString("right-now-viewers") % 20);
++
++const feedAuthorIds = [
++	HOSTING_PROFILE_ID,
++	...Array.from(
++		{ length: AUTHOR_COUNT - 1 },
++		(_, index) => DEMO_ID_START + index * AUTHOR_ID_STRIDE,
++	),
++];
++
++const curatedItem: DemoFeedItem = {
++	type: "curated_post_v1",
++	data: { type: "tutorial_hosting_v1" },
++};
++
++const upsellItem: DemoFeedItem = {
++	type: "upsell_insert_v1",
++	data: { type: "xtra_upsell_v1" },
++};
++
++function postMedia({
++	rng,
++	index,
++}: {
++	rng: Rng;
++	index: number;
++}): DemoPostMedia[] {
++	if (!chance({ rng, probability: 0.45 })) return [];
++	const seed = `right-now-${POST_ID_START + index}`;
++	return [
++		{
++			type: "image_v1",
++			data: {
++				mediaId: POST_MEDIA_ID_START + index,
++				thumbnailUrl: picsum({ seed, width: 480, height: 480 }),
++				fullImageUrl: picsum({ seed, width: 1024, height: 1024 }),
++				contentType: "image/jpeg",
++				state: "APPROVED",
++				shouldBlur: false,
++				isNsfw: false,
++				source: "RIGHT_NOW",
++			},
++		},
++	];
++}
++
++function feedPost({
++	index,
++	profileId,
++}: {
++	index: number;
++	profileId: number;
++}): DemoFeedPost {
++	const seed = profileSeed(profileId);
++	const rng = mulberry32(hashString(`right-now:${profileId}`));
++	const media = postMedia({ rng, index });
++	const text =
++		media.length === 0 || chance({ rng, probability: 0.6 })
++			? pick({ rng, items: POST_TEXTS })
++			: undefined;
++	const posted = NOW - Math.floor(rng() * POST_WINDOW);
++	const post = {
++		id: POST_ID_START + index,
++		media,
++		text,
++		hosting:
++			profileId === HOSTING_PROFILE_ID ||
++			chance({ rng, probability: 0.4 }),
++		posted,
++		expiration: posted + POST_LIFETIME,
++	};
++	if (DISCREET_INDEXES.has(index)) {
++		return {
++			seed,
++			item: {
++				type: "discreet_right_now_post_v1",
++				data: {
++					...post,
++					onlineUntil: onlineUntilOf(seed) ?? undefined,
++					profileFields: {
++						age: seed.age,
++						height: seed.heightCm,
++						weight: seed.weightG,
++						position: seed.position,
++					},
++				},
++			},
++		};
++	}
++	const authored = {
++		...post,
++		profileId,
++		mediaHash: photosOf(profileId)[0],
++		displayName: seed.name ?? undefined,
++		distance: distanceForId(profileId),
++		recentlyChatted: chance({ rng, probability: 0.2 }),
++		favorite: demoFavoriteOf({ profileId, seed: seed.favorite }),
++	};
++	if (LOCKED_INDEXES.has(index)) {
++		return {
++			seed,
++			item: {
++				type: "locked_post_v1",
++				data: {
++					...authored,
++					type: pick({ rng, items: LOCKED_POST_KINDS }),
++				},
++			},
++		};
++	}
++	return {
++		seed,
++		item: {
++			type: "right_now_post_v3",
++			data: {
++				...authored,
++				onlineUntil: onlineUntilOf(seed) ?? undefined,
++				isOnPrep: seed.hiv === HivStatus.NegativeOnPrep,
++			},
++		},
++	};
++}
++
++function matchesFeedQuery(
++	params: URLSearchParams,
++): (post: DemoFeedPost) => boolean {
++	const hosting = params.get("hosting");
++	const ageMin = num(params.get("ageMin"));
++	const ageMax = num(params.get("ageMax"));
++	const positions = (params.get("sexualPositions") ?? "")
++		.split(",")
++		.filter(Boolean)
++		.map(Number);
++	return ({ seed, item }) => {
++		if (hosting !== null && item.data.hosting !== (hosting === "true"))
++			return false;
++		if (ageMin !== undefined && (seed.age === null || seed.age < ageMin))
++			return false;
++		if (ageMax !== undefined && (seed.age === null || seed.age > ageMax))
++			return false;
++		return (
++			positions.length === 0 ||
++			positions.includes(seed.position ?? FilterPosition.NotSpecified)
++		);
++	};
++}
++
++function feedOrder(
++	sort: string | null,
++): (a: DemoFeedPost, b: DemoFeedPost) => number {
++	const newestFirst = (a: DemoFeedPost, b: DemoFeedPost) =>
++		b.item.data.posted - a.item.data.posted;
++	if (sort !== "DISTANCE") return newestFirst;
++	const distance = ({ item }: DemoFeedPost) =>
++		item.data.distance ?? Number.POSITIVE_INFINITY;
++	return (a, b) => distance(a) - distance(b) || newestFirst(a, b);
++}
++
++export function demoRightNowFeed(params: URLSearchParams) {
++	const posts: DemoFeedItem[] = feedAuthorIds
++		.map((profileId, index) => feedPost({ index, profileId }))
++		.filter(matchesFeedQuery(params))
++		.sort(feedOrder(params.get("sort")))
++		.map(({ item }) => item);
++	return {
++		items: posts
++			.toSpliced(CURATED_POSITION, 0, curatedItem)
++			.toSpliced(UPSELL_POSITION, 0, upsellItem),
++		viewerCount: VIEWER_COUNT,
++	};
++}
+diff --git a/src/lib/demo/right-now.test.ts b/src/lib/demo/right-now.test.ts
+new file mode 100644
+index 00000000..7464f4e5
+--- /dev/null
++++ b/src/lib/demo/right-now.test.ts
+@@ -0,0 +1,42 @@
++import { describe, expect, it } from "vitest";
++
++import { demoRoute } from "#lib/demo/index.ts";
++import { profileSeed } from "#lib/demo/mock/profiles.ts";
++import { FilterPosition } from "#lib/model/browse/grid/filters.ts";
++import { rightNowFeedResponseSchema } from "#lib/model/right-now/feed.ts";
++
++const posts = (query: string) => {
++	const { body } = demoRoute({
++		path: `/v6/rightnow/feed${query}`,
++		method: "GET",
++		body: undefined,
++	});
++	return rightNowFeedResponseSchema
++		.parse(body)
++		.items.flatMap((item) => ("hosting" in item.data ? [item.data] : []));
++};
++
++describe("demo right now feed", () => {
++	it("keeps only the posts its feed query asks for, in the order it asks for", () => {
++		const newest = posts("");
++		const filtered = posts(
++			"?sort=DISTANCE&hosting=true&ageMin=20&ageMax=40&sexualPositions=1,-1",
++		);
++		const posted = newest.map((post) => post.posted);
++		expect(posted).toEqual(posted.toSorted((a, b) => b - a));
++		expect(filtered.length).toBeGreaterThan(0);
++		expect(newest.length).toBeGreaterThan(filtered.length);
++		for (const post of filtered) {
++			const { age, position } =
++				"profileFields" in post
++					? post.profileFields
++					: profileSeed(post.profileId);
++			expect(post.hosting).toBe(true);
++			expect(age).toBeGreaterThanOrEqual(20);
++			expect(age).toBeLessThanOrEqual(40);
++			expect([FilterPosition.Top, null]).toContain(position);
++		}
++		const distances = filtered.map((post) => post.distance ?? Infinity);
++		expect(distances).toEqual(distances.toSorted((a, b) => a - b));
++	});
++});
+diff --git a/src/lib/demo/route.ts b/src/lib/demo/route.ts
+index b6b17cc9..b6ab04c8 100644
+--- a/src/lib/demo/route.ts
++++ b/src/lib/demo/route.ts
+@@ -73,6 +73,7 @@ import {
+ 	demoReportRightNowPost,
+ 	demoRightNowPostReport,
+ } from "./mock/reports";
++import { demoRightNowFeed } from "./mock/right-now";
+ import {
+ 	demoAccountPreferences,
+ 	demoSetAccountPreferences,
+@@ -168,6 +169,14 @@ export function demoRoute({
+ 	if (method === "GET" && rawPath === "/v4/cascade") {
+ 		return ok(demoCascadeV4(params));
+ 	}
++	if (
++		method === "GET" &&
++		(rawPath === "/v4/rightnow/feed" ||
++			rawPath === "/v5/rightnow/feed" ||
++			rawPath === "/v6/rightnow/feed")
++	) {
++		return ok(demoRightNowFeed(params));
++	}
+ 	if (method === "GET" && rawPath === "/v7/search") {
+ 		return ok({ profiles: demoSearchProfiles(params) });
+ 	}
+diff --git a/src/lib/grid/grid-query.ts b/src/lib/grid/grid-query.ts
+index 2c5e981d..aa633963 100644
+--- a/src/lib/grid/grid-query.ts
++++ b/src/lib/grid/grid-query.ts
+@@ -17,10 +17,15 @@ import { isTribeOffered } from "#lib/model/users/profiles.ts";
+ import { isTagKeyOffered } from "#lib/model/users/tags.ts";
+ import type { cascadeV4QuerySchema } from "#lib/model/browse/grid/cascade/query/v4.ts";
+ 
+-const sendable = <T>({ enabled, values }: { enabled: boolean; values: T[] }) =>
+-	enabled && values.length > 0 ? values : undefined;
++export const sendable = <T>({
++	enabled,
++	values,
++}: {
++	enabled: boolean;
++	values: T[];
++}) => (enabled && values.length > 0 ? values : undefined);
+ 
+-const sendableRange = ({
++export const sendableRange = ({
+ 	enabled,
+ 	range,
+ 	min,
+diff --git a/src/lib/grid/grid-search-filters-state.svelte.test.ts b/src/lib/grid/grid-search-filters-state.svelte.test.ts
+index f5dddb36..d9901930 100644
+--- a/src/lib/grid/grid-search-filters-state.svelte.test.ts
++++ b/src/lib/grid/grid-search-filters-state.svelte.test.ts
+@@ -42,67 +42,6 @@ beforeEach(() => {
+ 	setPreferencesMock.mockClear();
+ 	getTagsMock.mockReset();
+ 	getTagsMock.mockResolvedValue(languages);
+-	getPreferencesMock.mockResolvedValue({
+-		gridSearchFilters: { ...defaultFilters, genders: [1, 2] },
+-	});
+-});
+-
+-describe("snapshot", () => {
+-	it("falls back to the defaults before the stored filters load", () => {
+-		const state = new GridSearchFiltersState({ onQueryChange: vi.fn() });
+-
+-		expect(state.snapshot()).toEqual(defaultFilters);
+-	});
+-
+-	it("detaches the copy from the stored filters", async () => {
+-		const { state } = await loadedState();
+-
+-		const snapshot = state.snapshot();
+-		state.set({ genders: [3] });
+-
+-		expect(snapshot.genders).toEqual([1, 2]);
+-	});
+-});
+-
+-describe("set", () => {
+-	it("ignores a patch that changes nothing", async () => {
+-		const { state, onQueryChange } = await loadedState();
+-
+-		state.set({ genders: [1, 2] });
+-
+-		expect(onQueryChange).not.toHaveBeenCalled();
+-		expect(setPreferencesMock).not.toHaveBeenCalled();
+-	});
+-
+-	it("applies a patch that changes a nested list", async () => {
+-		const { state, onQueryChange } = await loadedState();
+-
+-		state.set({ genders: [2, 1] });
+-
+-		expect(state.value?.genders).toEqual([2, 1]);
+-		expect(onQueryChange).toHaveBeenCalledOnce();
+-		expect(setPreferencesMock).toHaveBeenCalledOnce();
+-	});
+-
+-	it("applies a patch that changes a scalar", async () => {
+-		const { state, onQueryChange } = await loadedState();
+-
+-		state.set({ isFavorite: !defaultFilters.isFavorite });
+-
+-		expect(onQueryChange).toHaveBeenCalledOnce();
+-	});
+-});
+-
+-describe("resetFilters", () => {
+-	it("saves the defaults and queries again", async () => {
+-		const { state, onQueryChange } = await loadedState();
+-
+-		state.resetFilters();
+-
+-		expect(state.value).toEqual(defaultFilters);
+-		expect(setPreferencesMock).toHaveBeenCalledOnce();
+-		expect(onQueryChange).toHaveBeenCalledOnce();
+-	});
+ });
+ 
+ describe("resolveTagKeys", () => {
+@@ -118,7 +57,13 @@ describe("resolveTagKeys", () => {
+ 		await state.resolveTagKeys();
+ 
+ 		expect(state.value?.tags).toEqual(["hiking", "unknown"]);
+-		expect(setPreferencesMock).toHaveBeenCalledOnce();
++		expect(setPreferencesMock).toHaveBeenCalledExactlyOnceWith({
++			gridSearchFilters: {
++				...defaultFilters,
++				tagsEnabled: true,
++				tags: ["hiking", "unknown"],
++			},
++		});
+ 		expect(onQueryChange).not.toHaveBeenCalled();
+ 	});
+ 
+diff --git a/src/lib/grid/grid-search-filters-state.svelte.ts b/src/lib/grid/grid-search-filters-state.svelte.ts
+index 8446cead..8f73f35b 100644
+--- a/src/lib/grid/grid-search-filters-state.svelte.ts
++++ b/src/lib/grid/grid-search-filters-state.svelte.ts
+@@ -1,49 +1,22 @@
+-import { showErrorToast } from "#lib/api/error-toast.ts";
+ import { getTags } from "#lib/api/users/tags.ts";
+-import {
+-	getPreferences,
+-	setPreferences,
+-} from "#lib/app-data/preferences.svelte.ts";
+-import {
+-	defaultFilters,
+-	type GridSearchFilters,
+-	tagCatalog,
+-} from "#lib/model/browse/grid/filters.ts";
++import { PersistedFiltersState } from "#lib/app-data/persisted-filters-state.svelte.ts";
++import { defaultFilters, tagCatalog } from "#lib/model/browse/grid/filters.ts";
+ import { withDeadline } from "#lib/util/deadline.ts";
+ import { deepEqual } from "#lib/util/deep-equal.ts";
+ 
+ const TAG_LOOKUP_DEADLINE_MS = 5_000;
+ 
+-export class GridSearchFiltersState {
+-	value: GridSearchFilters | null = $state(null);
+-	onQueryChange: () => void;
+-	ready: Promise<void>;
+-
++export class GridSearchFiltersState extends PersistedFiltersState<"gridSearchFilters"> {
+ 	constructor({ onQueryChange }: { onQueryChange: () => void }) {
+-		this.onQueryChange = onQueryChange;
+-		this.ready = this.#load();
+-	}
+-
+-	snapshot(): GridSearchFilters {
+-		return { ...(this.value ?? defaultFilters) };
+-	}
+-
+-	set(gridSearchFilters: Partial<GridSearchFilters>) {
+-		const oldValue = this.value;
+-		const newValue = Object.assign({}, oldValue, gridSearchFilters);
+-		if (!deepEqual(oldValue, newValue)) {
+-			this.value = newValue;
+-			void this.#save();
+-			this.onQueryChange();
+-		}
+-	}
+-
+-	resetFilters() {
+-		this.set(defaultFilters);
+-	}
+-
+-	reset() {
+-		this.value = { ...defaultFilters };
++		super({
++			key: "gridSearchFilters",
++			defaults: defaultFilters,
++			labels: {
++				load: "Failed to load filters",
++				save: "Failed to update filters",
++			},
++			onQueryChange,
++		});
+ 	}
+ 
+ 	async resolveTagKeys(): Promise<void> {
+@@ -65,27 +38,6 @@ export class GridSearchFiltersState {
+ 		if (!this.value || !deepEqual(this.value.tags, tags)) return;
+ 		if (deepEqual(keys, tags)) return;
+ 		this.value = { ...this.value, tags: keys };
+-		void this.#save();
+-	}
+-
+-	async #load() {
+-		try {
+-			const { gridSearchFilters } = await getPreferences();
+-			this.value = gridSearchFilters ?? defaultFilters;
+-		} catch (error) {
+-			console.error(error);
+-			showErrorToast({ label: "Failed to load filters", error });
+-		}
+-	}
+-
+-	async #save() {
+-		try {
+-			if (this.value !== null) {
+-				await setPreferences({ gridSearchFilters: this.value });
+-			}
+-		} catch (error) {
+-			console.error(error);
+-			showErrorToast({ label: "Failed to update filters", error });
+-		}
++		void this.save();
+ 	}
+ }
+diff --git a/src/lib/grid/grid.ts b/src/lib/grid/grid.ts
+index 68b5b529..e7620209 100644
+--- a/src/lib/grid/grid.ts
++++ b/src/lib/grid/grid.ts
+@@ -88,10 +88,7 @@ function gridProfile({
+ export async function getGrid(query: Parameters<typeof getCascadeV4>[0]) {
+ 	const response = await atHomeLocation(async () => {
+ 		if (query.favorites && !query.pageNumber) {
+-			await updateLocation({ geohash: query.nearbyGeoHash }).then(
+-				() => recordStoredLocation(query.nearbyGeoHash),
+-				(error: unknown) => console.error(error),
+-			);
++			await storeLocation({ geohash: query.nearbyGeoHash });
+ 		}
+ 		return getCascadeV4(query);
+ 	});
+@@ -135,6 +132,17 @@ registerAccountCache({
+ 	},
+ });
+ 
++export async function storeLocation({
++	geohash,
++}: {
++	geohash: string;
++}): Promise<void> {
++	await updateLocation({ geohash }).then(
++		() => recordStoredLocation(geohash),
++		(error: unknown) => console.error(error),
++	);
++}
++
+ function recordStoredLocation(geohash: string): void {
+ 	const coarse = coarsenGeohash(geohash);
+ 	if (coarse === storedGeohash) return;
+diff --git a/src/lib/interest/taps-state.svelte.ts b/src/lib/interest/taps-state.svelte.ts
+index 60ecfdce..30ba021b 100644
+--- a/src/lib/interest/taps-state.svelte.ts
++++ b/src/lib/interest/taps-state.svelte.ts
+@@ -1,6 +1,5 @@
+ import { accountScoped } from "#lib/api/account-caches.ts";
+-import { markBlockedProfilesUnviewable } from "#lib/api/browse/blocks.ts";
+-import { markHiddenProfilesUnviewable } from "#lib/api/browse/hides.ts";
++import { markBlockedAndHiddenProfilesUnviewable } from "#lib/api/browse/unviewable-profiles.ts";
+ import { getReceivedTaps } from "#lib/api/interest/taps.ts";
+ import {
+ 	isProfileViewable,
+@@ -89,12 +88,7 @@ export class TapsState extends ReconcilingListState<TapProfile, TapsSnapshot> {
+ 	}
+ 
+ 	protected fetch(): Promise<TapsSnapshot> {
+-		void markBlockedProfilesUnviewable().catch((error) =>
+-			console.error(error),
+-		);
+-		void markHiddenProfilesUnviewable().catch((error) =>
+-			console.error(error),
+-		);
++		markBlockedAndHiddenProfilesUnviewable();
+ 		return getReceivedTaps();
+ 	}
+ 
+diff --git a/src/lib/model/interest/tap-profile.ts b/src/lib/model/interest/tap-profile.ts
+index c6fcdfc4..14a70206 100644
+--- a/src/lib/model/interest/tap-profile.ts
++++ b/src/lib/model/interest/tap-profile.ts
+@@ -1,7 +1,7 @@
+ import z from "zod";
+ 
+ import { tapTypeOrNoneSchema } from "#lib/model/interest/taps.ts";
+-import { rightNowAttributionStatusSchema } from "#lib/model/right-now.ts";
++import { rightNowAttributionStatusSchema } from "#lib/model/right-now/index.ts";
+ import { knownValueOrNull } from "#lib/model/tolerance.ts";
+ import { unixTimestampMsSchema } from "#lib/model/types.ts";
+ import {
+diff --git a/src/lib/model/interest/views.ts b/src/lib/model/interest/views.ts
+index b31adb0e..71b05df9 100644
+--- a/src/lib/model/interest/views.ts
++++ b/src/lib/model/interest/views.ts
+@@ -1,6 +1,6 @@
+ import z from "zod";
+ 
+-import { rightNowAttributionStatusSchema } from "#lib/model/right-now.ts";
++import { rightNowAttributionStatusSchema } from "#lib/model/right-now/index.ts";
+ import {
+ 	profileMaskedMinSchema,
+ 	profileMaskedSchema,
+diff --git a/src/lib/model/messaging/conversations.ts b/src/lib/model/messaging/conversations.ts
+index efcdfd93..e9cd7d1c 100644
+--- a/src/lib/model/messaging/conversations.ts
++++ b/src/lib/model/messaging/conversations.ts
+@@ -1,7 +1,7 @@
+ import z from "zod";
+ 
+ import { mediaHashPublicSchema } from "#lib/model/media.ts";
+-import { rightNowStatusSchema } from "#lib/model/right-now.ts";
++import { rightNowStatusSchema } from "#lib/model/right-now/index.ts";
+ import {
+ 	knownValueOr,
+ 	knownValueOrNull,
+diff --git a/src/lib/model/right-now/feed.test.ts b/src/lib/model/right-now/feed.test.ts
+new file mode 100644
+index 00000000..5cda78a0
+--- /dev/null
++++ b/src/lib/model/right-now/feed.test.ts
+@@ -0,0 +1,226 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++import { rightNowFeedResponseSchema } from "./feed";
++
++afterEach(() => {
++	vi.restoreAllMocks();
++});
++
++const media = {
++	type: "image_v1",
++	data: {
++		contentType: "image/jpeg",
++		fullImageUrl: "https://cdns.grindr.com/images/profile/1024x1024/abc",
++		thumbnailUrl: "https://cdns.grindr.com/images/thumb/480x480/abc",
++		isNsfw: false,
++		isRejectAutomated: null,
++		mediaId: 31,
++		reason: null,
++		shouldBlur: false,
++		source: "RIGHT_NOW",
++		state: "APPROVED",
++	},
++};
++
++const post = {
++	"@type": "RightNowFeedItemData$RightNowPostV3",
++	id: 250,
++	profileId: 858,
++	mediaHash: "90d8e6708aa30ac1f2d8689bcd52c1ab420e62a5",
++	displayName: "Ada",
++	media: [media],
++	onlineUntil: 1_793_274_240_000,
++	text: "Here for coffee",
++	distance: 781,
++	hosting: false,
++	posted: 1_793_273_414_675,
++	expiration: 1_793_277_014_675,
++	recentlyChatted: true,
++	favorite: false,
++	lat: 52.5,
++	lon: 13.4,
++	isOnPrep: false,
++};
++
++const lockedPost = {
++	"@type": "RightNowFeedItemData$LockedPostV1",
++	id: 251,
++	profileId: 859,
++	media: [],
++	distance: 900,
++	type: "xtra_post_v1",
++	hosting: true,
++	posted: 1_793_273_000_000,
++	expiration: 1_793_276_600_000,
++	recentlyChatted: false,
++	favorite: false,
++};
++
++const discreetPost = {
++	"@type": "RightNowFeedItemData$DiscreetRightNowPostV1",
++	id: 253,
++	media: [media],
++	onlineUntil: 1_793_560_997_000,
++	text: "Here for coffee",
++	lat: 52.53,
++	lon: 13.39,
++	hosting: false,
++	posted: 1_793_560_807_132,
++	expiration: 1_793_564_407_132,
++	profileFields: { age: 18, height: 123.0, weight: null, position: null },
++};
++
++const parse = (items: unknown[]) =>
++	rightNowFeedResponseSchema.parse({ items, viewerCount: 0 });
++
++describe("rightNowFeedResponseSchema", () => {
++	it("parses every feed item type", () => {
++		const { items } = parse([
++			{ type: "right_now_post_v3", data: post },
++			{ type: "locked_post_v1", data: lockedPost },
++			{ type: "discreet_right_now_post_v1", data: discreetPost },
++			{ type: "discreet_locked_post_v1", data: discreetPost },
++			{
++				type: "curated_post_v1",
++				data: { "@type": "x", type: "tutorial_hosting_v1" },
++			},
++			{
++				type: "upsell_insert_v1",
++				data: { "@type": "x", type: "xtra_upsell_v1" },
++			},
++		]);
++
++		expect(items.map((item) => item.type)).toEqual([
++			"right_now_post_v3",
++			"locked_post_v1",
++			"discreet_right_now_post_v1",
++			"discreet_locked_post_v1",
++			"curated_post_v1",
++			"upsell_insert_v1",
++		]);
++	});
++
++	it("keeps the post fields a card renders", () => {
++		const [item] = parse([{ type: "right_now_post_v3", data: post }]).items;
++
++		expect(item).toMatchObject({
++			type: "right_now_post_v3",
++			data: {
++				id: 250,
++				profileId: 858,
++				displayName: "Ada",
++				text: "Here for coffee",
++				distance: 781,
++				hosting: false,
++				favorite: false,
++				recentlyChatted: true,
++				media: [
++					{
++						type: "image_v1",
++						data: {
++							mediaId: 31,
++							thumbnailUrl:
++								"https://cdns.grindr.com/images/thumb/480x480/abc",
++							shouldBlur: false,
++							isNsfw: false,
++						},
++					},
++				],
++			},
++		});
++	});
++
++	it("reads the locked post kind", () => {
++		const [item] = parse([
++			{ type: "locked_post_v1", data: lockedPost },
++		]).items;
++
++		expect(item?.type === "locked_post_v1" && item.data.type).toBe(
++			"xtra_post_v1",
++		);
++	});
++
++	it("keeps unset discreet profile fields as null", () => {
++		const [item] = parse([
++			{
++				type: "discreet_right_now_post_v1",
++				data: {
++					...discreetPost,
++					profileFields: { age: 18, height: 123, weight: null },
++				},
++			},
++		]).items;
++
++		expect(
++			item?.type === "discreet_right_now_post_v1" &&
++				item.data.profileFields,
++		).toEqual({ age: 18, height: 123, weight: null, position: null });
++	});
++
++	it("accepts curated and upsell items without data", () => {
++		const { items } = parse([
++			{ type: "curated_post_v1" },
++			{ type: "upsell_insert_v1" },
++		]);
++
++		expect(items).toEqual([
++			{ type: "curated_post_v1", data: {} },
++			{ type: "upsell_insert_v1", data: {} },
++		]);
++	});
++
++	it("drops an item of an unknown type and keeps the rest", () => {
++		vi.spyOn(console, "warn").mockImplementation(() => {});
++
++		const { items } = parse([
++			{ type: "story_post_v9", data: {} },
++			{ type: "right_now_post_v3", data: post },
++		]);
++
++		expect(items.map((item) => item.type)).toEqual(["right_now_post_v3"]);
++	});
++
++	it("drops a media entry without image URLs and keeps the post", () => {
++		vi.spyOn(console, "warn").mockImplementation(() => {});
++
++		const [item] = parse([
++			{
++				type: "right_now_post_v3",
++				data: {
++					...post,
++					media: [{ type: "image_v1", data: {} }, media],
++				},
++			},
++		]).items;
++
++		expect(
++			item?.type === "right_now_post_v3" && item.data.media,
++		).toHaveLength(1);
++	});
++
++	it("reads an unknown locked post kind as null", () => {
++		vi.spyOn(console, "warn").mockImplementation(() => {});
++
++		const [item] = parse([
++			{
++				type: "locked_post_v1",
++				data: { ...lockedPost, type: "gold_post_v1" },
++			},
++		]).items;
++
++		expect(item?.type === "locked_post_v1" && item.data.type).toBeNull();
++	});
++
++	it("rejects a post without its id", () => {
++		const withoutId = Object.fromEntries(
++			Object.entries(post).filter(([key]) => key !== "id"),
++		);
++
++		expect(
++			rightNowFeedResponseSchema.safeParse({
++				items: [{ type: "right_now_post_v3", data: withoutId }],
++				viewerCount: 0,
++			}).success,
++		).toBe(false);
++	});
++});
+diff --git a/src/lib/model/right-now/feed.ts b/src/lib/model/right-now/feed.ts
+new file mode 100644
+index 00000000..ac94a222
+--- /dev/null
++++ b/src/lib/model/right-now/feed.ts
+@@ -0,0 +1,156 @@
++import z from "zod";
++
++import { filterPositionSchema } from "#lib/model/browse/grid/filters.ts";
++import { mediaHashPublicSchema, mediaUrlSchema } from "#lib/model/media.ts";
++import {
++	arrayOfKnownVariants,
++	arrayOfParsableEntries,
++	knownValueOrNull,
++	serverDefault,
++} from "#lib/model/tolerance.ts";
++import { unixTimestampMsSchema } from "#lib/model/types.ts";
++
++export const rightNowFeedSortSchema = z.enum(["DISTANCE", "NEWEST"]);
++export type RightNowFeedSort = z.infer<typeof rightNowFeedSortSchema>;
++
++export const rightNowFeedQuerySchema = z.object({
++	sort: rightNowFeedSortSchema.optional(),
++	hosting: z.boolean().optional(),
++	ageMin: z.int().nonnegative().optional(),
++	ageMax: z.int().nonnegative().optional(),
++	sexualPositions: filterPositionSchema.optional(),
++});
++export type RightNowFeedQuery = z.infer<typeof rightNowFeedQuerySchema>;
++
++export const rightNowPostMediaItemSchema = z.object({
++	type: z.enum(["image_v1", "album_v1"]),
++	data: z.object({
++		mediaId: z.int(),
++		thumbnailUrl: mediaUrlSchema,
++		fullImageUrl: mediaUrlSchema,
++		shouldBlur: serverDefault({ value: z.boolean(), fallback: false }),
++		isNsfw: serverDefault({ value: z.boolean(), fallback: false }),
++	}),
++});
++export type RightNowPostMediaItem = z.infer<typeof rightNowPostMediaItemSchema>;
++
++const rightNowPostMediaSchema = arrayOfParsableEntries({
++	entries: rightNowPostMediaItemSchema,
++	label: "right now post media",
++});
++
++const lockedPostKindSchema = knownValueOrNull({
++	value: z.enum(["xtra_post_v1", "unlimited_post_v1"]),
++	label: "right now locked post kind",
++}).optional();
++
++export const postDataSchema = z.object({
++	id: z.int(),
++	profileId: z.int().nonnegative(),
++	mediaHash: mediaHashPublicSchema.optional(),
++	displayName: z.string().optional(),
++	media: rightNowPostMediaSchema,
++	onlineUntil: unixTimestampMsSchema.optional(),
++	text: z.string().optional(),
++	distance: z.int().nonnegative().optional(),
++	type: lockedPostKindSchema,
++	hosting: z.boolean(),
++	posted: unixTimestampMsSchema,
++	expiration: unixTimestampMsSchema,
++	recentlyChatted: z.boolean(),
++	favorite: z.boolean(),
++	lat: z.number().optional(),
++	lon: z.number().optional(),
++	isOnPrep: z.boolean().optional(),
++});
++export type PostData = z.infer<typeof postDataSchema>;
++
++export const discreetPostDataSchema = z.object({
++	id: z.int(),
++	media: rightNowPostMediaSchema.optional(),
++	onlineUntil: unixTimestampMsSchema.optional(),
++	text: z.string().optional(),
++	distance: z.int().nonnegative().optional(),
++	lat: z.number().optional(),
++	lon: z.number().optional(),
++	type: lockedPostKindSchema,
++	hosting: z.boolean(),
++	posted: unixTimestampMsSchema,
++	expiration: unixTimestampMsSchema,
++	profileFields: z.object({
++		age: z.int().nullable().default(null),
++		height: z.number().nullable().default(null),
++		weight: z.number().nullable().default(null),
++		position: z.int().nullable().default(null),
++	}),
++});
++export type DiscreetPostData = z.infer<typeof discreetPostDataSchema>;
++
++export const curatedPostDataSchema = z.object({
++	type: knownValueOrNull({
++		value: z.enum([
++			"tutorial_australia_v1",
++			"tutorial_hosting_v1",
++			"tutorial_dense_market_v1",
++		]),
++		label: "right now curated post kind",
++	}).optional(),
++});
++
++export const upsellInsertDataSchema = z.object({
++	type: knownValueOrNull({
++		value: z.enum(["xtra_upsell_v1", "unlimited_upsell_v1"]),
++		label: "right now upsell kind",
++	}).optional(),
++});
++
++export const rightNowPostSchema = z.object({
++	type: z.literal("right_now_post_v3"),
++	data: postDataSchema,
++});
++
++export const lockedPostSchema = z.object({
++	type: z.literal("locked_post_v1"),
++	data: postDataSchema,
++});
++
++export const discreetPostSchema = z.object({
++	type: z.literal("discreet_right_now_post_v1"),
++	data: discreetPostDataSchema,
++});
++
++export const discreetLockedPostSchema = z.object({
++	type: z.literal("discreet_locked_post_v1"),
++	data: discreetPostDataSchema,
++});
++
++export const curatedPostSchema = z.object({
++	type: z.literal("curated_post_v1"),
++	data: curatedPostDataSchema.default({}),
++});
++
++export const upsellInsertSchema = z.object({
++	type: z.literal("upsell_insert_v1"),
++	data: upsellInsertDataSchema.default({}),
++});
++
++export const rightNowFeedResponseItemSchema = z.discriminatedUnion("type", [
++	rightNowPostSchema,
++	lockedPostSchema,
++	discreetPostSchema,
++	discreetLockedPostSchema,
++	curatedPostSchema,
++	upsellInsertSchema,
++]);
++export type RightNowFeedResponseItem = z.infer<
++	typeof rightNowFeedResponseItemSchema
++>;
++
++export const rightNowFeedResponseSchema = z.object({
++	items: arrayOfKnownVariants({
++		variants: rightNowFeedResponseItemSchema,
++		label: "right now feed",
++	}),
++	viewerCount: z.int().nonnegative(),
++});
++export type RightNowFeedResponse = z.infer<typeof rightNowFeedResponseSchema>;
+diff --git a/src/lib/model/right-now/filters.ts b/src/lib/model/right-now/filters.ts
+new file mode 100644
+index 00000000..04f905dc
+--- /dev/null
++++ b/src/lib/model/right-now/filters.ts
+@@ -0,0 +1,21 @@
++import z from "zod";
++
++import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
++import { rightNowFeedSortSchema } from "./feed";
++
++export const rightNowFeedFiltersSchema = gridSearchFiltersSchema
++	.pick({
++		ageEnabled: true,
++		age: true,
++		positionEnabled: true,
++		positions: true,
++	})
++	.extend({
++		sort: rightNowFeedSortSchema.default("NEWEST"),
++		hostingEnabled: z.boolean().default(false),
++		hosting: z.boolean().default(true),
++	});
++export type RightNowFeedFilters = z.infer<typeof rightNowFeedFiltersSchema>;
++
++export const defaultRightNowFeedFilters: RightNowFeedFilters =
++	rightNowFeedFiltersSchema.parse({});
+diff --git a/src/lib/model/right-now.ts b/src/lib/model/right-now/index.ts
+similarity index 100%
+rename from src/lib/model/right-now.ts
+rename to src/lib/model/right-now/index.ts
+diff --git a/src/lib/model/users/profiles.ts b/src/lib/model/users/profiles.ts
+index cbb3b88b..065ec3e5 100644
+--- a/src/lib/model/users/profiles.ts
++++ b/src/lib/model/users/profiles.ts
+@@ -6,7 +6,7 @@ import { mediaHashPublicSchema } from "#lib/model/media.ts";
+ import {
+ 	rightNowShareLocationSchema,
+ 	rightNowStatusSchema,
+-} from "#lib/model/right-now.ts";
++} from "#lib/model/right-now/index.ts";
+ import {
+ 	knownValueOr,
+ 	knownValueOrNull,
+diff --git a/src/lib/util/reconciling-list-state.svelte.test.ts b/src/lib/util/reconciling-list-state.svelte.test.ts
+index c3518ee2..a9f3ae77 100644
+--- a/src/lib/util/reconciling-list-state.svelte.test.ts
++++ b/src/lib/util/reconciling-list-state.svelte.test.ts
+@@ -221,6 +221,40 @@ describe("ReconcilingListState", () => {
+ 		expect(state.refreshing).toBe(false);
+ 	});
+ 
++	it("keeps loading until the newest of two overlapping loads finishes", async () => {
++		const firstGate = deferred<Item[]>();
++		fetchMock.mockReturnValueOnce(firstGate.promise);
++		const state = new TestList();
++
++		const secondGate = deferred<Item[]>();
++		fetchMock.mockReturnValueOnce(secondGate.promise);
++		state.retry();
++
++		firstGate.resolve([item(1)]);
++		await new Promise((resolve) => setTimeout(resolve, 0));
++		expect(state.loading).toBe(true);
++		expect(ids(state)).toEqual([]);
++
++		secondGate.resolve([item(2)]);
++		await waitForLoaded(state);
++		expect(ids(state)).toEqual([2]);
++	});
++
++	it("stays active while any attached view remains", async () => {
++		fetchMock.mockResolvedValueOnce([item(1)]);
++		const state = new TestList();
++		await waitForLoaded(state);
++
++		const detachFirst = state.attachView();
++		const detachSecond = state.attachView();
++		detachFirst();
++		detachFirst();
++		expect(state.viewActive).toBe(true);
++
++		detachSecond();
++		expect(state.viewActive).toBe(false);
++	});
++
+ 	it("stays silent when a superseded refresh fails", async () => {
+ 		fetchMock.mockResolvedValueOnce([item(1)]);
+ 		const state = new TestList();
+diff --git a/src/lib/util/reconciling-list-state.svelte.ts b/src/lib/util/reconciling-list-state.svelte.ts
+index 96504f3a..d3e5ac0e 100644
+--- a/src/lib/util/reconciling-list-state.svelte.ts
++++ b/src/lib/util/reconciling-list-state.svelte.ts
+@@ -11,7 +11,6 @@ export abstract class ReconcilingListState<TItem, TSnapshot, TKey = number> {
+ 	error: Error | null = $state(null);
+ 	visibleCount = $state(0);
+ 	scrollY = 0;
+-	viewActive = false;
+ 
+ 	readonly #pageSize: number;
+ 	readonly #refreshErrorLabel: string;
+@@ -24,6 +23,8 @@ export abstract class ReconcilingListState<TItem, TSnapshot, TKey = number> {
+ 	#unlisten: Promise<() => void> | null = null;
+ 	#buffer: TItem[] | null = null;
+ 	#generation = new Generation();
++	#hardLoads = new Generation();
++	#attachedViews = 0;
+ 	#refreshRequestedSinceFetchStart = false;
+ 
+ 	constructor({
+@@ -63,13 +64,16 @@ export abstract class ReconcilingListState<TItem, TSnapshot, TKey = number> {
+ 	}
+ 
+ 	attachView(): () => void {
+-		this.viewActive = true;
++		this.#attachedViews += 1;
+ 		untrack(() => {
+ 			if (!this.#loaded) this.load();
+ 			else if (this.#stale) void this.refresh({ automatic: true });
+ 		});
++		let attached = true;
+ 		return () => {
+-			this.viewActive = false;
++			if (!attached) return;
++			attached = false;
++			this.#attachedViews -= 1;
+ 		};
+ 	}
+ 
+@@ -83,6 +87,10 @@ export abstract class ReconcilingListState<TItem, TSnapshot, TKey = number> {
+ 		return this.visibleCount < this.length;
+ 	}
+ 
++	get viewActive(): boolean {
++		return this.#attachedViews > 0;
++	}
++
+ 	loadMore(): void {
+ 		if (!this.hasMore) return;
+ 		this.visibleCount += this.#pageSize;
+@@ -141,6 +149,7 @@ export abstract class ReconcilingListState<TItem, TSnapshot, TKey = number> {
+ 	}
+ 
+ 	async #hardLoad(): Promise<void> {
++		const hardLoad = this.#hardLoads.next();
+ 		this.#attempted = true;
+ 		this.loading = true;
+ 		this.error = null;
+@@ -150,8 +159,10 @@ export abstract class ReconcilingListState<TItem, TSnapshot, TKey = number> {
+ 			this.error =
+ 				error instanceof Error ? error : new Error(String(error));
+ 		} finally {
+-			this.loading = false;
+-			this.#runRequestedRefresh();
++			if (!this.#hardLoads.isStale(hardLoad)) {
++				this.loading = false;
++				this.#runRequestedRefresh();
++			}
+ 		}
+ 	}
+ 
+diff --git a/src/routes/(protected)/(navbar)/(root)/+page.svelte b/src/routes/(protected)/(navbar)/(root)/+page.svelte
+index f4f008ba..bef680cc 100644
+--- a/src/routes/(protected)/(navbar)/(root)/+page.svelte
++++ b/src/routes/(protected)/(navbar)/(root)/+page.svelte
+@@ -1,20 +1,13 @@
+ <script lang="ts">
+-	import {
+-		hydratePreferences,
+-		preferencesSnapshot,
+-	} from "#lib/app-data/preferences.svelte.ts";
+ 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
++	import LocationGate from "#lib/components/location-chooser/LocationGate.svelte";
+ 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
+ 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
+ 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
+ 	import { revealedGridScrollTop } from "./grid-reveal";
+ 	import Grid from "./Grid.svelte";
+-	import LocationChooser from "./LocationEmpty.svelte";
+ 	import TopBar from "./top-bar/TopBar.svelte";
+ 
+-	const preferencesHydrated = hydratePreferences();
+-	const geohash = $derived(preferencesSnapshot().geohash);
+-
+ 	let gridContainer: HTMLElement | null = $state(null);
+ 
+ 	restoreScrollOnce({
+@@ -41,12 +34,8 @@
+ <svelte:head>
+ 	<title>Open Grind</title>
+ </svelte:head>
+-{#await preferencesHydrated then}
+-	{#if geohash === null}
+-		<main class="m-auto flex max-w-full flex-1">
+-			<LocationChooser />
+-		</main>
+-	{:else}
++<LocationGate>
++	{#snippet children({ geohash })}
+ 		<main class="screen-nav-host">
+ 			<TopBar />
+ 			{#if !gridState.loading && !gridState.error}
+@@ -77,5 +66,5 @@
+ 				class="bottom-nav-clear"
+ 			/>
+ 		</main>
+-	{/if}
+-{/await}
++	{/snippet}
++</LocationGate>
+diff --git a/src/routes/(protected)/(navbar)/(root)/EmptyGrid.svelte b/src/routes/(protected)/(navbar)/(root)/EmptyGrid.svelte
+index 232039f5..74475a71 100644
+--- a/src/routes/(protected)/(navbar)/(root)/EmptyGrid.svelte
++++ b/src/routes/(protected)/(navbar)/(root)/EmptyGrid.svelte
+@@ -8,11 +8,10 @@
+ 	import * as Empty from "#lib/components/ui/empty/index.ts";
+ 	import { sentFilterKeys } from "#lib/grid/grid-query.ts";
+ 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
+-	import { defaultFilters } from "#lib/model/browse/grid/filters.ts";
+ 
+ 	const sentFilters = $derived(
+ 		sentFilterKeys({
+-			filters: gridState.filters.value ?? defaultFilters,
++			filters: gridState.filters.current,
+ 			genderFilterFlag: genderFilterFlag(),
+ 		}),
+ 	);
+diff --git a/src/routes/(protected)/(navbar)/(root)/grid-page.svelte.test.ts b/src/routes/(protected)/(navbar)/(root)/grid-page.svelte.test.ts
+index d1e013b5..c696c3b0 100644
+--- a/src/routes/(protected)/(navbar)/(root)/grid-page.svelte.test.ts
++++ b/src/routes/(protected)/(navbar)/(root)/grid-page.svelte.test.ts
+@@ -61,7 +61,9 @@ vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+ 	preferencesSnapshot: () => ({ geohash: "u33dbc" }),
+ }));
+ vi.mock("./top-bar/TopBar.svelte", () => ({ default: () => {} }));
+-vi.mock("./LocationEmpty.svelte", () => ({ default: () => {} }));
++vi.mock("#lib/components/location-chooser/LocationEmpty.svelte", () => ({
++	default: () => {},
++}));
+ vi.mock("./EmptyGrid.svelte", () => ({ default: () => {} }));
+ vi.mock("./GridProfileMiniCard.svelte", () => ({ default: () => {} }));
+ vi.mock("#lib/components/feedback/DataRefreshControl.svelte", () => ({
+diff --git a/src/routes/(protected)/(navbar)/(root)/top-bar/AgeQuickFilter.svelte.test.ts b/src/routes/(protected)/(navbar)/(root)/top-bar/AgeQuickFilter.svelte.test.ts
+deleted file mode 100644
+index 55f7c556..00000000
+--- a/src/routes/(protected)/(navbar)/(root)/top-bar/AgeQuickFilter.svelte.test.ts
++++ /dev/null
+@@ -1,76 +0,0 @@
+-// @vitest-environment jsdom
+-
+-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+-import { flushSync } from "svelte";
+-import { afterEach, describe, expect, it, vi } from "vitest";
+-
+-vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+-	getPreferences: vi.fn(() => Promise.resolve({})),
+-	setPreferences: vi.fn(() => Promise.resolve()),
+-}));
+-
+-vi.mock("#lib/grid/grid-state.svelte.ts", async () => {
+-	const { GridSearchFiltersState } =
+-		await import("#lib/grid/grid-search-filters-state.svelte.ts");
+-	return {
+-		gridState: {
+-			filters: new GridSearchFiltersState({ onQueryChange: vi.fn() }),
+-		},
+-	};
+-});
+-
+-vi.stubGlobal(
+-	"ResizeObserver",
+-	class {
+-		observe() {}
+-		unobserve() {}
+-		disconnect() {}
+-	},
+-);
+-
+-import { gridState } from "#lib/grid/grid-state.svelte.ts";
+-import { defaultFilters } from "#lib/model/browse/grid/filters.ts";
+-import AgeQuickFilter from "./AgeQuickFilter.svelte";
+-
+-afterEach(() => {
+-	cleanup();
+-	gridState.filters.reset();
+-});
+-
+-describe("AgeQuickFilter", () => {
+-	it("keeps an in-progress edit when the stored filters change underneath", async () => {
+-		await gridState.filters.ready;
+-		render(AgeQuickFilter, { props: { open: true } });
+-		flushSync();
+-
+-		expect(document.body.textContent).toContain("18 years & over");
+-
+-		gridState.filters.set({ age: [30, 40] });
+-		flushSync();
+-
+-		expect(document.body.textContent).toContain("18 years & over");
+-		expect(document.body.textContent).not.toContain("30 - 40");
+-	});
+-
+-	it("keeps reset available at the default age range, where it changes nothing", async () => {
+-		await gridState.filters.ready;
+-		render(AgeQuickFilter, { props: { open: true } });
+-		flushSync();
+-
+-		const reset = screen.getByRole("button", { name: "Reset" });
+-		const filterSwitch = screen.getByRole("switch", {
+-			name: "Filter by age",
+-		});
+-
+-		expect(reset).toHaveProperty("disabled", false);
+-
+-		await fireEvent.click(reset);
+-
+-		expect(document.body.textContent).toContain("18 years & over");
+-		expect(filterSwitch.getAttribute("aria-checked")).toBe("false");
+-
+-		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+-
+-		expect(gridState.filters.snapshot()).toEqual(defaultFilters);
+-	});
+-});
+diff --git a/src/routes/(protected)/(navbar)/(root)/top-bar/PositionQuickFilter.svelte b/src/routes/(protected)/(navbar)/(root)/top-bar/PositionQuickFilter.svelte
+deleted file mode 100644
+index 4381a759..00000000
+--- a/src/routes/(protected)/(navbar)/(root)/top-bar/PositionQuickFilter.svelte
++++ /dev/null
+@@ -1,43 +0,0 @@
+-<script lang="ts">
+-	import { untrack } from "svelte";
+-	import type z from "zod";
+-
+-	import FilterDrawer from "#lib/components/filters/FilterDrawer.svelte";
+-	import PositionFilterToggle from "#lib/components/filters/position/PositionFilterToggle.svelte";
+-	import { gridState } from "#lib/grid/grid-state.svelte.ts";
+-	import { defaultFilters } from "#lib/model/browse/grid/filters.ts";
+-	import type { filterPositionSchema } from "#lib/model/browse/grid/filters.ts";
+-
+-	let { open = $bindable() }: { open: boolean } = $props();
+-
+-	let filters = $state(gridState.filters.snapshot());
+-	let { positionEnabled: enabled, positions: value } = $derived(filters);
+-
+-	$effect(() => {
+-		if (open) {
+-			filters = untrack(() => gridState.filters.snapshot());
+-		}
+-	});
+-</script>
+-
+-<FilterDrawer
+-	bind:open
+-	bind:enabled
+-	title="Positions"
+-	switchLabel="Filter by position"
+-	onreset={() => {
+-		value = defaultFilters.positions;
+-	}}
+-	onapply={() =>
+-		gridState.filters.set({ positionEnabled: enabled, positions: value })}
+->
+-	<PositionFilterToggle
+-		bind:value={
+-			() => value,
+-			(v: z.infer<typeof filterPositionSchema>) => {
+-				enabled = true;
+-				value = v;
+-			}
+-		}
+-	/>
+-</FilterDrawer>
+diff --git a/src/routes/(protected)/(navbar)/(root)/top-bar/QuickFilters.svelte b/src/routes/(protected)/(navbar)/(root)/top-bar/QuickFilters.svelte
+index d7719c29..1f081a4b 100644
+--- a/src/routes/(protected)/(navbar)/(root)/top-bar/QuickFilters.svelte
++++ b/src/routes/(protected)/(navbar)/(root)/top-bar/QuickFilters.svelte
+@@ -2,13 +2,12 @@
+ 	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
+ 
+ 	import { genderFilterFlag } from "#lib/api/feature-flags-state.svelte.ts";
++	import AgeQuickFilter from "#lib/components/filters/age/AgeQuickFilter.svelte";
++	import PositionQuickFilter from "#lib/components/filters/position/PositionQuickFilter.svelte";
+ 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
+ 	import { buttonVariants } from "#lib/components/ui/button/index.ts";
+ 	import * as ToggleGroup from "#lib/components/ui/toggle-group/index.ts";
+ 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
+-	import { defaultFilters } from "#lib/model/browse/grid/filters.ts";
+-	import AgeQuickFilter from "./AgeQuickFilter.svelte";
+-	import PositionQuickFilter from "./PositionQuickFilter.svelte";
+ 	import { sentFilterKeysWithoutQuickFilter } from "./quick-filters";
+ 
+ 	let {
+@@ -18,7 +17,7 @@
+ 
+ 	const TOGGLE_FILTER_KEYS = ["isOnline", "isRightNow", "isFresh"] as const;
+ 
+-	const filters = $derived(gridState.filters.value ?? defaultFilters);
++	const filters = $derived(gridState.filters.current);
+ 	const { ageEnabled, positionEnabled } = $derived(filters);
+ 	const sheetOnlyFiltersSent = $derived(
+ 		sentFilterKeysWithoutQuickFilter({
+@@ -80,5 +79,8 @@
+ 	</ToggleGroup.Item>
+ </ToggleGroup.Root>
+ 
+-<AgeQuickFilter bind:open={openFilters.age} />
+-<PositionQuickFilter bind:open={openFilters.position} />
++<AgeQuickFilter bind:open={openFilters.age} filters={gridState.filters} />
++<PositionQuickFilter
++	bind:open={openFilters.position}
++	filters={gridState.filters}
++/>
+diff --git a/src/routes/(protected)/(navbar)/(root)/top-bar/TopBar.svelte b/src/routes/(protected)/(navbar)/(root)/top-bar/TopBar.svelte
+index eb43d276..ea4c1e45 100644
+--- a/src/routes/(protected)/(navbar)/(root)/top-bar/TopBar.svelte
++++ b/src/routes/(protected)/(navbar)/(root)/top-bar/TopBar.svelte
+@@ -1,7 +1,6 @@
+ <script lang="ts">
+ 	import CommandCenterTrigger from "#lib/components/command-center/CommandCenterTrigger.svelte";
+-	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
+-	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
++	import QuickFiltersBar from "#lib/components/filters/QuickFiltersBar.svelte";
+ 	import GridFilters from "../GridFilters.svelte";
+ 	import LocationChange from "../LocationChange.svelte";
+ 	import QuickFilters from "./QuickFilters.svelte";
+@@ -9,21 +8,9 @@
+ 	let openFilters = $state({ all: false, age: false, position: false });
+ </script>
+ 
+-<ProgressiveBlur
+-	data-fixed-header
+-	class="fixed top-0 left-0 z-10 w-full"
+-	bgClass="bg-linear-to-b from-background to-transparent"
+-	contentClass="flex flex-col pt-fixed-header"
+-	direction="topToBottom"
+-	{@attach topChrome}
+->
+-	<div
+-		data-scroll-intent="x"
+-		class="scrollbar-thin flex gap-0.5 overflow-x-auto p-4 pt-0"
+-	>
+-		<LocationChange />
+-		<QuickFilters bind:openFilters />
+-		<CommandCenterTrigger />
+-	</div>
+-</ProgressiveBlur>
++<QuickFiltersBar>
++	<LocationChange />
++	<QuickFilters bind:openFilters />
++	<CommandCenterTrigger />
++</QuickFiltersBar>
+ <GridFilters bind:open={openFilters.all} />
+diff --git a/src/routes/(protected)/(navbar)/interest/views/views-state.svelte.ts b/src/routes/(protected)/(navbar)/interest/views/views-state.svelte.ts
+index d1674ca6..dcd041c8 100644
+--- a/src/routes/(protected)/(navbar)/interest/views/views-state.svelte.ts
++++ b/src/routes/(protected)/(navbar)/interest/views/views-state.svelte.ts
+@@ -1,6 +1,5 @@
+ import { accountScoped } from "#lib/api/account-caches.ts";
+-import { markBlockedProfilesUnviewable } from "#lib/api/browse/blocks.ts";
+-import { markHiddenProfilesUnviewable } from "#lib/api/browse/hides.ts";
++import { markBlockedAndHiddenProfilesUnviewable } from "#lib/api/browse/unviewable-profiles.ts";
+ import { showErrorToast } from "#lib/api/error-toast.ts";
+ import { getViews } from "#lib/api/interest/views.ts";
+ import {
+@@ -122,12 +121,7 @@ export class ViewsState extends ReconcilingListState<
+ 	}
+ 
+ 	protected async fetch(): Promise<ViewsSnapshot> {
+-		void markBlockedProfilesUnviewable().catch((error) =>
+-			console.error(error),
+-		);
+-		void markHiddenProfilesUnviewable().catch((error) =>
+-			console.error(error),
+-		);
++		markBlockedAndHiddenProfilesUnviewable();
+ 		const views = await getViews();
+ 		const listed = views.profiles.length + views.previews.length;
+ 		return {
+diff --git a/src/routes/(protected)/(navbar)/right-now/+page.svelte b/src/routes/(protected)/(navbar)/right-now/+page.svelte
+index 475241a8..7bbdf6bd 100644
+--- a/src/routes/(protected)/(navbar)/right-now/+page.svelte
++++ b/src/routes/(protected)/(navbar)/right-now/+page.svelte
+@@ -1,20 +1,12 @@
+ <script lang="ts">
+-	import SmileySadIcon from "phosphor-svelte/lib/SmileySadIcon";
++	import LocationGate from "#lib/components/location-chooser/LocationGate.svelte";
++	import RightNowFeedScreen from "./RightNowFeedScreen.svelte";
+ 
+-	import * as Alert from "#lib/components/ui/alert/index.ts";
+-	import Link from "#lib/components/ui/link/Link.svelte";
++	let { data }: import("./$types").PageProps = $props();
+ </script>
+ 
+-<main class="flex flex-1 px-8">
+-	<Alert.Root class="m-auto w-full max-w-sm">
+-		<SmileySadIcon size="2em" color="#ffba20" weight="fill" />
+-		<Alert.Title>Unimplemented</Alert.Title>
+-		<Alert.Description>
+-			"Right now" tab is not implemented yet, tracking in <Link
+-				href="https://git.opengrind.org/open-grind/open-grind/issues/43"
+-			>
+-				#43
+-			</Link>.
+-		</Alert.Description>
+-	</Alert.Root>
+-</main>
++<LocationGate>
++	{#snippet children({ geohash })}
++		<RightNowFeedScreen ourProfileId={data.ourProfileId} {geohash} />
++	{/snippet}
++</LocationGate>
+diff --git a/src/routes/(protected)/(navbar)/right-now/DiscreetPostCard.svelte b/src/routes/(protected)/(navbar)/right-now/DiscreetPostCard.svelte
+new file mode 100644
+index 00000000..29cd6001
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/DiscreetPostCard.svelte
+@@ -0,0 +1,76 @@
++<script lang="ts">
++	import DetectiveIcon from "phosphor-svelte/lib/DetectiveIcon";
++
++	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
++	import { sexualPositions } from "#lib/model/users/profiles.ts";
++	import { labelFromMap } from "#lib/util/options.ts";
++	import { formatHeight, formatWeightGrams } from "#lib/util/units.ts";
++	import type { DiscreetPostData } from "#lib/model/right-now/feed.ts";
++	import RightNowPostMeta from "./RightNowPostMeta.svelte";
++	import RightNowPostPhoto from "./RightNowPostPhoto.svelte";
++
++	let { post }: { post: DiscreetPostData } = $props();
++
++	const headlineId = $props.id();
++
++	const units = $derived(preferencesSnapshot().units);
++	const photo = $derived(post.media?.at(0));
++	const fields = $derived(
++		[
++			post.profileFields.age?.toString(),
++			post.profileFields.height === null
++				? undefined
++				: formatHeight(post.profileFields.height, units),
++			post.profileFields.weight === null
++				? undefined
++				: formatWeightGrams(post.profileFields.weight, units),
++			post.profileFields.position === null
++				? undefined
++				: labelFromMap({
++						labels: sexualPositions,
++						id: post.profileFields.position,
++					}),
++		].filter((field) => field !== undefined),
++	);
++</script>
++
++<article
++	data-slot="right-now-discreet-post"
++	aria-labelledby={headlineId}
++	class="flex gap-3 py-3"
++>
++	<div
++		class="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
++	>
++		<DetectiveIcon class="size-6" />
++	</div>
++	<div class="flex min-w-0 flex-1 flex-col gap-2">
++		<h2
++			id={headlineId}
++			class={[
++				"font-heading text-base font-semibold wrap-break-word whitespace-pre-wrap",
++				{ "text-muted-foreground": !post.text },
++			]}
++		>
++			{post.text || "Discreet post"}
++		</h2>
++		{#if fields.length > 0}
++			<p
++				data-slot="right-now-discreet-post-fields"
++				class="text-sm text-muted-foreground"
++			>
++				{fields.join(" · ")}
++			</p>
++		{/if}
++		{#if photo}
++			<RightNowPostPhoto media={photo} />
++		{/if}
++		<div class="flex min-h-9 items-center">
++			<RightNowPostMeta
++				posted={post.posted}
++				distance={post.distance}
++				hosting={post.hosting}
++			/>
++		</div>
++	</div>
++</article>
+diff --git a/src/routes/(protected)/(navbar)/right-now/DiscreetPostCard.svelte.test.ts b/src/routes/(protected)/(navbar)/right-now/DiscreetPostCard.svelte.test.ts
+new file mode 100644
+index 00000000..c6625564
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/DiscreetPostCard.svelte.test.ts
+@@ -0,0 +1,90 @@
++// @vitest-environment jsdom
++
++import { cleanup, render, screen, within } from "@testing-library/svelte";
++import { afterEach, describe, expect, it } from "vitest";
++
++import { SexualPosition } from "#lib/model/users/profiles.ts";
++import type { DiscreetPostData } from "#lib/model/right-now/feed.ts";
++import DiscreetPostCard from "./DiscreetPostCard.svelte";
++import { discreetPostData, photo } from "./feed-post-test-helpers";
++
++function renderCard(overrides: Partial<DiscreetPostData> = {}) {
++	return render(DiscreetPostCard, {
++		props: { post: discreetPostData(overrides) },
++	});
++}
++
++afterEach(cleanup);
++
++describe("a discreet Right Now post card", () => {
++	it("offers no link or button to reach the anonymous author", () => {
++		renderCard({
++			text: "Hosting tonight",
++			hosting: true,
++			distance: 300,
++			onlineUntil: Date.now() + 60_000,
++			media: [photo(1)],
++		});
++
++		const card = screen.getByRole("article", { name: "Hosting tonight" });
++		expect(
++			within(card).getByRole("img", { name: "Post photo" }),
++		).toBeTruthy();
++		expect(within(card).queryAllByRole("link")).toHaveLength(0);
++		expect(within(card).queryAllByRole("button")).toHaveLength(0);
++	});
++
++	it("heads the post with its text", () => {
++		renderCard({ text: "Anyone up?" });
++
++		expect(
++			screen.getByRole("heading", { name: "Anyone up?" }),
++		).toBeTruthy();
++		expect(screen.queryByText("Discreet post")).toBeNull();
++	});
++
++	it("lists the profile fields the author shared", () => {
++		renderCard({
++			profileFields: {
++				age: 27,
++				height: 180,
++				weight: 70_000,
++				position: SexualPosition.VersTop,
++			},
++		});
++
++		expect(screen.getByText("27 · 180 cm · 70 kg · Vers Top")).toBeTruthy();
++	});
++
++	it("leaves out the profile fields the author kept private", () => {
++		renderCard({
++			profileFields: {
++				age: 31,
++				height: null,
++				weight: null,
++				position: null,
++			},
++		});
++
++		expect(screen.getByText("31")).toBeTruthy();
++		expect(screen.queryByText(/·/)).toBeNull();
++	});
++
++	it("shows no profile fields line when the author shared none", () => {
++		const { container } = renderCard();
++
++		expect(
++			container.querySelector(
++				'[data-slot="right-now-discreet-post-fields"]',
++			),
++		).toBeNull();
++	});
++
++	it("falls back to a generic headline when the post has no text", () => {
++		renderCard();
++
++		expect(
++			screen.getByRole("heading", { name: "Discreet post" }),
++		).toBeTruthy();
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/right-now/EmptyRightNowFeed.svelte b/src/routes/(protected)/(navbar)/right-now/EmptyRightNowFeed.svelte
+new file mode 100644
+index 00000000..9ae3d07f
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/EmptyRightNowFeed.svelte
+@@ -0,0 +1,28 @@
++<script lang="ts">
++	import DropIcon from "phosphor-svelte/lib/DropIcon";
++
++	import { Button } from "#lib/components/ui/button/index.ts";
++	import * as Empty from "#lib/components/ui/empty/index.ts";
++	import type { RightNowFeedFiltersState } from "./right-now-feed-filters-state.svelte";
++
++	let { filters }: { filters: RightNowFeedFiltersState } = $props();
++</script>
++
++<Empty.Root>
++	<Empty.Header>
++		<Empty.Media variant="icon">
++			<DropIcon weight="fill" />
++		</Empty.Media>
++		<Empty.Title>No posts found</Empty.Title>
++		<Empty.Description>
++			Try adjusting your filters or reset them to defaults.
++		</Empty.Description>
++	</Empty.Header>
++	<Empty.Content>
++		<div class="flex gap-2">
++			<Button variant="outline" onclick={() => filters.resetFilters()}>
++				Reset filters
++			</Button>
++		</div>
++	</Empty.Content>
++</Empty.Root>
+diff --git a/src/routes/(protected)/(navbar)/right-now/RightNowFeedList.svelte b/src/routes/(protected)/(navbar)/right-now/RightNowFeedList.svelte
+new file mode 100644
+index 00000000..463cc234
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/RightNowFeedList.svelte
+@@ -0,0 +1,58 @@
++<script lang="ts">
++	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
++	import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
++	import { observeIntersection } from "#lib/util/observe-intersection.ts";
++	import DiscreetPostCard from "./DiscreetPostCard.svelte";
++	import EmptyRightNowFeed from "./EmptyRightNowFeed.svelte";
++	import type { RightNowFeedState } from "./right-now-feed-state.svelte";
++	import RightNowPostCard from "./RightNowPostCard.svelte";
++
++	let {
++		feed,
++		ourProfileId,
++	}: { feed: RightNowFeedState; ourProfileId: number } = $props();
++</script>
++
++{#if feed.loading}
++	{#each Array(4)}
++		<div class="flex gap-3 py-3">
++			<Skeleton class="size-12 shrink-0 rounded-full" />
++			<div class="flex min-w-0 flex-1 flex-col gap-2">
++				<Skeleton class="h-6 w-3/4" />
++				<Skeleton class="aspect-square w-full max-w-3xs rounded-xl" />
++				<Skeleton class="my-2 h-5 w-1/3" />
++			</div>
++		</div>
++	{/each}
++{:else if feed.error && feed.entries.length === 0}
++	<div class="flex flex-1">
++		<ApiErrorDisplay
++			error={feed.error}
++			onRetry={() => feed.retry()}
++			class="m-auto"
++		/>
++	</div>
++{:else if feed.entries.length === 0}
++	<EmptyRightNowFeed filters={feed.filters} />
++{:else}
++	<ul class="flex flex-col">
++		{#each feed.entries as item (item.data.id)}
++			<li>
++				{#if item.type === "right_now_post_v3" || item.type === "locked_post_v1"}
++					<RightNowPostCard post={item.data} {ourProfileId} />
++				{:else}
++					<DiscreetPostCard post={item.data} />
++				{/if}
++			</li>
++		{/each}
++	</ul>
++	{#if feed.hasMore}
++		<div
++			class="h-0"
++			use:observeIntersection={{
++				handle: () => feed.loadMore(),
++				rootMargin: "400px",
++			}}
++		></div>
++	{/if}
++{/if}
+diff --git a/src/routes/(protected)/(navbar)/right-now/RightNowFeedList.svelte.test.ts b/src/routes/(protected)/(navbar)/right-now/RightNowFeedList.svelte.test.ts
+new file mode 100644
+index 00000000..a59e05e9
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/RightNowFeedList.svelte.test.ts
+@@ -0,0 +1,93 @@
++// @vitest-environment jsdom
++
++import { cleanup, render, screen, within } from "@testing-library/svelte";
++import { afterEach, describe, expect, it } from "vitest";
++
++import { discreetPostData, postData } from "./feed-post-test-helpers";
++import type {
++	RightNowFeedPost,
++	RightNowFeedState,
++} from "./right-now-feed-state.svelte";
++import RightNowFeedList from "./RightNowFeedList.svelte";
++
++type FeedListState = Pick<
++	RightNowFeedState,
++	"loading" | "error" | "entries" | "hasMore"
++>;
++
++const OUR_PROFILE_ID = 100;
++
++function stubFeed(items: RightNowFeedPost[]): RightNowFeedState {
++	const feed: FeedListState = {
++		loading: false,
++		error: null,
++		entries: items,
++		hasMore: false,
++	};
++	return feed as unknown as RightNowFeedState;
++}
++
++afterEach(cleanup);
++
++describe("the Right Now feed list", () => {
++	it("renders standard and locked posts as post cards, and both discreet kinds as anonymous cards", () => {
++		render(RightNowFeedList, {
++			props: {
++				ourProfileId: OUR_PROFILE_ID,
++				feed: stubFeed([
++					{
++						type: "right_now_post_v3",
++						data: postData({
++							id: 1,
++							profileId: 201,
++							displayName: "Author 1",
++							text: "Standard post",
++						}),
++					},
++					{
++						type: "locked_post_v1",
++						data: postData({
++							id: 2,
++							profileId: 202,
++							displayName: "Author 2",
++							text: "Locked post",
++						}),
++					},
++					{
++						type: "discreet_right_now_post_v1",
++						data: discreetPostData({
++							id: 3,
++							text: "Discreet post text",
++						}),
++					},
++					{
++						type: "discreet_locked_post_v1",
++						data: discreetPostData({
++							id: 4,
++							text: "Discreet locked post",
++						}),
++					},
++				]),
++			},
++		});
++
++		expect(screen.getAllByRole("article")).toHaveLength(4);
++		for (const { name, author } of [
++			{ name: "Standard post", author: "Author 1" },
++			{ name: "Locked post", author: "Author 2" },
++		]) {
++			const card = screen.getByRole("article", { name });
++			expect(card.getAttribute("data-slot")).toBe("right-now-post");
++			expect(
++				within(card).getByRole("link", { name: `Message ${author}` }),
++			).toBeTruthy();
++		}
++		for (const name of ["Discreet post text", "Discreet locked post"]) {
++			const card = screen.getByRole("article", { name });
++			expect(card.getAttribute("data-slot")).toBe(
++				"right-now-discreet-post",
++			);
++			expect(within(card).queryAllByRole("link")).toHaveLength(0);
++		}
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/right-now/RightNowFeedScreen.svelte b/src/routes/(protected)/(navbar)/right-now/RightNowFeedScreen.svelte
+new file mode 100644
+index 00000000..b498753e
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/RightNowFeedScreen.svelte
+@@ -0,0 +1,58 @@
++<script lang="ts">
++	import { untrack } from "svelte";
++
++	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
++	import QuickFiltersBar from "#lib/components/filters/QuickFiltersBar.svelte";
++	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
++	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
++	import { getRightNowFeedState } from "./right-now-feed-state.svelte";
++	import RightNowFeedList from "./RightNowFeedList.svelte";
++	import QuickFilters from "./top-bar/QuickFilters.svelte";
++
++	let { ourProfileId, geohash }: { ourProfileId: number; geohash: string } =
++		$props();
++
++	const feed = untrack(() => getRightNowFeedState(ourProfileId));
++
++	let container: HTMLDivElement | null = $state(null);
++
++	$effect(() => feed.attachView());
++
++	$effect(() => feed.followLocation(geohash));
++
++	restoreScrollOnce({ container: () => container, state: feed });
++
++	$effect(() =>
++		feed.onStartOver(() => {
++			if (container) container.scrollTop = 0;
++		}),
++	);
++</script>
++
++<main class="screen-nav-host">
++	<QuickFiltersBar>
++		<QuickFilters filters={feed.filters} />
++	</QuickFiltersBar>
++	{#if !feed.loading && !feed.error}
++		<DataRefreshControl
++			{container}
++			updating={feed.refreshing}
++			position="top"
++			onrefresh={() => void feed.refresh()}
++		/>
++	{/if}
++	<div
++		bind:this={container}
++		data-slot="right-now-scroller"
++		class="pull-scroller"
++		onscroll={() => (feed.scrollY = container?.scrollTop ?? 0)}
++	>
++		<div
++			data-refresh-content
++			class="mx-auto min-h-overscrollable flex w-full max-w-160 flex-col px-4 pt-header-clear-17 pb-nav-clear"
++		>
++			<RightNowFeedList {feed} {ourProfileId} />
++		</div>
++	</div>
++	<ScrollToTopButton {container} class="bottom-nav-clear" />
++</main>
+diff --git a/src/routes/(protected)/(navbar)/right-now/RightNowPostCard.svelte b/src/routes/(protected)/(navbar)/right-now/RightNowPostCard.svelte
+new file mode 100644
+index 00000000..0421d5cb
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/RightNowPostCard.svelte
+@@ -0,0 +1,91 @@
++<script lang="ts">
++	import ChatIcon from "phosphor-svelte/lib/ChatIcon";
++
++	import { conversationIdFor } from "#lib/chat/conversation-id.ts";
++	import ProfileStatusIndicator from "#lib/components/profile/ProfileStatusIndicator.svelte";
++	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
++	import * as Avatar from "#lib/components/ui/avatar/index.ts";
++	import { Button } from "#lib/components/ui/button/index.ts";
++	import type { PostData } from "#lib/model/right-now/feed.ts";
++	import RightNowPostMeta from "./RightNowPostMeta.svelte";
++	import RightNowPostPhoto from "./RightNowPostPhoto.svelte";
++
++	let { post, ourProfileId }: { post: PostData; ourProfileId: number } =
++		$props();
++
++	const headlineId = $props.id();
++
++	const photo = $derived(post.media.at(0));
++	const ownPost = $derived(post.profileId === ourProfileId);
++	const conversationId = $derived(
++		conversationIdFor({ profileId: post.profileId, ourProfileId }),
++	);
++	const joinedHeadline = $derived(
++		post.displayName ? `${post.displayName} joined` : "Joined",
++	);
++	const profileLabel = $derived(
++		post.displayName
++			? `View ${post.displayName}'s profile`
++			: "View profile",
++	);
++	const messageLabel = $derived(
++		post.displayName ? `Message ${post.displayName}` : "Message",
++	);
++</script>
++
++<article
++	data-slot="right-now-post"
++	aria-labelledby={headlineId}
++	class="flex gap-3 py-3"
++>
++	<div class="relative h-fit shrink-0">
++		<a
++			href="/profile/{post.profileId}"
++			aria-label={profileLabel}
++			class="block rounded-full"
++		>
++			<Avatar.Root class="size-12 after:rounded-full">
++				<UserAvatar
++					mediaHash={post.mediaHash ?? null}
++					class="size-full *:rounded-full"
++					size="lg"
++				/>
++			</Avatar.Root>
++		</a>
++		<ProfileStatusIndicator
++			onlineUntil={post.onlineUntil}
++			class="pointer-events-none absolute end-0.5 bottom-0.5 rounded-full ring-2 ring-background"
++		/>
++	</div>
++	<div class="flex min-w-0 flex-1 flex-col gap-2">
++		<h2
++			id={headlineId}
++			class={[
++				"font-heading text-base font-semibold wrap-break-word whitespace-pre-wrap",
++				{ "text-muted-foreground": !post.text },
++			]}
++		>
++			{post.text || joinedHeadline}
++		</h2>
++		{#if photo}
++			<RightNowPostPhoto media={photo} />
++		{/if}
++		<div class="flex items-center justify-between gap-2">
++			<RightNowPostMeta
++				posted={post.posted}
++				distance={post.distance}
++				hosting={post.hosting}
++			/>
++			{#if !ownPost}
++				<Button
++					variant="ghost"
++					size="icon"
++					href="/chat/{conversationId}"
++					aria-label={messageLabel}
++				>
++					<ChatIcon class="size-5" />
++				</Button>
++			{/if}
++		</div>
++	</div>
++</article>
+diff --git a/src/routes/(protected)/(navbar)/right-now/RightNowPostCard.svelte.test.ts b/src/routes/(protected)/(navbar)/right-now/RightNowPostCard.svelte.test.ts
+new file mode 100644
+index 00000000..cd4bdade
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/RightNowPostCard.svelte.test.ts
+@@ -0,0 +1,179 @@
++// @vitest-environment jsdom
++
++import { cleanup, render, screen } from "@testing-library/svelte";
++import { afterEach, describe, expect, it, vi } from "vitest";
++
++import { conversationIdFor } from "#lib/chat/conversation-id.ts";
++import type { PostData } from "#lib/model/right-now/feed.ts";
++import { photo, postData } from "./feed-post-test-helpers";
++import RightNowPostCard from "./RightNowPostCard.svelte";
++
++const OUR_PROFILE_ID = 100;
++const AUTHOR_ID = 200;
++
++function renderCard({
++	overrides = {},
++	ourProfileId = OUR_PROFILE_ID,
++}: { overrides?: Partial<PostData>; ourProfileId?: number } = {}) {
++	return render(RightNowPostCard, {
++		props: {
++			post: postData({
++				profileId: AUTHOR_ID,
++				displayName: "Simon",
++				...overrides,
++			}),
++			ourProfileId,
++		},
++	});
++}
++
++afterEach(cleanup);
++
++describe("a Right Now post card", () => {
++	it("heads the post with its text and names the article after it", () => {
++		renderCard({ overrides: { text: "Coffee at mine?" } });
++
++		expect(
++			screen.getByRole("heading", { name: "Coffee at mine?" }),
++		).toBeTruthy();
++		expect(
++			screen.getByRole("article", { name: "Coffee at mine?" }),
++		).toBeTruthy();
++		expect(screen.queryByText("Simon joined")).toBeNull();
++	});
++
++	it("announces that the author joined when the post has no text", () => {
++		renderCard();
++
++		expect(
++			screen.getByRole("heading", { name: "Simon joined" }),
++		).toBeTruthy();
++	});
++
++	it("falls back to a nameless headline and labels for an unnamed author", () => {
++		renderCard({ overrides: { displayName: undefined } });
++
++		expect(screen.getByRole("heading", { name: "Joined" })).toBeTruthy();
++		expect(screen.getByRole("link", { name: "View profile" })).toBeTruthy();
++		expect(screen.getByRole("link", { name: "Message" })).toBeTruthy();
++	});
++
++	it("links the avatar to the author's profile", () => {
++		renderCard();
++
++		expect(
++			screen
++				.getByRole("link", { name: "View Simon's profile" })
++				.getAttribute("href"),
++		).toBe(`/profile/${AUTHOR_ID}`);
++	});
++
++	it("shows the online dot only while the author is online", () => {
++		renderCard({ overrides: { onlineUntil: Date.now() + 60_000 } });
++		expect(screen.getByTitle("Online now")).toBeTruthy();
++		cleanup();
++
++		renderCard({ overrides: { onlineUntil: Date.now() - 60_000 } });
++		expect(screen.queryByTitle("Online now")).toBeNull();
++	});
++
++	it("renders only the first photo", async () => {
++		const first = photo(1);
++		renderCard({ overrides: { media: [first, photo(2)] } });
++
++		const images = screen.getAllByRole("img", { name: "Post photo" });
++		expect(images).toHaveLength(1);
++		await vi.waitFor(() =>
++			expect(images[0]?.getAttribute("src")).toBe(
++				first.data.thumbnailUrl,
++			),
++		);
++	});
++
++	it.each([
++		{ isNsfw: true, shouldBlur: true, blurred: true },
++		{ isNsfw: true, shouldBlur: false, blurred: false },
++		{ isNsfw: false, shouldBlur: true, blurred: false },
++	])(
++		"blurs the photo only when the server marks it as nudity to blur ($isNsfw, $shouldBlur)",
++		({ isNsfw, shouldBlur, blurred }) => {
++			const media = photo(1);
++			renderCard({
++				overrides: {
++					media: [
++						{
++							...media,
++							data: { ...media.data, isNsfw, shouldBlur },
++						},
++					],
++				},
++			});
++
++			expect(screen.queryByText("May contain nudity") !== null).toBe(
++				blurred,
++			);
++		},
++	);
++
++	it("renders no photo when the post has none", () => {
++		renderCard();
++
++		expect(screen.queryByRole("img", { name: "Post photo" })).toBeNull();
++	});
++
++	it("links the chat button to the conversation with the author", () => {
++		renderCard();
++
++		const conversationId = conversationIdFor({
++			profileId: AUTHOR_ID,
++			ourProfileId: OUR_PROFILE_ID,
++		});
++		expect(
++			screen
++				.getByRole("link", { name: "Message Simon" })
++				.getAttribute("href"),
++		).toBe(`/chat/${conversationId}`);
++	});
++
++	it("leaves the chat button off our own post", () => {
++		renderCard({ ourProfileId: AUTHOR_ID });
++
++		expect(
++			screen.getByRole("link", { name: "View Simon's profile" }),
++		).toBeTruthy();
++		expect(screen.queryByRole("link", { name: /^Message/ })).toBeNull();
++		expect(screen.getAllByRole("link")).toHaveLength(1);
++	});
++
++	it("marks hosting posts only", () => {
++		renderCard({ overrides: { hosting: true } });
++		expect(screen.getByText("Hosting")).toBeTruthy();
++		cleanup();
++
++		renderCard({ overrides: { hosting: false } });
++		expect(screen.queryByText("Hosting")).toBeNull();
++	});
++
++	it("shows the distance only when the post carries one", () => {
++		renderCard({ overrides: { distance: 245 } });
++		expect(screen.getByText("245 m")).toBeTruthy();
++		cleanup();
++
++		const { container } = renderCard();
++		expect(
++			container.querySelector('[data-slot="right-now-post-distance"]'),
++		).toBeNull();
++	});
++
++	it("shows how long ago the post went up", () => {
++		const posted = Date.now() - 5 * 60_000 - 30_000;
++		renderCard({ overrides: { posted } });
++
++		expect(
++			screen
++				.getByText("5 mins")
++				.closest("time")
++				?.getAttribute("datetime"),
++		).toBe(new Date(posted).toISOString());
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/right-now/RightNowPostMeta.svelte b/src/routes/(protected)/(navbar)/right-now/RightNowPostMeta.svelte
+new file mode 100644
+index 00000000..92c6074a
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/RightNowPostMeta.svelte
+@@ -0,0 +1,36 @@
++<script lang="ts">
++	import ClockIcon from "phosphor-svelte/lib/ClockIcon";
++	import HouseIcon from "phosphor-svelte/lib/HouseIcon";
++
++	import DistanceFormatted from "#lib/components/profile/DistanceFormatted.svelte";
++	import RelativeTimeDynamic from "#lib/components/shared/RelativeTimeDynamic.svelte";
++
++	let {
++		posted,
++		distance,
++		hosting,
++	}: { posted: number; distance?: number; hosting: boolean } = $props();
++</script>
++
++<div
++	data-slot="right-now-post-meta"
++	class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
++>
++	<span class="flex items-center gap-1">
++		<ClockIcon class="size-4" />
++		<time datetime={new Date(posted).toISOString()}>
++			<RelativeTimeDynamic date={posted} />
++		</time>
++	</span>
++	{#if distance !== undefined}
++		<span data-slot="right-now-post-distance">
++			<DistanceFormatted {distance} />
++		</span>
++	{/if}
++	{#if hosting}
++		<span class="flex items-center">
++			<HouseIcon weight="fill" class="size-4" />
++			<span class="sr-only">Hosting</span>
++		</span>
++	{/if}
++</div>
+diff --git a/src/routes/(protected)/(navbar)/right-now/RightNowPostPhoto.svelte b/src/routes/(protected)/(navbar)/right-now/RightNowPostPhoto.svelte
+new file mode 100644
+index 00000000..95a982e2
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/RightNowPostPhoto.svelte
+@@ -0,0 +1,35 @@
++<script lang="ts">
++	import MediaImage from "#lib/components/shared/MediaImage.svelte";
++	import { proxyMediaUrl } from "#lib/util/media.ts";
++	import type { RightNowPostMediaItem } from "#lib/model/right-now/feed.ts";
++
++	let { media }: { media: RightNowPostMediaItem } = $props();
++
++	const src = $derived(proxyMediaUrl(media.data.thumbnailUrl));
++	const blurred = $derived(media.data.isNsfw && media.data.shouldBlur);
++</script>
++
++<div
++	data-slot="right-now-post-photo"
++	class="relative aspect-square w-full max-w-3xs overflow-hidden rounded-xl bg-muted"
++>
++	<MediaImage
++		{src}
++		alt="Post photo"
++		class="size-full"
++		imgClass={{ "scale-110 blur-xl": blurred }}
++		aspectRatio="1 / 1"
++		tone="photo"
++		size="md"
++		loading="lazy"
++		skeleton
++	/>
++	{#if blurred}
++		<p
++			data-slot="right-now-post-photo-caption"
++			class="absolute inset-x-2 bottom-2 rounded-full bg-background/80 px-3 py-1 text-center text-xs text-muted-foreground"
++		>
++			May contain nudity
++		</p>
++	{/if}
++</div>
+diff --git a/src/routes/(protected)/(navbar)/right-now/feed-post-test-helpers.ts b/src/routes/(protected)/(navbar)/right-now/feed-post-test-helpers.ts
+new file mode 100644
+index 00000000..baf820d0
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/feed-post-test-helpers.ts
+@@ -0,0 +1,52 @@
++import type {
++	DiscreetPostData,
++	PostData,
++	RightNowPostMediaItem,
++} from "#lib/model/right-now/feed.ts";
++
++const POSTED = 1_710_000_000_000;
++
++export function postData(overrides: Partial<PostData> = {}): PostData {
++	return {
++		id: 1,
++		profileId: 200,
++		media: [],
++		hosting: false,
++		posted: POSTED,
++		expiration: POSTED + 60 * 60_000,
++		recentlyChatted: false,
++		favorite: false,
++		...overrides,
++	};
++}
++
++export function discreetPostData(
++	overrides: Partial<DiscreetPostData> = {},
++): DiscreetPostData {
++	return {
++		id: 1,
++		hosting: false,
++		posted: POSTED,
++		expiration: POSTED + 60 * 60_000,
++		profileFields: {
++			age: null,
++			height: null,
++			weight: null,
++			position: null,
++		},
++		...overrides,
++	};
++}
++
++export function photo(mediaId: number): RightNowPostMediaItem {
++	return {
++		type: "image_v1",
++		data: {
++			mediaId,
++			thumbnailUrl: `https://cdns.grindr.com/rightnow/thumb/${mediaId}`,
++			fullImageUrl: `https://cdns.grindr.com/rightnow/full/${mediaId}`,
++			isNsfw: false,
++			shouldBlur: false,
++		},
++	};
++}
+diff --git a/src/routes/(protected)/(navbar)/right-now/feed-query.test.ts b/src/routes/(protected)/(navbar)/right-now/feed-query.test.ts
+new file mode 100644
+index 00000000..11ebb275
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/feed-query.test.ts
+@@ -0,0 +1,108 @@
++import { describe, expect, it } from "vitest";
++
++import {
++	AGE_MAX,
++	AGE_MIN,
++	FilterPosition,
++} from "#lib/model/browse/grid/filters.ts";
++import { defaultRightNowFeedFilters } from "#lib/model/right-now/filters.ts";
++import { rightNowFeedQuery } from "./feed-query";
++
++const sentEntries = (query: object) =>
++	Object.entries(query).filter(([, value]) => value !== undefined);
++
++describe("rightNowFeedQuery", () => {
++	it("sends only the newest-first sort for the defaults", () => {
++		const query = rightNowFeedQuery(defaultRightNowFeedFilters);
++
++		expect(sentEntries(query)).toEqual([["sort", "NEWEST"]]);
++	});
++
++	it.each([true, false])(
++		"sends hosting %s while the hosting filter is on",
++		(hosting) => {
++			const query = rightNowFeedQuery({
++				...defaultRightNowFeedFilters,
++				hostingEnabled: true,
++				hosting,
++			});
++
++			expect(query.hosting).toBe(hosting);
++		},
++	);
++
++	it("leaves out hosting while the hosting filter is off", () => {
++		const query = rightNowFeedQuery({
++			...defaultRightNowFeedFilters,
++			hostingEnabled: false,
++			hosting: false,
++		});
++
++		expect(query.hosting).toBeUndefined();
++	});
++
++	it("sends both age bounds once the age filter is on and narrowed", () => {
++		const query = rightNowFeedQuery({
++			...defaultRightNowFeedFilters,
++			ageEnabled: true,
++			age: [25, AGE_MAX],
++		});
++
++		expect(query).toMatchObject({ ageMin: 25, ageMax: AGE_MAX });
++	});
++
++	it("leaves out an age filter left at the full range", () => {
++		const query = rightNowFeedQuery({
++			...defaultRightNowFeedFilters,
++			ageEnabled: true,
++			age: [AGE_MIN, AGE_MAX],
++		});
++
++		expect(query.ageMin).toBeUndefined();
++		expect(query.ageMax).toBeUndefined();
++	});
++
++	it("leaves out a narrowed age range while the age filter is off", () => {
++		const query = rightNowFeedQuery({
++			...defaultRightNowFeedFilters,
++			ageEnabled: false,
++			age: [25, 40],
++		});
++
++		expect(query.ageMin).toBeUndefined();
++		expect(query.ageMax).toBeUndefined();
++	});
++
++	it("sends the picked positions, Not specified included", () => {
++		const query = rightNowFeedQuery({
++			...defaultRightNowFeedFilters,
++			positionEnabled: true,
++			positions: [FilterPosition.Top, FilterPosition.NotSpecified],
++		});
++
++		expect(query.sexualPositions).toEqual([
++			FilterPosition.Top,
++			FilterPosition.NotSpecified,
++		]);
++	});
++
++	it("leaves out a position filter that is on with nothing picked", () => {
++		const query = rightNowFeedQuery({
++			...defaultRightNowFeedFilters,
++			positionEnabled: true,
++			positions: [],
++		});
++
++		expect(query.sexualPositions).toBeUndefined();
++	});
++
++	it("leaves out picked positions while the position filter is off", () => {
++		const query = rightNowFeedQuery({
++			...defaultRightNowFeedFilters,
++			positionEnabled: false,
++			positions: [FilterPosition.Bottom],
++		});
++
++		expect(query.sexualPositions).toBeUndefined();
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/right-now/feed-query.ts b/src/routes/(protected)/(navbar)/right-now/feed-query.ts
+new file mode 100644
+index 00000000..fc2e5d59
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/feed-query.ts
+@@ -0,0 +1,26 @@
++import { sendable, sendableRange } from "#lib/grid/grid-query.ts";
++import { AGE_MAX, AGE_MIN } from "#lib/model/browse/grid/filters.ts";
++import type { RightNowFeedQuery } from "#lib/model/right-now/feed.ts";
++import type { RightNowFeedFilters } from "#lib/model/right-now/filters.ts";
++
++export function rightNowFeedQuery(
++	filters: RightNowFeedFilters,
++): RightNowFeedQuery {
++	const [ageMin, ageMax] =
++		sendableRange({
++			enabled: filters.ageEnabled,
++			range: filters.age,
++			min: AGE_MIN,
++			max: AGE_MAX,
++		}) ?? [];
++	return {
++		sort: filters.sort,
++		hosting: filters.hostingEnabled ? filters.hosting : undefined,
++		ageMin,
++		ageMax,
++		sexualPositions: sendable({
++			enabled: filters.positionEnabled,
++			values: filters.positions,
++		}),
++	};
++}
+diff --git a/src/routes/(protected)/(navbar)/right-now/right-now-feed-filters-state.svelte.test.ts b/src/routes/(protected)/(navbar)/right-now/right-now-feed-filters-state.svelte.test.ts
+new file mode 100644
+index 00000000..1a77d99f
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/right-now-feed-filters-state.svelte.test.ts
+@@ -0,0 +1,70 @@
++import { afterEach, beforeEach, expect, it, vi } from "vitest";
++
++const { getPreferencesMock, setPreferencesMock, showErrorToastMock } =
++	vi.hoisted(() => ({
++		getPreferencesMock: vi.fn(),
++		setPreferencesMock: vi.fn(() => Promise.resolve()),
++		showErrorToastMock: vi.fn(),
++	}));
++
++vi.mock("#lib/api/error-toast.ts", () => ({
++	showErrorToast: showErrorToastMock,
++}));
++
++vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
++	getPreferences: getPreferencesMock,
++	setPreferences: setPreferencesMock,
++}));
++
++import {
++	defaultRightNowFeedFilters,
++	type RightNowFeedFilters,
++} from "#lib/model/right-now/filters.ts";
++import { RightNowFeedFiltersState } from "./right-now-feed-filters-state.svelte";
++
++const saved: RightNowFeedFilters = {
++	...defaultRightNowFeedFilters,
++	sort: "DISTANCE",
++	ageEnabled: true,
++	age: [25, 40],
++};
++
++async function loadedState(onQueryChange = vi.fn()) {
++	const state = new RightNowFeedFiltersState({ onQueryChange });
++	await state.ready;
++	return { state, onQueryChange };
++}
++
++beforeEach(() => {
++	getPreferencesMock.mockReset();
++	setPreferencesMock.mockClear();
++	showErrorToastMock.mockReset();
++	getPreferencesMock.mockResolvedValue({ rightNowFeedFilters: saved });
++});
++
++afterEach(() => {
++	vi.restoreAllMocks();
++});
++
++it("loads and saves the Right Now feed filters", async () => {
++	const { state } = await loadedState();
++	expect(state.value).toEqual(saved);
++
++	state.set({ hostingEnabled: true });
++
++	expect(setPreferencesMock).toHaveBeenCalledExactlyOnceWith({
++		rightNowFeedFilters: { ...saved, hostingEnabled: true },
++	});
++});
++
++it("names the Right Now filters in the load failure toast", async () => {
++	getPreferencesMock.mockRejectedValue(new Error("offline"));
++	vi.spyOn(console, "error").mockImplementation(() => {});
++
++	await loadedState();
++
++	expect(showErrorToastMock).toHaveBeenCalledExactlyOnceWith({
++		label: "Failed to load Right Now filters",
++		error: expect.any(Error),
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/right-now/right-now-feed-filters-state.svelte.ts b/src/routes/(protected)/(navbar)/right-now/right-now-feed-filters-state.svelte.ts
+new file mode 100644
+index 00000000..0075b756
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/right-now-feed-filters-state.svelte.ts
+@@ -0,0 +1,16 @@
++import { PersistedFiltersState } from "#lib/app-data/persisted-filters-state.svelte.ts";
++import { defaultRightNowFeedFilters } from "#lib/model/right-now/filters.ts";
++
++export class RightNowFeedFiltersState extends PersistedFiltersState<"rightNowFeedFilters"> {
++	constructor({ onQueryChange }: { onQueryChange: () => void }) {
++		super({
++			key: "rightNowFeedFilters",
++			defaults: defaultRightNowFeedFilters,
++			labels: {
++				load: "Failed to load Right Now filters",
++				save: "Failed to update Right Now filters",
++			},
++			onQueryChange,
++		});
++	}
++}
+diff --git a/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.location.svelte.test.ts b/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.location.svelte.test.ts
+new file mode 100644
+index 00000000..773a280f
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.location.svelte.test.ts
+@@ -0,0 +1,216 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const {
++	atHomeLocationMock,
++	getPreferencesMock,
++	getRightNowFeedMock,
++	rightNowFeedVersionMock,
++	storeLocationMock,
++} = vi.hoisted(() => ({
++	atHomeLocationMock:
++		vi.fn<(request: () => Promise<unknown>) => Promise<unknown>>(),
++	getPreferencesMock: vi.fn(),
++	getRightNowFeedMock: vi.fn(),
++	rightNowFeedVersionMock: vi.fn(),
++	storeLocationMock: vi.fn(() => Promise.resolve()),
++}));
++
++vi.mock("#lib/api/error-toast.ts", () => ({ showErrorToast: vi.fn() }));
++vi.mock("#lib/api/right-now/feed.ts", () => ({
++	getRightNowFeed: getRightNowFeedMock,
++	rightNowFeedVersion: rightNowFeedVersionMock,
++}));
++vi.mock("#lib/api/browse/blocks.ts", async (importOriginal) => ({
++	...(await importOriginal<typeof import("#lib/api/browse/blocks.ts")>()),
++	markBlockedProfilesUnviewable: () => Promise.resolve(),
++}));
++vi.mock("#lib/api/browse/hides.ts", async (importOriginal) => ({
++	...(await importOriginal<typeof import("#lib/api/browse/hides.ts")>()),
++	markHiddenProfilesUnviewable: () => Promise.resolve(),
++}));
++vi.mock("#lib/api/app-lifecycle.svelte.ts", () => ({
++	appLifecycle: { active: true },
++}));
++vi.mock("#lib/app-data/preferences.svelte.ts", async (importOriginal) => ({
++	...(await importOriginal<
++		typeof import("#lib/app-data/preferences.svelte.ts")
++	>()),
++	getPreferences: getPreferencesMock,
++	preferencesLoaded: () => true,
++	preferencesSnapshot: () => ({ stayOnline: true }),
++	setPreferences: () => Promise.resolve(),
++}));
++vi.mock("#lib/entitlements/honduras-hold.ts", () => ({
++	atHomeLocation: atHomeLocationMock,
++}));
++vi.mock("#lib/grid/grid.ts", () => ({ storeLocation: storeLocationMock }));
++vi.mock("#lib/push/opening-deeplink.ts", () => ({
++	pushDeeplinkAhead: () => Promise.resolve(false),
++}));
++vi.mock("#lib/util/reconcile.ts", () => ({
++	reconciler: { subscribe: () => () => {} },
++}));
++import { clearAccountCaches } from "#lib/api/account-caches.ts";
++import { getRightNowFeedState } from "./right-now-feed-state.svelte";
++import {
++	createState,
++	destroyCreatedStates,
++	feed,
++	post,
++	shown,
++	waitForLoaded,
++} from "./right-now-feed-test-helpers";
++
++const BERLIN = "u33dc0cpgp00";
++const MUNICH = "u281z7j5c0e0";
++
++beforeEach(() => {
++	clearAccountCaches();
++	atHomeLocationMock.mockReset();
++	atHomeLocationMock.mockImplementation((request) => request());
++	getPreferencesMock.mockReset();
++	getPreferencesMock.mockResolvedValue({ geohash: BERLIN });
++	getRightNowFeedMock.mockReset();
++	getRightNowFeedMock.mockResolvedValue(feed([post(1)]));
++	rightNowFeedVersionMock.mockReset();
++	rightNowFeedVersionMock.mockResolvedValue("v4");
++	storeLocationMock.mockClear();
++});
++
++afterEach(() => {
++	destroyCreatedStates();
++	vi.restoreAllMocks();
++});
++
++describe("RightNowFeedState location", () => {
++	it("stores the saved location on the server right before each feed request", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++		await state.refresh();
++
++		expect(storeLocationMock.mock.calls).toEqual([
++			[{ geohash: BERLIN }],
++			[{ geohash: BERLIN }],
++		]);
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		const [firstStore, secondStore] =
++			storeLocationMock.mock.invocationCallOrder;
++		const [firstFeed, secondFeed] =
++			getRightNowFeedMock.mock.invocationCallOrder;
++		expect(firstStore).toBeLessThan(firstFeed ?? 0);
++		expect(firstFeed).toBeLessThan(secondStore ?? 0);
++		expect(secondStore).toBeLessThan(secondFeed ?? 0);
++	});
++
++	it("requests the feed without storing a location when none is saved", async () => {
++		getPreferencesMock.mockResolvedValue({ geohash: null });
++
++		const state = createState();
++		await waitForLoaded(state);
++
++		expect(storeLocationMock).not.toHaveBeenCalled();
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++	});
++
++	it("starts over from the top at the new location when the location changes", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++		const startedOver = vi.fn();
++		state.onStartOver(startedOver);
++		state.scrollY = 600;
++		getPreferencesMock.mockResolvedValue({ geohash: MUNICH });
++		getRightNowFeedMock.mockResolvedValueOnce(feed([post(2)]));
++
++		state.followLocation(MUNICH);
++		await waitForLoaded(state);
++
++		expect(startedOver).toHaveBeenCalledOnce();
++		expect(state.scrollY).toBe(0);
++		expect(storeLocationMock).toHaveBeenLastCalledWith({ geohash: MUNICH });
++		expect(shown(state)).toEqual([2]);
++	});
++
++	it("keeps the feed when the followed location is the one it was fetched for", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++
++		state.followLocation(BERLIN);
++
++		expect(state.loading).toBe(false);
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++	});
++
++	it("lets the first load pick up a location followed before it read one", async () => {
++		const state = createState();
++		state.followLocation(BERLIN);
++		await waitForLoaded(state);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++		expect(storeLocationMock).toHaveBeenCalledExactlyOnceWith({
++			geohash: BERLIN,
++		});
++	});
++
++	it("stores the location saved while the first request waited for its feed version", async () => {
++		const version = Promise.withResolvers<string>();
++		rightNowFeedVersionMock.mockReturnValueOnce(version.promise);
++		const state = createState();
++		await vi.waitFor(() =>
++			expect(rightNowFeedVersionMock).toHaveBeenCalledOnce(),
++		);
++
++		getPreferencesMock.mockResolvedValue({ geohash: MUNICH });
++		state.followLocation(MUNICH);
++		version.resolve("v4");
++		await waitForLoaded(state);
++
++		expect(storeLocationMock).toHaveBeenCalledExactlyOnceWith({
++			geohash: MUNICH,
++		});
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++	});
++
++	it("stores the location and requests the feed only once the home location is back", async () => {
++		const home = Promise.withResolvers<void>();
++		atHomeLocationMock.mockImplementationOnce(async (request) => {
++			await home.promise;
++			return request();
++		});
++
++		const state = createState();
++		await vi.waitFor(() =>
++			expect(atHomeLocationMock).toHaveBeenCalledOnce(),
++		);
++
++		expect(storeLocationMock).not.toHaveBeenCalled();
++		expect(getRightNowFeedMock).not.toHaveBeenCalled();
++
++		home.resolve();
++		await waitForLoaded(state);
++
++		expect(storeLocationMock).toHaveBeenCalledExactlyOnceWith({
++			geohash: BERLIN,
++		});
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++	});
++
++	it("never stores a location for an account signed out while waiting for the home location", async () => {
++		const home = Promise.withResolvers<void>();
++		atHomeLocationMock.mockImplementationOnce(async (request) => {
++			await home.promise;
++			return request();
++		});
++
++		const state = getRightNowFeedState(99);
++		await vi.waitFor(() =>
++			expect(atHomeLocationMock).toHaveBeenCalledOnce(),
++		);
++
++		clearAccountCaches();
++		home.resolve();
++		await waitForLoaded(state);
++
++		expect(storeLocationMock).not.toHaveBeenCalled();
++		expect(getRightNowFeedMock).not.toHaveBeenCalled();
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.polling.svelte.test.ts b/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.polling.svelte.test.ts
+new file mode 100644
+index 00000000..ac2bdfee
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.polling.svelte.test.ts
+@@ -0,0 +1,357 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const {
++	appLifecycle,
++	getRightNowFeedMock,
++	preferences,
++	reconcileHandlers,
++	showErrorToastMock,
++} = vi.hoisted(() => ({
++	appLifecycle: { active: true },
++	getRightNowFeedMock: vi.fn(),
++	preferences: { stayOnline: true },
++	reconcileHandlers: [] as ((cause?: string) => void | Promise<void>)[],
++	showErrorToastMock: vi.fn(),
++}));
++
++vi.mock("#lib/api/error-toast.ts", () => ({
++	showErrorToast: showErrorToastMock,
++}));
++vi.mock("#lib/api/right-now/feed.ts", () => ({
++	getRightNowFeed: getRightNowFeedMock,
++	rightNowFeedVersion: () => Promise.resolve("v4"),
++}));
++vi.mock("#lib/api/browse/blocks.ts", async (importOriginal) => ({
++	...(await importOriginal<typeof import("#lib/api/browse/blocks.ts")>()),
++	markBlockedProfilesUnviewable: () => Promise.resolve(),
++}));
++vi.mock("#lib/api/browse/hides.ts", async (importOriginal) => ({
++	...(await importOriginal<typeof import("#lib/api/browse/hides.ts")>()),
++	markHiddenProfilesUnviewable: () => Promise.resolve(),
++}));
++vi.mock("#lib/api/app-lifecycle.svelte.ts", () => ({ appLifecycle }));
++vi.mock("#lib/app-data/preferences.svelte.ts", async (importOriginal) => ({
++	...(await importOriginal<
++		typeof import("#lib/app-data/preferences.svelte.ts")
++	>()),
++	getPreferences: () => Promise.resolve({ geohash: null }),
++	preferencesLoaded: () => true,
++	preferencesSnapshot: () => preferences,
++	setPreferences: () => Promise.resolve(),
++}));
++vi.mock("#lib/entitlements/honduras-hold.ts", () => ({
++	atHomeLocation: (request: () => Promise<unknown>) => request(),
++}));
++vi.mock("#lib/push/opening-deeplink.ts", () => ({
++	pushDeeplinkAhead: () => Promise.resolve(false),
++}));
++vi.mock("#lib/util/reconcile.ts", () => ({
++	reconciler: {
++		subscribe(handler: (cause?: string) => void | Promise<void>) {
++			reconcileHandlers.push(handler);
++			return () => {};
++		},
++	},
++}));
++import { clearAccountCaches } from "#lib/api/account-caches.ts";
++import type { RightNowFeedResponse } from "#lib/model/right-now/feed.ts";
++import { getRightNowFeedState } from "./right-now-feed-state.svelte";
++import {
++	createState,
++	destroyCreatedStates,
++	feed,
++	MINUTE,
++	post,
++	SECOND,
++	shown,
++} from "./right-now-feed-test-helpers";
++
++beforeEach(() => {
++	clearAccountCaches();
++	appLifecycle.active = true;
++	preferences.stayOnline = true;
++	getRightNowFeedMock.mockReset();
++	getRightNowFeedMock.mockResolvedValue(feed([post(1)]));
++	showErrorToastMock.mockReset();
++	reconcileHandlers.length = 0;
++});
++
++afterEach(() => {
++	destroyCreatedStates();
++	vi.restoreAllMocks();
++});
++
++describe("RightNowFeedState polling", () => {
++	const settle = () => vi.advanceTimersByTimeAsync(0);
++
++	beforeEach(() => {
++		vi.useFakeTimers();
++	});
++
++	afterEach(() => {
++		vi.useRealTimers();
++	});
++
++	it("refetches once two minutes have passed since the last fetch", async () => {
++		getRightNowFeedMock
++			.mockResolvedValueOnce(feed([post(1)]))
++			.mockResolvedValueOnce(feed([post(2)]));
++		const state = createState();
++		await settle();
++		const detach = state.attachView();
++
++		await vi.advanceTimersByTimeAsync(2 * MINUTE - 1);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++
++		await vi.advanceTimersByTimeAsync(1);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		expect(shown(state)).toEqual([2]);
++		detach();
++	});
++
++	it("counts the two minutes from the latest fetch, whatever started it", async () => {
++		const state = createState();
++		await settle();
++		const detach = state.attachView();
++
++		await vi.advanceTimersByTimeAsync(MINUTE);
++		await reconcileHandlers[0]?.();
++		await vi.advanceTimersByTimeAsync(2 * MINUTE - 1);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++
++		await vi.advanceTimersByTimeAsync(1);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(3);
++		detach();
++	});
++
++	it("refetches on the tick closest to two minutes after the last fetch, even a few seconds early", async () => {
++		const state = createState();
++		await settle();
++		const detach = state.attachView();
++
++		await vi.advanceTimersByTimeAsync(65 * SECOND);
++		await reconcileHandlers[0]?.();
++		await vi.advanceTimersByTimeAsync(115 * SECOND - 1);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++
++		await vi.advanceTimersByTimeAsync(1);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(3);
++		detach();
++	});
++
++	it("waits two minutes from the start of a failed poll before polling again", async () => {
++		const state = createState();
++		await settle();
++		const failedPoll = Promise.withResolvers<RightNowFeedResponse>();
++		getRightNowFeedMock.mockReturnValueOnce(failedPoll.promise);
++		const detach = state.attachView();
++
++		await vi.advanceTimersByTimeAsync(2 * MINUTE);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++
++		await vi.advanceTimersByTimeAsync(30 * SECOND);
++		failedPoll.reject(new Error("offline"));
++		await vi.advanceTimersByTimeAsync(15 * SECOND);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++
++		await vi.advanceTimersByTimeAsync(2 * MINUTE - 45 * SECOND - 1);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++
++		await vi.advanceTimersByTimeAsync(1);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(3);
++		detach();
++	});
++
++	it("stops polling once the feed screen is left", async () => {
++		const state = createState();
++		await settle();
++		state.attachView()();
++
++		await vi.advanceTimersByTimeAsync(10 * MINUTE);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++	});
++
++	it("stops polling once destroyed while the feed screen is still attached", async () => {
++		const state = createState();
++		await settle();
++		const idle = vi.getTimerCount();
++		state.attachView();
++
++		expect(vi.getTimerCount()).toBe(idle + 1);
++
++		state.destroy();
++
++		expect(vi.getTimerCount()).toBe(idle);
++	});
++
++	it("keeps a single poll when the feed screen attaches again without detaching", async () => {
++		const state = createState();
++		await settle();
++		state.attachView();
++		await vi.advanceTimersByTimeAsync(5 * SECOND);
++		const detach = state.attachView();
++
++		await vi.advanceTimersByTimeAsync(2 * MINUTE - 5 * SECOND);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++
++		await vi.advanceTimersByTimeAsync(5 * SECOND);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		detach();
++	});
++
++	it("keeps polling when an earlier feed screen detaches after a newer one attached", async () => {
++		const state = createState();
++		await settle();
++		const detachEarlier = state.attachView();
++		const detach = state.attachView();
++		detachEarlier();
++
++		await vi.advanceTimersByTimeAsync(2 * MINUTE);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		detach();
++	});
++
++	it("keeps polling when the newer of two feed screens detaches first", async () => {
++		const state = createState();
++		await settle();
++		const detachEarlier = state.attachView();
++		const detachNewer = state.attachView();
++		detachNewer();
++
++		await vi.advanceTimersByTimeAsync(2 * MINUTE);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		detachEarlier();
++	});
++
++	it("stops polling once the last feed screen detaches", async () => {
++		const state = createState();
++		await settle();
++		const detachEarlier = state.attachView();
++		const detachNewer = state.attachView();
++		detachNewer();
++		detachEarlier();
++
++		await vi.advanceTimersByTimeAsync(2 * MINUTE);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++	});
++
++	it("refetches on returning to the app while Stay online is off and one of two feed screens is still attached", async () => {
++		preferences.stayOnline = false;
++		const state = createState();
++		const detachEarlier = state.attachView();
++		const detach = state.attachView();
++		await settle();
++		detachEarlier();
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++
++		await reconcileHandlers[0]?.("resume");
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		detach();
++	});
++
++	it("skips polls while the window is hidden and polls once it shows again", async () => {
++		const hidden = vi
++			.spyOn(document, "hidden", "get")
++			.mockReturnValue(true);
++		const state = createState();
++		await settle();
++		const detach = state.attachView();
++
++		await vi.advanceTimersByTimeAsync(5 * MINUTE);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++
++		hidden.mockReturnValue(false);
++		await vi.advanceTimersByTimeAsync(15 * SECOND);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		detach();
++	});
++
++	it("skips polls while the app is inactive and polls once it is active again", async () => {
++		appLifecycle.active = false;
++		const state = createState();
++		await settle();
++		const detach = state.attachView();
++
++		await vi.advanceTimersByTimeAsync(5 * MINUTE);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++
++		appLifecycle.active = true;
++		await vi.advanceTimersByTimeAsync(15 * SECOND);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		detach();
++	});
++
++	it("defers polls while Stay online is off until the feed screen shows again", async () => {
++		preferences.stayOnline = false;
++		const state = createState();
++		const detach = state.attachView();
++		await settle();
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++
++		await vi.advanceTimersByTimeAsync(5 * MINUTE);
++		detach();
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++
++		state.attachView()();
++		await settle();
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++	});
++
++	it("keeps the feed without a toast when a poll fails", async () => {
++		const state = createState();
++		await settle();
++		getRightNowFeedMock.mockRejectedValueOnce(new Error("offline"));
++		const detach = state.attachView();
++
++		await vi.advanceTimersByTimeAsync(2 * MINUTE);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		expect(shown(state)).toEqual([1]);
++		expect(state.error).toBeNull();
++		expect(showErrorToastMock).not.toHaveBeenCalled();
++		detach();
++	});
++
++	it("stops polling once the account caches clear", async () => {
++		const state = getRightNowFeedState(99);
++		await settle();
++		const idle = vi.getTimerCount();
++		const detach = state.attachView();
++
++		expect(vi.getTimerCount()).toBe(idle + 1);
++
++		clearAccountCaches();
++
++		expect(vi.getTimerCount()).toBe(idle);
++
++		await vi.advanceTimersByTimeAsync(10 * MINUTE);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++		detach();
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.svelte.test.ts b/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.svelte.test.ts
+new file mode 100644
+index 00000000..dcd339d7
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.svelte.test.ts
+@@ -0,0 +1,467 @@
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const {
++	getPreferencesMock,
++	getRightNowFeedMock,
++	markBlockedProfilesUnviewableMock,
++	markHiddenProfilesUnviewableMock,
++	preferences,
++	reconcileHandlers,
++	rightNowFeedVersionMock,
++	setPreferencesMock,
++	showErrorToastMock,
++	unsubscribeReconcileMock,
++} = vi.hoisted(() => ({
++	getPreferencesMock: vi.fn(),
++	getRightNowFeedMock: vi.fn(),
++	markBlockedProfilesUnviewableMock: vi.fn(() => Promise.resolve()),
++	markHiddenProfilesUnviewableMock: vi.fn(() => Promise.resolve()),
++	preferences: { stayOnline: true },
++	reconcileHandlers: [] as ((cause?: string) => void | Promise<void>)[],
++	rightNowFeedVersionMock: vi.fn(),
++	setPreferencesMock: vi.fn(() => Promise.resolve()),
++	showErrorToastMock: vi.fn(),
++	unsubscribeReconcileMock: vi.fn(),
++}));
++
++vi.mock("#lib/api/error-toast.ts", () => ({
++	showErrorToast: showErrorToastMock,
++}));
++vi.mock("#lib/api/right-now/feed.ts", () => ({
++	getRightNowFeed: getRightNowFeedMock,
++	rightNowFeedVersion: rightNowFeedVersionMock,
++}));
++vi.mock("#lib/api/browse/blocks.ts", async (importOriginal) => ({
++	...(await importOriginal<typeof import("#lib/api/browse/blocks.ts")>()),
++	markBlockedProfilesUnviewable: markBlockedProfilesUnviewableMock,
++}));
++vi.mock("#lib/api/browse/hides.ts", async (importOriginal) => ({
++	...(await importOriginal<typeof import("#lib/api/browse/hides.ts")>()),
++	markHiddenProfilesUnviewable: markHiddenProfilesUnviewableMock,
++}));
++vi.mock("#lib/api/app-lifecycle.svelte.ts", () => ({
++	appLifecycle: { active: true },
++}));
++vi.mock("#lib/app-data/preferences.svelte.ts", async (importOriginal) => ({
++	...(await importOriginal<
++		typeof import("#lib/app-data/preferences.svelte.ts")
++	>()),
++	getPreferences: getPreferencesMock,
++	preferencesLoaded: () => true,
++	preferencesSnapshot: () => preferences,
++	setPreferences: setPreferencesMock,
++}));
++vi.mock("#lib/entitlements/honduras-hold.ts", () => ({
++	atHomeLocation: (request: () => Promise<unknown>) => request(),
++}));
++vi.mock("#lib/push/opening-deeplink.ts", () => ({
++	pushDeeplinkAhead: () => Promise.resolve(false),
++}));
++vi.mock("#lib/util/reconcile.ts", () => ({
++	reconciler: {
++		subscribe(handler: (cause?: string) => void | Promise<void>) {
++			reconcileHandlers.push(handler);
++			return unsubscribeReconcileMock;
++		},
++	},
++}));
++import { clearAccountCaches } from "#lib/api/account-caches.ts";
++import {
++	markProfileUnviewable,
++	markProfileViewable,
++} from "#lib/api/users/profile-viewability.ts";
++import { mergeProfileEditIntoCaches } from "#lib/api/users/profiles.ts";
++import { defaultRightNowFeedFilters } from "#lib/model/right-now/filters.ts";
++import type { RightNowFeedResponse } from "#lib/model/right-now/feed.ts";
++import {
++	getRightNowFeedState,
++	type RightNowFeedState,
++} from "./right-now-feed-state.svelte";
++import {
++	createState,
++	curatedPost,
++	destroyCreatedStates,
++	discreetPost,
++	feed,
++	lockedPost,
++	post,
++	shown,
++	upsellInsert,
++	waitForLoaded,
++} from "./right-now-feed-test-helpers";
++
++function favorites(state: RightNowFeedState) {
++	return state.entries.map((item) =>
++		"favorite" in item.data ? item.data.favorite : null,
++	);
++}
++
++beforeEach(() => {
++	clearAccountCaches();
++	preferences.stayOnline = true;
++	getPreferencesMock.mockReset();
++	getPreferencesMock.mockResolvedValue({ geohash: null });
++	getRightNowFeedMock.mockReset();
++	getRightNowFeedMock.mockResolvedValue(feed([post(1)]));
++	markBlockedProfilesUnviewableMock.mockClear();
++	markHiddenProfilesUnviewableMock.mockClear();
++	rightNowFeedVersionMock.mockReset();
++	rightNowFeedVersionMock.mockResolvedValue("v4");
++	setPreferencesMock.mockClear();
++	showErrorToastMock.mockReset();
++	unsubscribeReconcileMock.mockReset();
++	reconcileHandlers.length = 0;
++});
++
++afterEach(() => {
++	destroyCreatedStates();
++	vi.restoreAllMocks();
++});
++
++describe("RightNowFeedState while Stay online is off", () => {
++	beforeEach(() => {
++		preferences.stayOnline = false;
++	});
++
++	it("waits for the feed screen before its first fetch", async () => {
++		const state = createState();
++		await new Promise((resolve) => setTimeout(resolve));
++
++		expect(getRightNowFeedMock).not.toHaveBeenCalled();
++		expect(state.loading).toBe(true);
++
++		const detach = state.attachView();
++		await vi.waitFor(() => expect(shown(state)).toEqual([1]));
++		detach();
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++	});
++
++	it("waits for the feed screen before refetching for an unblock", async () => {
++		const state = createState();
++		state.attachView()();
++		await waitForLoaded(state);
++		getRightNowFeedMock.mockClear();
++
++		markProfileViewable(1);
++		await new Promise((resolve) => setTimeout(resolve));
++
++		expect(getRightNowFeedMock).not.toHaveBeenCalled();
++
++		state.attachView()();
++		await vi.waitFor(() => expect(state.refreshing).toBe(false));
++
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++	});
++});
++
++describe("RightNowFeedState", () => {
++	it("loads the feed on creation while Stay online is on", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++
++		expect(state.error).toBeNull();
++		expect(shown(state)).toEqual([1]);
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++	});
++
++	it("requests the account's feed version with the saved filters", async () => {
++		rightNowFeedVersionMock.mockResolvedValue("v6");
++		getPreferencesMock.mockResolvedValue({
++			geohash: null,
++			rightNowFeedFilters: {
++				...defaultRightNowFeedFilters,
++				sort: "DISTANCE",
++				hostingEnabled: true,
++				hosting: false,
++				ageEnabled: true,
++				age: [25, 40],
++			},
++		});
++
++		const state = createState();
++		await waitForLoaded(state);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledExactlyOnceWith({
++			version: "v6",
++			query: { sort: "DISTANCE", hosting: false, ageMin: 25, ageMax: 40 },
++		});
++	});
++
++	it("refetches with the new query when a filter changes", async () => {
++		getRightNowFeedMock
++			.mockResolvedValueOnce(feed([post(1)]))
++			.mockResolvedValueOnce(feed([post(2)]));
++		const state = createState();
++		await waitForLoaded(state);
++
++		state.filters.set({ sort: "DISTANCE" });
++		await waitForLoaded(state);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		expect(getRightNowFeedMock).toHaveBeenLastCalledWith({
++			version: "v4",
++			query: { sort: "DISTANCE" },
++		});
++		expect(shown(state)).toEqual([2]);
++	});
++
++	it("shows twenty posts at a time and reveals more on demand", async () => {
++		getRightNowFeedMock.mockResolvedValue(
++			feed(Array.from({ length: 25 }, (_, index) => post(index + 1))),
++		);
++		const state = createState();
++		await waitForLoaded(state);
++
++		expect(state.entries).toHaveLength(20);
++		expect(state.hasMore).toBe(true);
++
++		state.loadMore();
++
++		expect(state.entries).toHaveLength(25);
++		expect(state.hasMore).toBe(false);
++	});
++
++	it("starts over from the top with no posts when a filter changes and the refetch fails", async () => {
++		getRightNowFeedMock.mockResolvedValueOnce(
++			feed(Array.from({ length: 25 }, (_, index) => post(index + 1))),
++		);
++		const state = createState();
++		await waitForLoaded(state);
++		state.loadMore();
++		state.scrollY = 1_200;
++
++		expect(state.entries).toHaveLength(25);
++
++		getRightNowFeedMock.mockRejectedValueOnce(new Error("offline"));
++		state.filters.set({ sort: "DISTANCE" });
++		await waitForLoaded(state);
++
++		expect(state.entries).toEqual([]);
++		expect(state.visibleCount).toBe(20);
++		expect(state.scrollY).toBe(0);
++		expect(state.error?.message).toBe("offline");
++	});
++
++	it("tells start-over listeners when a filter changes until they unsubscribe", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++		const listener = vi.fn();
++		const unsubscribe = state.onStartOver(listener);
++
++		state.filters.set({ sort: "DISTANCE" });
++
++		expect(listener).toHaveBeenCalledOnce();
++
++		unsubscribe();
++		state.filters.set({ sort: "NEWEST" });
++
++		expect(listener).toHaveBeenCalledOnce();
++	});
++
++	it("records initial load errors and retries", async () => {
++		getRightNowFeedMock.mockRejectedValueOnce(new Error("offline"));
++
++		const state = createState();
++		await waitForLoaded(state);
++
++		expect(state.error?.message).toBe("offline");
++
++		state.retry();
++		await waitForLoaded(state);
++
++		expect(state.error).toBeNull();
++		expect(shown(state)).toEqual([1]);
++	});
++
++	it("leaves out tips, upsells and posts by blocked and hidden authors, and keeps discreet posts", async () => {
++		markBlockedProfilesUnviewableMock.mockImplementationOnce(() => {
++			markProfileUnviewable(1);
++			return Promise.resolve();
++		});
++		markHiddenProfilesUnviewableMock.mockImplementationOnce(() => {
++			markProfileUnviewable(2);
++			return Promise.resolve();
++		});
++		getRightNowFeedMock.mockResolvedValue(
++			feed([
++				post(1),
++				lockedPost(2),
++				post(3),
++				discreetPost(500),
++				curatedPost(),
++				upsellInsert(),
++			]),
++		);
++
++		const state = createState();
++		await waitForLoaded(state);
++
++		expect(shown(state)).toEqual([3, "discreet_right_now_post_v1"]);
++	});
++
++	it("catches up on blocks and hides on every load", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++
++		expect(markBlockedProfilesUnviewableMock).toHaveBeenCalledOnce();
++		expect(markHiddenProfilesUnviewableMock).toHaveBeenCalledOnce();
++
++		await reconcileHandlers[0]?.();
++
++		expect(markBlockedProfilesUnviewableMock).toHaveBeenCalledTimes(2);
++		expect(markHiddenProfilesUnviewableMock).toHaveBeenCalledTimes(2);
++	});
++
++	it("loads the feed and logs the failure when catching up on blocks or hides fails", async () => {
++		const consoleError = vi
++			.spyOn(console, "error")
++			.mockImplementation(() => {});
++		const blocksFailure = new Error("blocks offline");
++		const hidesFailure = new Error("hides offline");
++		markBlockedProfilesUnviewableMock.mockRejectedValueOnce(blocksFailure);
++		markHiddenProfilesUnviewableMock.mockRejectedValueOnce(hidesFailure);
++
++		const state = createState();
++		await waitForLoaded(state);
++
++		expect(state.error).toBeNull();
++		expect(shown(state)).toEqual([1]);
++		expect(consoleError).toHaveBeenCalledWith(blocksFailure);
++		expect(consoleError).toHaveBeenCalledWith(hidesFailure);
++	});
++
++	it("drops an author's posts once they become unviewable, and keeps them dropped", async () => {
++		getRightNowFeedMock.mockResolvedValue(
++			feed([post(1), post(1, { id: 11 }), discreetPost(5), post(2)]),
++		);
++		const state = createState();
++		await waitForLoaded(state);
++
++		markProfileUnviewable(1);
++
++		expect(shown(state)).toEqual(["discreet_right_now_post_v1", 2]);
++
++		await reconcileHandlers[0]?.();
++
++		expect(shown(state)).toEqual(["discreet_right_now_post_v1", 2]);
++	});
++
++	it("drops posts by an author marked unviewable while a refresh is in flight", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++
++		const gate = Promise.withResolvers<RightNowFeedResponse>();
++		getRightNowFeedMock.mockReturnValueOnce(gate.promise);
++
++		const reconciled = reconcileHandlers[0]?.();
++		markProfileUnviewable(1);
++		gate.resolve(feed([post(1), post(2)]));
++		await reconciled;
++
++		expect(shown(state)).toEqual([2]);
++	});
++
++	it("brings an author's posts back when they become viewable again", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++		markProfileUnviewable(1);
++
++		expect(shown(state)).toEqual([]);
++
++		markProfileViewable(1);
++		await vi.waitFor(() => expect(shown(state)).toEqual([1]));
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++	});
++
++	it("stars an author's posts when they are favorited elsewhere", async () => {
++		getRightNowFeedMock.mockResolvedValue(
++			feed([post(1), post(1, { id: 11 }), post(2), discreetPost(5)]),
++		);
++		const state = createState();
++		await waitForLoaded(state);
++
++		mergeProfileEditIntoCaches({
++			cacheProfileId: 1,
++			patch: { isFavorite: true },
++		});
++
++		expect(favorites(state)).toEqual([true, true, false, null]);
++	});
++
++	it("stops following favorites once destroyed", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++		state.destroy();
++
++		mergeProfileEditIntoCaches({
++			cacheProfileId: 1,
++			patch: { isFavorite: true },
++		});
++
++		expect(favorites(state)).toEqual([false]);
++	});
++
++	it("keeps the feed without a toast when a background refresh fails", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++		getRightNowFeedMock.mockRejectedValueOnce(new Error("offline"));
++
++		await reconcileHandlers[0]?.();
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++		expect(shown(state)).toEqual([1]);
++		expect(state.error).toBeNull();
++		expect(showErrorToastMock).not.toHaveBeenCalled();
++	});
++
++	it("shows a retryable toast when a pull-to-refresh fails", async () => {
++		const state = createState();
++		await waitForLoaded(state);
++		getRightNowFeedMock
++			.mockRejectedValueOnce(new Error("offline"))
++			.mockResolvedValueOnce(feed([post(2)]));
++
++		await state.refresh();
++
++		expect(shown(state)).toEqual([1]);
++		expect(showErrorToastMock).toHaveBeenCalledExactlyOnceWith({
++			label: "Failed to refresh Right Now",
++			error: expect.any(Error),
++			onRetry: expect.any(Function),
++		});
++
++		const { onRetry } = showErrorToastMock.mock.calls[0]![0] as {
++			onRetry: () => void;
++		};
++		onRetry();
++
++		await vi.waitFor(() => expect(shown(state)).toEqual([2]));
++	});
++});
++
++describe("getRightNowFeedState", () => {
++	it("keeps one loaded state per account until the account caches clear", async () => {
++		const state = getRightNowFeedState(99);
++		await waitForLoaded(state);
++		state.visibleCount = 40;
++
++		const revisited = getRightNowFeedState(99);
++		revisited.load();
++
++		expect(revisited).toBe(state);
++		expect(revisited.visibleCount).toBe(40);
++		expect(getRightNowFeedMock).toHaveBeenCalledOnce();
++
++		clearAccountCaches();
++		const fresh = getRightNowFeedState(99);
++
++		expect(fresh).not.toBe(state);
++		expect(unsubscribeReconcileMock).toHaveBeenCalledOnce();
++
++		await waitForLoaded(fresh);
++
++		expect(getRightNowFeedMock).toHaveBeenCalledTimes(2);
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.svelte.ts b/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.svelte.ts
+new file mode 100644
+index 00000000..87447b40
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/right-now-feed-state.svelte.ts
+@@ -0,0 +1,220 @@
++import { untrack } from "svelte";
++
++import {
++	accountEpoch,
++	accountScoped,
++	isAccountEpochCurrent,
++} from "#lib/api/account-caches.ts";
++import { appLifecycle } from "#lib/api/app-lifecycle.svelte.ts";
++import { markBlockedAndHiddenProfilesUnviewable } from "#lib/api/browse/unviewable-profiles.ts";
++import {
++	getRightNowFeed,
++	rightNowFeedVersion,
++} from "#lib/api/right-now/feed.ts";
++import {
++	isProfileViewable,
++	onProfileViewabilityChange,
++} from "#lib/api/users/profile-viewability.ts";
++import { onProfileEdit } from "#lib/api/users/profiles.ts";
++import { getPreferences } from "#lib/app-data/preferences.svelte.ts";
++import { atHomeLocation } from "#lib/entitlements/honduras-hold.ts";
++import { storeLocation } from "#lib/grid/grid.ts";
++import { now } from "#lib/util/clock.ts";
++import { ReconcilingListState } from "#lib/util/reconciling-list-state.svelte.ts";
++import type {
++	RightNowFeedResponse,
++	RightNowFeedResponseItem,
++} from "#lib/model/right-now/feed.ts";
++import { rightNowFeedQuery } from "./feed-query";
++import { RightNowFeedFiltersState } from "./right-now-feed-filters-state.svelte";
++
++const PAGE_SIZE = 20;
++const POLL_INTERVAL_MS = 2 * 60_000;
++const POLL_TICK_MS = 15_000;
++
++export type RightNowFeedPost = Exclude<
++	RightNowFeedResponseItem,
++	{ type: "curated_post_v1" | "upsell_insert_v1" }
++>;
++
++type AuthoredItem = Extract<
++	RightNowFeedResponseItem,
++	{ type: "right_now_post_v3" | "locked_post_v1" }
++>;
++
++function isAuthored(item: RightNowFeedResponseItem): item is AuthoredItem {
++	return item.type === "right_now_post_v3" || item.type === "locked_post_v1";
++}
++
++function authorOf(item: RightNowFeedResponseItem): number | null {
++	return isAuthored(item) ? item.data.profileId : null;
++}
++
++function keysOf(posts: RightNowFeedPost[]): Set<number> {
++	return new Set(posts.map((post) => post.data.id));
++}
++
++class SignedOutBeforeFeedRequest extends Error {}
++
++export class RightNowFeedState extends ReconcilingListState<
++	RightNowFeedPost,
++	RightNowFeedResponse
++> {
++	readonly filters = new RightNowFeedFiltersState({
++		onQueryChange: () => this.#startOver(),
++	});
++
++	#entries: RightNowFeedPost[] = $state.raw([]);
++	#fetchStartedAt = 0;
++	#poll: ReturnType<typeof setInterval> | null = null;
++	#startOverListeners: (() => void)[] = [];
++	#fetchedGeohash: string | null = null;
++	#unsubscribeProfileEdits = onProfileEdit(({ profileId, patch }) => {
++		if (patch.isFavorite === undefined) return;
++		this.#setFavorite({ profileId, favorite: patch.isFavorite });
++	});
++	#unsubscribeViewability = onProfileViewabilityChange(
++		({ profileId, viewable }) => {
++			if (viewable) {
++				void this.refreshOrDefer({ attended: false });
++				return;
++			}
++			this.#entries = this.#entries.filter(
++				(post) => authorOf(post) !== profileId,
++			);
++		},
++	);
++
++	constructor() {
++		super({
++			pageSize: PAGE_SIZE,
++			refreshErrorLabel: "Failed to refresh Right Now",
++			marksOnline: true,
++		});
++		this.start();
++	}
++
++	get entries(): RightNowFeedPost[] {
++		return this.#entries.slice(0, this.visibleCount);
++	}
++
++	override attachView(): () => void {
++		const detach = super.attachView();
++		this.#stopPolling();
++		this.#poll = setInterval(() => this.#pollTick(), POLL_TICK_MS);
++		return () => {
++			detach();
++			if (!this.viewActive) this.#stopPolling();
++		};
++	}
++
++	followLocation(geohash: string): void {
++		if (this.#fetchedGeohash === null || this.#fetchedGeohash === geohash)
++			return;
++		this.#fetchedGeohash = geohash;
++		untrack(() => this.#startOver());
++	}
++
++	onStartOver(listener: () => void): () => void {
++		this.#startOverListeners = [...this.#startOverListeners, listener];
++		return () => {
++			this.#startOverListeners = this.#startOverListeners.filter(
++				(existing) => existing !== listener,
++			);
++		};
++	}
++
++	override destroy(): void {
++		this.#stopPolling();
++		this.#unsubscribeProfileEdits();
++		this.#unsubscribeViewability();
++		super.destroy();
++	}
++
++	protected get length(): number {
++		return this.#entries.length;
++	}
++
++	protected async fetch(): Promise<RightNowFeedResponse> {
++		const epoch = accountEpoch();
++		this.#fetchStartedAt = now();
++		markBlockedAndHiddenProfilesUnviewable();
++		await this.filters.ready;
++		const version = await rightNowFeedVersion();
++		const query = rightNowFeedQuery(this.filters.snapshot());
++		return atHomeLocation(async () => {
++			if (!isAccountEpochCurrent(epoch))
++				throw new SignedOutBeforeFeedRequest();
++			const { geohash } = await getPreferences();
++			this.#fetchedGeohash = geohash;
++			if (geohash !== null) await storeLocation({ geohash });
++			return getRightNowFeed({ version, query });
++		});
++	}
++
++	protected applySnapshotReturningCoveredKeys(
++		snapshot: RightNowFeedResponse,
++	): Set<number> {
++		this.#entries = snapshot.items
++			.filter(
++				(item) =>
++					item.type !== "curated_post_v1" &&
++					item.type !== "upsell_insert_v1",
++			)
++			.filter((post) => {
++				const author = authorOf(post);
++				return author === null || isProfileViewable(author);
++			});
++		return keysOf(this.#entries);
++	}
++
++	protected applyUpsert(): void {}
++
++	protected keyOf(post: RightNowFeedPost): number {
++		return post.data.id;
++	}
++
++	protected subscribeEvents(): Promise<() => void> {
++		return Promise.resolve(() => {});
++	}
++
++	#pollTick(): void {
++		if (document.hidden || !appLifecycle.active) return;
++		if (now() - this.#fetchStartedAt < POLL_INTERVAL_MS - POLL_TICK_MS / 2)
++			return;
++		void this.refreshOrDefer({ attended: false });
++	}
++
++	#startOver(): void {
++		this.#entries = [];
++		this.visibleCount = PAGE_SIZE;
++		this.scrollY = 0;
++		untrack(() => {
++			for (const listener of this.#startOverListeners) listener();
++		});
++		this.retry();
++	}
++
++	#stopPolling(): void {
++		if (this.#poll !== null) clearInterval(this.#poll);
++		this.#poll = null;
++	}
++
++	#setFavorite({
++		profileId,
++		favorite,
++	}: {
++		profileId: number;
++		favorite: boolean;
++	}): void {
++		this.#entries = this.#entries.map((post) => {
++			if (!isAuthored(post) || post.data.profileId !== profileId)
++				return post;
++			return { ...post, data: { ...post.data, favorite } };
++		});
++	}
++}
++
++export const getRightNowFeedState = accountScoped(
++	() => new RightNowFeedState(),
++);
+diff --git a/src/routes/(protected)/(navbar)/right-now/right-now-feed-test-helpers.ts b/src/routes/(protected)/(navbar)/right-now/right-now-feed-test-helpers.ts
+new file mode 100644
+index 00000000..a9487e2e
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/right-now-feed-test-helpers.ts
+@@ -0,0 +1,70 @@
++import { expect, vi } from "vitest";
++
++import type {
++	PostData,
++	RightNowFeedResponse,
++	RightNowFeedResponseItem,
++} from "#lib/model/right-now/feed.ts";
++import { discreetPostData, postData } from "./feed-post-test-helpers";
++import { RightNowFeedState } from "./right-now-feed-state.svelte";
++
++export const SECOND = 1_000;
++export const MINUTE = 60 * SECOND;
++
++const createdStates: RightNowFeedState[] = [];
++
++export function createState(): RightNowFeedState {
++	const state = new RightNowFeedState();
++	createdStates.push(state);
++	return state;
++}
++
++export function destroyCreatedStates(): void {
++	for (const state of createdStates.splice(0)) state.destroy();
++}
++
++export function post(
++	profileId: number,
++	overrides: Partial<PostData> = {},
++): RightNowFeedResponseItem {
++	return {
++		type: "right_now_post_v3",
++		data: postData({ id: profileId, profileId, ...overrides }),
++	};
++}
++
++export function lockedPost(profileId: number): RightNowFeedResponseItem {
++	return {
++		type: "locked_post_v1",
++		data: postData({ id: profileId, profileId }),
++	};
++}
++
++export function discreetPost(id: number): RightNowFeedResponseItem {
++	return {
++		type: "discreet_right_now_post_v1",
++		data: discreetPostData({ id, hosting: true }),
++	};
++}
++
++export function curatedPost(): RightNowFeedResponseItem {
++	return { type: "curated_post_v1", data: { type: "tutorial_hosting_v1" } };
++}
++
++export function upsellInsert(): RightNowFeedResponseItem {
++	return { type: "upsell_insert_v1", data: { type: "xtra_upsell_v1" } };
++}
++
++export function feed(items: RightNowFeedResponseItem[]): RightNowFeedResponse {
++	return { items, viewerCount: 0 };
++}
++
++export function shown(state: RightNowFeedState) {
++	return state.entries.map((item) =>
++		"profileId" in item.data ? item.data.profileId : item.type,
++	);
++}
++
++export async function waitForLoaded(state: RightNowFeedState) {
++	await vi.waitFor(() => expect(state.loading).toBe(false));
++}
+diff --git a/src/routes/(protected)/(navbar)/right-now/top-bar/HostingQuickFilter.svelte b/src/routes/(protected)/(navbar)/right-now/top-bar/HostingQuickFilter.svelte
+new file mode 100644
+index 00000000..20b03b2c
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/top-bar/HostingQuickFilter.svelte
+@@ -0,0 +1,70 @@
++<script lang="ts">
++	import HouseIcon from "phosphor-svelte/lib/HouseIcon";
++	import PersonSimpleWalkIcon from "phosphor-svelte/lib/PersonSimpleWalkIcon";
++	import { untrack } from "svelte";
++
++	import FilterDrawer from "#lib/components/filters/FilterDrawer.svelte";
++	import RadioList from "#lib/components/shared/RadioList.svelte";
++	import RadioListItem from "#lib/components/shared/RadioListItem.svelte";
++	import RadioMark from "#lib/components/shared/RadioMark.svelte";
++	import * as Item from "#lib/components/ui/item/index.ts";
++	import { defaultRightNowFeedFilters } from "#lib/model/right-now/filters.ts";
++	import type { RightNowFeedFiltersState } from "../right-now-feed-filters-state.svelte";
++
++	let {
++		open = $bindable(),
++		filters,
++	}: { open: boolean; filters: RightNowFeedFiltersState } = $props();
++
++	const options = [
++		{ value: "true", label: "Hosting", icon: HouseIcon },
++		{ value: "false", label: "Not hosting", icon: PersonSimpleWalkIcon },
++	];
++
++	let draft = $state(untrack(() => filters.snapshot()));
++	let { hostingEnabled: enabled, hosting: value } = $derived(draft);
++
++	$effect(() => {
++		if (open) {
++			draft = untrack(() => filters.snapshot());
++		}
++	});
++</script>
++
++<FilterDrawer
++	bind:open
++	bind:enabled
++	title="Hosting"
++	switchLabel="Filter by hosting"
++	onreset={() => {
++		value = defaultRightNowFeedFilters.hosting;
++	}}
++	onapply={() => filters.set({ hostingEnabled: enabled, hosting: value })}
++>
++	<RadioList
++		aria-label="Hosting"
++		bind:value={
++			() => String(value),
++			(next: string) => {
++				enabled = true;
++				value = next === "true";
++			}
++		}
++	>
++		{#each options as { value: optionValue, label, icon: Icon } (optionValue)}
++			<RadioListItem value={optionValue}>
++				{#snippet children({ checked })}
++					<Item.Media>
++						<Icon class="size-5" />
++					</Item.Media>
++					<Item.Content>
++						<Item.Title>{label}</Item.Title>
++					</Item.Content>
++					<Item.Actions>
++						<RadioMark {checked} />
++					</Item.Actions>
++				{/snippet}
++			</RadioListItem>
++		{/each}
++	</RadioList>
++</FilterDrawer>
+diff --git a/src/routes/(protected)/(navbar)/right-now/top-bar/HostingQuickFilter.svelte.test.ts b/src/routes/(protected)/(navbar)/right-now/top-bar/HostingQuickFilter.svelte.test.ts
+new file mode 100644
+index 00000000..bc9fe7b3
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/top-bar/HostingQuickFilter.svelte.test.ts
+@@ -0,0 +1,155 @@
++// @vitest-environment jsdom
++
++import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
++import { flushSync } from "svelte";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const { getPreferencesMock } = vi.hoisted(() => ({
++	getPreferencesMock: vi.fn(),
++}));
++
++vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
++	getPreferences: getPreferencesMock,
++	setPreferences: vi.fn(() => Promise.resolve()),
++}));
++
++import {
++	defaultRightNowFeedFilters,
++	type RightNowFeedFilters,
++} from "#lib/model/right-now/filters.ts";
++import { RightNowFeedFiltersState } from "../right-now-feed-filters-state.svelte";
++import HostingQuickFilter from "./HostingQuickFilter.svelte";
++
++const saved: RightNowFeedFilters = {
++	...defaultRightNowFeedFilters,
++	sort: "DISTANCE",
++};
++
++async function openHostingFilter(stored: RightNowFeedFilters = saved) {
++	getPreferencesMock.mockResolvedValue({ rightNowFeedFilters: stored });
++	const filters = new RightNowFeedFiltersState({ onQueryChange: vi.fn() });
++	await filters.ready;
++	const view = render(HostingQuickFilter, { props: { open: true, filters } });
++	flushSync();
++	return { filters, rerender: view.rerender };
++}
++
++function checkedOption() {
++	return screen
++		.getAllByRole("radio")
++		.filter((radio) => radio.getAttribute("aria-checked") === "true")
++		.map((radio) => radio.textContent.trim());
++}
++
++function switchChecked() {
++	return screen
++		.getByRole("switch", { name: "Filter by hosting" })
++		.getAttribute("aria-checked");
++}
++
++beforeEach(() => {
++	getPreferencesMock.mockReset();
++});
++
++afterEach(() => {
++	cleanup();
++});
++
++describe("HostingQuickFilter", () => {
++	it("offers Hosting and Not hosting, each with an icon of its own", async () => {
++		await openHostingFilter();
++
++		const options = screen.getAllByRole("radio");
++		expect(options.map((option) => option.textContent.trim())).toEqual([
++			"Hosting",
++			"Not hosting",
++		]);
++		const drawings = options.map(
++			(option) => option.querySelector("svg")?.innerHTML,
++		);
++		expect(drawings).not.toContain(undefined);
++		expect(new Set(drawings).size).toBe(drawings.length);
++	});
++
++	it("turns the filter on when Not hosting is picked, then applies it", async () => {
++		const { filters } = await openHostingFilter();
++
++		expect(switchChecked()).toBe("false");
++		expect(checkedOption()).toEqual(["Hosting"]);
++
++		await fireEvent.click(
++			screen.getByRole("radio", { name: "Not hosting" }),
++		);
++
++		expect(switchChecked()).toBe("true");
++
++		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
++
++		const applied: RightNowFeedFilters = {
++			...saved,
++			hostingEnabled: true,
++			hosting: false,
++		};
++		expect(filters.value).toEqual(applied);
++	});
++
++	it("resets to Hosting and leaves the switch as it was", async () => {
++		const { filters } = await openHostingFilter({
++			...saved,
++			hostingEnabled: true,
++			hosting: false,
++		});
++
++		expect(checkedOption()).toEqual(["Not hosting"]);
++
++		await fireEvent.click(screen.getByRole("button", { name: "Reset" }));
++
++		expect(checkedOption()).toEqual(["Hosting"]);
++		expect(switchChecked()).toBe("true");
++
++		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
++
++		expect(filters.value).toEqual({
++			...saved,
++			hostingEnabled: true,
++			hosting: true,
++		});
++	});
++
++	it("turns the filter off from the switch and keeps the picked option", async () => {
++		const { filters } = await openHostingFilter({
++			...saved,
++			hostingEnabled: true,
++			hosting: false,
++		});
++
++		await fireEvent.click(
++			screen.getByRole("switch", { name: "Filter by hosting" }),
++		);
++		await fireEvent.click(screen.getByRole("button", { name: "Apply" }));
++
++		expect(filters.value).toEqual({
++			...saved,
++			hostingEnabled: false,
++			hosting: false,
++		});
++	});
++
++	it("changes nothing when closed without Apply, and starts over from the saved filter", async () => {
++		const { filters, rerender } = await openHostingFilter();
++
++		await fireEvent.click(
++			screen.getByRole("radio", { name: "Not hosting" }),
++		);
++		expect(switchChecked()).toBe("true");
++
++		await rerender({ open: false });
++
++		expect(filters.value).toEqual(saved);
++
++		await rerender({ open: true });
++
++		expect(checkedOption()).toEqual(["Hosting"]);
++		expect(switchChecked()).toBe("false");
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/right-now/top-bar/QuickFilters.svelte b/src/routes/(protected)/(navbar)/right-now/top-bar/QuickFilters.svelte
+new file mode 100644
+index 00000000..289fae10
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/top-bar/QuickFilters.svelte
+@@ -0,0 +1,49 @@
++<script lang="ts">
++	import FunnelSimpleIcon from "phosphor-svelte/lib/FunnelSimpleIcon";
++
++	import AgeQuickFilter from "#lib/components/filters/age/AgeQuickFilter.svelte";
++	import PositionQuickFilter from "#lib/components/filters/position/PositionQuickFilter.svelte";
++	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
++	import type { RightNowFeedFiltersState } from "../right-now-feed-filters-state.svelte";
++	import HostingQuickFilter from "./HostingQuickFilter.svelte";
++
++	let { filters }: { filters: RightNowFeedFiltersState } = $props();
++
++	const sortLabels = { NEWEST: "Newest", DISTANCE: "Distance" };
++
++	let openFilters = $state({ age: false, position: false, hosting: false });
++
++	const { sort, ageEnabled, positionEnabled, hostingEnabled } = $derived(
++		filters.current,
++	);
++	const sortLabel = $derived(sortLabels[sort]);
++</script>
++
++<QuickFilterButton
++	active
++	label="Sort: {sortLabel}"
++	onclick={() =>
++		filters.set({ sort: sort === "NEWEST" ? "DISTANCE" : "NEWEST" })}
++>
++	<FunnelSimpleIcon />
++	{sortLabel}
++</QuickFilterButton>
++<QuickFilterButton active={ageEnabled} onclick={() => (openFilters.age = true)}>
++	Age
++</QuickFilterButton>
++<QuickFilterButton
++	active={positionEnabled}
++	onclick={() => (openFilters.position = true)}
++>
++	Position
++</QuickFilterButton>
++<QuickFilterButton
++	active={hostingEnabled}
++	onclick={() => (openFilters.hosting = true)}
++>
++	Hosting
++</QuickFilterButton>
++
++<AgeQuickFilter bind:open={openFilters.age} {filters} />
++<PositionQuickFilter bind:open={openFilters.position} {filters} />
++<HostingQuickFilter bind:open={openFilters.hosting} {filters} />
+diff --git a/src/routes/(protected)/(navbar)/right-now/top-bar/QuickFilters.svelte.test.ts b/src/routes/(protected)/(navbar)/right-now/top-bar/QuickFilters.svelte.test.ts
+new file mode 100644
+index 00000000..07a03256
+--- /dev/null
++++ b/src/routes/(protected)/(navbar)/right-now/top-bar/QuickFilters.svelte.test.ts
+@@ -0,0 +1,138 @@
++// @vitest-environment jsdom
++
++import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
++import { flushSync } from "svelte";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++
++const { getPreferencesMock } = vi.hoisted(() => ({
++	getPreferencesMock: vi.fn(),
++}));
++
++vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
++	getPreferences: getPreferencesMock,
++	setPreferences: vi.fn(() => Promise.resolve()),
++}));
++
++import { FilterPosition } from "#lib/model/browse/grid/filters.ts";
++import {
++	defaultRightNowFeedFilters,
++	type RightNowFeedFilters,
++} from "#lib/model/right-now/filters.ts";
++import { RightNowFeedFiltersState } from "../right-now-feed-filters-state.svelte";
++import QuickFilters from "./QuickFilters.svelte";
++
++async function renderQuickFilters(stored: Partial<RightNowFeedFilters> = {}) {
++	getPreferencesMock.mockResolvedValue({
++		rightNowFeedFilters: { ...defaultRightNowFeedFilters, ...stored },
++	});
++	const filters = new RightNowFeedFiltersState({ onQueryChange: vi.fn() });
++	await filters.ready;
++	render(QuickFilters, { props: { filters } });
++	flushSync();
++	return filters;
++}
++
++function buttonNames() {
++	return screen
++		.getAllByRole("button")
++		.map((button) => button.textContent.trim());
++}
++
++function activeFilters() {
++	return screen
++		.getAllByRole("button")
++		.filter((button) => button.hasAttribute("data-active"))
++		.map((button) => button.textContent.trim());
++}
++
++beforeEach(() => {
++	getPreferencesMock.mockReset();
++});
++
++afterEach(() => {
++	cleanup();
++});
++
++describe("QuickFilters", () => {
++	it("offers the sort order, Age, Position and Hosting", async () => {
++		await renderQuickFilters();
++
++		expect(buttonNames()).toEqual(["Newest", "Age", "Position", "Hosting"]);
++		expect(
++			screen.getByRole("button", { name: "Sort: Newest" }),
++		).toBeTruthy();
++	});
++
++	it("flips the sort between Newest and Distance on each tap", async () => {
++		const filters = await renderQuickFilters();
++
++		await fireEvent.click(
++			screen.getByRole("button", { name: "Sort: Newest" }),
++		);
++
++		expect(filters.value?.sort).toBe("DISTANCE");
++		expect(screen.queryByRole("dialog")).toBeNull();
++
++		await fireEvent.click(
++			screen.getByRole("button", { name: "Sort: Distance" }),
++		);
++
++		expect(filters.value?.sort).toBe("NEWEST");
++		expect(
++			screen.getByRole("button", { name: "Sort: Newest" }),
++		).toBeTruthy();
++	});
++
++	it.each<[string, Partial<RightNowFeedFilters>, string[]]>([
++		["only the sort order at the defaults", {}, ["Newest"]],
++		["the sort order by distance", { sort: "DISTANCE" }, ["Distance"]],
++		[
++			"Age when the age filter is on",
++			{ ageEnabled: true },
++			["Newest", "Age"],
++		],
++		[
++			"Position when the position filter is on",
++			{ positionEnabled: true, positions: [FilterPosition.Top] },
++			["Newest", "Position"],
++		],
++		[
++			"Hosting when the hosting filter is on",
++			{ hostingEnabled: true, hosting: false },
++			["Newest", "Hosting"],
++		],
++		[
++			"no filter whose values are set but switched off",
++			{ age: [30, 40], positions: [FilterPosition.Top], hosting: false },
++			["Newest"],
++		],
++	])("highlights %s", async (_, stored, active) => {
++		await renderQuickFilters(stored);
++
++		expect(activeFilters()).toEqual(active);
++	});
++
++	it("highlights a filter as soon as it is applied", async () => {
++		const filters = await renderQuickFilters();
++
++		filters.set({ hostingEnabled: true });
++		flushSync();
++
++		expect(activeFilters()).toEqual(["Newest", "Hosting"]);
++	});
++
++	it.each([
++		["Age", "Age"],
++		["Position", "Positions"],
++		["Hosting", "Hosting"],
++	])("opens only the %s drawer from its button", async (button, title) => {
++		await renderQuickFilters();
++
++		expect(screen.queryByRole("dialog")).toBeNull();
++
++		await fireEvent.click(screen.getByRole("button", { name: button }));
++
++		expect(await screen.findByRole("dialog", { name: title })).toBeTruthy();
++		expect(screen.getAllByRole("dialog")).toHaveLength(1);
++	});
++});
+diff --git a/src/routes/(protected)/(navbar)/settings/(me)/SignOutButton.account-switch.svelte.test.ts b/src/routes/(protected)/(navbar)/settings/(me)/SignOutButton.account-switch.svelte.test.ts
+index 64f9cd88..bfa41ca7 100644
+--- a/src/routes/(protected)/(navbar)/settings/(me)/SignOutButton.account-switch.svelte.test.ts
++++ b/src/routes/(protected)/(navbar)/settings/(me)/SignOutButton.account-switch.svelte.test.ts
+@@ -11,6 +11,7 @@ import {
+ 
+ import { conversation, settled } from "#lib/chat/conversations-test-helpers.ts";
+ import { defaultFilters } from "#lib/model/browse/grid/filters.ts";
++import { defaultRightNowFeedFilters } from "#lib/model/right-now/filters.ts";
+ 
+ const { native, goto, page, files, push, toast } = vi.hoisted(() => ({
+ 	native: vi.fn(),
+@@ -170,6 +171,10 @@ async function firstAccount() {
+ 		notificationsEnabled: true,
+ 		autoUpdateLocation: true,
+ 		gridSearchFilters: { ...defaultFilters, isFavorite: true },
++		rightNowFeedFilters: {
++			...defaultRightNowFeedFilters,
++			hostingEnabled: true,
++		},
+ 	});
+ 	markers.inboxLastViewed.save({ profileId: FIRST, at: 1000 });
+ 	taps.tapsLastViewed.save({ profileId: FIRST, at: 2000 });
+@@ -212,6 +217,9 @@ async function assertSecondAccount(
+ 	expect(
+ 		app.preferences.preferencesSnapshot().gridSearchFilters,
+ 	).toBeUndefined();
++	expect(
++		app.preferences.preferencesSnapshot().rightNowFeedFilters,
++	).toBeUndefined();
+ 	expect(app.state.drafts.get("shared-chat")).toBe("");
+ 	expect(app.state.drafts.replyTo("shared-chat")).toBeNull();
+ 	expect(toast.dismiss).toHaveBeenCalled();
+@@ -248,6 +256,7 @@ async function assertSecondAccount(
+ 		autoUpdateLocation: false,
+ 	});
+ 	expect(restarted.preferencesSnapshot().gridSearchFilters).toBeUndefined();
++	expect(restarted.preferencesSnapshot().rightNowFeedFilters).toBeUndefined();
+ }
+ 
+ describe("account changes through the real auth, cache and preferences flow", () => {
+diff --git a/src/routes/(protected)/(navbar)/settings/(subpage)/app/notifications/NotificationModeSetting.svelte b/src/routes/(protected)/(navbar)/settings/(subpage)/app/notifications/NotificationModeSetting.svelte
+index e7c8546c..e335ed41 100644
+--- a/src/routes/(protected)/(navbar)/settings/(subpage)/app/notifications/NotificationModeSetting.svelte
++++ b/src/routes/(protected)/(navbar)/settings/(subpage)/app/notifications/NotificationModeSetting.svelte
+@@ -1,11 +1,12 @@
+ <script lang="ts">
++	import RadioList from "#lib/components/shared/RadioList.svelte";
++	import RadioListItem from "#lib/components/shared/RadioListItem.svelte";
++	import RadioMark from "#lib/components/shared/RadioMark.svelte";
+ 	import { Badge } from "#lib/components/ui/badge/index.ts";
+ 	import * as Item from "#lib/components/ui/item/index.ts";
+-	import * as RadioGroup from "#lib/components/ui/radio-group/index.ts";
+ 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
+ 	import { selectNotificationMode } from "#lib/push/delivery.svelte.ts";
+ 	import { notificationSettings } from "#lib/push/notification-state.svelte.ts";
+-	import { cn } from "#lib/util/utils.ts";
+ 	import type { NotificationMode } from "#lib/push/types.ts";
+ 	import PushAddonAlert from "./PushAddonAlert.svelte";
+ 
+@@ -40,11 +41,11 @@
+ 	}
+ </script>
+ 
+-<RadioGroup.Root
++<RadioList
+ 	bind:ref={group}
+ 	aria-label="Delivery mode"
+ 	disabled={notificationSettings.busy || !notificationSettings.enabled}
+-	class="overflow-hidden rounded-2xl border border-border transition-opacity data-disabled:opacity-60"
++	class="transition-opacity data-disabled:opacity-60"
+ 	bind:value={
+ 		() => notificationSettings.mode,
+ 		(next) => void selectNotificationMode(next as NotificationMode)
+@@ -53,14 +54,7 @@
+ 	{#each modes as { mode, title, description, recommended } (mode)}
+ 		{@const enabling =
+ 			mode === "fast" && notificationSettings.phase === "enablingFast"}
+-		<RadioGroup.Item
+-			value={mode}
+-			aria-busy={enabling}
+-			class={cn(
+-				Item.itemVariants(),
+-				"items-start rounded-none border-0 text-left not-first:border-t not-first:border-border focus-visible:ring-inset",
+-			)}
+-		>
++		<RadioListItem value={mode} aria-busy={enabling} class="items-start">
+ 			{#snippet children({ checked })}
+ 				<Item.Content>
+ 					<Item.Title>
+@@ -82,24 +76,11 @@
+ 					{#if enabling}
+ 						<Spinner aria-hidden="true" />
+ 					{:else}
+-						<span
+-							class={[
+-								"flex size-5 items-center justify-center rounded-full border-2",
+-								{
+-									"border-primary": checked,
+-									"border-muted-foreground/70": !checked,
+-								},
+-							]}
+-						>
+-							{#if checked}
+-								<span class="size-2.5 rounded-full bg-primary"
+-								></span>
+-							{/if}
+-						</span>
++						<RadioMark {checked} />
+ 					{/if}
+ 				</Item.Actions>
+ 			{/snippet}
+-		</RadioGroup.Item>
++		</RadioListItem>
+ 	{/each}
+-</RadioGroup.Root>
++</RadioList>
+ <PushAddonAlert onCloseAutoFocus={focusSelectedMode} />

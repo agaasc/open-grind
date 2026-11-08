@@ -1,0 +1,109 @@
+== merge-base right-now-2-post vs ios: bd277354a
+== merge-base right-now-2-post vs main: bd277354a
+== merge-base right-now-feed vs main: bd277354a
+== ios vs main ahead/behind: 85	5
+== log right-now-2-post (not in main)
+bbc7f783 Viktor Shchelochkov 2026-11-03 Share the Right Now e2e navigation and Join pill
+d8f0e68d Viktor Shchelochkov 2026-11-03 Split caching out of settle so read_photo keeps only the bytes
+973aa098 Viktor Shchelochkov 2026-11-03 Tidy the Right Now demo mocks and the demo photo upload
+9bb09974 Viktor Shchelochkov 2026-11-03 Tighten the Right Now post UI tests and type their fake from the real state
+63fd4156 Viktor Shchelochkov 2026-11-03 Trim the Right Now post sheet, Join pill, controls and photo field
+4f5fb68f Viktor Shchelochkov 2026-11-03 Export the own-post nested types, changes schema and radius bound from the model
+38ff4437 Viktor Shchelochkov 2026-11-03 Tighten the Right Now post state and API tests
+81d877c1 Viktor Shchelochkov 2026-11-03 Simplify the Right Now post state and share its saved-location request with the feed
+ba4be3e9 Viktor Shchelochkov 2026-11-03 Diff the Right Now post edits once in the sheet and share the live moderated text check
+6ba555ab Viktor Shchelochkov 2026-11-03 Let users join Right Now, edit their post in a sheet, turn it off and see it in the feed
+7157d91c Viktor Shchelochkov 2026-11-03 Track the own Right Now post with moderation checks, time left, a rejection toast and Go again after it ends
+dd5970e0 Viktor Shchelochkov 2026-11-03 Upload Right Now post photos, re-uploading photos picked from earlier chat uploads
+84e9491d Viktor Shchelochkov 2026-11-03 Serve the own Right Now post, its free posts and photo uploads in demo mode
+9e7812b2 Viktor Shchelochkov 2026-11-03 Model the own Right Now post, its free posts and photo uploads, and read, create, edit and hide it
+94afd50c Viktor Shchelochkov 2026-11-03 Reuse the shared demo fault and units helpers in the Right Now feed e2e and give its scroller a slot of its own
+c422a9cd Viktor Shchelochkov 2026-11-03 Tighten the Right Now filter and card tests and expose the quick filter highlight as data-active
+dd23ae7e Viktor Shchelochkov 2026-11-03 Share the location gate, quick filters bar and radio list between Browse, settings and Right Now
+b2cd52ad Viktor Shchelochkov 2026-11-03 Tighten the shared saved-filters state, test it once and derive Right Now's age and position filters from the grid schema
+702fbab2 Viktor Shchelochkov 2026-11-03 Tighten the Right Now feed state, API and model tests
+ac5ba149 Viktor Shchelochkov 2026-11-03 Simplify the Right Now feed state and share the blocked and hidden catch-up with the interest lists
+b849263e Viktor Shchelochkov 2026-11-03 Share one saved-filters state between Browse and Right Now, so a filter change made before the saved filters load keeps the defaults and survives the load
+2ac591c4 Viktor Shchelochkov 2026-11-02 Show the Right Now feed with post cards and Sort, Age, Position and Hosting filters
+23834c7e Viktor Shchelochkov 2026-11-02 Move the location chooser, the age and position filter drawers and the radio mark into shared components
+56d9c10e Viktor Shchelochkov 2026-11-02 Store the saved location before each Right Now feed request and start the feed over when it or a filter changes
+df4a91fc Viktor Shchelochkov 2026-11-02 Serve a filterable Right Now feed in demo mode
+15a7c1f0 Viktor Shchelochkov 2026-11-02 Load the Right Now feed with saved filters, poll it every two minutes while shown and drop blocked or hidden authors
+d4391afe Viktor Shchelochkov 2026-11-02 Keep a list loading until its newest load finishes and active while any view stays attached
+2ce5e6e3 Viktor Shchelochkov 2026-11-02 Model the Right Now feed and fetch it with the account's feed version
+== log right-now-feed (not in main)
+94afd50c Viktor Shchelochkov 2026-11-03 Reuse the shared demo fault and units helpers in the Right Now feed e2e and give its scroller a slot of its own
+c422a9cd Viktor Shchelochkov 2026-11-03 Tighten the Right Now filter and card tests and expose the quick filter highlight as data-active
+dd23ae7e Viktor Shchelochkov 2026-11-03 Share the location gate, quick filters bar and radio list between Browse, settings and Right Now
+b2cd52ad Viktor Shchelochkov 2026-11-03 Tighten the shared saved-filters state, test it once and derive Right Now's age and position filters from the grid schema
+702fbab2 Viktor Shchelochkov 2026-11-03 Tighten the Right Now feed state, API and model tests
+ac5ba149 Viktor Shchelochkov 2026-11-03 Simplify the Right Now feed state and share the blocked and hidden catch-up with the interest lists
+b849263e Viktor Shchelochkov 2026-11-03 Share one saved-filters state between Browse and Right Now, so a filter change made before the saved filters load keeps the defaults and survives the load
+2ac591c4 Viktor Shchelochkov 2026-11-02 Show the Right Now feed with post cards and Sort, Age, Position and Hosting filters
+23834c7e Viktor Shchelochkov 2026-11-02 Move the location chooser, the age and position filter drawers and the radio mark into shared components
+56d9c10e Viktor Shchelochkov 2026-11-02 Store the saved location before each Right Now feed request and start the feed over when it or a filter changes
+df4a91fc Viktor Shchelochkov 2026-11-02 Serve a filterable Right Now feed in demo mode
+15a7c1f0 Viktor Shchelochkov 2026-11-02 Load the Right Now feed with saved filters, poll it every two minutes while shown and drop blocked or hidden authors
+d4391afe Viktor Shchelochkov 2026-11-02 Keep a list loading until its newest load finishes and active while any view stays attached
+2ce5e6e3 Viktor Shchelochkov 2026-11-02 Model the Right Now feed and fetch it with the account's feed version
+== stat 2-post vs main
+ .../(root)/top-bar/PositionQuickFilter.svelte      |  43 --
+ .../(navbar)/(root)/top-bar/QuickFilters.svelte    |  14 +-
+ .../(navbar)/(root)/top-bar/TopBar.svelte          |  25 +-
+ .../(navbar)/interest/views/views-state.svelte.ts  |  10 +-
+ .../(protected)/(navbar)/right-now/+page.svelte    |  24 +-
+ .../(navbar)/right-now/DiscreetPostCard.svelte     |  76 +++
+ .../right-now/DiscreetPostCard.svelte.test.ts      |  90 ++++
+ .../(navbar)/right-now/EmptyRightNowFeed.svelte    |  28 +
+ .../(navbar)/right-now/RightNowFeedList.svelte     |  70 +++
+ .../right-now/RightNowFeedList.svelte.test.ts      | 123 +++++
+ .../(navbar)/right-now/RightNowFeedScreen.svelte   |  74 +++
+ .../(navbar)/right-now/RightNowPostCard.svelte     | 123 +++++
+ .../right-now/RightNowPostCard.svelte.test.ts      | 227 ++++++++
+ .../(navbar)/right-now/RightNowPostMeta.svelte     |  36 ++
+ .../(navbar)/right-now/RightNowPostPhoto.svelte    |  35 ++
+ .../(navbar)/right-now/feed-post-test-helpers.ts   |  52 ++
+ .../(navbar)/right-now/feed-query.test.ts          | 108 ++++
+ .../(protected)/(navbar)/right-now/feed-query.ts   |  26 +
+ .../(navbar)/right-now/post/JoinButton.svelte      | 105 ++++
+ .../right-now/post/JoinButton.svelte.test.ts       | 150 ++++++
+ .../right-now/post/JoinConfirmDialog.svelte        |  58 ++
+ .../post/JoinConfirmDialog.svelte.test.ts          | 117 ++++
+ .../right-now/post/PostLocationField.svelte        |  80 +++
+ .../post/PostLocationField.svelte.test.ts          | 107 ++++
+ .../(navbar)/right-now/post/PostPhotoField.svelte  | 178 +++++++
+ .../right-now/post/PostPhotoField.svelte.test.ts   | 289 ++++++++++
+ .../right-now/post/RightNowPostControls.svelte     |  29 +
+ .../post/RightNowPostControls.svelte.test.ts       |  89 ++++
+ .../post/RightNowPostSheet.save.svelte.test.ts     | 320 +++++++++++
+ .../right-now/post/RightNowPostSheet.svelte        | 248 +++++++++
+ .../post/RightNowPostSheet.svelte.test.ts          | 205 +++++++
+ .../(navbar)/right-now/post/post-form.test.ts      | 218 ++++++++
+ .../(navbar)/right-now/post/post-form.ts           | 119 +++++
+ .../right-now/post/post-test-helpers.svelte.ts     |  62 +++
+ .../right-now/post/sheet-test-helpers.svelte.ts    |  29 +
+ .../(navbar)/right-now/post/time-left.test.ts      |  26 +
+ .../(navbar)/right-now/post/time-left.ts           |  12 +
+ .../right-now-feed-filters-state.svelte.test.ts    |  70 +++
+ .../right-now-feed-filters-state.svelte.ts         |  16 +
+ .../right-now-feed-state.location.svelte.test.ts   | 216 ++++++++
+ .../right-now-feed-state.polling.svelte.test.ts    | 356 +++++++++++++
+ .../right-now/right-now-feed-state.svelte.test.ts  | 467 ++++++++++++++++
+ .../right-now/right-now-feed-state.svelte.ts       | 211 ++++++++
+ .../right-now/right-now-feed-test-helpers.ts       |  67 +++
+ .../right-now/right-now-post-fields.test.ts        | 129 +++++
+ .../(navbar)/right-now/right-now-post-fields.ts    |  77 +++
+ .../right-now-post-state.allowance.svelte.test.ts  | 148 ++++++
+ .../right-now/right-now-post-state.svelte.test.ts  | 588 +++++++++++++++++++++
+ .../right-now/right-now-post-state.svelte.ts       | 521 ++++++++++++++++++
+ .../right-now-post-state.timers.svelte.test.ts     | 487 +++++++++++++++++
+ .../right-now/right-now-post-test-helpers.ts       |  65 +++
+ .../(navbar)/right-now/stored-location.ts          |  25 +
+ .../right-now/top-bar/HostingQuickFilter.svelte    |  70 +++
+ .../top-bar/HostingQuickFilter.svelte.test.ts      | 155 ++++++
+ .../(navbar)/right-now/top-bar/QuickFilters.svelte |  49 ++
+ .../right-now/top-bar/QuickFilters.svelte.test.ts  | 138 +++++
+ .../SignOutButton.account-switch.svelte.test.ts    |   9 +
+ .../albums/album-editor/AlbumContentGrid.svelte    |  19 +-
+ .../notifications/NotificationModeSetting.svelte   |  37 +-
+ 128 files changed, 11635 insertions(+), 460 deletions(-)
