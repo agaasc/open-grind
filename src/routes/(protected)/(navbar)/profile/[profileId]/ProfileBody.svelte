@@ -31,8 +31,10 @@
 	import OnlineStatus from "./OnlineStatus.svelte";
 	import type { ProfileState } from "./profile-state.svelte";
 	import ProfileHeading from "./ProfileHeading.svelte";
+	import ProfileRightNow from "./ProfileRightNow.svelte";
 	import ProfileSection from "./ProfileSection.svelte";
 	import ProfileTags from "./ProfileTags.svelte";
+	import RightNowStatus from "./RightNowStatus.svelte";
 	import SexualPosition from "./SexualPosition.svelte";
 
 	let { profileState }: { profileState: ProfileState } = $props();
@@ -49,6 +51,10 @@
 		seen,
 		distance,
 		isNew,
+		rightNow,
+		rightNowText,
+		rightNowThumbnailUrl,
+		rightNowFullImageUrl,
 		sexualPosition,
 		height,
 		weight,
@@ -87,8 +93,14 @@
 				self={ourProfile}
 			/>
 			<Distance {distance} />
+			<RightNowStatus {rightNow} />
 			<NewBadge {isNew} />
 		</div>
+		<ProfileRightNow
+			text={rightNowText}
+			thumbnailUrl={rightNowThumbnailUrl}
+			fullImageUrl={rightNowFullImageUrl}
+		/>
 		{#if sexualPosition !== null || height !== null || weight !== null || bodyType !== null}
 			<div class="mt-2 flex items-center gap-3 text-sm">
 				{#if sexualPosition !== null && sexualPosition !== undefined}

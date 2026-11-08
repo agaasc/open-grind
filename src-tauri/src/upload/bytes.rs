@@ -30,6 +30,24 @@ fn with_square_thumb(path: &str, jpeg: &[u8]) -> Result<String, AppError> {
 	))
 }
 
+/// The Right Now upload names the four edges of the largest centred square
+/// separately rather than taking the packed `thumbCoords` string.
+fn with_right_now_crop(path: &str, jpeg: &[u8]) -> Result<String, AppError> {
+	let (width, height) =
+		ImageReader::with_format(Cursor::new(jpeg), ImageFormat::Jpeg)
+			.into_dimensions()
+			.map_err(|_| AppError::Media(UNREADABLE_SIZE.to_owned()))?;
+	let side = width.min(height);
+	let left = (width - side) / 2;
+	let top = (height - side) / 2;
+	let separator = if path.contains('?') { '&' } else { '?' };
+	Ok(format!(
+		"{path}{separator}img_1_top={top}&img_1_left={left}&img_1_right={}&img_1_bottom={}",
+		left + side,
+		top + side,
+	))
+}
+
 #[tauri::command]
 pub async fn upload_media(
 	app: tauri::AppHandle,
@@ -38,6 +56,7 @@ pub async fn upload_media(
 	signed: bool,
 	file: PickedFile,
 	square_thumb: Option<bool>,
+	right_now_crop: Option<bool>,
 ) -> Result<String, AppError> {
 	let _single_use = file.single_use(&app);
 	let client = state.client()?;
@@ -52,6 +71,11 @@ pub async fn upload_media(
 	let photo = photo::normalize(&app, bytes, photo::JPEG.to_owned()).await?;
 	let path = if square_thumb.unwrap_or(false) {
 		with_square_thumb(&path, &photo.bytes)?
+	} else {
+		path
+	};
+	let path = if right_now_crop.unwrap_or(false) {
+		with_right_now_crop(&path, &photo.bytes)?
 	} else {
 		path
 	};
@@ -126,6 +150,28 @@ mod tests {
 	#[test]
 	fn a_photo_whose_size_cannot_be_read_is_refused() {
 		let refused = with_square_thumb("/v4/media/upload", b"not a jpeg")
+			.expect_err("refused");
+
+		assert!(matches!(refused, AppError::Media(_)));
+	}
+
+	#[test]
+	fn names_the_edges_of_a_centred_square_for_right_now() {
+		assert_eq!(
+			with_right_now_crop("/v1/media/upload", &jpeg(768, 1024))
+				.expect("path"),
+			"/v1/media/upload?img_1_top=128&img_1_left=0&img_1_right=768&img_1_bottom=896"
+		);
+		assert_eq!(
+			with_right_now_crop("/v1/media/upload", &jpeg(1024, 576))
+				.expect("path"),
+			"/v1/media/upload?img_1_top=0&img_1_left=224&img_1_right=800&img_1_bottom=576"
+		);
+	}
+
+	#[test]
+	fn a_right_now_photo_whose_size_cannot_be_read_is_refused() {
+		let refused = with_right_now_crop("/v1/media/upload", b"not a jpeg")
 			.expect_err("refused");
 
 		assert!(matches!(refused, AppError::Media(_)));

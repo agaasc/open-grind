@@ -47,7 +47,7 @@ jobs:
         # untouched upstream baseline in this environment).
         run: |
           bunx svelte-kit sync
-          bunx vitest run src/lib/push src/routes/\(protected\)/\(navbar\)/settings/\(subpage\)/app/notifications src/lib/app-data/preferences src/lib/api/app-lifecycle
+          bunx vitest run src/lib/push src/routes/\(protected\)/\(navbar\)/settings/\(subpage\)/app/notifications src/lib/app-data/preferences src/lib/api/app-lifecycle src/lib/right-now src/routes/\(protected\)/\(navbar\)/profile
       - name: Prettier and ESLint on the files we changed
         continue-on-error: true
         run: |
