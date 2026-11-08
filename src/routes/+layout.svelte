@@ -29,6 +29,7 @@
 	import { installScrollGestureBridge } from "#lib/platform/scroll-gesture.ts";
 	import { applySoftKeyboardLayout } from "#lib/platform/soft-keyboard.svelte.ts";
 	import { installSystemBack } from "#lib/platform/system-back-gesture.ts";
+	import { keepAlive } from "#lib/push/keep-alive.svelte.ts";
 	import { reconcileNotifications } from "#lib/push/notifications.svelte.ts";
 	import { startPushWatch } from "#lib/push/watch.ts";
 	import { startAddonUpdateWatch } from "#lib/updates/addon.svelte.ts";
@@ -121,6 +122,14 @@
 				console.error("Failed to watch push notifications", error);
 			});
 		});
+	});
+
+	// iOS only: keeps the app running in the background so notifications arrive.
+	$effect(() => {
+		if (!onboarded || !preferencesLoaded()) return;
+		if (preferencesSnapshot().keepAliveInBackground) keepAlive.start();
+		else keepAlive.stop();
+		return () => keepAlive.stop();
 	});
 
 	$effect(() => {
