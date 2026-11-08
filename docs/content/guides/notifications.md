@@ -61,6 +61,8 @@ To keep notifications coming while the app is in the background, turn on **Keep 
 - iOS can still end the app, for example when it runs low on memory. Open Grind doesn't use your location for anything else while this is on.
 - It is meant for sideloaded builds and would likely not pass App Store review.
 
+Each message has a notification of its own, and a person's messages are stacked together in the Notification Center. Tapping a notification opens that chat, or the taps inbox for a tap. The number on the app icon is how many notifications are waiting, and it drops as you read chats or clear them. The badge needs the **Badges** switch in Settings → Notifications → Open Grind, which is on by default when you first allow notifications.
+
 To change the alert style, sound or previews, go to Settings → Notifications → Open Grind.
 
 ## Linux
