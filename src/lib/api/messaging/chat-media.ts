@@ -10,6 +10,7 @@ import {
 	CHAT_MEDIA_MAX_LABEL,
 } from "#lib/model/messaging/chat-media-limits.ts";
 import {
+	demoPickedFile,
 	inspectMediaFile,
 	mediaFileDescriptor,
 	type MediaFileInspection,

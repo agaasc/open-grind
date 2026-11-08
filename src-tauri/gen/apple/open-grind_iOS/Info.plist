@@ -45,6 +45,8 @@
 			<string>AppIcon</string>
 		</dict>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Open Grind uses the camera when you choose to take a photo to send or to post.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Open Grind uses your location to set your grid location and, when you choose, to share it in a chat.</string>
 	<key>UIApplicationSceneManifest</key>

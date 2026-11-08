@@ -8,11 +8,13 @@ use uuid::Uuid;
 
 use super::media_error;
 use crate::error::AppError;
+use crate::media::read_photo;
 use crate::photo;
 
 const DIRECTORY: &str = "staged-media";
 
 const NOT_STAGED: &str = "That file was never staged by this app";
+const UNREADABLE_PHOTO: &str = "That photo couldn't be loaded";
 
 pub struct StagedMedia(PathBuf);
 
@@ -70,6 +72,15 @@ impl StagedMedia {
 		self.appender(id)?.write_all(bytes)
 	}
 
+	pub fn create_with(&self, bytes: &[u8]) -> io::Result<String> {
+		let id = self.create()?;
+		if let Err(error) = self.append(&id, bytes) {
+			let _ = self.discard(&id);
+			return Err(error);
+		}
+		Ok(id)
+	}
+
 	pub fn discard(&self, id: &str) -> io::Result<()> {
 		ignore_missing(fs::remove_file(self.path(id)?))
 	}
@@ -121,6 +132,19 @@ pub async fn discard_staged_media(
 	id: String,
 ) -> Result<(), AppError> {
 	photo::off_thread(move || StagedMedia::of(&app)?.discard(&id))
+		.await?
+		.map_err(media_error)
+}
+
+#[tauri::command]
+pub async fn stage_proxied_photo(
+	app: AppHandle,
+	url: String,
+) -> Result<String, AppError> {
+	let bytes = read_photo(&app, &url)
+		.await
+		.ok_or_else(|| AppError::Media(UNREADABLE_PHOTO.to_owned()))?;
+	photo::off_thread(move || StagedMedia::of(&app)?.create_with(&bytes))
 		.await?
 		.map_err(media_error)
 }
@@ -193,6 +217,18 @@ mod tests {
 
 		assert_eq!(refused.kind(), io::ErrorKind::NotFound);
 		assert_eq!(fs::read_dir(&stage.0 .0).expect("directory").count(), 0);
+	}
+
+	#[test]
+	fn a_file_staged_with_bytes_holds_them() {
+		let stage = TempStage::new();
+
+		let id = stage.0.create_with(b"jpeg bytes").expect("create");
+
+		assert_eq!(
+			fs::read(stage.0.path(&id).expect("path")).expect("read"),
+			b"jpeg bytes"
+		);
 	}
 
 	#[test]

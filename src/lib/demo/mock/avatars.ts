@@ -14,7 +14,12 @@ const demoGradients = [
 
 const demoMediaSeeds = new Map<string, string>();
 
-export function picsum({
+/**
+ * A generated gradient picture as a data URI. The app's content security policy
+ * only lets images come from itself, data: and its own media scheme, so the demo
+ * draws its pictures locally instead of loading them from an image site.
+ */
+export function placeholderImage({
 	seed,
 	width = 600,
 	height = 800,
@@ -23,8 +28,21 @@ export function picsum({
 	width?: number;
 	height?: number;
 }): string {
-	return `https://picsum.photos/seed/${encodeURIComponent(seed)}/${width}/${height}`;
+	const n = Math.abs(Number.parseInt(seed, 10) || hashString(seed));
+	const [from, to] = demoGradients[n % demoGradients.length] ?? demoGradients[0];
+	const hue = (n * 47) % 360;
+	const svg =
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
+		`<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+		`<stop offset="0" stop-color="#${from}"/><stop offset="1" stop-color="#${to}"/></linearGradient></defs>` +
+		`<rect width="100%" height="100%" fill="url(#g)"/>` +
+		`<circle cx="${width * 0.5}" cy="${height * 0.38}" r="${Math.min(width, height) * 0.16}" fill="hsl(${hue} 55% 62%)" opacity="0.9"/>` +
+		`<ellipse cx="${width * 0.5}" cy="${height * 0.82}" rx="${width * 0.32}" ry="${height * 0.26}" fill="hsl(${hue} 55% 62%)" opacity="0.9"/>` +
+		`</svg>`;
+	return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
+
+export const picsum = placeholderImage;
 
 export function unsplash({
 	photo,
@@ -66,13 +84,5 @@ export function demoMediaUrl(
 ): string | null {
 	if (!mediaHash) return null;
 	const seed = demoMediaSeeds.get(mediaHash) ?? mediaHash;
-	const profileId = Number.parseInt(seed, 10) || 0;
-	const [from, to] =
-		demoGradients[profileId % demoGradients.length] ?? demoGradients[0];
-	const rotation = (profileId * 53) % 360;
-	return (
-		`${demoBaseAvatarUrl}` +
-		`&backgroundType=gradientLinear&backgroundColor=${from},${to}` +
-		`&backgroundRotation=${rotation}&seed=${encodeURIComponent(seed)}`
-	);
+	return placeholderImage({ seed, width: 600, height: 600 });
 }
