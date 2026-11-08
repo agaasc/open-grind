@@ -51,6 +51,18 @@ Notifications only arrive when Open Grind is running.
 
 To change the alert style, sound or previews, go to System Settings → Notifications → Open Grind.
 
+## iOS
+
+Open Grind shows local notifications, without Apple's push service. iOS suspends an app soon after you leave it, so by default notifications only arrive while Open Grind is open or just left.
+
+To keep notifications coming while the app is in the background, turn on **Keep running in background** in App Settings → Notifications and allow location access **While Using the App**. Open Grind then keeps a low-accuracy location watch running, which stops iOS from suspending the app. This is experimental and not a guarantee:
+
+- It uses more battery, and iOS shows the location indicator while it runs.
+- iOS can still end the app, for example when it runs low on memory. Open Grind doesn't use your location for anything else while this is on.
+- It is meant for sideloaded builds and would likely not pass App Store review.
+
+To change the alert style, sound or previews, go to Settings → Notifications → Open Grind.
+
 ## Linux
 
 Open Grind shows notifications through your desktop's notification service. GNOME, KDE Plasma and most other desktops work out of the box. On a standalone window manager, install a notification service, such as [dunst](https://dunst-project.org/) or [mako](https://github.com/emersion/mako) manually.
