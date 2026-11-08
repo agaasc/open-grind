@@ -32,12 +32,14 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install --frozen-lockfile --no-summary
-      - name: Unit tests
-        # 15 test files fail on the untouched upstream baseline in this
-        # environment (see the main branch run), so they only report here.
-        # The type check below still has to pass.
-        continue-on-error: true
-        run: bun run test:unit
+      - name: Tests for our changes
+        # Only the areas this fork touches: push, keep-alive, the notifications
+        # settings page, preferences and app lifecycle. The rest of upstream's
+        # suite is the developer's responsibility (15 files already fail on the
+        # untouched upstream baseline in this environment).
+        run: |
+          bunx svelte-kit sync
+          bunx vitest run src/lib/push src/routes/\(protected\)/\(navbar\)/settings/\(subpage\)/app/notifications src/lib/app-data/preferences src/lib/api/app-lifecycle
       - name: Type check
         run: bun run check
 
