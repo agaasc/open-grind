@@ -6,6 +6,10 @@ name: build-ios-ipa
 on:
   workflow_dispatch:
     inputs:
+      build_ipa:
+        description: "Build the IPA on macOS after the checks pass (false = checks only)"
+        type: boolean
+        default: true
       run_rust_tests:
         description: "Run the Rust unit tests on macOS before building (adds minutes)"
         type: boolean
@@ -36,6 +40,7 @@ jobs:
   ios:
     name: Unsigned IPA
     needs: js-checks
+    if: ${{ inputs.build_ipa }}
     runs-on: macos-15
     timeout-minutes: 120
     steps:
