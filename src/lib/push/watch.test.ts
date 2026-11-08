@@ -167,6 +167,19 @@ describe("watching push", () => {
 		expect(focusListeners).toHaveLength(0);
 	});
 
+	it("opens a tapped notification's deeplink when iOS returns to the app", async () => {
+		runningOn("ios");
+		const module = await freshModule();
+		await module.startPushWatch();
+		vi.clearAllMocks();
+		push.takePushDeeplink.mockResolvedValue("grindr://taps-inbox");
+
+		for (const listener of returnListeners) listener();
+		await vi.waitFor(() => {
+			expect(goto).toHaveBeenCalledWith("/interest/taps");
+		});
+	});
+
 	it("rechecks reads made elsewhere while iOS is away", async () => {
 		runningOn("ios");
 		const module = await freshModule();

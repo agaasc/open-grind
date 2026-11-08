@@ -3,9 +3,9 @@ use std::sync::{Mutex, OnceLock};
 
 use block2::{DynBlock, RcBlock};
 use objc2::rc::Retained;
-use objc2::runtime::{Bool, NSObject, NSObjectProtocol, ProtocolObject};
+use objc2::runtime::{AnyObject, Bool, NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass};
-use objc2_foundation::{NSArray, NSBundle, NSError, NSString};
+use objc2_foundation::{NSArray, NSBundle, NSDictionary, NSError, NSString};
 use objc2_user_notifications::{
 	UNAuthorizationOptions, UNAuthorizationStatus,
 	UNMutableNotificationContent, UNNotification,
@@ -87,13 +87,27 @@ define_class!(
 				UNNotificationDefaultActionIdentifier
 			});
 			if opened {
-				let tag = response.notification().request().identifier();
-				super::open(self.ivars(), &tag.to_string(), None);
+				let request = response.notification().request();
+				let tag = request.identifier().to_string();
+				super::open(self.ivars(), &tag, carried_deeplink(&request));
 			}
 			completion.call(());
 		}
 	}
 );
+
+const DEEPLINK_KEY: &str = "deeplink";
+
+// The destination travels inside the notification itself, so tapping one that
+// was shown before the app last started still opens the right screen.
+fn carried_deeplink(request: &UNNotificationRequest) -> Option<String> {
+	let key = NSString::from_str(DEEPLINK_KEY);
+	let info = request.content().userInfo();
+	let value = info.objectForKey(&key)?;
+	value
+		.downcast_ref::<NSString>()
+		.map(|deeplink| deeplink.to_string())
+}
 
 fn bundled_center() -> Option<Retained<UNUserNotificationCenter>> {
 	NSBundle::mainBundle().bundleIdentifier()?;
@@ -132,6 +146,16 @@ fn deliver(
 	content.setTitle(&NSString::from_str(&announcement.title));
 	content.setBody(&NSString::from_str(&announcement.body));
 	content.setSound(Some(&UNNotificationSound::defaultSound()));
+	let key = NSString::from_str(DEEPLINK_KEY);
+	let deeplink = NSString::from_str(&announcement.deeplink);
+	let info: Retained<NSDictionary<NSString, NSString>> =
+		NSDictionary::from_retained_objects(&[&*key], &[deeplink]);
+	// SAFETY: the dictionary holds only strings and the types are phantom.
+	let info = unsafe {
+		&*(Retained::as_ptr(&info) as *const NSDictionary<AnyObject, AnyObject>)
+	};
+	// SAFETY: a property list of one string, as the setter requires.
+	unsafe { content.setUserInfo(info) };
 	let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
 		&NSString::from_str(&announcement.tag),
 		&content,
