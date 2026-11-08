@@ -11,13 +11,37 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   probe:
     name: Probe upstream
     runs-on: ubuntu-latest
     steps:
-      - name: List upstream branches
+      - name: Snapshot upstream Right Now branches
         run: |
-          git ls-remote --heads https://git.opengrind.org/open-grind/open-grind.git | sed 's#refs/heads/##' | awk '{print substr($1,1,9), $2}'
+          git clone --no-checkout https://git.opengrind.org/open-grind/open-grind.git up
+          cd up
+          mkdir -p ../snap
+          for b in right-now-feed right-now-2-post ios main; do git branch -f "l-$b" "origin/$b"; done
+          {
+            echo "== merge-base right-now-2-post vs ios: $(git merge-base l-right-now-2-post l-ios | cut -c1-9)"
+            echo "== merge-base right-now-2-post vs main: $(git merge-base l-right-now-2-post l-main | cut -c1-9)"
+            echo "== merge-base right-now-feed vs main: $(git merge-base l-right-now-feed l-main | cut -c1-9)"
+            echo "== ios vs main ahead/behind: $(git rev-list --left-right --count l-ios...l-main)"
+            echo "== log right-now-2-post (not in main)"; git log --format='%h %an %ad %s' --date=short l-main..l-right-now-2-post | head -40
+            echo "== log right-now-feed (not in main)"; git log --format='%h %an %ad %s' --date=short l-main..l-right-now-feed | head -40
+            echo "== stat 2-post vs main"; git diff --stat l-main...l-right-now-2-post | tail -60
+          } > ../snap/summary.txt
+          git diff l-main...l-right-now-2-post > ../snap/right-now-2-post-vs-main.patch
+          git diff l-main...l-right-now-feed > ../snap/right-now-feed-vs-main.patch
+          git diff l-main l-ios > ../snap/ios-vs-main.patch || true
+          cat ../snap/summary.txt
+          ls -l ../snap
+      - name: Push snapshot to our repo
+        run: |
+          cd snap
+          git init -q -b upstream-snapshot
+          git config user.email ci@example.invalid; git config user.name ci
+          git add -A; git commit -qm "upstream snapshot"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" upstream-snapshot
