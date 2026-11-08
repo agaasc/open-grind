@@ -53,7 +53,10 @@ export const account = {
 	unregisterPushToken: vi.fn(settled),
 };
 
-export const stored = $state({ notificationsEnabled: true });
+export const stored = $state({
+	keepAliveInBackground: false,
+	notificationsEnabled: true,
+});
 
 export const appLifecycle = $state({ active: true });
 
@@ -61,7 +64,10 @@ export const preferences = {
 	getPreferences: () => Promise.resolve({ ...stored }),
 	preferencesLoaded: () => true,
 	preferencesSnapshot: () => stored,
-	setPreferences: (next: { notificationsEnabled?: boolean }) => {
+	setPreferences: (next: {
+		keepAliveInBackground?: boolean;
+		notificationsEnabled?: boolean;
+	}) => {
 		Object.assign(stored, next);
 		return Promise.resolve();
 	},
