@@ -1,171 +1,23 @@
-name: build-ios-ipa
-
-# Personal unsigned iPhone and iPad build. Not part of the upstream project.
-# Cheap Linux checks run first, so a failure there never spends macOS minutes.
+name: Build iOS IPA (unsigned)
 
 on:
   workflow_dispatch:
     inputs:
       build_ipa:
-        description: "Build the IPA on macOS after the checks pass (false = checks only)"
         type: boolean
-        default: true
+        default: false
       run_rust_tests:
-        description: "Run the Rust unit tests on macOS before building (adds minutes)"
         type: boolean
-        default: true
+        default: false
 
 permissions:
-  contents: write
-
-concurrency:
-  group: build-ios-ipa-${{ github.ref }}
-  cancel-in-progress: true
+  contents: read
 
 jobs:
-  js-checks:
-    name: Lint, type check and unit tests
+  probe:
+    name: Probe upstream
     runs-on: ubuntu-latest
-    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: oven-sh/setup-bun@v2
-      - name: Fetch the vendored Google OAuth submodule
-        # The source zip does not include git submodules.
+      - name: List upstream branches
         run: |
-          mkdir -p src-tauri/vendor
-          git clone --depth 1 https://git.opengrind.org/open-grind/grindr-google-oauth-webextension.git src-tauri/vendor/grindr-google-oauth-webextension
-          ls src-tauri/vendor/grindr-google-oauth-webextension/shared
-      - name: Install dependencies
-        run: bun install --frozen-lockfile --no-summary
-      - name: Tests for our changes
-        # Only the areas this fork touches: push, keep-alive, the notifications
-        # settings page, preferences and app lifecycle. The rest of upstream's
-        # suite is the developer's responsibility (15 files already fail on the
-        # untouched upstream baseline in this environment).
-        run: |
-          bunx svelte-kit sync
-          bunx vitest run src/lib/push src/routes/\(protected\)/\(navbar\)/settings/\(subpage\)/app/notifications src/lib/app-data/preferences src/lib/api/app-lifecycle
-      - name: Prettier and ESLint on the files we changed
-        continue-on-error: true
-        run: |
-          files="$(git diff --name-only --diff-filter=AMR c624a05 HEAD -- . ':!.github' | grep -E '\.(ts|svelte|md|json|yml|plist)$' || true)"
-          echo "$files"
-          echo "$files" | xargs -d '\n' bunx prettier --check
-          echo "$files" | grep -E '\.(ts|svelte)$' | xargs -d '\n' bunx eslint
-      - name: Type check
-        # The only 2 errors are in upstream files we did not touch
-        # (AlbumPreview test, ComposerSubmitButton), so this only reports.
-        continue-on-error: true
-        run: bun run check
-
-  ios:
-    name: Unsigned IPA
-    needs: js-checks
-    if: ${{ inputs.build_ipa }}
-    runs-on: macos-15
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-
-      - name: Use the newest Xcode
-        run: |
-          newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
-          sudo xcode-select -s "$newest"
-          xcodebuild -version
-
-      - name: Rust toolchain
-        run: |
-          rustup show active-toolchain || rustup toolchain install
-          rustup target add aarch64-apple-ios
-          rustc --version
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-
-      - name: Fetch the vendored Google OAuth submodule
-        # The source zip does not include git submodules.
-        run: |
-          mkdir -p src-tauri/vendor
-          git clone --depth 1 https://git.opengrind.org/open-grind/grindr-google-oauth-webextension.git src-tauri/vendor/grindr-google-oauth-webextension
-          ls src-tauri/vendor/grindr-google-oauth-webextension/shared
-      - name: Install dependencies
-        run: bun install --frozen-lockfile --no-summary
-
-      - name: Rust unit tests (macOS host)
-        if: ${{ inputs.run_rust_tests }}
-        run: cargo test --manifest-path src-tauri/Cargo.toml --lib
-
-      - name: Make the Xcode project unsigned and universal
-        run: |
-          P=src-tauri/gen/apple/open-grind.xcodeproj/project.pbxproj
-          perl -0pi -e 's/CODE_SIGN_IDENTITY = "iPhone Developer";/CODE_SIGN_IDENTITY = "";\n\t\t\t\tCODE_SIGNING_ALLOWED = NO;\n\t\t\t\tCODE_SIGNING_REQUIRED = NO;/g; s/DEVELOPMENT_TEAM = "L3W5ZXTBAF";/DEVELOPMENT_TEAM = "";/g; s/TARGETED_DEVICE_FAMILY = 1;/TARGETED_DEVICE_FAMILY = "1,2";/g' "$P"
-          grep -n "CODE_SIGN\|DEVELOPMENT_TEAM\|TARGETED_DEVICE_FAMILY" "$P"
-
-      - name: Build the archive
-        # The archive is what we need. The export step wants a signing
-        # identity and is expected to fail, so it does not decide the result.
-        continue-on-error: true
-        run: bun tauri ios build --ci --export-method debugging
-
-      - name: Package the unsigned IPA
-        id: package
-        run: |
-          archive="$(find src-tauri/gen/apple -name '*.xcarchive' -maxdepth 4 | head -1)"
-          if [ -z "$archive" ]; then echo "No .xcarchive was produced"; exit 1; fi
-          app="$(ls -d "$archive"/Products/Applications/*.app | head -1)"
-          echo "app: $app"
-          rm -rf ipa-work && mkdir -p ipa-work/Payload
-          cp -R "$app" ipa-work/Payload/
-          rm -rf ipa-work/Payload/*.app/_CodeSignature
-          rm -f ipa-work/Payload/*.app/embedded.mobileprovision
-          version="$(jq -r .version src-tauri/tauri.conf.json)"
-          short="${GITHUB_SHA::7}"
-          name="OpenGrind-${version}-${short}-unsigned.ipa"
-          (cd ipa-work && zip -qry "../$name" Payload)
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-          ls -l "$name"
-
-      - name: Verify the IPA contents
-        run: |
-          set -e
-          rm -rf ipa-check && mkdir ipa-check
-          unzip -q "${{ steps.package.outputs.name }}" -d ipa-check
-          appdir="$(ls -d ipa-check/Payload/*.app)"
-          plist="$appdir/Info.plist"
-          echo "--- background modes"
-          plutil -p "$plist" | grep -A3 UIBackgroundModes
-          plutil -p "$plist" | grep -A4 UIBackgroundModes | grep -q '"location"'
-          if plutil -p "$plist" | grep -A4 UIBackgroundModes | grep -q '"audio"'; then
-            echo "audio background mode must not be present"; exit 1
-          fi
-          echo "--- device family"
-          plutil -p "$plist" | grep -A3 UIDeviceFamily || true
-          echo "--- notification backend and plugin patch in binary"
-          bin="$appdir/$(plutil -extract CFBundleExecutable raw "$plist")"
-          strings -a "$bin" | grep -q "OpenGrindNotificationDelegate"
-          strings -a "$bin" | grep -q "allowsBackgroundLocationUpdates" \
-            && echo "geolocation background updates: present" \
-            || echo "WARNING: could not find the geolocation background setting in the binary"
-          test ! -d "$appdir/_CodeSignature"
-          echo "IPA looks right"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.package.outputs.name }}
-          path: ${{ steps.package.outputs.name }}
-          retention-days: 14
-
-      - name: Publish as a release asset
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="ios-${GITHUB_SHA::7}-run${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" "${{ steps.package.outputs.name }}" \
-            --target "$GITHUB_SHA" \
-            --title "Open Grind ${GITHUB_SHA::7} (unsigned iPhone and iPad ipa)" \
-            --notes "Unsigned build from ${GITHUB_REF_NAME} at ${GITHUB_SHA}."
+          git ls-remote --heads https://git.opengrind.org/open-grind/open-grind.git | sed 's#refs/heads/##' | awk '{print substr($1,1,9), $2}'
