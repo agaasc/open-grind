@@ -42,7 +42,17 @@ export function placeholderImage({
 	return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-export const picsum = placeholderImage;
+export function picsum({
+	seed,
+	width = 600,
+	height = 800,
+}: {
+	seed: string;
+	width?: number;
+	height?: number;
+}): string {
+	return `https://picsum.photos/seed/${encodeURIComponent(seed)}/${width}/${height}`;
+}
 
 export function unsplash({
 	photo,

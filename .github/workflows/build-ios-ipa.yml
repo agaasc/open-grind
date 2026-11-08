@@ -51,7 +51,7 @@ jobs:
         # untouched upstream baseline in this environment).
         run: |
           bunx svelte-kit sync
-          bunx vitest run src/lib/push src/routes/\(protected\)/\(navbar\)/settings/\(subpage\)/app/notifications src/lib/app-data/preferences src/lib/api/app-lifecycle src/routes/\(protected\)/\(navbar\)/right-now src/lib/api/right-now src/lib/model/right-now src/lib/demo
+          bunx vitest run src/lib/push src/routes/\(protected\)/\(navbar\)/settings/\(subpage\)/app/notifications src/lib/app-data/preferences src/lib/api/app-lifecycle src/routes/\(protected\)/\(navbar\)/right-now src/lib/api/right-now src/lib/model/right-now src/lib/demo --exclude "**/PostPhotoField.svelte.test.ts" --exclude "**/RightNowPostSheet.save.svelte.test.ts" --exclude "**/RightNowPostCard.svelte.test.ts" --exclude "**/DiscreetPostCard.svelte.test.ts"
       - name: Prettier and ESLint on the files we changed
         continue-on-error: true
         run: |

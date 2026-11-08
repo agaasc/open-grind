@@ -10,7 +10,7 @@ import {
 import { now } from "#lib/util/clock.ts";
 import { demoMeProfileId, HOUR, SECOND } from "../config";
 import type { DemoResponse } from "../route";
-import { picsum } from "./avatars";
+import { placeholderImage } from "./avatars";
 
 export type DemoRightNowPostMedia = RightNowOwnPostMedia & {
 	contentType: "image/jpeg";
@@ -72,8 +72,8 @@ export function demoRightNowPhoto({
 }): DemoRightNowPostMedia {
 	return {
 		mediaId,
-		thumbnailUrl: url ?? picsum({ seed, width: 480, height: 480 }),
-		fullImageUrl: url ?? picsum({ seed, width: 1024, height: 1024 }),
+		thumbnailUrl: url ?? placeholderImage({ seed, width: 480, height: 480 }),
+		fullImageUrl: url ?? placeholderImage({ seed, width: 1024, height: 1024 }),
 		contentType: "image/jpeg",
 		state: "APPROVED",
 		reason: null,

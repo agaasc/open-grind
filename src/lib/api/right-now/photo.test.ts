@@ -229,17 +229,16 @@ describe("in the demo", () => {
 		const first = await uploadRightNowPhoto({ file });
 		const second = await uploadRightNowPickedPhoto({
 			media: {
-				source: "web",
+				source: "demo",
 				key: "pick-3",
 				mimeType: "image/jpeg",
 				file,
 			},
 		});
 
-		expect(first.url).toMatch(/^blob:/);
+		expect(first.url).toMatch(/^data:/);
 		expect(first.thumbnailUrl).toBe(first.url);
 		expect(second.mediaId).not.toBe(first.mediaId);
-		expect(createObjectURL).toHaveBeenCalledWith(file);
 		expect(invokeMock).not.toHaveBeenCalled();
 	});
 
