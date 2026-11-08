@@ -27,6 +27,7 @@ class KeepAlive {
 	running = $state(false);
 	#watch: Promise<number> | null = null;
 	#wanted = false;
+	#starting = false;
 	#unlock: (() => void) | null = null;
 
 	start(): void {
@@ -56,7 +57,16 @@ class KeepAlive {
 	}
 
 	async #begin(): Promise<void> {
-		if (this.#watch) return;
+		if (this.#watch || this.#starting) return;
+		this.#starting = true;
+		try {
+			await this.#open();
+		} finally {
+			this.#starting = false;
+		}
+	}
+
+	async #open(): Promise<void> {
 		let permissions = await checkPermissions();
 		if (
 			permissions.location === "prompt" ||

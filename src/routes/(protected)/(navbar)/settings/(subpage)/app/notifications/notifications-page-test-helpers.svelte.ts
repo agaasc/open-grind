@@ -15,7 +15,7 @@ const settled = () => Promise.resolve();
 
 const pushPlatforms = {
 	android: true,
-	ios: false,
+	ios: true,
 	linux: true,
 	macos: true,
 	windows: true,
