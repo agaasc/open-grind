@@ -39,7 +39,7 @@ describe("the keep-alive log", () => {
 
 	it("keeps the newest entries when the log gets long", () => {
 		for (let i = 0; i < 3100; i++) keepAliveLog.add("beat", String(i));
-		expect(keepAliveLog.entries).toHaveLength(3000);
+		expect(keepAliveLog.entries.length).toBe(3000);
 		expect(keepAliveLog.entries.at(-1)?.detail).toBe("3099");
 	});
 });

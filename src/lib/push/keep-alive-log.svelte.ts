@@ -45,19 +45,21 @@ function duration(ms: number): string {
 }
 
 class KeepAliveLog {
-	entries = $state<LogEntry[]>([]);
-	#loaded = false;
+	entries = $state<LogEntry[]>(load());
+	#saveTimer: ReturnType<typeof setTimeout> | null = null;
 	#timer: ReturnType<typeof setInterval> | null = null;
 	#lastBeat = 0;
 	#listening = false;
 
-	#ensureLoaded(): void {
-		if (this.#loaded) return;
-		this.#loaded = true;
-		this.entries = load();
+	/** Saves soon rather than on every entry, and right away when hidden. */
+	#save({ now = false }: { now?: boolean } = {}): void {
+		if (now) this.#flush();
+		else this.#saveTimer ??= setTimeout(() => this.#flush(), 1000);
 	}
 
-	#save(): void {
+	#flush(): void {
+		if (this.#saveTimer) clearTimeout(this.#saveTimer);
+		this.#saveTimer = null;
 		try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(this.entries));
 		} catch {
@@ -67,18 +69,17 @@ class KeepAliveLog {
 
 	add(kind: string, detail?: string): void {
 		if (!isIosPlatform() || typeof localStorage === "undefined") return;
-		this.#ensureLoaded();
 		const entry: LogEntry = { t: Date.now(), kind };
 		if (detail !== undefined) entry.detail = detail;
-		const next = [...this.entries, entry];
-		this.entries = next.length > MAX_ENTRIES ? next.slice(-MAX_ENTRIES) : next;
+		this.entries.push(entry);
+		if (this.entries.length > MAX_ENTRIES)
+			this.entries.splice(0, this.entries.length - MAX_ENTRIES);
 		this.#save();
 	}
 
 	/** Called whenever the keep-alive starts, once per app launch is enough. */
 	begin(): void {
 		if (!isIosPlatform() || typeof document === "undefined") return;
-		this.#ensureLoaded();
 		if (this.#listening) return;
 		this.#listening = true;
 		const last = this.entries.at(-1);
@@ -91,10 +92,14 @@ class KeepAliveLog {
 		);
 		this.#lastBeat = Date.now();
 		this.#timer = setInterval(() => this.#beat(), HEARTBEAT_MS);
-		document.addEventListener("visibilitychange", () =>
-			this.add("visibility", document.visibilityState),
-		);
-		window.addEventListener("pagehide", () => this.add("pagehide"));
+		document.addEventListener("visibilitychange", () => {
+			this.add("visibility", document.visibilityState);
+			if (document.visibilityState === "hidden") this.#save({ now: true });
+		});
+		window.addEventListener("pagehide", () => {
+			this.add("pagehide");
+			this.#save({ now: true });
+		});
 		window.addEventListener("pageshow", () => this.add("pageshow"));
 		document.addEventListener("freeze", () => this.add("freeze"));
 		document.addEventListener("resume", () => this.add("resume"));
@@ -121,12 +126,11 @@ class KeepAliveLog {
 	}
 
 	clear(): void {
-		this.entries = [];
-		this.#save();
+		this.entries.length = 0;
+		this.#save({ now: true });
 	}
 
 	summary(): string[] {
-		this.#ensureLoaded();
 		const e = this.entries;
 		if (e.length === 0) return ["No entries yet."];
 		const count = (kind: string) => e.filter((x) => x.kind === kind).length;
@@ -149,7 +153,6 @@ class KeepAliveLog {
 	}
 
 	text(): string {
-		this.#ensureLoaded();
 		return [
 			"Open Grind keep-alive log",
 			...this.summary(),
