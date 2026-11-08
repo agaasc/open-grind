@@ -154,7 +154,8 @@ fn deliver(
 	let info = unsafe {
 		&*(Retained::as_ptr(&info) as *const NSDictionary<AnyObject, AnyObject>)
 	};
-	content.setUserInfo(info);
+	// SAFETY: a property list of one string, as the setter requires.
+	unsafe { content.setUserInfo(info) };
 	let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
 		&NSString::from_str(&announcement.tag),
 		&content,
