@@ -1,0 +1,171 @@
+import { decode, encode } from "@msgpack/msgpack";
+import { toast } from "svelte-sonner";
+import z from "zod";
+
+import { backdropBlurCalibrationSchema } from "#lib/blur/calibration/decide.ts";
+import { backdropBlurQualitySchema } from "#lib/blur/quality.ts";
+import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
+import { geohashSchema } from "#lib/model/geohash.ts";
+import { unitSystemSchema } from "#lib/util/units.ts";
+import {
+	existsAppDataFile,
+	readAppDataFile,
+	removeAppDataFile,
+	writeAppDataFileAtomic,
+} from ".";
+
+const preferencesSchema = z.object({
+	albumWarningSeen: z.boolean().default(false),
+	autoUpdateLocation: z.boolean().default(false),
+	backdropBlurCalibration: backdropBlurCalibrationSchema
+		.nullable()
+		.default(null)
+		.catch(null),
+	backdropBlurQuality: backdropBlurQualitySchema
+		.nullable()
+		.default(null)
+		.catch(null),
+	geohash: geohashSchema.nullable().default(null),
+	giphyConsent: z.boolean().default(false),
+	hapticFeedback: z.boolean().default(true),
+	onboardingComplete: z.boolean().default(false),
+	gridSearchFilters: gridSearchFiltersSchema.optional(),
+	notificationsEnabled: z.boolean().default(false),
+	revealMessageRead: z.boolean().default(false),
+	revealProfileViews: z.boolean().default(false),
+	stayOnline: z.boolean().default(true),
+	units: unitSystemSchema.default("metric"),
+});
+
+type Preferences = z.infer<typeof preferencesSchema>;
+
+export type BooleanPreference = {
+	[Key in keyof Preferences]-?: Preferences[Key] extends boolean
+		? Key
+		: never;
+}[keyof Preferences];
+
+let writeQueue: Promise<unknown> = Promise.resolve();
+let snapshot = $state<Preferences>(preferencesSchema.parse({}));
+let loaded = $state(false);
+
+function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
+	const run = writeQueue.then(task);
+	writeQueue = run.then(
+		() => undefined,
+		() => undefined,
+	);
+	return run;
+}
+
+let cache: Preferences | null = null;
+let hydrating: Promise<Preferences> | null = null;
+
+function publish(preferences: Preferences): void {
+	cache = preferences;
+	snapshot = preferences;
+	loaded = true;
+}
+
+async function readFromDisk(): Promise<Preferences> {
+	if (!(await existsAppDataFile("preferences.data"))) {
+		return preferencesSchema.parse({});
+	}
+	const bytes = await readAppDataFile("preferences.data");
+	return preferencesSchema.parse(decode(bytes));
+}
+
+export async function getPreferences(): Promise<Preferences> {
+	if (cache !== null) return structuredClone(cache);
+	hydrating ??= readFromDisk()
+		.then((preferences) => {
+			publish(preferences);
+			return preferences;
+		})
+		.catch((error: unknown) => {
+			console.error(error);
+			toast.error("Failed to load preferences. Reset to defaults?", {
+				action: {
+					label: "Reset",
+					onClick: () => void resetToDefaults(),
+				},
+				duration: 10000,
+				id: "load-preferences-error",
+			});
+			throw error;
+		})
+		.finally(() => {
+			hydrating = null;
+		});
+	return structuredClone(await hydrating);
+}
+
+export function preferencesSnapshot(): Preferences {
+	return snapshot;
+}
+
+export function preferencesLoaded(): boolean {
+	return loaded;
+}
+
+export async function hydratePreferences(): Promise<void> {
+	await getPreferences();
+}
+
+export async function setPreferences(
+	newValues: Partial<Preferences>,
+): Promise<void> {
+	await enqueueWrite(async () => {
+		const oldValues = await getPreferences();
+		const preferences = preferencesSchema.parse({
+			...oldValues,
+			...newValues,
+		});
+		await writeAppDataFileAtomic({
+			path: "preferences.data",
+			content: encode(preferences),
+		});
+		publish(preferences);
+	});
+}
+
+async function resetToDefaults(): Promise<void> {
+	await enqueueWrite(async () => {
+		const preferences = preferencesSchema.parse({});
+		await writeAppDataFileAtomic({
+			path: "preferences.data",
+			content: encode(preferences),
+		});
+		publish(preferences);
+	});
+	window.location.reload();
+}
+
+const accountPreferenceKeys = [
+	"autoUpdateLocation",
+	"geohash",
+	"gridSearchFilters",
+	"notificationsEnabled",
+] as const;
+
+function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
+	return a.length === b.length && a.every((byte, index) => byte === b[index]);
+}
+
+export async function clearAccountPreferences(): Promise<void> {
+	await enqueueWrite(async () => {
+		const kept: Partial<Preferences> = { ...(await getPreferences()) };
+		for (const key of accountPreferenceKeys) delete kept[key];
+		const preferences = preferencesSchema.parse(kept);
+		publish(preferences);
+		const encoded = encode(preferences);
+		if (bytesEqual(encoded, encode(preferencesSchema.parse({})))) {
+			await removeAppDataFile("preferences.data");
+		} else {
+			await writeAppDataFileAtomic({
+				path: "preferences.data",
+				content: encoded,
+			});
+		}
+	});
+}
