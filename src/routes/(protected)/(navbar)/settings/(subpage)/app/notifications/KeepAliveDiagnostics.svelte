@@ -39,7 +39,11 @@
 	</ul>
 	<div class="flex gap-2">
 		<Button onclick={copy}>Copy log</Button>
-		<Button variant="outline" onclick={() => keepAliveLog.clear()}>
+		<Button variant="outline" onclick={() => {
+				keepAliveLog.clear();
+				summary = keepAliveLog.summary();
+			}}
+		>
 			Clear
 		</Button>
 	</div>
