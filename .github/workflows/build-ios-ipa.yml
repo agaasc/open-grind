@@ -14,6 +14,10 @@ on:
         description: "Run the Rust unit tests on macOS before building (adds minutes)"
         type: boolean
         default: true
+      demo:
+        description: "Demo build (fake data, no Grindr API) for testing screens"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -110,6 +114,8 @@ jobs:
         # The archive is what we need. The export step wants a signing
         # identity and is expected to fail, so it does not decide the result.
         continue-on-error: true
+        env:
+          OPEN_GRIND_DEMO: ${{ inputs.demo && '1' || '0' }}
         run: bun tauri ios build --ci --export-method debugging
 
       - name: Package the unsigned IPA
@@ -125,7 +131,8 @@ jobs:
           rm -f ipa-work/Payload/*.app/embedded.mobileprovision
           version="$(jq -r .version src-tauri/tauri.conf.json)"
           short="${GITHUB_SHA::7}"
-          name="OpenGrind-${version}-${short}-unsigned.ipa"
+          suffix=""; if [ "${{ inputs.demo }}" = "true" ]; then suffix="-demo"; fi
+          name="OpenGrind-${version}-${short}${suffix}-unsigned.ipa"
           (cd ipa-work && zip -qry "../$name" Payload)
           echo "name=$name" >> "$GITHUB_OUTPUT"
           ls -l "$name"
@@ -164,7 +171,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="ios-${GITHUB_SHA::7}-run${GITHUB_RUN_NUMBER}"
+          tag="ios-${GITHUB_SHA::7}-run${GITHUB_RUN_NUMBER}"; if [ "${{ inputs.demo }}" = "true" ]; then tag="${tag}-demo"; fi
           gh release create "$tag" "${{ steps.package.outputs.name }}" \
             --target "$GITHUB_SHA" \
             --title "Open Grind ${GITHUB_SHA::7} (unsigned iPhone and iPad ipa)" \

@@ -74,6 +74,12 @@ import {
 	demoRightNowPostReport,
 } from "./mock/reports";
 import {
+	demoCreateOwnRightNowPost,
+	demoOwnRightNowPost,
+	demoRightNowFeed,
+	demoUpdateOwnRightNowPost,
+} from "./mock/right-now.ts";
+import {
 	demoAccountPreferences,
 	demoSetAccountPreferences,
 } from "./mock/settings";
@@ -485,6 +491,26 @@ export function demoRoute({
 	}
 	if (method === "DELETE" && rawPath.startsWith("/v4/chat/media/drawer/")) {
 		demoDeleteDrawerMedia(Number(segments.at(-1)));
+		return ok({});
+	}
+	if (method === "GET" && rawPath.startsWith("/v4/rightnow/feed")) {
+		return ok(demoRightNowFeed(params));
+	}
+	if (rawPath === "/v1/entitlements") return ok({ rightNow: 3 });
+	if (method === "GET" && rawPath === "/v3/rightnow/active-post") {
+		return ok(demoOwnRightNowPost());
+	}
+	if (method === "POST" && rawPath === "/v3/rightnow/posts") {
+		return ok(demoCreateOwnRightNowPost(body));
+	}
+	if (
+		method === "PATCH" &&
+		segments[0] === "v3" &&
+		segments[1] === "rightnow" &&
+		segments[2] === "posts" &&
+		segments.length === 4
+	) {
+		demoUpdateOwnRightNowPost(body);
 		return ok({});
 	}
 	if (method === "GET" && rawPath === "/v3/places/search") {

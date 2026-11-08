@@ -18,6 +18,7 @@ import {
 	MINUTE,
 	NOW,
 } from "../config";
+import { demoRightNowOf } from "./right-now.ts";
 import { demoProfileResolves } from "./blocks";
 import { demoFavoriteOf } from "./favorites";
 import {
@@ -55,7 +56,7 @@ export function buildShortProfile(seed: DemoSeed): DemoShortProfile {
 		isFavorite: demoFavoriteOf({ profileId: seed.id, seed: seed.favorite }),
 		lastViewed: null,
 		seen: lastOnlineOf(seed),
-		rightNow: "NOT_ACTIVE",
+		rightNow: demoRightNowOf(seed.id).rightNow,
 		sexualPosition: seed.position,
 		age: seed.age,
 		showAge: seed.showAge,
@@ -65,11 +66,11 @@ export function buildShortProfile(seed: DemoSeed): DemoShortProfile {
 		isNew: isNewId(seed.id),
 		lastUpdatedTime: NOW - ((seed.id % 6) + 1) * DAY,
 		medias: mediasOf(seed),
-		rightNowText: null,
-		rightNowPosted: null,
+		rightNowText: demoRightNowOf(seed.id).rightNowText,
+		rightNowPosted: demoRightNowOf(seed.id).rightNowPosted,
 		rightNowDistance: null,
-		rightNowThumbnailUrl: null,
-		rightNowFullImageUrl: null,
+		rightNowThumbnailUrl: demoRightNowOf(seed.id).rightNowThumbnailUrl,
+		rightNowFullImageUrl: demoRightNowOf(seed.id).rightNowFullImageUrl,
 	};
 }
 
@@ -176,7 +177,7 @@ function cascadeProfileData(seed: DemoSeed) {
 		displayName: seed.name,
 		distanceMeters: seed.distanceM ?? undefined,
 		lastOnline: lastOnlineOf(seed),
-		rightNow: "NOT_ACTIVE",
+		rightNow: demoRightNowOf(seed.id).rightNow,
 		unreadCount: seed.unread,
 		isVisiting: false,
 		isPopular: seed.favorite || seed.unread > 0,

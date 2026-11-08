@@ -1,6 +1,8 @@
 import z from "zod";
 
 import { fetchRest, invokeRest } from "#lib/api/transport.ts";
+import { demoUploadRightNowMedia } from "#lib/demo/index.ts";
+import { localFileOf } from "#lib/platform/media-file.ts";
 import { rightNowV4QuerySchema } from "#lib/model/right-now/feed/query/v4.ts";
 import { RightNowFeedResponseSchema } from "#lib/model/right-now/feed/response/v4.ts";
 import {
@@ -102,7 +104,12 @@ export async function uploadRightNowMedia(
 	media: PickedMedia,
 ): Promise<RightNowMediaUpload> {
 	if (__DEMO__) {
-		throw new Error("Right Now photos can't be uploaded in the demo");
+		const file = localFileOf(media);
+		if (file === null) throw new Error("No demo photo to upload");
+		return demoUploadRightNowMedia({
+			bytes: new Uint8Array(await file.arrayBuffer()),
+			contentType: file.type,
+		});
 	}
 	const path = "/v1/media/upload";
 	const response = await invokeRest("upload_media", {
