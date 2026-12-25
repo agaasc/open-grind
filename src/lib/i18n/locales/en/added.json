@@ -394,6 +394,7 @@
 			"created": "Backup created",
 			"media": "Include private photos and videos",
 			"import": "Import a file",
+			"showQr": "Show QR code",
 			"showCode": "Show recovery code",
 			"available": "Available backups",
 			"none": "No backups yet",
@@ -411,7 +412,7 @@
 			"title": "Restore this backup?",
 			"description": "From {{date}}. What it holds is added to this device. Nothing newer is replaced.",
 			"code": "Recovery code",
-			"codeNeeded": "This backup comes from a device with another recovery code. Type that code to open it.",
+			"codeNeeded": "This backup comes from a device with another recovery code. Type that code, or scan its QR code on the other device.",
 			"done": "Backup restored"
 		},
 		"deleteDialog": {
@@ -487,7 +488,7 @@
 		"save": "Save to a file",
 		"clear": "Delete this list",
 		"open": "Open",
-		"codeNeeded": "This file was made on another device. Type the recovery code of that device.",
+		"codeNeeded": "This file was made on another device. Type the recovery code of that device, or scan its QR code.",
 		"stopped": {
 			"tested": "The test is done. Look at the result, then continue.",
 			"paused": "Paused",
