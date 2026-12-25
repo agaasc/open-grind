@@ -22,6 +22,10 @@ on:
         description: "Demo build (fake data, no Grindr API) for testing screens"
         type: boolean
         default: false
+      pair:
+        description: "Installed name with its own icon: planner, checklist, notebook, converter, budget, timer, forecast or scanner (empty = Open Grind)"
+        type: string
+        default: ""
       vitest_paths:
         description: "Space separated test paths for our own changes (empty = none)"
         type: string
@@ -120,6 +124,8 @@ jobs:
 
       - name: Package the unsigned IPA
         id: package
+        env:
+          PAIR: ${{ inputs.pair }}
         # A sideloaded copy cannot carry the notification service extension,
         # upstream drops it from its sideload IPA too.
         run: |
@@ -128,12 +134,14 @@ jobs:
           mkdir -p ipa-work/Payload
           ditto --norsrc --noextattr --noacl "$archive/Products/Applications/Open Grind.app" "ipa-work/Payload/Open Grind.app"
           rm -rf "ipa-work/Payload/Open Grind.app/"{PlugIns,_CodeSignature,embedded.mobileprovision}
-          # Standing rule: every Mach-O carries a plain ad-hoc signature.
           tools=.release-tools/.github/ios
+          if [ -n "$PAIR" ]; then python3 "$tools/pair.py" "ipa-work/Payload/Open Grind.app" "$PAIR"; fi
+          # Standing rule: every Mach-O carries a plain ad-hoc signature.
           python3 "$tools/check_ipa.py" list "ipa-work/Payload/Open Grind.app" entries-before.json
           "$tools/sign-adhoc.sh" "ipa-work/Payload/Open Grind.app"
           version="$(jq -r .version src-tauri/tauri.conf.json)"
           suffix=""; if [ "${{ inputs.demo }}" = "true" ]; then suffix="-demo"; fi
+          if [ -n "$PAIR" ]; then suffix="-$PAIR$suffix"; fi
           sha="$(git rev-parse HEAD)"
           name="OpenGrind-${version}-${sha::7}${suffix}-unsigned.ipa"
           (cd ipa-work && zip -qry "../$name" Payload)
