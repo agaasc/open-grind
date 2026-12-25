@@ -49,6 +49,8 @@ pub enum PrivateHistoryError {
 	NotArchive,
 	/// The backup or the folder belongs to another recovery code.
 	OtherKey,
+	/// The camera is missing or not allowed.
+	NoCamera,
 	/// The shared folder is gone or this device may no longer open it.
 	NoFolder,
 	/// The key is gone, only the recovery code helps.
@@ -170,7 +172,7 @@ impl Files {
 		replace(&path, &seal(&secret.key(), &name, content)?)
 	}
 
-	fn remove(&self, secret: &Secret, id: &str) -> io::Result<()> {
+	pub(crate) fn remove(&self, secret: &Secret, id: &str) -> io::Result<()> {
 		self.write(secret, id, &merge::deleted(id))
 	}
 
@@ -315,6 +317,27 @@ pub(crate) fn take_over(files: &Files, secret: &Secret) -> Outcome<()> {
 	)?;
 	files.start(secret)?;
 	crate::archive::private_history_has(secret)
+}
+
+/// Goes over to the secret of another device, with all records.
+pub(crate) fn change_secret(
+	files: &Files,
+	from: &Secret,
+	to: &Secret,
+) -> Outcome<()> {
+	files.rekey(from, to)?;
+	vault::save(
+		to.as_bytes(),
+		Protection {
+			passcode: true,
+			current_biometrics_only: true,
+		},
+	)?;
+	let mut unlocked = unlocked();
+	if unlocked.is_some() {
+		*unlocked = Some(to.clone());
+	}
+	Ok(())
 }
 
 /// Every record again, after a restore or a sync added some.

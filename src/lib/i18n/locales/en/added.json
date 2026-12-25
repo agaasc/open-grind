@@ -414,7 +414,30 @@
 			"wrongCode": "This recovery code is not right",
 			"notArchive": "This file is not an Open Grind backup, or it is damaged",
 			"otherKey": "This belongs to another recovery code",
-			"noFolder": "The folder can’t be opened. Choose it again."
+			"noFolder": "The folder can’t be opened. Choose it again.",
+			"noCamera": "The camera can’t be used. Allow it in the Settings app, or type the recovery code."
+		},
+		"sync": {
+			"title": "iCloud Drive",
+			"description": "Keeps your devices the same, by itself. Choose a folder in iCloud Drive, and the same one on your other device. Everything in it is encrypted.",
+			"choose": "Choose a folder",
+			"needsCode": "The folder “{{folder}}” is already used by another device. Open Backup and Sync there, tap “Add another device”, and scan the code.",
+			"scan": "Scan QR code",
+			"join": "Join",
+			"joined": "This device is added",
+			"running": "Syncing…",
+			"last": "Synced {{date}}",
+			"notYet": "Not synced yet",
+			"folder": "Folder “{{folder}}”, encrypted",
+			"media": "Private photos and videos",
+			"whileShown": "The private history syncs while it is shown. App settings always sync.",
+			"now": "Sync now",
+			"addDevice": "Add another device",
+			"addDescription": "On the other device, open Backup and Sync, choose the same folder, and scan this code.",
+			"qr": "QR code with your recovery code",
+			"qrWarning": "Do not let anyone photograph this code, it opens your data. It closes after 2 minutes.",
+			"change": "Change folder",
+			"stop": "Stop syncing"
 		}
 	}
 }

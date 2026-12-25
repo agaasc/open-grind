@@ -87,6 +87,7 @@ export function describePrivateError(error: unknown): string {
 		case "notArchive":
 		case "otherKey":
 		case "noFolder":
+		case "noCamera":
 		case "alreadySetUp":
 		case "notSetUp":
 		case "locked":

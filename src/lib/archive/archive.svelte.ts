@@ -8,7 +8,7 @@ class ArchiveState {
 	backups = $state.raw<Backup[]>([]);
 
 	async load(): Promise<void> {
-		this.ready = await nativeArchive.ready();
+		this.ready = (await nativeArchive.state()).ready;
 		this.backups = await nativeArchive.backups();
 	}
 

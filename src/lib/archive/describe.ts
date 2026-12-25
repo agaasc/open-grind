@@ -21,6 +21,8 @@ export function describeArchiveError(error: unknown): string {
 			return t("added.archive.errors.otherKey");
 		case "noFolder":
 			return t("added.archive.errors.noFolder");
+		case "noCamera":
+			return t("added.archive.errors.noCamera");
 		default:
 			return t("added.archive.errors.failed");
 	}
