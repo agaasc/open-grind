@@ -279,7 +279,9 @@ export class PrivateHistoryState {
 	}
 
 	/** What a filter needs to know, someone marked as met included. */
-	factsOf(profileId: number | undefined): Omit<HistoryFacts, "texted"> {
+	factsOf(
+		profileId: number | undefined,
+	): Omit<HistoryFacts, "texted" | "replied"> {
 		const person = profileId === undefined ? null : this.person(profileId);
 		return {
 			hookedUp:

@@ -18,6 +18,7 @@
 		NO_HISTORY_FILTER,
 		passesHistoryFilter,
 	} from "#lib/private-history/history-filter.ts";
+	import { repliesByProfile } from "#lib/private-history/texted.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import { below } from "#lib/util/breakpoints.svelte.ts";
@@ -57,6 +58,9 @@
 	const filtering = $derived(
 		privateHistory.open && filtersHistory(historyFilter),
 	);
+	const replies = $derived(
+		filtering && historyFilter.replied !== null ? repliesByProfile() : null,
+	);
 	const entries = $derived(
 		filtering
 			? conversations.entries.filter(({ data }) =>
@@ -67,6 +71,10 @@
 								data.participants[0]?.profileId,
 							),
 							texted: true,
+							replied:
+								replies?.get(
+									data.participants[0]?.profileId ?? -1,
+								) ?? null,
 						},
 					}),
 				)
