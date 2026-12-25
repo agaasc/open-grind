@@ -21,7 +21,7 @@ on:
         default: "iPhone 17 Pro"
 
 permissions:
-  contents: read
+  contents: write # screenshots go to the simulator-shots branch
 
 concurrency:
   group: ios-simulator-${{ inputs.ref || github.ref }}-${{ inputs.device }}
@@ -45,6 +45,16 @@ jobs:
           sparse-checkout: .github/ios
       - uses: oven-sh/setup-bun@v2
 
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # The same commit is built once, however often it is walked through.
+      - id: built
+        uses: actions/cache/restore@v4
+        with:
+          path: sim-app
+          key: sim-app-${{ steps.commit.outputs.sha }}
+
       - name: Use the newest Xcode
         run: |
           newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
@@ -54,11 +64,13 @@ jobs:
           command -v xcodegen || brew install --quiet xcodegen
 
       - name: Rust toolchain
+        if: steps.built.outputs.cache-hit != 'true'
         run: |
           channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
           rustup toolchain install "$channel" --profile minimal --target aarch64-apple-ios-sim
 
       - uses: Swatinem/rust-cache@v2
+        if: steps.built.outputs.cache-hit != 'true'
         with:
           workspaces: src-tauri
           shared-key: simulator
@@ -67,19 +79,28 @@ jobs:
         run: bun install --frozen-lockfile --no-summary
 
       - name: Build for the simulator
+        if: steps.built.outputs.cache-hit != 'true'
         run: |
           P=src-tauri/gen/apple/open-grind.xcodeproj/project.pbxproj
           perl -pi -e 's/TARGETED_DEVICE_FAMILY = 1;/TARGETED_DEVICE_FAMILY = "1,2";/g; s/CODE_SIGN_IDENTITY = "iPhone Developer";/CODE_SIGN_IDENTITY = "-";/g; s/DEVELOPMENT_TEAM = "L3W5ZXTBAF";/DEVELOPMENT_TEAM = "";/g' "$P"
           bun tauri ios build --debug --target aarch64-sim --ci \
             --config '{"build":{"beforeBuildCommand":"bun run patch-deps && bunx vite build"}}'
-          find src-tauri/gen/apple/build ~/Library/Developer/Xcode/DerivedData -maxdepth 6 -name "*.app" 2>/dev/null | head
+          app="$(find src-tauri/gen/apple/build ~/Library/Developer/Xcode/DerivedData -name 'Open Grind.app' -path '*sim*' 2>/dev/null | head -1)"
+          test -d "$app"
+          mkdir sim-app && ditto "$app" "sim-app/Open Grind.app"
+
+      - uses: actions/cache/save@v4
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: sim-app
+          key: sim-app-${{ steps.commit.outputs.sha }}
 
       - name: Start the simulator
         run: |
           set -x
           xcrun simctl create "$OG_SIMULATOR" "${{ inputs.device }}"
           xcrun simctl bootstatus "$OG_SIMULATOR" -b
-          app="$(find src-tauri/gen/apple/build ~/Library/Developer/Xcode/DerivedData -name 'Open Grind.app' -path '*sim*' 2>/dev/null | head -1)"
+          app="sim-app/Open Grind.app"
           test -d "$app"
           xcrun simctl install "$OG_SIMULATOR" "$app"
           xcrun simctl status_bar "$OG_SIMULATOR" override --time 9:41 --batteryState charged --batteryLevel 100
@@ -99,7 +120,7 @@ jobs:
           xcrun simctl io "$OG_SIMULATOR" recordVideo --codec h264 shots/video.mp4 >/dev/null 2>&1 &
           video=$!
           result=0
-          bun e2e/ios/drive.ts steps.json || result=$?
+          bun e2e/ios/drive.ts "$PWD/steps.json" || result=$?
           kill -INT $video; kill $face; sleep 5
           xcrun simctl io "$OG_SIMULATOR" screenshot shots/zz-end.png || true
           xcrun simctl spawn "$OG_SIMULATOR" log show --last 15m --style compact \
@@ -109,7 +130,7 @@ jobs:
       - name: Try the release signing rule on this build
         if: always()
         run: |
-          app="$(find src-tauri/gen/apple/build ~/Library/Developer/Xcode/DerivedData -name 'Open Grind.app' -path '*sim*' 2>/dev/null | head -1)"
+          app="sim-app/Open Grind.app"
           mkdir -p sign-check/Payload
           ditto --norsrc --noextattr --noacl "$app" "sign-check/Payload/Open Grind.app"
           rm -rf "sign-check/Payload/Open Grind.app/"{PlugIns,_CodeSignature,embedded.mobileprovision}
@@ -119,9 +140,12 @@ jobs:
           (cd sign-check && zip -qry ../sign-check.ipa Payload)
           python3 "$tools/check_ipa.py" verify sign-check.ipa before.json
 
-      - uses: actions/upload-artifact@v4
+      - name: Keep the screenshots on their own branch
         if: always()
-        with:
-          name: simulator-${{ inputs.scenario }}
-          path: shots/
-          retention-days: 7
+        run: |
+          cd shots
+          rm -rf .git
+          git init -q -b simulator-shots
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.invalid commit -qm "${{ inputs.scenario }} on ${{ inputs.device }}, run ${GITHUB_RUN_NUMBER}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" simulator-shots
