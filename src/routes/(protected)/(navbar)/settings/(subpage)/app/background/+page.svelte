@@ -9,6 +9,7 @@
 	} from "#lib/app-data/preferences.svelte.ts";
 	import RadioList from "#lib/components/shared/RadioList.svelte";
 	import RadioListItem from "#lib/components/shared/RadioListItem.svelte";
+	import RadioMark from "#lib/components/shared/RadioMark.svelte";
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import { Progress } from "#lib/components/ui/progress/index.ts";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
@@ -71,14 +72,19 @@
 		>
 			{#each ["work", "always"] as const as value (value)}
 				<RadioListItem {value}>
-					<Item.Content>
-						<Item.Title>
-							{t(`added.keepAlive.${value}.title`)}
-						</Item.Title>
-						<Item.Description>
-							{t(`added.keepAlive.${value}.description`)}
-						</Item.Description>
-					</Item.Content>
+					{#snippet children({ checked })}
+						<Item.Content>
+							<Item.Title>
+								{t(`added.keepAlive.${value}.title`)}
+							</Item.Title>
+							<Item.Description>
+								{t(`added.keepAlive.${value}.description`)}
+							</Item.Description>
+						</Item.Content>
+						<Item.Actions>
+							<RadioMark {checked} />
+						</Item.Actions>
+					{/snippet}
 				</RadioListItem>
 			{/each}
 		</RadioList>
