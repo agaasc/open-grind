@@ -25,7 +25,7 @@ const KEY_LEN: usize = 32;
 const NONCE_LEN: usize = 12;
 const TAG_LEN: usize = 16;
 
-type Key = [u8; KEY_LEN];
+pub(crate) type Key = [u8; KEY_LEN];
 
 static LOCK: Mutex<()> = Mutex::new(());
 
@@ -131,7 +131,7 @@ impl ChatCache {
 	}
 }
 
-fn entries(dir: &Path) -> io::Result<Vec<PathBuf>> {
+pub(crate) fn entries(dir: &Path) -> io::Result<Vec<PathBuf>> {
 	match fs::read_dir(dir) {
 		Ok(found) => found.map(|entry| Ok(entry?.path())).collect(),
 		Err(error)
@@ -146,7 +146,7 @@ fn entries(dir: &Path) -> io::Result<Vec<PathBuf>> {
 	}
 }
 
-fn remove_any(path: &Path) -> io::Result<()> {
+pub(crate) fn remove_any(path: &Path) -> io::Result<()> {
 	let removed = if path.is_dir() {
 		fs::remove_dir_all(path)
 	} else {
@@ -158,7 +158,7 @@ fn remove_any(path: &Path) -> io::Result<()> {
 	}
 }
 
-fn file_name(path: &Path) -> String {
+pub(crate) fn file_name(path: &Path) -> String {
 	path.file_name()
 		.map(|name| name.to_string_lossy().into_owned())
 		.unwrap_or_default()
@@ -172,7 +172,11 @@ fn record_file(key: &Key, record: &str) -> String {
 	format!("{}.{EXTENSION}", hex(&digest.finalize()))
 }
 
-fn seal(key: &Key, name: &str, content: &[u8]) -> io::Result<Vec<u8>> {
+pub(crate) fn seal(
+	key: &Key,
+	name: &str,
+	content: &[u8],
+) -> io::Result<Vec<u8>> {
 	let mut nonce = [0u8; NONCE_LEN];
 	getrandom::fill(&mut nonce).map_err(io::Error::other)?;
 	let mut tag = [0u8; TAG_LEN];
@@ -188,7 +192,7 @@ fn seal(key: &Key, name: &str, content: &[u8]) -> io::Result<Vec<u8>> {
 	Ok([&[FORMAT][..], &nonce, &tag, &ciphertext].concat())
 }
 
-fn open(key: &Key, name: &str, sealed: &[u8]) -> Option<Vec<u8>> {
+pub(crate) fn open(key: &Key, name: &str, sealed: &[u8]) -> Option<Vec<u8>> {
 	let (&format, rest) = sealed.split_first()?;
 	if format != FORMAT || rest.len() < NONCE_LEN + TAG_LEN {
 		return None;

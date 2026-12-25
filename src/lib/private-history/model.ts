@@ -1,0 +1,175 @@
+import z from "zod";
+
+/** A plain Grindr favorite has no status, so it leaves no trace in here. */
+export const personStatuses = [
+	"met",
+	"dating",
+	"notForMe",
+	"notIntoMe",
+] as const;
+export const personStatusSchema = z.enum(personStatuses);
+export type PersonStatus = z.infer<typeof personStatusSchema>;
+
+export const statusReasons = [
+	"noReply",
+	"politeNo",
+	"ghosted",
+	"notMyType",
+	"other",
+] as const;
+export const statusReasonSchema = z.enum(statusReasons);
+export type StatusReason = z.infer<typeof statusReasonSchema>;
+
+export const personSchema = z.object({
+	kind: z.literal("person"),
+	id: z.string(),
+	/** Null for someone who is not on Grindr or whose profile is unknown. */
+	profileId: z.number().nullable(),
+	name: z.string(),
+	photo: z.string().nullable().default(null),
+	status: personStatusSchema.nullable().default(null),
+	statusAt: z.number().nullable().default(null),
+	reason: statusReasonSchema.nullable().default(null),
+	note: z.string().default(""),
+	createdAt: z.number(),
+	updatedAt: z.number(),
+});
+export type Person = z.infer<typeof personSchema>;
+
+export const protections = ["condom", "none", "notNeeded"] as const;
+export const protectionSchema = z.enum(protections);
+export type MeetingProtection = z.infer<typeof protectionSchema>;
+
+export const doers = ["me", "him", "both"] as const;
+export type Doer = (typeof doers)[number];
+
+const tagsSchema = z.array(z.string()).default([]);
+
+export const MAX_STARS = 5;
+
+export const meetingSchema = z.object({
+	kind: z.literal("meeting"),
+	id: z.string(),
+	at: z.number(),
+	people: z.array(z.string()),
+	protection: protectionSchema.nullable().default(null),
+	/** 0 while it is not rated. */
+	stars: z.int().min(0).max(MAX_STARS).default(0),
+	did: z.object({ me: tagsSchema, him: tagsSchema, both: tagsSchema }),
+	place: z.string().default(""),
+	address: z.string().default(""),
+	note: z.string().default(""),
+	createdAt: z.number(),
+	updatedAt: z.number(),
+});
+export type Meeting = z.infer<typeof meetingSchema>;
+
+export const DEFAULT_TAG_GROUPS = [
+	{
+		name: "Action",
+		tags: ["Bottoming", "Hand job", "Oral", "Rim", "Topping"],
+	},
+	{
+		name: "Intimacy",
+		tags: ["Cuddle", "Kiss", "Making out", "Massage", "Stay over"],
+	},
+	{
+		name: "Kink",
+		tags: [
+			"Armpits",
+			"Bondage",
+			"Dom",
+			"Edging",
+			"Feet",
+			"Fisting",
+			"Group",
+			"Sub",
+			"Toys",
+		],
+	},
+	{ name: "Substance", tags: ["Alcohol", "Poppers"] },
+];
+export const DEFAULT_PLACES = [
+	"My place",
+	"Their place",
+	"Hotel",
+	"Outdoors",
+	"Other",
+];
+
+export const settingsSchema = z.object({
+	kind: z.literal("settings"),
+	showOnProfiles: z.boolean().default(true),
+	showInGrid: z.boolean().default(true),
+	showInChats: z.boolean().default(true),
+	confirmOnReturn: z.boolean().default(false),
+	shakeToHide: z.boolean().default(true),
+	coverInSwitcher: z.boolean().default(true),
+	allowPasscode: z.boolean().default(true),
+	currentBiometricsOnly: z.boolean().default(true),
+	codeSavedAt: z.number().nullable().default(null),
+	startProtection: protectionSchema.nullable().default(null),
+	startPlace: z.string().default(""),
+	tagGroups: z
+		.array(z.object({ name: z.string(), tags: z.array(z.string()) }))
+		.default(DEFAULT_TAG_GROUPS),
+	places: z.array(z.string()).default(DEFAULT_PLACES),
+});
+export type PrivateSettings = z.infer<typeof settingsSchema>;
+
+export const defaultSettings = (): PrivateSettings =>
+	settingsSchema.parse({ kind: "settings" });
+
+const recordSchema = z.discriminatedUnion("kind", [
+	personSchema,
+	meetingSchema,
+	settingsSchema,
+]);
+export type PrivateRecord = z.infer<typeof recordSchema>;
+
+export type PrivateRecords = {
+	people: Person[];
+	meetings: Meeting[];
+	settings: PrivateSettings;
+};
+
+export function readPrivateRecords(records: unknown): PrivateRecords {
+	const read: PrivateRecords = {
+		people: [],
+		meetings: [],
+		settings: defaultSettings(),
+	};
+	if (!Array.isArray(records)) return read;
+	for (const record of records) {
+		const parsed = recordSchema.safeParse(record);
+		if (!parsed.success) {
+			console.error("A private record could not be read");
+			continue;
+		}
+		switch (parsed.data.kind) {
+			case "person":
+				read.people.push(parsed.data);
+				break;
+			case "meeting":
+				read.meetings.push(parsed.data);
+				break;
+			case "settings":
+				read.settings = parsed.data;
+				break;
+		}
+	}
+	return read;
+}
+
+export function recordKey(record: PrivateRecord): string {
+	return record.kind === "settings"
+		? "settings"
+		: `${record.kind}:${record.id}`;
+}
+
+/** Null when none of them is rated. */
+export function averageStars(meetings: readonly Meeting[]): number | null {
+	const rated = meetings.filter(({ stars }) => stars > 0);
+	if (rated.length === 0) return null;
+	return rated.reduce((sum, { stars }) => sum + stars, 0) / rated.length;
+}

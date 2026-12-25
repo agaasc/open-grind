@@ -93,5 +93,168 @@
 		"a11y": {
 			"progress": "Chats cached"
 		}
+	},
+	"private": {
+		"title": "Private App Settings",
+		"status": {
+			"met": "Met",
+			"dating": "Dating",
+			"notForMe": "I’m not interested",
+			"notIntoMe": "He’s not interested",
+			"favorite": "Favorite"
+		},
+		"statusHint": {
+			"met": "Favorite, plus meetings you log",
+			"dating": "Now or before, plus meetings",
+			"notForMe": "A reminder for when he texts again",
+			"notIntoMe": "No reply, said no, or ghosted you",
+			"favorite": "The normal Grindr favorite"
+		},
+		"statusMenu": {
+			"a11y": {
+				"label": "Set status",
+				"current": "Status: {{status}}. Opens the options"
+			},
+			"remove": "Remove status",
+			"favoriteFailed": "Status saved, but Grindr refused to add him to your favorites"
+		},
+		"reason": {
+			"title": "{{status}}",
+			"description": "Why? You can skip this.",
+			"noReply": "No reply",
+			"politeNo": "Said no politely",
+			"ghosted": "Ghosted me",
+			"notMyType": "Not my type",
+			"other": "Other",
+			"note": "Private note",
+			"skip": "Skip",
+			"kept_one": "{{count}} meeting stays saved.",
+			"kept_other": "All {{count}} meetings stay saved."
+		},
+		"history": {
+			"title": "Your History",
+			"onlyYou": "Only you see this",
+			"none": "No meetings yet",
+			"met_one": "Met {{count}} time",
+			"met_other": "Met {{count}} times",
+			"add": "Add meeting",
+			"edit": "Edit meeting on {{date}}",
+			"showAll": "Show all {{total}} meetings",
+			"since": "Since {{date}}",
+			"last": "Last on {{date}}"
+		},
+		"stars": {
+			"a11y": {
+				"rating": "{{stars}} of 5 stars",
+				"average": "Average {{stars}} of 5 stars"
+			}
+		},
+		"protection": {
+			"title": "Protection",
+			"condom": "Condom",
+			"none": "No condom",
+			"notNeeded": "Not needed"
+		},
+		"did": {
+			"me": "I did",
+			"him": "He did",
+			"both": "Together",
+			"title": "What we did",
+			"nothing": "Nothing yet"
+		},
+		"meeting": {
+			"new": "Add Meeting",
+			"edit": "Edit Meeting",
+			"description": "Date, protection, rating, and what you did",
+			"stars": "How was it?",
+			"when": "When",
+			"where": "Where",
+			"address": "Area or address",
+			"addressPlaceholder": "Optional",
+			"note": "Notes",
+			"delete": "Delete meeting",
+			"deleted": "Meeting deleted",
+			"deleteDialog": {
+				"title": "Delete this meeting?",
+				"description": "This can’t be undone."
+			}
+		},
+		"banner": {
+			"notForMe": "You’re not interested",
+			"notIntoMe": "He’s not interested",
+			"since": "Set on {{date}}",
+			"change": "Change"
+		},
+		"intro": {
+			"title": "Keep a Private History",
+			"description": "Statuses, ratings, and meetings for the people you know from Grindr. Everything is encrypted, stays on this device, and only opens with Face ID.",
+			"start": "Turn on"
+		},
+		"hidden": {
+			"title": "Hidden",
+			"description": "Face ID shows it again.",
+			"show": "Show with Face ID"
+		},
+		"keyLost": {
+			"title": "Recovery Code Needed",
+			"description": "Face ID or the passcode of this device has changed, so the key was removed. Your records are still here.",
+			"code": "Recovery code",
+			"open": "Open"
+		},
+		"code": {
+			"title": "Your Recovery Code",
+			"description": "Save it in the Passwords app. You need it if Face ID changes. Without the code, nobody can open your history, not even you.",
+			"copy": "Copy code",
+			"copied": "Code copied",
+			"saved": "I saved it"
+		},
+		"settings": {
+			"on": "Private history",
+			"onDescription": "Turn off to hide everything now",
+			"show": "Show",
+			"profiles": "History on profiles",
+			"grid": "Status icons in the grid",
+			"chats": "Status in inbox and chats",
+			"privacy": "Privacy",
+			"autoHide": "Hides by itself when you close the app from the app switcher.",
+			"confirm": "Ask when I come back",
+			"confirmDescription": "Face ID each time you return to the app. If it fails, the history is hidden.",
+			"shake": "Shake to hide",
+			"cover": "Black screen in the app switcher",
+			"newFace": "Lock after a new face is added",
+			"passcode": "Allow the device passcode",
+			"passcodeDescription": "If Face ID does not work",
+			"code": "Recovery code",
+			"newMeetings": "New Meetings",
+			"startProtection": "Protection to start with",
+			"startPlace": "Place to start with",
+			"noStart": "Nothing",
+			"tags": "Edit tags",
+			"places": "Edit places",
+			"addTag": "New tag",
+			"addGroup": "New group",
+			"addPlace": "New place",
+			"add": "Add",
+			"remove": "Remove {{name}}",
+			"data": "Data",
+			"counts": "{{meetings}} meetings, {{people}} people",
+			"erase": "Delete all private history",
+			"eraseDialog": {
+				"title": "Delete all private history?",
+				"description": "Every status, rating, and meeting on this device is deleted. This can’t be undone."
+			}
+		},
+		"cover": {
+			"title": "Locked",
+			"open": "Unlock"
+		},
+		"errors": {
+			"cancelled": "Face ID was not confirmed",
+			"noDeviceLock": "Set up a passcode and Face ID on this device first",
+			"keyLost": "The key is gone, use your recovery code",
+			"wrongCode": "This recovery code is not right",
+			"failed": "That didn’t work. Try again.",
+			"saveFailed": "Couldn’t save"
+		}
 	}
 }

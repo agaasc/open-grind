@@ -3,6 +3,7 @@
 	import type { HTMLAnchorAttributes } from "svelte/elements";
 
 	import ProfileMiniCard from "#lib/components/profile/ProfileMiniCard.svelte";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { isPlainClick } from "#lib/util/plain-click.ts";
 	import type { RightNowStatus } from "#lib/model/right-now/index.ts";
 
@@ -49,6 +50,9 @@
 		{unread}
 		{onlineUntil}
 		{isFavorite}
+		status={privateHistory.settings.showInGrid
+			? privateHistory.statusOf(id)
+			: null}
 		{isVisiting}
 		{hadRecentChat}
 		{rightNow}

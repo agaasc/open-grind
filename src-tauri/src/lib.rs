@@ -41,6 +41,7 @@ mod plugin_rejection;
 mod predecessor;
 #[cfg(target_os = "ios")]
 mod presenting;
+mod private_history;
 #[cfg(any(target_os = "android", test))]
 mod push_poll;
 #[cfg(any(target_os = "android", test))]
@@ -273,7 +274,8 @@ pub fn run() {
 
 	let builder = builder.on_page_load(voice::page::loaded);
 	#[cfg(any(target_os = "macos", target_os = "ios"))]
-	let builder = builder.on_web_content_process_terminate(voice::page::crashed);
+	let builder =
+		builder.on_web_content_process_terminate(voice::page::crashed);
 
 	builder
         .plugin(disguise::plugin())
@@ -445,6 +447,18 @@ pub fn run() {
             chat_cache::chat_cache_remove,
             chat_cache::chat_cache_size,
             chat_cache::chat_cache_clear,
+            private_history::private_history_state,
+            private_history::private_history_set_up,
+            private_history::private_history_unlock,
+            private_history::private_history_recover,
+            private_history::private_history_lock,
+            private_history::private_history_confirm,
+            private_history::private_history_code,
+            private_history::private_history_protect,
+            private_history::private_history_write,
+            private_history::private_history_remove,
+            private_history::private_history_erase,
+            private_history::private_history_cover,
         ]))
         .setup(|app| {
             #[cfg(target_os = "ios")]
@@ -508,6 +522,8 @@ pub fn run() {
                 system_gestures::scroll_to_top::install(&window);
                 #[cfg(target_os = "ios")]
                 voice_over::ios::install(&window);
+                #[cfg(target_os = "ios")]
+                private_history::ios::install(&window);
                 #[cfg(target_os = "linux")]
                 media::serve_element_opens(&window);
                 #[cfg(target_os = "linux")]

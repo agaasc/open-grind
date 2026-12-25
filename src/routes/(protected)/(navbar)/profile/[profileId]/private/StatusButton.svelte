@@ -1,0 +1,189 @@
+<script lang="ts">
+	import StarIcon from "phosphor-svelte/lib/StarIcon";
+	import { toast } from "svelte-sonner";
+
+	import { addFavoriteUser } from "#lib/api/users/favorites.ts";
+	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
+	import { reachingProfile } from "#lib/grid/profile-reach.ts";
+	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
+	import { statusNames } from "#lib/private-history/describe.ts";
+	import {
+		type PersonStatus,
+		personStatuses,
+	} from "#lib/private-history/model.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import type { Profile } from "#lib/model/users/profiles.ts";
+	import {
+		type LongPressHandlers,
+		menuPressHandlers,
+	} from "#lib/util/long-press.ts";
+	import { profileOfPerson } from "./status-profile";
+	import StatusReasonDialog from "./StatusReasonDialog.svelte";
+
+	const HINTS = {
+		met: "added.private.statusHint.met",
+		dating: "added.private.statusHint.dating",
+		notForMe: "added.private.statusHint.notForMe",
+		notIntoMe: "added.private.statusHint.notIntoMe",
+	} as const satisfies Record<PersonStatus, PlainMessageKey>;
+
+	let {
+		profile,
+		onFavorite,
+		onTap,
+		busy,
+	}: {
+		profile: Profile;
+		onFavorite: (isFavorite: boolean) => void;
+		/** Adds or removes the Grindr favorite. */
+		onTap: () => void;
+		busy: boolean;
+	} = $props();
+
+	const person = $derived(profileOfPerson(profile));
+	const status = $derived(privateHistory.statusOf(profile.profileId));
+
+	let button: HTMLButtonElement | null = $state(null);
+	let open = $state(false);
+	let heldOpen = false;
+	let askingWhy = $state(false);
+	let why = $state<PersonStatus>("notIntoMe");
+
+	const press = menuPressHandlers({
+		openMenu: () => {
+			const opened = !open;
+			open = true;
+			return opened;
+		},
+		onHold: () => (heldOpen = true),
+	});
+	const handlers: LongPressHandlers = {
+		...press,
+		onpointerdown(event) {
+			heldOpen = false;
+			press.onpointerdown?.(event);
+		},
+	};
+
+	async function choose(next: PersonStatus | null) {
+		try {
+			await privateHistory.setStatus({ profile: person, status: next });
+		} catch (error) {
+			console.error(error);
+			toast.error(t("added.private.errors.saveFailed"));
+			return;
+		}
+		if (next === "notForMe" || next === "notIntoMe") {
+			why = next;
+			askingWhy = true;
+		}
+		await keepFavorite();
+	}
+
+	/** Everyone with a status stays findable among the favorites. */
+	async function keepFavorite() {
+		const { profileId } = profile;
+		if (profile.isFavorite) return;
+		try {
+			await reachingProfile({
+				profileId,
+				request: () => addFavoriteUser({ profileId }),
+			});
+			onFavorite(true);
+		} catch (error) {
+			console.error(error);
+			toast(t("added.private.statusMenu.favoriteFailed"));
+		}
+	}
+</script>
+
+<Button
+	size="icon-lg"
+	variant="secondary"
+	data-slot="status-button"
+	class="size-12"
+	bind:ref={button}
+	disabled={busy}
+	aria-haspopup="menu"
+	aria-expanded={open}
+	aria-label={status === null
+		? profile.isFavorite
+			? t("profile.topNav.favorite.a11y.remove")
+			: t("profile.topNav.favorite.a11y.add")
+		: t("added.private.statusMenu.a11y.current", {
+				status: t(statusNames[status]),
+			})}
+	{...handlers}
+	onclick={(event) => {
+		const holdsClick = heldOpen && event.detail !== 0;
+		heldOpen = false;
+		if (holdsClick) return;
+		// A tap must not undo a status by accident.
+		if (status === null) onTap();
+		else open = true;
+	}}
+>
+	{#if status === null}
+		<StarIcon
+			weight={profile.isFavorite ? "fill" : "bold"}
+			class="size-6"
+		/>
+	{:else}
+		<StatusIcon {status} named={false} class="size-6" />
+	{/if}
+</Button>
+
+<DropdownMenu.Root bind:open>
+	<DropdownMenu.Content
+		class="w-76 max-w-[calc(100vw-1rem)]"
+		align="end"
+		customAnchor={button}
+		aria-label={t("added.private.statusMenu.a11y.label")}
+	>
+		{#each personStatuses as option (option)}
+			<DropdownMenu.Item
+				class={["min-h-14", { "bg-muted": option === status }]}
+				aria-current={option === status ? "true" : undefined}
+				onclick={() => choose(option)}
+			>
+				<StatusIcon
+					status={option}
+					named={false}
+					class="size-6 shrink-0"
+				/>
+				<span class="flex flex-col">
+					<span>{t(statusNames[option])}</span>
+					<span class="text-xs font-normal opacity-70">
+						{t(HINTS[option])}
+					</span>
+				</span>
+			</DropdownMenu.Item>
+			{#if option === "met"}
+				<DropdownMenu.Item
+					class={[
+						"min-h-14",
+						{
+							"bg-muted": status === null && profile.isFavorite,
+						},
+					]}
+					onclick={() => choose(null)}
+				>
+					<StarIcon
+						weight="fill"
+						class="size-6 shrink-0 text-yellow-500"
+					/>
+					<span class="flex flex-col">
+						<span>{t("added.private.status.favorite")}</span>
+						<span class="text-xs font-normal opacity-70">
+							{t("added.private.statusHint.favorite")}
+						</span>
+					</span>
+				</DropdownMenu.Item>
+			{/if}
+		{/each}
+	</DropdownMenu.Content>
+</DropdownMenu.Root>
+
+<StatusReasonDialog profile={person} status={why} bind:open={askingWhy} />

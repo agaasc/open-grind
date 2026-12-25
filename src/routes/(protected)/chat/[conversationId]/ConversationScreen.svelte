@@ -10,6 +10,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { setScreenLeaving } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { followSoftKeyboard } from "#lib/platform/keyboard-follow.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { MessageDraft } from "#lib/model/messaging/messages.ts";
 	import ChatNavBar from "./conversation-nav-bar/ConversationNavBar.svelte";
 	import {
@@ -18,6 +19,7 @@
 	} from "./conversation-state.svelte";
 	import MessageComposer from "./message-composer/MessageComposer.svelte";
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
+	import PrivateStatusBanner from "./PrivateStatusBanner.svelte";
 
 	let {
 		conversationId,
@@ -102,6 +104,15 @@
 			target={{ kind: "message", profileId }}
 			initialReason="UNDERAGE"
 		/>
+	{/if}
+	{#if privateHistory.open && conversationState.profile}
+		<div
+			class="pointer-events-none absolute inset-x-0 top-(--chat-header-height) z-10 px-4 pt-2"
+		>
+			<PrivateStatusBanner
+				profileId={conversationState.profile.profileId}
+			/>
+		</div>
 	{/if}
 	<ConversationMessages
 		{composerHeight}

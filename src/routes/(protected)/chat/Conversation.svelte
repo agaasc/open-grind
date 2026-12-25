@@ -8,6 +8,7 @@
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
 
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
+	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import FavoriteStar from "#lib/components/profile/FavoriteStar.svelte";
 	import ProfileItem from "#lib/components/profile/ProfileItem.svelte";
 	import ProfileRightNowIndicator from "#lib/components/profile/ProfileRightNowIndicator.svelte";
@@ -25,6 +26,11 @@
 		previewLabel,
 	} from "#lib/model/messaging/message-preview.ts";
 	import { dispatchContextMenu } from "#lib/platform/context-menu-key.ts";
+	import {
+		statusColors,
+		statusNames,
+	} from "#lib/private-history/describe.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { firedByTouch } from "#lib/platform/touch-origin.ts";
 	import {
 		type LongPressHandlers,
@@ -51,6 +57,11 @@
 
 	const preview = $derived(conversation.data.preview);
 	const participant = $derived(conversation.data.participants[0]);
+	const status = $derived(
+		privateHistory.settings.showInChats
+			? privateHistory.statusOf(participant?.profileId)
+			: null,
+	);
 	const previewText = $derived(previewLabel(preview));
 	const previewUserText = $derived(previewIsUserText(preview));
 	const conversationId = $derived(conversation.data.conversationId);
@@ -121,7 +132,9 @@
 </script>
 
 {#snippet titleBadges()}
-	{#if conversation.data.favorite}
+	{#if status !== null}
+		<StatusIcon {status} />
+	{:else if conversation.data.favorite}
 		<FavoriteStar />
 	{/if}
 	<ProfileRightNowIndicator
@@ -176,6 +189,14 @@
 		menuButton={selection ? undefined : menuButton}
 	>
 		{#snippet description()}
+			{#if status === "notForMe" || status === "notIntoMe"}
+				<span
+					class={["text-xs font-medium", statusColors[status]]}
+					aria-hidden="true"
+				>
+					{t(statusNames[status])}
+				</span>
+			{/if}
 			<Item.Description
 				translate={draft !== "" || previewUserText ? "no" : undefined}
 				class={[

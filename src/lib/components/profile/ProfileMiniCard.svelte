@@ -5,6 +5,7 @@
 	import type { Snippet } from "svelte";
 
 	import { matureContentCovered } from "#lib/components/mature-content/mature-content.ts";
+	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import DisplayName from "#lib/components/profile/DisplayName.svelte";
 	import DistanceFormatted from "#lib/components/profile/DistanceFormatted.svelte";
 	import ProfileRightNowIndicator from "#lib/components/profile/ProfileRightNowIndicator.svelte";
@@ -15,6 +16,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
 	import { profileMediaUrl } from "#lib/util/media.ts";
+	import type { PersonStatus } from "#lib/private-history/model.ts";
 	import type { RightNowStatus } from "#lib/model/right-now/index.ts";
 
 	const UNREAD_COUNT_CAP = 99;
@@ -27,6 +29,7 @@
 		unread = null,
 		onlineUntil = null,
 		isFavorite = false,
+		status = null,
 		isVisiting = false,
 		hadRecentChat = false,
 		rightNow = "NOT_ACTIVE",
@@ -43,6 +46,8 @@
 		unread?: number | null;
 		onlineUntil?: number | null;
 		isFavorite?: boolean;
+		/** The private status, shown in place of the star. */
+		status?: PersonStatus | null;
 		isVisiting?: boolean;
 		hadRecentChat?: boolean;
 		rightNow?: RightNowStatus;
@@ -83,11 +88,11 @@
 			<DistanceFormatted {distance} />
 		</span>
 	{/if}
-	{#if isFavorite || hadRecentChat}
+	{#if isFavorite || status !== null || hadRecentChat}
 		<div
 			class="absolute inset-s-2 top-2 z-1 flex w-1/6 flex-col items-center gap-1"
 		>
-			{#if isFavorite}
+			{#if isFavorite || status !== null}
 				<div
 					class="relative flex aspect-square h-auto w-full media-chip"
 				>
@@ -97,13 +102,17 @@
 						class="-inset-px"
 						photoClass="-inset-s-2 -top-2"
 					/>
-					<StarIcon
-						weight="fill"
-						class="m-auto size-4/6 text-yellow-500"
-					/>
-					<span class="sr-only"
-						>{t("profile.favoriteStar.a11y.label")}</span
-					>
+					{#if status === null}
+						<StarIcon
+							weight="fill"
+							class="m-auto size-4/6 text-yellow-500"
+						/>
+						<span class="sr-only"
+							>{t("profile.favoriteStar.a11y.label")}</span
+						>
+					{:else}
+						<StatusIcon {status} class="m-auto size-4/6" />
+					{/if}
 				</div>
 			{/if}
 			{#if hadRecentChat}
@@ -116,7 +125,7 @@
 						class="-inset-px"
 						photoClass={[
 							"-inset-s-2",
-							isFavorite
+							isFavorite || status !== null
 								? "top-[calc(-0.75rem-100cqw/6)]"
 								: "-top-2",
 						]}
