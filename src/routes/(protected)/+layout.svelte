@@ -7,6 +7,7 @@
 		startChatCache,
 	} from "#lib/chat-cache/chat-cache.svelte.ts";
 	import CommandCenter from "#lib/components/command-center/CommandCenter.svelte";
+	import PrivateCover from "#lib/components/private-history/PrivateCover.svelte";
 	import RefreshAnnouncements from "#lib/components/feedback/refresh/RefreshAnnouncements.svelte";
 	import { trackScreenSnapshots } from "#lib/components/navigation/stack/screen-snapshots.svelte.ts";
 	import ScreenStack from "#lib/components/navigation/stack/ScreenStack.svelte";
@@ -17,6 +18,7 @@
 	import { listenForKeyboardMedia } from "#lib/platform/keyboard-media.svelte.ts";
 	import { listenForMedia } from "#lib/platform/media-intake.svelte.ts";
 	import { startOnlineHeartbeat } from "#lib/presence/online-heartbeat.ts";
+	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { guardDeletedPages } from "#lib/util/deleted-pages.ts";
 	import { retryBrokenMediaWhenOnline } from "#lib/util/media-retry-signals.ts";
 	import { settingsTrail } from "./(navbar)/settings/(subpage)/subpage-routes";
@@ -40,6 +42,7 @@
 		return untrack(() => startChatCache(profileId));
 	});
 
+	$effect(() => guardPrivateHistory());
 	$effect(() => startOnlineHeartbeat());
 	$effect(() => retryBrokenMediaWhenOnline());
 	$effect(() => listenForMedia());
@@ -63,6 +66,7 @@
 <ScreenStack>
 	{@render children()}
 </ScreenStack>
+<PrivateCover />
 <CommandCenter />
 <ChildSafetyBar />
 <MediaDropOverlay />

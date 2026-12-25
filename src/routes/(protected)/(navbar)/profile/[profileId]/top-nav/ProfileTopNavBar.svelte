@@ -46,6 +46,7 @@
 			<FavoriteProfileToggle
 				{profileId}
 				isFavorite={profile.isFavorite}
+				{profile}
 				{onFavorite}
 			/>
 		{/if}

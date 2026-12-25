@@ -109,6 +109,7 @@ apple-native-keyring-store = { version = "1.0.1", features = ["keychain", "prote
 push-gate = { path = "crates/push-gate" }
 push-helper-link = { path = "crates/push-helper-link" }
 push-store = { path = "crates/push-store" }
+security-framework = "3.7"
 tao = { version = "0.35", default-features = false }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSBundle", "NSCalendar", "NSDate", "NSDateFormatter", "NSDictionary", "NSError", "NSFormatter", "NSItemProvider", "NSLocale", "NSNotification", "NSObjCRuntime", "NSOperation", "NSProcessInfo", "NSProgress", "NSRunLoop", "NSString", "NSURL", "NSUserDefaults", "NSValue"] }
 objc2-avf-audio = { version = "0.3", default-features = false, features = ["std", "block2", "AVAudioSession", "AVAudioSessionRoute", "AVAudioSessionTypes"] }

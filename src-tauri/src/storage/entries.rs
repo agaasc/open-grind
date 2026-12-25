@@ -2,6 +2,7 @@ pub(super) const DEVICE_INFO: &str = "device-info";
 pub(super) const SESSION: &str = "session";
 pub(super) const SIGNING_KEY: &str = "device-signing-key";
 pub(super) const CHAT_CACHE_KEY: &str = "chat-cache-key";
+pub(super) const PRIVATE_HISTORY_KEY: &str = "private-history-key";
 
 use crate::error::AppError;
 
@@ -194,9 +195,42 @@ impl ChatCacheKeyStorage {
 			Ok(Err(e)) => tracing::warn!(
 				"[chat-cache] failed to delete the cache key: {e}"
 			),
-			Err(e) => tracing::warn!(
-				"[chat-cache] failed to open the cache key: {e}"
-			),
+			Err(e) => {
+				tracing::warn!("[chat-cache] failed to open the cache key: {e}")
+			}
+		}
+	}
+}
+
+/// The secret of the private history where the platform has no biometric lock.
+/// On iOS it sits in a keychain item of its own, behind Face ID.
+#[cfg(not(target_os = "ios"))]
+pub struct PrivateHistoryKeyStorage;
+
+#[cfg(not(target_os = "ios"))]
+impl PrivateHistoryKeyStorage {
+	fn entry() -> Result<super::Entry, AppError> {
+		super::entry(PRIVATE_HISTORY_KEY)
+	}
+
+	pub fn load() -> Result<Option<Vec<u8>>, AppError> {
+		match Self::entry()?.get_secret() {
+			Ok(secret) => Ok(Some(secret)),
+			Err(keyring_core::Error::NoEntry) => Ok(None),
+			Err(e) => Err(AppError::Auth(e.to_string())),
+		}
+	}
+
+	pub fn save(secret: &[u8]) -> Result<(), AppError> {
+		Self::entry()?
+			.set_secret(secret)
+			.map_err(|e| AppError::Auth(e.to_string()))
+	}
+
+	pub fn delete() -> Result<(), AppError> {
+		match Self::entry()?.delete_credential() {
+			Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
+			Err(e) => Err(AppError::Auth(e.to_string())),
 		}
 	}
 }

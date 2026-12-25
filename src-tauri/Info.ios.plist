@@ -208,6 +208,8 @@
 	</array>
 	<key>MKSellsDigitalGoods</key>
 	<false/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Open Grind uses Face ID to keep parts of the app private.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Open Grind uses your location to show nearby profiles on the Grid and, when you choose, to share it in a chat.</string>
 	<key>NSMicrophoneUsageDescription</key>

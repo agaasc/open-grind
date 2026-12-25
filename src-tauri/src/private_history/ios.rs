@@ -1,0 +1,186 @@
+//! The key in the keychain behind Face ID, the black screen in the app
+//! switcher and the shake that hides everything.
+
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
+
+use objc2::ffi::class_replaceMethod;
+use objc2::rc::{Retained, Weak};
+use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
+use objc2::{
+	class, msg_send, sel, ClassType, MainThreadMarker, MainThreadOnly,
+};
+use objc2_ui_kit::{
+	UIApplicationDidBecomeActiveNotification,
+	UIApplicationWillResignActiveNotification, UIColor, UIEventSubtype, UIView,
+	UIWindow,
+};
+use security_framework::access_control::{ProtectionMode, SecAccessControl};
+use security_framework::passwords::{
+	delete_generic_password, generic_password, set_generic_password_options,
+	AccessControlOptions, PasswordOptions,
+};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+
+use super::{is_unlocked, Outcome, PrivateHistoryError, Protection};
+use crate::uikit::{observe, with_webview, Observer};
+
+const SERVICE: &str = "org.opengrind.private-history";
+const ACCOUNT: &str = if cfg!(demo) { "demo" } else { "secret" };
+const SHAKEN: &str = "private-history-shaken";
+
+const ITEM_NOT_FOUND: i32 = -25300;
+const AUTH_FAILED: i32 = -25293;
+const USER_CANCELLED: i32 = -128;
+const INTERACTION_NOT_ALLOWED: i32 = -25308;
+const NOT_AVAILABLE: i32 = -25291;
+
+fn refused(error: security_framework::base::Error) -> PrivateHistoryError {
+	match error.code() {
+		ITEM_NOT_FOUND => PrivateHistoryError::KeyLost,
+		USER_CANCELLED | AUTH_FAILED | INTERACTION_NOT_ALLOWED => {
+			PrivateHistoryError::Cancelled
+		}
+		NOT_AVAILABLE => PrivateHistoryError::NoDeviceLock,
+		code => {
+			tracing::warn!("[private-history] keychain answered {code}");
+			PrivateHistoryError::Failed
+		}
+	}
+}
+
+/// Shows Face ID, so it must not run on the main thread.
+pub fn load() -> Outcome<Vec<u8>> {
+	generic_password(PasswordOptions::new_generic_password(SERVICE, ACCOUNT))
+		.map_err(refused)
+}
+
+pub fn save(secret: &[u8], protection: Protection) -> Outcome<()> {
+	let mut guard = if protection.current_biometrics_only {
+		AccessControlOptions::BIOMETRY_CURRENT_SET
+	} else {
+		AccessControlOptions::BIOMETRY_ANY
+	};
+	if protection.passcode {
+		guard |=
+			AccessControlOptions::OR | AccessControlOptions::DEVICE_PASSCODE;
+	}
+	let guard = SecAccessControl::create_with_protection(
+		Some(ProtectionMode::AccessibleWhenPasscodeSetThisDeviceOnly),
+		guard.bits(),
+	)
+	.map_err(|_| PrivateHistoryError::NoDeviceLock)?;
+	// An item keeps the guard it was made with, so it is made anew.
+	delete()?;
+	let mut options = PasswordOptions::new_generic_password(SERVICE, ACCOUNT);
+	options.set_access_control(guard);
+	set_generic_password_options(secret, options).map_err(refused)
+}
+
+pub fn delete() -> Outcome<()> {
+	match delete_generic_password(SERVICE, ACCOUNT) {
+		Err(error) if error.code() != ITEM_NOT_FOUND => Err(refused(error)),
+		_ => Ok(()),
+	}
+}
+
+static COVERS: AtomicBool = AtomicBool::new(true);
+
+pub fn set_cover(enabled: bool) {
+	COVERS.store(enabled, Ordering::Relaxed);
+}
+
+thread_local! {
+	static WATCH: RefCell<Option<[Observer; 2]>> = const { RefCell::new(None) };
+	static COVER: RefCell<Option<Retained<UIView>>> = const { RefCell::new(None) };
+}
+
+fn uncover() {
+	if let Some(cover) = COVER.take() {
+		cover.removeFromSuperview();
+	}
+}
+
+fn cover(mtm: MainThreadMarker, webview: &UIView) {
+	uncover();
+	if !COVERS.load(Ordering::Relaxed) || !is_unlocked() {
+		return;
+	}
+	let Some(window) = webview.window() else {
+		return;
+	};
+	let cover = UIView::initWithFrame(UIView::alloc(mtm), window.bounds());
+	cover.setBackgroundColor(Some(&UIColor::blackColor()));
+	window.addSubview(&cover);
+	COVER.set(Some(cover));
+}
+
+static APP: OnceLock<AppHandle> = OnceLock::new();
+static MOTION_ENDED: OnceLock<Option<Imp>> = OnceLock::new();
+
+type MotionEnded = unsafe extern "C-unwind" fn(
+	&AnyObject,
+	Sel,
+	UIEventSubtype,
+	*mut AnyObject,
+);
+
+unsafe extern "C-unwind" fn motion_ended(
+	this: &AnyObject,
+	selector: Sel,
+	motion: UIEventSubtype,
+	event: *mut AnyObject,
+) {
+	if motion == UIEventSubtype::MotionShake && is_unlocked() {
+		if let Some(app) = APP.get() {
+			app.emit(SHAKEN, ()).ok();
+		}
+	}
+	match MOTION_ENDED.get().copied().flatten() {
+		Some(original) => unsafe {
+			let original: MotionEnded = std::mem::transmute(original);
+			original(this, selector, motion, event);
+		},
+		None => unsafe {
+			let _: () = msg_send![
+				super(this, class!(UIView)),
+				motionEnded: motion,
+				withEvent: event
+			];
+		},
+	}
+}
+
+/// Shakes travel up to the window, whatever had the focus.
+fn listen_for_shakes() {
+	MOTION_ENDED.get_or_init(|| unsafe {
+		class_replaceMethod(
+			std::ptr::from_ref::<AnyClass>(UIWindow::class()).cast_mut(),
+			sel!(motionEnded:withEvent:),
+			std::mem::transmute::<MotionEnded, Imp>(motion_ended),
+			c"v@:q@".as_ptr(),
+		)
+	});
+}
+
+pub fn install(window: &WebviewWindow) {
+	APP.set(window.app_handle().clone()).ok();
+	with_webview(window, "private-history", |_, webview| {
+		listen_for_shakes();
+		let webview = Weak::new(&*webview);
+		let leaving = observe(
+			unsafe { UIApplicationWillResignActiveNotification },
+			move |mtm, _| {
+				if let Some(webview) = webview.load() {
+					cover(mtm, &webview);
+				}
+			},
+		);
+		let returning = observe(
+			unsafe { UIApplicationDidBecomeActiveNotification },
+			|_, _| uncover(),
+		);
+		WATCH.set(Some([leaving, returning]));
+	});
+}

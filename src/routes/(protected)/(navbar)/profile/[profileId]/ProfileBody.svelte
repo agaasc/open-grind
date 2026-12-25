@@ -24,6 +24,7 @@
 		tribesAfterLabel,
 		vaccines as vaccineLabels,
 	} from "#lib/model/users/profiles.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import AboutMe from "./AboutMe.svelte";
 	import CreationEstimate from "./CreationEstimate.svelte";
 	import Distance from "./Distance.svelte";
@@ -39,6 +40,7 @@
 	import ProfileHeading from "./ProfileHeading.svelte";
 	import ProfileSection from "./ProfileSection.svelte";
 	import ProfileTags from "./ProfileTags.svelte";
+	import HistoryCard from "./private/HistoryCard.svelte";
 	import ProfileRightNowPost from "./right-now-post/ProfileRightNowPost.svelte";
 	import RightNowBadge from "./RightNowBadge.svelte";
 	import SexualPosition from "./SexualPosition.svelte";
@@ -123,6 +125,9 @@
 				target={{ kind: "profile", profileId: profile.profileId }}
 				initialReason="UNDERAGE"
 			/>
+		{/if}
+		{#if !ourProfile && privateHistory.open && privateHistory.settings.showOnProfiles}
+			<HistoryCard {profile} />
 		{/if}
 		{#if profileState.rightNowPost !== null}
 			<ProfileRightNowPost
