@@ -1,40 +1,19 @@
 <script lang="ts">
 	import LockKeyIcon from "phosphor-svelte/lib/LockKeyIcon";
 
+	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
+	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
 	import Stars from "#lib/components/private-history/Stars.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
-	import {
-		formatClockTime,
-		formatDate,
-		formatInteger,
-		formatList,
-	} from "#lib/i18n/format.ts";
-	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
+	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
+	import { t } from "#lib/i18n/index.ts";
 	import { statusNames } from "#lib/private-history/describe.ts";
-	import {
-		averageStars,
-		type Doer,
-		doers,
-		type Meeting,
-		type MeetingProtection,
-	} from "#lib/private-history/model.ts";
+	import { averageStars, type Meeting } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
-	import MeetingEditor from "./MeetingEditor.svelte";
-	import { profileOfPerson } from "./status-profile";
 
 	const SHOWN_AT_FIRST = 3;
-	const PROTECTIONS = {
-		condom: "added.private.protection.condom",
-		none: "added.private.protection.none",
-		notNeeded: "added.private.protection.notNeeded",
-	} as const satisfies Record<MeetingProtection, PlainMessageKey>;
-	const DOERS = {
-		me: "added.private.did.me",
-		him: "added.private.did.him",
-		both: "added.private.did.both",
-	} as const satisfies Record<Doer, PlainMessageKey>;
 
 	let { profile }: { profile: Profile } = $props();
 
@@ -131,73 +110,11 @@
 			<ul class="flex flex-col">
 				{#each all ? meetings : meetings.slice(0, SHOWN_AT_FIRST) as meeting (meeting.id)}
 					<li class="border-t border-primary/20">
-						<button
-							type="button"
-							class="flex w-full flex-col gap-1 py-3 text-start text-sm"
-							aria-label={t("added.private.history.edit", {
-								date: day(meeting.at),
-							})}
+						<MeetingRow
+							{meeting}
+							personId={person.id}
 							onclick={() => edit(meeting)}
-						>
-							<span
-								class="flex items-center justify-between gap-2"
-							>
-								<span class="font-semibold">
-									{day(meeting.at)}
-								</span>
-								{#if meeting.stars > 0}
-									<Stars stars={meeting.stars} />
-								{/if}
-							</span>
-							{#if meeting.protection !== null}
-								<span
-									class={[
-										"self-start rounded-full px-2.5 py-0.5 text-xs font-semibold",
-										{
-											"bg-sky-950 text-sky-200":
-												meeting.protection === "condom",
-											"bg-orange-950 text-orange-200":
-												meeting.protection === "none",
-											"bg-muted text-foreground":
-												meeting.protection ===
-												"notNeeded",
-										},
-									]}
-								>
-									{t(PROTECTIONS[meeting.protection])}
-								</span>
-							{/if}
-							{#each doers as doer (doer)}
-								{#if meeting.did[doer].length > 0}
-									<span>
-										<span class="text-muted-foreground">
-											{t(DOERS[doer])}
-										</span>
-										<span translate="no">
-											{formatList(meeting.did[doer])}
-										</span>
-									</span>
-								{/if}
-							{/each}
-							<span
-								class="text-xs text-muted-foreground"
-								translate="no"
-							>
-								{[
-									meeting.place,
-									meeting.address,
-									formatClockTime(meeting.at),
-								]
-									.filter((part) => part !== "")
-									.join(", ")}
-							</span>
-							{#if meeting.note !== ""}
-								<span
-									class="line-clamp-3 wrap-anywhere"
-									translate="no">{meeting.note}</span
-								>
-							{/if}
-						</button>
+						/>
 					</li>
 				{/each}
 			</ul>
@@ -216,7 +133,7 @@
 		{/if}
 	</section>
 	<MeetingEditor
-		profile={profileOfPerson(profile)}
+		startPeople={[person.id]}
 		meeting={edited}
 		bind:open={editing}
 	/>

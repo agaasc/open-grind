@@ -79,6 +79,18 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "settings.subpage.titles.credits",
 		back: "/settings/app",
 	},
+	[`${base}/history`]: {
+		title: "added.private.people.title",
+		back: "/settings",
+	},
+	[`${base}/history/calendar`]: {
+		title: "added.private.calendar.title",
+		back: "/settings/history",
+	},
+	[`${base}/history/[personId]`]: {
+		title: "added.private.person.title",
+		back: "/settings/history",
+	},
 	[`${base}/profile`]: {
 		title: "settings.subpage.titles.profile",
 		back: "/settings",

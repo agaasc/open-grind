@@ -1,5 +1,5 @@
 import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
-import type { PersonStatus } from "./model";
+import type { Doer, MeetingProtection, PersonStatus } from "./model";
 import { PrivateHistoryError } from "./store";
 
 export const statusNames = {
@@ -8,6 +8,19 @@ export const statusNames = {
 	notForMe: "added.private.status.notForMe",
 	notIntoMe: "added.private.status.notIntoMe",
 } as const satisfies Record<PersonStatus, PlainMessageKey>;
+
+export const protectionNames = {
+	condom: "added.private.protection.condom",
+	none: "added.private.protection.none",
+	notNeeded: "added.private.protection.notNeeded",
+} as const satisfies Record<MeetingProtection, PlainMessageKey>;
+
+/** “They” once several others were there. */
+export const doerNames = (several: boolean): Record<Doer, PlainMessageKey> => ({
+	me: "added.private.did.me",
+	him: several ? "added.private.did.them" : "added.private.did.him",
+	both: "added.private.did.both",
+});
 
 export const statusColors: Record<PersonStatus, string> = {
 	met: "text-green-400",

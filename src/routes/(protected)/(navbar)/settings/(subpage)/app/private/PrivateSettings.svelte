@@ -10,9 +10,11 @@
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
-	import { describePrivateError } from "#lib/private-history/describe.ts";
 	import {
-		type MeetingProtection,
+		describePrivateError,
+		protectionNames,
+	} from "#lib/private-history/describe.ts";
+	import {
 		type PrivateSettings,
 		protections,
 	} from "#lib/private-history/model.ts";
@@ -54,11 +56,6 @@
 			description: "added.private.settings.passcodeDescription",
 		},
 	];
-	const PROTECTIONS = {
-		condom: "added.private.protection.condom",
-		none: "added.private.protection.none",
-		notNeeded: "added.private.protection.notNeeded",
-	} as const satisfies Record<MeetingProtection, PlainMessageKey>;
 
 	const settings = $derived(privateHistory.settings);
 
@@ -145,7 +142,7 @@
 		label={t("added.private.settings.startProtection")}
 		options={protections.map((value) => ({
 			value,
-			name: t(PROTECTIONS[value]),
+			name: t(protectionNames[value]),
 		}))}
 		selected={settings.startProtection === null
 			? []

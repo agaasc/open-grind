@@ -4,11 +4,17 @@ import {
 	defaultSettings,
 	type Meeting,
 	type Person,
+	personSchema,
 	type PersonStatus,
 	type PrivateRecords,
 	type PrivateSettings,
 	type StatusReason,
 } from "./model";
+import {
+	type HistoryFacts,
+	type HistoryFilter,
+	NO_HISTORY_FILTER,
+} from "./history-filter";
 import {
 	type KeyProtection,
 	PrivateHistoryError,
@@ -29,6 +35,11 @@ export type ProfileOfPerson = {
 	photo: string | null;
 };
 
+export type PersonDetails = Pick<
+	Person,
+	"name" | "phone" | "address" | "note" | "archived"
+>;
+
 export type MeetingDraft = Omit<
 	Meeting,
 	"kind" | "id" | "createdAt" | "updatedAt"
@@ -40,6 +51,8 @@ export class PrivateHistoryState {
 	settings = $state.raw<PrivateSettings>(defaultSettings());
 	/** Shown instead of the app until Face ID says who came back. */
 	covered = $state(false);
+	gridFilter = $state.raw<HistoryFilter>(NO_HISTORY_FILTER);
+	inboxFilter = $state.raw<HistoryFilter>(NO_HISTORY_FILTER);
 
 	readonly #people = new SvelteMap<string, Person>();
 	readonly #meetings = new SvelteMap<string, Meeting>();
@@ -49,6 +62,9 @@ export class PrivateHistoryState {
 				person.profileId === null ? [] : [[person.profileId, person]],
 			),
 		),
+	);
+	readonly #met = $derived(
+		new Set([...this.#meetings.values()].flatMap(({ people }) => people)),
 	);
 	#writes: Promise<unknown> = Promise.resolve();
 	readonly #store: PrivateHistoryStore;
@@ -75,6 +91,15 @@ export class PrivateHistoryState {
 
 	get personCount(): number {
 		return this.#people.size;
+	}
+
+	get people(): Person[] {
+		return [...this.#people.values()];
+	}
+
+	/** Newest first. */
+	get meetings(): Meeting[] {
+		return [...this.#meetings.values()].sort((a, b) => b.at - a.at);
 	}
 
 	async check(): Promise<void> {
@@ -125,6 +150,8 @@ export class PrivateHistoryState {
 		this.#people.clear();
 		this.#meetings.clear();
 		this.settings = defaultSettings();
+		this.gridFilter = NO_HISTORY_FILTER;
+		this.inboxFilter = NO_HISTORY_FILTER;
 		// Whatever is still being saved needs the key.
 		void this.#queue(() =>
 			this.open ? Promise.resolve() : this.#store.lock(),
@@ -170,6 +197,17 @@ export class PrivateHistoryState {
 		return this.person(profileId)?.status ?? null;
 	}
 
+	/** What a filter needs to know, someone marked as met included. */
+	factsOf(profileId: number | undefined): Omit<HistoryFacts, "texted"> {
+		const person = profileId === undefined ? null : this.person(profileId);
+		return {
+			hookedUp:
+				person !== null &&
+				(person.status === "met" || this.#met.has(person.id)),
+			status: person?.status ?? null,
+		};
+	}
+
 	/** Newest first. */
 	meetingsWith(personId: string): Meeting[] {
 		return [...this.#meetings.values()]
@@ -199,34 +237,70 @@ export class PrivateHistoryState {
 		});
 	}
 
+	/** Finds or adds someone from Grindr and answers his id. */
+	async addProfile(profile: ProfileOfPerson): Promise<string> {
+		const known = this.person(profile.profileId);
+		if (known !== null) return known.id;
+		const person = this.#personFor(profile);
+		await this.#savePerson(person);
+		return person.id;
+	}
+
+	/** Adds someone who is not on Grindr and answers his id. */
+	async addPerson(name: string): Promise<string> {
+		const person: Person = { ...this.#newPerson(), name };
+		await this.#savePerson(person);
+		return person.id;
+	}
+
+	async updatePerson({
+		id,
+		details,
+	}: {
+		id: string;
+		details: Partial<PersonDetails>;
+	}): Promise<void> {
+		const person = this.#people.get(id);
+		if (person !== undefined)
+			await this.#savePerson({ ...person, ...details });
+	}
+
+	/** Takes him out of every meeting, and drops those with nobody left. */
+	async removePerson(person: Person): Promise<void> {
+		for (const meeting of this.meetingsWith(person.id)) {
+			const people = meeting.people.filter((id) => id !== person.id);
+			if (people.length === 0 && meeting.unknownPeople === 0) {
+				await this.removeMeeting(meeting);
+				continue;
+			}
+			const kept = { ...meeting, people, updatedAt: this.#now() };
+			await this.#write(kept);
+			if (this.open) this.#meetings.set(kept.id, kept);
+		}
+		await this.#queue(() => this.#store.remove(person));
+		this.#people.delete(person.id);
+	}
+
 	async saveMeeting({
 		id,
 		draft,
-		profile,
 	}: {
 		id: string | null;
 		draft: MeetingDraft;
-		/** Added to the meeting if he is not in it yet. */
-		profile: ProfileOfPerson;
 	}): Promise<void> {
 		const now = this.#now();
-		const person = this.#personFor(profile);
-		const known = this.#people.has(person.id);
-		if (!known || person.status === null) {
-			await this.#savePerson({
-				...person,
-				status: person.status ?? "met",
-				statusAt: person.statusAt ?? now,
-			});
-		}
 		const old = id === null ? undefined : this.#meetings.get(id);
+		for (const personId of draft.people) {
+			const person = this.#people.get(personId);
+			if (person === undefined || person.status !== null) continue;
+			// Only a meeting he was not in before says anything new about him.
+			if (old?.people.includes(personId)) continue;
+			await this.#savePerson({ ...person, status: "met", statusAt: now });
+		}
 		const meeting: Meeting = {
 			...draft,
 			kind: "meeting",
 			id: old?.id ?? crypto.randomUUID(),
-			people: draft.people.includes(person.id)
-				? draft.people
-				: [...draft.people, person.id],
 			createdAt: old?.createdAt ?? now,
 			updatedAt: now,
 		};
@@ -273,21 +347,24 @@ export class PrivateHistoryState {
 		void this.#store.cover(settings.coverInSwitcher).catch(() => undefined);
 	}
 
-	#personFor({ profileId, name, photo }: ProfileOfPerson): Person {
+	#newPerson(): Person {
 		const now = this.#now();
-		const known = this.person(profileId);
-		return {
+		return personSchema.parse({
 			kind: "person",
 			id: crypto.randomUUID(),
-			profileId,
-			status: null,
-			statusAt: null,
-			reason: null,
-			note: "",
+			profileId: null,
+			name: "",
 			createdAt: now,
 			updatedAt: now,
-			...known,
-			name: name || (known?.name ?? ""),
+		});
+	}
+
+	#personFor({ profileId, name, photo }: ProfileOfPerson): Person {
+		const known = this.person(profileId);
+		return {
+			...(known ?? this.#newPerson()),
+			profileId,
+			name: known?.name || (name ?? ""),
 			photo: photo ?? known?.photo ?? null,
 		};
 	}

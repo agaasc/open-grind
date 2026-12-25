@@ -5,18 +5,21 @@
 	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import AccountSettingsLink from "./AccountSettingsLink.svelte";
 	import AlbumsLink from "./AlbumsLink.svelte";
 	import AppSettingsLink from "./AppSettingsLink.svelte";
+	import PrivateHistoryLink from "./PrivateHistoryLink.svelte";
 	import ProfileLink from "./ProfileLink.svelte";
 	import SignOutButton from "./SignOutButton.svelte";
 	import Socials from "./Socials.svelte";
 
 	const { data }: import("./$types").PageProps = $props();
 
-	const LINK_KEYS = [
+	const LINK_KEYS = $derived([
 		"profile",
+		...(privateHistory.open ? ["history"] : []),
 		"albums",
 		"account",
 		"app",
@@ -25,7 +28,7 @@
 		"sourceCode",
 		"announcements",
 		"discussion",
-	];
+	]);
 
 	const links = new RovingFocusState({
 		keys: () => LINK_KEYS,
@@ -52,6 +55,9 @@
 					id={data.ourProfileId}
 					{@attach links.item("profile")}
 				/>
+				{#if privateHistory.open}
+					<PrivateHistoryLink {@attach links.item("history")} />
+				{/if}
 				<AlbumsLink
 					ourProfileId={data.ourProfileId}
 					{@attach links.item("albums")}

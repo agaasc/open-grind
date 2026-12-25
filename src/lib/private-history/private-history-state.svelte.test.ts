@@ -23,6 +23,7 @@ const theo = { profileId: 7, name: "Theo", photo: "abc" };
 const draft: MeetingDraft = {
 	at: 1000,
 	people: [],
+	unknownPeople: 0,
 	protection: "condom",
 	stars: 4,
 	did: { me: ["Topping"], him: ["Oral"], both: ["Kiss"] },
@@ -109,6 +110,18 @@ beforeEach(async () => {
 	await history.check();
 });
 
+/** Adds a meeting with Theo, as his profile does. */
+async function meet(
+	change: Partial<MeetingDraft> = {},
+	id: string | null = null,
+) {
+	const person = await history.addProfile(theo);
+	await history.saveMeeting({
+		id,
+		draft: { ...draft, people: [person], ...change },
+	});
+}
+
 const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 describe("hiding", () => {
@@ -125,7 +138,7 @@ describe("hiding", () => {
 	it("shows nothing while hidden and everything again after Face ID", async () => {
 		await history.setUp();
 		await history.setStatus({ profile: theo, status: "dating" });
-		await history.saveMeeting({ id: null, draft, profile: theo });
+		await meet();
 
 		history.hide();
 		expect(history.statusOf(7)).toBeNull();
@@ -214,7 +227,7 @@ describe("coming back to the app", () => {
 describe("statuses and meetings", () => {
 	it("keeps the meetings through every change of status", async () => {
 		await history.setUp();
-		await history.saveMeeting({ id: null, draft, profile: theo });
+		await meet();
 		expect(history.statusOf(7)).toBe("met");
 		const { id } = history.person(7)!;
 		for (const status of [
@@ -249,21 +262,13 @@ describe("statuses and meetings", () => {
 
 	it("lists meetings newest first, and edits and removes them", async () => {
 		await history.setUp();
-		await history.saveMeeting({ id: null, draft, profile: theo });
-		await history.saveMeeting({
-			id: null,
-			draft: { ...draft, at: 2000 },
-			profile: theo,
-		});
+		await meet();
+		await meet({ at: 2000 });
 		const { id } = history.person(7)!;
 		const [newest, oldest] = history.meetingsWith(id);
 		expect([newest!.at, oldest!.at]).toEqual([2000, 1000]);
 
-		await history.saveMeeting({
-			id: oldest!.id,
-			draft: { ...oldest!, at: 3000 },
-			profile: theo,
-		});
+		await meet({ at: 3000 }, oldest!.id);
 		expect(history.meetingsWith(id).map(({ at }) => at)).toEqual([
 			3000, 2000,
 		]);
@@ -274,15 +279,61 @@ describe("statuses and meetings", () => {
 
 	it("does not mark someone as met again when a meeting is edited", async () => {
 		await history.setUp();
-		await history.saveMeeting({ id: null, draft, profile: theo });
+		await meet();
 		await history.setStatus({ profile: theo, status: "notForMe" });
 		const [meeting] = history.meetingsWith(history.person(7)!.id);
-		await history.saveMeeting({
-			id: meeting!.id,
-			draft: meeting!,
-			profile: theo,
-		});
+		await meet({}, meeting!.id);
 		expect(history.statusOf(7)).toBe("notForMe");
+	});
+
+	it("shows a group meeting with everyone who was there", async () => {
+		await history.setUp();
+		const theoId = await history.addProfile(theo);
+		const danId = await history.addPerson("Dan");
+		await meet({ people: [theoId, danId], unknownPeople: 2 });
+		expect(history.statusOf(7)).toBe("met");
+		expect(history.personById(danId)).toMatchObject({
+			name: "Dan",
+			profileId: null,
+			status: "met",
+		});
+		expect(history.meetingsWith(theoId)).toEqual(
+			history.meetingsWith(danId),
+		);
+	});
+
+	it("keeps a group meeting when one of them is deleted", async () => {
+		await history.setUp();
+		const theoId = await history.addProfile(theo);
+		const danId = await history.addPerson("Dan");
+		await meet({ people: [theoId, danId] });
+		await meet({ people: [danId] });
+		await history.removePerson(history.personById(danId)!);
+		expect(history.personCount).toBe(1);
+		expect(history.meetings).toHaveLength(1);
+		expect(history.meetings[0]!.people).toEqual([theoId]);
+		history.hide();
+		await settled();
+		await history.show();
+		expect(history.meetings).toHaveLength(1);
+	});
+
+	it("keeps a name he typed when the profile name changes", async () => {
+		await history.setUp();
+		const id = await history.addProfile(theo);
+		await history.updatePerson({
+			id,
+			details: { name: "Theo from the gym", phone: "123" },
+		});
+		await history.setStatus({
+			profile: { ...theo, name: "🍆" },
+			status: "dating",
+		});
+		expect(history.personById(id)).toMatchObject({
+			name: "Theo from the gym",
+			phone: "123",
+			status: "dating",
+		});
 	});
 
 	it("stores the key again when its protection changes", async () => {

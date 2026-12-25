@@ -13,36 +13,36 @@
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
-	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
+	import { t } from "#lib/i18n/index.ts";
+	import { protectionNames } from "#lib/private-history/describe.ts";
 	import {
 		MAX_STARS,
 		type Meeting,
-		type MeetingProtection,
 		protections,
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
-	import type {
-		MeetingDraft,
-		ProfileOfPerson,
-	} from "#lib/private-history/private-history-state.svelte.ts";
-	import { fromLocalInput, toLocalInput } from "./local-time";
+	import type { MeetingDraft } from "#lib/private-history/private-history-state.svelte.ts";
+	import {
+		fromLocalInput,
+		toLocalInput,
+	} from "#lib/private-history/local-time.ts";
+	import PeoplePicker from "./PeoplePicker.svelte";
 	import TagPicker from "./TagPicker.svelte";
 
 	const MAX_ADDRESS = 200;
 	const MAX_NOTE = 2000;
-	const PROTECTIONS = {
-		condom: "added.private.protection.condom",
-		none: "added.private.protection.none",
-		notNeeded: "added.private.protection.notNeeded",
-	} as const satisfies Record<MeetingProtection, PlainMessageKey>;
 
 	let {
-		profile,
+		startPeople = [],
+		startAt = null,
 		meeting,
 		open = $bindable(),
 	}: {
-		profile: ProfileOfPerson;
+		/** Ids of the people a new meeting begins with. */
+		startPeople?: string[];
+		/** The day a new meeting begins with, or null for now. */
+		startAt?: number | null;
 		/** Null to add one. */
 		meeting: Meeting | null;
 		open: boolean;
@@ -50,17 +50,19 @@
 
 	function start(): MeetingDraft {
 		if (meeting !== null) {
-			const { at, people, protection, stars, did } = meeting;
+			const { at, people, unknownPeople, protection } = meeting;
+			const { stars, did } = meeting;
 			const { place, address, note } = meeting;
 			return {
-				...{ at, people, protection, stars, did },
+				...{ at, people, unknownPeople, protection, stars, did },
 				...{ place, address, note },
 			};
 		}
 		const { startProtection, startPlace } = privateHistory.settings;
 		return {
-			at: Math.floor(Date.now() / 60_000) * 60_000,
-			people: [],
+			at: startAt ?? Math.floor(Date.now() / 60_000) * 60_000,
+			people: startPeople,
+			unknownPeople: 0,
 			protection: startProtection,
 			stars: 0,
 			did: { me: [], him: [], both: [] },
@@ -92,7 +94,9 @@
 			: [...privateHistory.settings.places, draft.place],
 	);
 	const valid = $derived(
-		draft.note.length <= MAX_NOTE && draft.address.length <= MAX_ADDRESS,
+		draft.people.length + draft.unknownPeople > 0 &&
+			draft.note.length <= MAX_NOTE &&
+			draft.address.length <= MAX_ADDRESS,
 	);
 
 	const change = (part: Partial<MeetingDraft>) =>
@@ -121,7 +125,6 @@
 					address: draft.address.trim(),
 					note: draft.note.trim(),
 				},
-				profile,
 			}),
 		);
 
@@ -168,7 +171,7 @@
 						label={t("added.private.protection.title")}
 						options={protections.map((value) => ({
 							value,
-							name: t(PROTECTIONS[value]),
+							name: t(protectionNames[value]),
 						}))}
 						selected={draft.protection === null
 							? []
@@ -233,7 +236,13 @@
 						/>
 					{/snippet}
 				</Field>
+				<PeoplePicker
+					people={draft.people}
+					unknownPeople={draft.unknownPeople}
+					onChange={change}
+				/>
 				<TagPicker
+					several={draft.people.length + draft.unknownPeople > 1}
 					bind:did={() => draft.did, (did) => change({ did })}
 				/>
 				<section class="flex flex-col gap-2">

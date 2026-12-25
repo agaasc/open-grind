@@ -4,11 +4,14 @@
 	import { genderFilterFlag } from "#lib/api/feature-flags-state.svelte.ts";
 	import AgeQuickFilter from "#lib/components/filters/age/AgeQuickFilter.svelte";
 	import PositionQuickFilter from "#lib/components/filters/position/PositionQuickFilter.svelte";
+	import HistoryQuickFilter from "#lib/components/private-history/HistoryQuickFilter.svelte";
 	import { quickFilterChips } from "#lib/components/filters/quick-filter-chips.svelte.ts";
 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
 	import QuickFilterToggle from "#lib/components/filters/QuickFilterToggle.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { filtersHistory } from "#lib/private-history/history-filter.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { sentFilterKeysWithoutQuickFilter } from "./quick-filters";
 
 	let {
@@ -17,6 +20,8 @@
 		$props();
 
 	const chips = quickFilterChips();
+
+	let historyOpen = $state(false);
 
 	const filters = $derived(gridState.filters.current);
 	const { ageEnabled, positionEnabled } = $derived(filters);
@@ -37,6 +42,21 @@
 >
 	<SlidersHorizontalIcon />
 </QuickFilterButton>
+{#if privateHistory.open}
+	<QuickFilterButton
+		active={filtersHistory(privateHistory.gridFilter)}
+		drawerOpen={historyOpen}
+		onclick={() => (historyOpen = true)}
+		{@attach chips.chip("history")}
+	>
+		{t("added.private.filter.title")}
+	</QuickFilterButton>
+	<HistoryQuickFilter
+		bind:open={historyOpen}
+		filter={privateHistory.gridFilter}
+		onapply={(filter) => (privateHistory.gridFilter = filter)}
+	/>
+{/if}
 <QuickFilterButton
 	active={ageEnabled}
 	drawerOpen={openFilters.age}
