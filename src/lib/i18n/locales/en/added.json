@@ -41,7 +41,26 @@
 		"jump": {
 			"finding": "Finding the message…",
 			"tooFar": "Couldn’t find the message in this chat"
-		}
+		},
+		"date": {
+			"button": "Date",
+			"any": "Any date",
+			"title": "Messages from",
+			"from": "From",
+			"to": "To",
+			"today": "Today",
+			"week": "Last 7 days",
+			"month": "Last 30 days",
+			"year": "Last 12 months",
+			"clear": "Any date",
+			"show": "Show messages",
+			"day": "{{date}}",
+			"period": "{{from}} to {{to}}",
+			"since": "Since {{date}}",
+			"until": "Until {{date}}",
+			"noText": "Photo, album, or other message without text"
+		},
+		"tooShortOrDate": "Type at least 2 letters, or choose a date."
 	},
 	"chatCache": {
 		"title": "Chat Cache",
