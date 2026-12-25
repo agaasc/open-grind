@@ -55,6 +55,8 @@
 		onDelete,
 		onVisible,
 		onUnsend,
+		onStopSharing,
+		onShareAgain,
 		onRetry,
 		onCopyError,
 		onReply,
@@ -75,6 +77,8 @@
 		onDelete?: (handoff: { fromKeyboard: boolean }) => void;
 		onVisible?: () => void;
 		onUnsend?: () => void;
+		onStopSharing?: () => void;
+		onShareAgain?: () => void;
 		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
@@ -104,9 +108,10 @@
 	});
 	const hasMenuActions = $derived(
 		textContent !== undefined ||
-			[onReply, onDelete, onUnsend, onRetry, onCopyError, onReport].some(
-				(action) => action !== undefined,
-			),
+			[
+				...[onReply, onDelete, onUnsend, onRetry, onCopyError],
+				...[onReport, onStopSharing, onShareAgain],
+			].some((action) => action !== undefined),
 	);
 	const firstInStack = $derived(indexInStack === 0);
 	const lastInStack = $derived(indexInStack === stackLength - 1);
@@ -545,6 +550,8 @@
 		onDelete={onDelete &&
 			(() => onDelete({ fromKeyboard: openedByKeyboard }))}
 		{onUnsend}
+		{onStopSharing}
+		{onShareAgain}
 		{onRetry}
 		{onCopyError}
 		{onReply}

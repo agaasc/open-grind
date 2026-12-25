@@ -1,5 +1,6 @@
 <script lang="ts">
 	import AlbumPreview from "#lib/components/album/AlbumPreview.svelte";
+	import { t } from "#lib/i18n/index.ts";
 	import type { AlbumMessage } from "#lib/model/messaging/messages.ts";
 	import { AlbumMessageState } from "./album-message.svelte";
 	import LockedMedia from "./LockedMedia.svelte";
@@ -58,6 +59,13 @@
 		{@attach media.attach}
 	>
 		<LockedMedia class={media.cornerClass} />
+		{#if album.isOurAlbum}
+			<span
+				class="absolute inset-x-2 bottom-3 text-center text-sm text-balance text-muted-foreground"
+			>
+				{t("added.albumAccess.notShared")}
+			</span>
+		{/if}
 		{@render media.adornments?.()}
 	</div>
 {/if}
