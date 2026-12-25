@@ -104,6 +104,9 @@ jobs:
           test -d "$app"
           xcrun simctl install "$OG_SIMULATOR" "$app"
           xcrun simctl status_bar "$OG_SIMULATOR" override --time 9:41 --batteryState charged --batteryLevel 100
+          # Somewhere to be, so that the demo grid has people. Not a real place of anyone's.
+          xcrun simctl location "$OG_SIMULATOR" set 52.5200,13.4050
+          xcrun simctl privacy "$OG_SIMULATOR" grant location org.opengrind.app
           # A simulated face, which answers every Face ID question with yes.
           xcrun simctl spawn "$OG_SIMULATOR" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1
           xcrun simctl spawn "$OG_SIMULATOR" notifyutil -p com.apple.BiometricKit.enrollmentChanged
