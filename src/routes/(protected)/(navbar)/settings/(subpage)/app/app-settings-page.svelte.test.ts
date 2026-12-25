@@ -332,6 +332,7 @@ describe("the app settings menu", () => {
 			Security: "App icon, PIN",
 			"Chat Cache": "Off",
 			"Backup and Sync": "iCloud Drive, backup files",
+			Background: "Keep the app running for long work",
 		});
 		expect(
 			screen.getByRole("link", {
