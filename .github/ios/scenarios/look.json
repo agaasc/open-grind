@@ -1,0 +1,20 @@
+[
+	{"launch": true},
+	{"wait": 12, "screenshot": "SHOTS/01-start.png", "tree": "SHOTS/01-start.txt"},
+	{"tapIfPresent": "Allow While Using App"},
+	{"wait": 3, "screenshot": "SHOTS/02.png"},
+	{"tap": "Me"},
+	{"wait": 2, "screenshot": "SHOTS/03-me.png", "tree": "SHOTS/03-me.txt"},
+	{"tap": "App Settings"},
+	{"wait": 2, "screenshot": "SHOTS/04-settings.png", "tree": "SHOTS/04-settings.txt"},
+	{"press": "App Settings", "seconds": 4},
+	{"wait": 3, "screenshot": "SHOTS/05-private.png", "tree": "SHOTS/05-private.txt"},
+	{"tap": "Turn on"},
+	{"wait": 6, "screenshot": "SHOTS/06-code.png", "tree": "SHOTS/06-code.txt"},
+	{"tap": "I saved it"},
+	{"wait": 2, "screenshot": "SHOTS/07-open.png", "tree": "SHOTS/07-open.txt"},
+	{"tap": "Browse"},
+	{"wait": 3, "screenshot": "SHOTS/08-grid.png", "tree": "SHOTS/08-grid.txt"},
+	{"tapAt": [0.5, 0.45]},
+	{"wait": 4, "screenshot": "SHOTS/09-profile.png", "tree": "SHOTS/09-profile.txt"}
+]

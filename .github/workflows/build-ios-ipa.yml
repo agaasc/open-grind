@@ -6,6 +6,10 @@ name: build-ios-ipa
 on:
   workflow_dispatch:
     inputs:
+      ref:
+        description: "Branch or commit to build (empty = the branch chosen above)"
+        type: string
+        default: ""
       build_ipa:
         description: "Build the IPA on macOS after the checks pass (false = checks only)"
         type: boolean
@@ -27,7 +31,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-ios-ipa-${{ github.ref }}
+  group: build-ios-ipa-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -40,6 +44,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
       - uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install --frozen-lockfile --no-summary
@@ -65,6 +71,13 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      # The signing rule always comes from the workflow's own branch.
+      - uses: actions/checkout@v4
+        with:
+          path: .release-tools
+          sparse-checkout: .github/ios
       - uses: oven-sh/setup-bun@v2
 
       - name: Use the newest Xcode
@@ -115,16 +128,23 @@ jobs:
           mkdir -p ipa-work/Payload
           ditto --norsrc --noextattr --noacl "$archive/Products/Applications/Open Grind.app" "ipa-work/Payload/Open Grind.app"
           rm -rf "ipa-work/Payload/Open Grind.app/"{PlugIns,_CodeSignature,embedded.mobileprovision}
+          # Standing rule: every Mach-O carries a plain ad-hoc signature.
+          tools=.release-tools/.github/ios
+          python3 "$tools/check_ipa.py" list "ipa-work/Payload/Open Grind.app" entries-before.json
+          "$tools/sign-adhoc.sh" "ipa-work/Payload/Open Grind.app"
           version="$(jq -r .version src-tauri/tauri.conf.json)"
           suffix=""; if [ "${{ inputs.demo }}" = "true" ]; then suffix="-demo"; fi
-          name="OpenGrind-${version}-${GITHUB_SHA::7}${suffix}-unsigned.ipa"
+          sha="$(git rev-parse HEAD)"
+          name="OpenGrind-${version}-${sha::7}${suffix}-unsigned.ipa"
           (cd ipa-work && zip -qry "../$name" Payload)
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
           ls -l "$name"
 
       - name: Verify the IPA contents
         run: |
+          python3 .release-tools/.github/ios/check_ipa.py verify "${{ steps.package.outputs.name }}" entries-before.json
           mkdir ipa-check && unzip -q "${{ steps.package.outputs.name }}" -d ipa-check
           app="ipa-check/Payload/Open Grind.app"
           plutil -p "$app/Info.plist" | grep -A4 "UIBackgroundModes\|UIDeviceFamily\|CFBundleIdentifier\|CFBundleShortVersionString\|DTSDKName"
@@ -138,9 +158,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="ios-${GITHUB_SHA::7}-run${GITHUB_RUN_NUMBER}${{ steps.package.outputs.suffix }}"
+          sha="${{ steps.package.outputs.sha }}"
+          tag="ios-${sha::7}-run${GITHUB_RUN_NUMBER}${{ steps.package.outputs.suffix }}"
           gh release create "$tag" "${{ steps.package.outputs.name }}" \
-            --target "$GITHUB_SHA" \
-            --title "Open Grind ${GITHUB_SHA::7}${{ steps.package.outputs.suffix }} (unsigned iPhone and iPad ipa)" \
-            --notes "Unsigned build from ${GITHUB_REF_NAME} at ${GITHUB_SHA}."
+            --target "$sha" \
+            --title "Open Grind ${sha::7}${{ steps.package.outputs.suffix }} (iPhone and iPad ipa, to be signed)" \
+            --notes "Built from ${{ inputs.ref || github.ref_name }} at ${sha}. Every binary has a plain ad-hoc signature, without identity or team. Sign it with your own certificate to install it."
           echo "https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/${{ steps.package.outputs.name }}"

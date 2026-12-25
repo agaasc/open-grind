@@ -1,0 +1,127 @@
+name: ios-simulator
+
+# Personal: opens a demo build (fake people, no Grindr account) in the iPhone
+# Simulator, taps through it and keeps the screenshots. Never makes an IPA.
+# Everything a run shows is public, so it must never use a real account.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch or commit to test (empty = the branch chosen above)"
+        type: string
+        default: ""
+      scenario:
+        description: "Steps file in .github/ios/scenarios, without .json"
+        type: string
+        default: "private-history"
+      device:
+        description: "iPhone or iPad model"
+        type: string
+        default: "iPhone 17 Pro"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-simulator-${{ inputs.ref || github.ref }}-${{ inputs.device }}
+  cancel-in-progress: true
+
+env:
+  OPEN_GRIND_DEMO: "1"
+  OG_SIMULATOR: og-ios-test
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/checkout@v4
+        with:
+          path: .release-tools
+          sparse-checkout: .github/ios
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Use the newest Xcode
+        run: |
+          newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          xcrun simctl list runtimes
+          command -v xcodegen || brew install --quiet xcodegen
+
+      - name: Rust toolchain
+        run: |
+          channel="$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)"
+          rustup toolchain install "$channel" --profile minimal --target aarch64-apple-ios-sim
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          shared-key: simulator
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --no-summary
+
+      - name: Build for the simulator
+        run: |
+          P=src-tauri/gen/apple/open-grind.xcodeproj/project.pbxproj
+          perl -pi -e 's/TARGETED_DEVICE_FAMILY = 1;/TARGETED_DEVICE_FAMILY = "1,2";/g; s/CODE_SIGN_IDENTITY = "iPhone Developer";/CODE_SIGN_IDENTITY = "-";/g; s/DEVELOPMENT_TEAM = "L3W5ZXTBAF";/DEVELOPMENT_TEAM = "";/g' "$P"
+          bun tauri ios build --debug --target aarch64-sim --ci \
+            --config '{"build":{"beforeBuildCommand":"bun run patch-deps && bunx vite build"}}'
+          find src-tauri/gen/apple/build ~/Library/Developer/Xcode/DerivedData -maxdepth 6 -name "*.app" 2>/dev/null | head
+
+      - name: Start the simulator
+        run: |
+          set -x
+          xcrun simctl create "$OG_SIMULATOR" "${{ inputs.device }}"
+          xcrun simctl bootstatus "$OG_SIMULATOR" -b
+          app="$(find src-tauri/gen/apple/build ~/Library/Developer/Xcode/DerivedData -name 'Open Grind.app' -path '*sim*' 2>/dev/null | head -1)"
+          test -d "$app"
+          xcrun simctl install "$OG_SIMULATOR" "$app"
+          xcrun simctl status_bar "$OG_SIMULATOR" override --time 9:41 --batteryState charged --batteryLevel 100
+          # A simulated face, which answers every Face ID question with yes.
+          xcrun simctl spawn "$OG_SIMULATOR" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1
+          xcrun simctl spawn "$OG_SIMULATOR" notifyutil -p com.apple.BiometricKit.enrollmentChanged
+
+      - name: Walk through the app
+        run: |
+          mkdir -p shots
+          sed "s#SHOTS#$PWD/shots#g" ".release-tools/.github/ios/scenarios/${{ inputs.scenario }}.json" > steps.json
+          (while true; do
+            xcrun simctl spawn "$OG_SIMULATOR" notifyutil -p com.apple.BiometricKit_Sim.pearl.match
+            sleep 3
+          done) >/dev/null 2>&1 &
+          face=$!
+          xcrun simctl io "$OG_SIMULATOR" recordVideo --codec h264 shots/video.mp4 >/dev/null 2>&1 &
+          video=$!
+          result=0
+          bun e2e/ios/drive.ts steps.json || result=$?
+          kill -INT $video; kill $face; sleep 5
+          xcrun simctl io "$OG_SIMULATOR" screenshot shots/zz-end.png || true
+          xcrun simctl spawn "$OG_SIMULATOR" log show --last 15m --style compact \
+            --predicate 'process == "Open Grind"' 2>/dev/null | grep -iE "private-history|panic|fault|keychain" | tail -80 > shots/log.txt || true
+          exit $result
+
+      - name: Try the release signing rule on this build
+        if: always()
+        run: |
+          app="$(find src-tauri/gen/apple/build ~/Library/Developer/Xcode/DerivedData -name 'Open Grind.app' -path '*sim*' 2>/dev/null | head -1)"
+          mkdir -p sign-check/Payload
+          ditto --norsrc --noextattr --noacl "$app" "sign-check/Payload/Open Grind.app"
+          rm -rf "sign-check/Payload/Open Grind.app/"{PlugIns,_CodeSignature,embedded.mobileprovision}
+          tools=.release-tools/.github/ios
+          python3 "$tools/check_ipa.py" list "sign-check/Payload/Open Grind.app" before.json
+          "$tools/sign-adhoc.sh" "sign-check/Payload/Open Grind.app"
+          (cd sign-check && zip -qry ../sign-check.ipa Payload)
+          python3 "$tools/check_ipa.py" verify sign-check.ipa before.json
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-${{ inputs.scenario }}
+          path: shots/
+          retention-days: 7
