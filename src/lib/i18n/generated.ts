@@ -44,6 +44,7 @@ export interface Messages {
 	"added.archive.backup.otherDevice": { size: string };
 	"added.archive.backup.restore": undefined;
 	"added.archive.backup.showCode": undefined;
+	"added.archive.backup.showQr": undefined;
 	"added.archive.backup.size": { size: string };
 	"added.archive.backup.title": undefined;
 	"added.archive.code.description": undefined;

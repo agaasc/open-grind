@@ -7,11 +7,11 @@
 	import { describeArchiveError } from "#lib/archive/describe.ts";
 	import { incomingFile } from "#lib/archive/incoming.svelte.ts";
 	import { type Incoming, nativeArchive } from "#lib/archive/native.ts";
+	import CodeField from "#lib/components/archive/CodeField.svelte";
 	import RecoveryCodeDialog from "#lib/components/archive/RecoveryCodeDialog.svelte";
 	import PersonPhoto from "#lib/components/private-history/PersonPhoto.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
-	import { Input } from "#lib/components/ui/input/index.ts";
 	import { Progress } from "#lib/components/ui/progress/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
 	import { favoritesTransfer as moving } from "#lib/favorites-transfer/favorites-transfer.svelte.ts";
@@ -305,14 +305,7 @@
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		{#if opening?.own === false}
-			<Input
-				bind:value={typedCode}
-				aria-label={t("added.archive.restore.code")}
-				placeholder={t("added.archive.restore.code")}
-				autocapitalize="characters"
-				autocomplete="off"
-				spellcheck={false}
-			/>
+			<CodeField bind:value={typedCode} disabled={busy} />
 		{/if}
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>{t("common.actions.cancel")}</AlertDialog.Cancel

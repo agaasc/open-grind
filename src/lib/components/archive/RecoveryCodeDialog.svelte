@@ -4,6 +4,7 @@
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import QrCode from "./QrCode.svelte";
 
 	let {
 		code = $bindable(),
@@ -14,6 +15,21 @@
 		description: string;
 		onsaved: () => void;
 	} = $props();
+
+	const QR_SHOWN_MS = 120_000;
+	let qrShown = $state(false);
+
+	// A code left on the screen could be photographed.
+	$effect(() => {
+		if (!qrShown) return;
+		const hide = () => (qrShown = false);
+		const timer = setTimeout(hide, QR_SHOWN_MS);
+		document.addEventListener("visibilitychange", hide);
+		return () => {
+			clearTimeout(timer);
+			document.removeEventListener("visibilitychange", hide);
+		};
+	});
 
 	async function copy() {
 		if (code === null) return;
@@ -28,6 +44,7 @@
 
 	function saved() {
 		code = null;
+		qrShown = false;
 		onsaved();
 	}
 </script>
@@ -53,6 +70,18 @@
 				<span>{group}</span>
 			{/each}
 		</p>
+		{#if qrShown && code !== null}
+			<div class="mx-auto w-48">
+				<QrCode text={code} label={t("added.archive.sync.qr")} />
+			</div>
+			<p class="text-center text-sm text-muted-foreground">
+				{t("added.archive.sync.qrWarning")}
+			</p>
+		{:else}
+			<Button variant="ghost" onclick={() => (qrShown = true)}>
+				{t("added.archive.backup.showQr")}
+			</Button>
+		{/if}
 		<AlertDialog.Footer>
 			<Button size="lg" variant="secondary" onclick={copy}>
 				{t("added.private.code.copy")}

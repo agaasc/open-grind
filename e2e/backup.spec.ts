@@ -47,6 +47,11 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 
 	await page.getByRole("button", { name: "Show recovery code" }).click();
 	await expect(recovery).toContainText("ABCD");
+	await recovery.getByRole("button", { name: "Show QR code" }).click();
+	await expect(
+		recovery.getByRole("img", { name: "QR code with your recovery code" }),
+	).toBeVisible();
+	await shot(page, "backup-5-qr");
 	await recovery.getByRole("button", { name: "I saved it" }).click();
 	await expect(recovery).toHaveCount(0);
 
@@ -63,7 +68,8 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 		page.getByText("This recovery code is not right"),
 	).toBeVisible();
 	await shot(page, "backup-4-other");
-	await dialog.getByRole("textbox").fill("0110-ABCD-EFGH-JKMN-PQRS-TVWX");
+	await dialog.getByRole("button", { name: "Scan QR code" }).click();
+	await expect(dialog.getByRole("textbox")).toHaveValue(/ABCD/);
 	await dialog.getByRole("button", { name: "Restore" }).click();
 	await expect(dialog).toHaveCount(0);
 	expect(uncaught).toEqual([]);

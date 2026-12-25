@@ -20,12 +20,12 @@
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
-	import { Input } from "#lib/components/ui/input/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import CodeField from "./CodeField.svelte";
 	import RecoveryCodeDialog from "./RecoveryCodeDialog.svelte";
 
 	let busy = $state(false);
@@ -241,14 +241,7 @@
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		{#if restoring && !restoring.own}
-			<Input
-				bind:value={typedCode}
-				aria-label={t("added.archive.restore.code")}
-				placeholder={t("added.archive.restore.code")}
-				autocapitalize="characters"
-				autocomplete="off"
-				spellcheck={false}
-			/>
+			<CodeField bind:value={typedCode} disabled={busy} />
 		{/if}
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel disabled={busy}>
