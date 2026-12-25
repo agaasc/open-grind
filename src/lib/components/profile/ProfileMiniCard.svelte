@@ -105,7 +105,7 @@
 					{#if status === null}
 						<StarIcon
 							weight="fill"
-							class="m-auto size-4/6 text-yellow-500"
+							class="m-auto size-4/6 text-favorite"
 						/>
 						<span class="sr-only"
 							>{t("profile.favoriteStar.a11y.label")}</span

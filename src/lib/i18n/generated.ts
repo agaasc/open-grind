@@ -1,4 +1,27 @@
 export interface Messages {
+	"added.accent.brightness": undefined;
+	"added.accent.code": undefined;
+	"added.accent.colors.blue": undefined;
+	"added.accent.colors.green": undefined;
+	"added.accent.colors.grey": undefined;
+	"added.accent.colors.orange": undefined;
+	"added.accent.colors.pink": undefined;
+	"added.accent.colors.purple": undefined;
+	"added.accent.colors.red": undefined;
+	"added.accent.colors.sand": undefined;
+	"added.accent.colors.teal": undefined;
+	"added.accent.hint": undefined;
+	"added.accent.hue": undefined;
+	"added.accent.original": undefined;
+	"added.accent.presets": undefined;
+	"added.accent.preview": undefined;
+	"added.accent.reset": undefined;
+	"added.accent.row": undefined;
+	"added.accent.sampleButton": undefined;
+	"added.accent.sampleMessage": undefined;
+	"added.accent.sampleReply": undefined;
+	"added.accent.strength": undefined;
+	"added.accent.title": undefined;
 	"added.albumAccess.again": undefined;
 	"added.albumAccess.notShared": undefined;
 	"added.albumAccess.stop": undefined;

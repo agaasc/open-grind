@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { mergeStamped, readStamped, stampChanges } from "./settings";
 
 const current = {
+	accentColor: null,
 	backdropBlurQuality: null,
 	chatCacheEnabled: true,
 	giphyConsent: false,

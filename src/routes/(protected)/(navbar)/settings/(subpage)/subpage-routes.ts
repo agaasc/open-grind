@@ -46,6 +46,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "settings.app.sections.display",
 		back: "/settings/app",
 	},
+	[`${base}/app/color`]: {
+		title: "added.accent.title",
+		back: "/settings/app/display",
+	},
 	[`${base}/app/notifications`]: {
 		title: "settings.subpage.titles.notifications",
 		back: "/settings/app",

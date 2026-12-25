@@ -172,7 +172,7 @@
 				>
 					<StarIcon
 						weight="fill"
-						class="size-6 shrink-0 text-yellow-500"
+						class="size-6 shrink-0 text-favorite"
 					/>
 					<span class="flex flex-col">
 						<span>{t("added.private.status.favorite")}</span>

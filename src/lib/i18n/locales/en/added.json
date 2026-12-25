@@ -523,6 +523,33 @@
 		"delete": "The backup file of Hookbook is not encrypted. Delete it from your Files app once everything is here.",
 		"show": "Show people"
 	},
+	"accent": {
+		"title": "Color",
+		"row": "Buttons, stars, and your messages",
+		"reset": "Reset",
+		"original": "Yellow, the original",
+		"presets": "Ready-made colors",
+		"colors": {
+			"orange": "Orange",
+			"red": "Red",
+			"pink": "Pink",
+			"purple": "Purple",
+			"blue": "Blue",
+			"teal": "Teal",
+			"green": "Green",
+			"sand": "Sand",
+			"grey": "Gray"
+		},
+		"preview": "Preview",
+		"sampleMessage": "On my way",
+		"sampleReply": "See you soon",
+		"sampleButton": "Button",
+		"hue": "Hue",
+		"strength": "Strength",
+		"brightness": "Brightness",
+		"code": "Color code",
+		"hint": "The text on buttons turns dark or light by itself. Very dark colors are made a little lighter, so you can always see them."
+	},
 	"albumAccess": {
 		"stop": "Stop sharing",
 		"again": "Share again",
