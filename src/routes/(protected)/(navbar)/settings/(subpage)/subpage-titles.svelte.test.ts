@@ -40,7 +40,6 @@ const TITLES: Record<string, string> = {
 	"/app/color": "Color",
 	"/moods": "Mood Board",
 	"/moods/[moodId]": "Edit Mood",
-	"/app/home-screen": "Name and Icon",
 	"/app/backup": "Backup and Sync",
 	"/app/backup/favorites": "Move Favorites",
 	"/app/backup/hookbook": "Import from Hookbook",
