@@ -1,15 +1,20 @@
 import { expect, test } from "@playwright/test";
 
 import { installTauriShim } from "./support/app";
-import { type Keyboard, sendInsets } from "./support/keyboard";
 import {
+	IPHONE_LANDSCAPE,
+	IPHONE_LANDSCAPE_INSETS,
+	type Keyboard,
+	sendInsets,
+} from "./support/keyboard";
+import {
+	accessibilityViolations,
 	BLUR_MODES,
 	scanLayout,
 	scrollsMovedByBarInput,
 	seeThroughDepth,
 	setBlurMode,
 	settle,
-	structureViolations,
 } from "./support/layout-guard";
 import { SURFACES } from "./support/surfaces";
 
@@ -22,8 +27,8 @@ const SCREENS: {
 	{ name: "a 1280 × 800 desktop", viewport: { width: 1280, height: 800 } },
 	{
 		name: "an 874 × 402 iPhone in landscape",
-		viewport: { width: 874, height: 402 },
-		insets: { top: 0, bottom: 20, left: 62, right: 62, ime: false },
+		viewport: IPHONE_LANDSCAPE,
+		insets: IPHONE_LANDSCAPE_INSETS,
 	},
 	{
 		name: "an 800 × 360 Android phone in landscape",
@@ -43,7 +48,7 @@ for (const screen of SCREENS) {
 		});
 
 		for (const surface of SURFACES) {
-			test(`${surface.name} fits the screen, keeps clear of the cutouts, keeps its bars still and see-through, and has a sound structure`, async ({
+			test(`${surface.name} fits the screen, keeps clear of the cutouts, keeps its bars still and see-through, and passes axe`, async ({
 				page,
 			}) => {
 				await installTauriShim(page, { platform: "macos" });
@@ -118,7 +123,7 @@ for (const screen of SCREENS) {
 				await setBlurMode(page, "max");
 
 				expect
-					.soft(await structureViolations(page), "structure rules")
+					.soft(await accessibilityViolations(page), "axe rules")
 					.toEqual([]);
 
 				for (const bar of scan.bars) {

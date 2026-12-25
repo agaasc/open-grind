@@ -1,8 +1,15 @@
 <script lang="ts">
 	import ImagesIcon from "phosphor-svelte/lib/ImagesIcon";
+	import { untrack } from "svelte";
 
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { getSingleMessage } from "#lib/api/messaging/messages.ts";
+	import {
+		MATURE_CONTENT_SETTING_HREF,
+		matureContentCovered,
+	} from "#lib/components/mature-content/mature-content.ts";
+	import MatureContentBadge from "#lib/components/mature-content/MatureContentBadge.svelte";
+	import { t } from "#lib/i18n/index.ts";
 	import {
 		type ExpiringImageMessage,
 		expiringImageMessageSchema,
@@ -29,6 +36,7 @@
 	} = $props();
 
 	const media = new MessageMediaState();
+	const covered = $derived(!isOut && matureContentCovered());
 
 	const className: import("svelte/elements").ClassValue = $derived([
 		"relative",
@@ -74,7 +82,9 @@
 		}
 	});
 
-	function openImage() {
+	function openImage(event: MouseEvent & { currentTarget: HTMLElement }) {
+		if (imageState.status !== "idle") return;
+		if (event.detail > 0) event.currentTarget.blur();
 		imageState =
 			cachedImage === null
 				? { status: "loading" }
@@ -89,27 +99,34 @@
 		return image.url === null ? null : proxyMediaUrl(image.url);
 	}
 
+	async function loadImage(): Promise<LoadedImage | null> {
+		const url = ownUrl ?? (await fetchImageUrl());
+		if (url === null) return null;
+		return { url, size: await measureImage(url).catch(() => null) };
+	}
+
 	$effect(() => {
 		if (imageState.status !== "loading") return;
-		void (async () => {
-			try {
-				const url = ownUrl ?? (await fetchImageUrl());
-				if (url === null) {
-					imageState = { status: "expired" };
-					return;
-				}
-				const size = await measureImage(url).catch(() => null);
-				cachedImage = { url, size };
-				imageState = { status: "open", image: cachedImage };
-			} catch (error) {
+		const controller = new AbortController();
+		untrack(loadImage)
+			.then((image) => {
+				if (controller.signal.aborted) return;
+				cachedImage = image;
+				imageState =
+					image === null
+						? { status: "expired" }
+						: { status: "open", image };
+			})
+			.catch((error: unknown) => {
+				if (controller.signal.aborted) return;
 				console.error(error);
 				showErrorToast({
-					label: "Failed to load expiring image",
+					label: t("chat.message.expiringImage.errors.loadFailed"),
 					error,
 				});
 				imageState = { status: "idle" };
-			}
-		})();
+			});
+		return () => controller.abort();
 	});
 
 	$effect(() => {
@@ -131,7 +148,10 @@
 		}).catch((error: unknown) => {
 			if (controller.signal.aborted) return;
 			console.error(error);
-			showErrorToast({ label: "Failed to open expiring image", error });
+			showErrorToast({
+				label: t("chat.message.expiringImage.errors.openFailed"),
+				error,
+			});
 			imageState = { status: "idle" };
 		});
 		return () => controller.abort();
@@ -140,11 +160,23 @@
 
 {#snippet bubbleContent()}
 	<ImagesIcon size={24} weight="fill" class="shrink-0" />
-	<span>Expiring image</span>
+	<span>{t("chat.messagePreview.expiringPhoto")}</span>
+	{#if covered}
+		<MatureContentBadge />
+	{/if}
 	{@render media.adornments?.()}
 {/snippet}
 
-{#if viewable}
+{#if viewable && covered}
+	<a
+		data-slot="expiring-image-message-covered"
+		href={MATURE_CONTENT_SETTING_HREF}
+		class={bubbleClass}
+		{@attach media.attach}
+	>
+		{@render bubbleContent()}
+	</a>
+{:else if viewable}
 	<button
 		data-slot="expiring-image-message"
 		class={[
@@ -155,7 +187,8 @@
 			},
 		]}
 		onclick={openImage}
-		disabled={imageState.status !== "idle"}
+		ondblclick={(event) => event.preventDefault()}
+		aria-disabled={imageState.status !== "idle"}
 		{@attach media.attach}
 	>
 		{@render bubbleContent()}
@@ -177,11 +210,11 @@
 		<LockedMedia
 			class={[
 				media.cornerClass,
-				"gap-2 px-4 py-3 font-medium text-neutral-600",
+				"gap-2 px-4 py-3 font-medium text-neutral-600 contrast-more:text-muted-foreground",
 			]}
 			size="sm"
 		>
-			Expired image
+			{t("chat.message.expiringImage.expired")}
 		</LockedMedia>
 		{@render media.adornments?.()}
 	</div>

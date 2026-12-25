@@ -77,7 +77,7 @@ test("Escape is left to a focused composer and closes the chat otherwise", async
 	await page.goto("/chat");
 	await page.locator('a[href^="/chat/"]').first().click();
 	await expect(page).toHaveURL(/\/chat\/.+/);
-	const composer = page.getByPlaceholder("Say something...");
+	const composer = page.getByPlaceholder("Write a message…");
 
 	await composer.fill("draft");
 	await page.keyboard.press("Escape");
@@ -99,11 +99,11 @@ test("Escape cancels a pending reply before it closes the chat", async ({
 		.locator(MESSAGE_ROW)
 		.filter({ hasText: "consectetur adipiscing elit" })
 		.click({ button: "right" });
-	await page.getByRole("button", { name: "Reply" }).click();
+	await page.getByRole("menuitem", { name: "Reply" }).click();
 	const replyBar = page.getByLabel("Cancel reply");
 	await expect(replyBar).toBeVisible();
 
-	await page.getByPlaceholder("Say something...").blur();
+	await page.getByPlaceholder("Write a message…").blur();
 	await page.keyboard.press("Escape");
 	await expect(replyBar).toHaveCount(0);
 	await expect(page).toHaveURL(new RegExp(`${DEMO_CONVERSATION}$`));
@@ -125,7 +125,7 @@ test("Escape closes a settings page", async ({ page }) => {
 test("Escape walks up a deep-linked settings page in place", async ({
 	page,
 }) => {
-	await openDeepLink(page, CREDITS, { platform: "macos" });
+	await openDeepLink(page, { path: CREDITS, platform: "macos" });
 
 	await page.keyboard.press("Escape");
 	await expect(page).toHaveURL(new RegExp(`${APP_SETTINGS}$`));

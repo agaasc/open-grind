@@ -1,14 +1,23 @@
 pub mod api;
 mod app_data;
+mod app_language;
 mod app_origin;
-#[cfg(target_os = "android")]
+#[cfg(any(mobile, target_os = "macos"))]
 mod app_settings;
 mod appearance;
 #[cfg(target_os = "linux")]
 mod appimage;
+#[cfg(any(target_os = "ios", test))]
+mod background_task;
+#[cfg(any(target_os = "ios", test))]
+mod backup_exclusion;
+#[cfg(target_os = "ios")]
+mod child_scroller;
+#[cfg(target_os = "windows")]
 mod context_menu;
 #[cfg(target_os = "linux")]
 mod desktop_entry;
+mod disguise;
 mod error;
 mod haptics;
 mod hex;
@@ -19,6 +28,10 @@ pub mod media;
 mod media_drag;
 #[cfg(mobile)]
 mod media_picker;
+#[cfg(any(desktop, target_os = "ios"))]
+mod native_strings;
+#[cfg(any(target_os = "ios", test))]
+mod page_point;
 mod photo;
 #[cfg(test)]
 mod pin_support;
@@ -29,19 +42,34 @@ mod predecessor;
 mod presenting;
 #[cfg(any(target_os = "android", test))]
 mod push_poll;
+#[cfg(any(target_os = "android", test))]
+mod push_relay;
+mod push_server;
+mod regional;
+#[cfg(test)]
+mod scratch_dir;
 mod scroll_phase;
 #[cfg(any(target_os = "ios", test))]
 mod soft_keyboard;
 mod state;
 mod storage;
+#[cfg(any(target_os = "ios", test))]
+mod system_gestures;
 mod transfer;
+#[cfg(target_os = "ios")]
+mod uikit;
 mod upload;
 mod video;
+mod voice;
+#[cfg(any(target_os = "ios", test))]
+mod voice_over;
 
 use std::sync::OnceLock;
 
 use tauri::Manager;
 
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+use crate::native_strings::NativeText;
 use crate::state::AppState;
 use crate::storage::{AuthStorage, DeviceStorage, SigningKeyStorage};
 
@@ -76,41 +104,67 @@ fn open_grind_platform_plugin<R: tauri::Runtime>(
 }
 
 // macOS reports a WebKit build number that doesn't track Safari versions
-#[cfg(desktop)]
-fn outdated_webview_notice() -> Option<String> {
-	#[cfg(target_os = "windows")]
-	{
-		let version = tauri::webview_version().ok()?;
-		if version.split('.').next()?.parse::<u32>().ok()? < MIN_CHROMIUM_MAJOR
-		{
-			return Some(format!(
-                "Open Grind needs Microsoft Edge WebView2 {MIN_CHROMIUM_MAJOR} or newer to \
-                 display correctly (found {version}).\n\nUpdate the WebView2 Runtime, then \
-                 restart the app."
-            ));
-		}
-	}
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+struct OutdatedWebView {
+	description: NativeText,
+	update: NativeText,
+	minimum: String,
+	found: String,
+}
 
-	#[cfg(target_os = "linux")]
-	{
-		let version = tauri::webview_version().ok()?;
-		let mut parts = version.split('.');
-		let major = parts.next()?.parse::<u32>().ok()?;
-		let minor = parts
-			.next()
-			.and_then(|p| p.parse::<u32>().ok())
-			.unwrap_or(0);
-		if (major, minor) < MIN_WEBKITGTK {
-			let (min_major, min_minor) = MIN_WEBKITGTK;
-			return Some(format!(
-                "Open Grind needs WebKitGTK {min_major}.{min_minor} or newer to display \
-                 correctly (found {version}).\n\nUpdate webkit2gtk / your distribution, \
-                 then restart the app."
-            ));
-		}
-	}
+#[cfg(target_os = "windows")]
+fn outdated_webview() -> Option<OutdatedWebView> {
+	let version = tauri::webview_version().ok()?;
+	let major = version.split('.').next()?.parse::<u32>().ok()?;
+	(major < MIN_CHROMIUM_MAJOR).then(|| OutdatedWebView {
+		description: NativeText::WebView2Description,
+		update: NativeText::WebView2Update,
+		minimum: MIN_CHROMIUM_MAJOR.to_string(),
+		found: version,
+	})
+}
 
-	None
+#[cfg(target_os = "linux")]
+fn outdated_webview() -> Option<OutdatedWebView> {
+	let version = tauri::webview_version().ok()?;
+	let mut parts = version.split('.');
+	let major = parts.next()?.parse::<u32>().ok()?;
+	let minor = parts
+		.next()
+		.and_then(|p| p.parse::<u32>().ok())
+		.unwrap_or(0);
+	let (min_major, min_minor) = MIN_WEBKITGTK;
+	((major, minor) < MIN_WEBKITGTK).then(|| OutdatedWebView {
+		description: NativeText::WebKitGtkDescription,
+		update: NativeText::WebKitGtkUpdate,
+		minimum: format!("{min_major}.{min_minor}"),
+		found: version,
+	})
+}
+
+#[cfg(any(target_os = "windows", target_os = "linux"))]
+fn warn_about_outdated_webview(app: &tauri::AppHandle) {
+	use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+
+	let Some(outdated) = outdated_webview() else {
+		return;
+	};
+	let strings = app_language::native_strings(app);
+	let description = strings.fill(
+		outdated.description,
+		&[
+			("minimumVersion", &outdated.minimum),
+			("version", &outdated.found),
+		],
+	);
+	app.dialog()
+		.message(format!(
+			"{description}\n\n{}",
+			strings.text(outdated.update)
+		))
+		.title(strings.text(NativeText::WebViewWarningTitle))
+		.kind(MessageDialogKind::Warning)
+		.show(|_| {});
 }
 
 #[cfg(desktop)]
@@ -136,8 +190,27 @@ fn quit_when_closed(window: &tauri::WebviewWindow) {
 	});
 }
 
+#[cfg(target_os = "ios")]
+fn reseed_ios_page(
+	window: tauri::WebviewWindow,
+	payload: tauri::webview::PageLoadPayload<'_>,
+) {
+	match payload.event() {
+		tauri::webview::PageLoadEvent::Started => {
+			system_gestures::back_swipe::disarm(&window);
+			soft_keyboard::ios::forget_page(&window);
+		}
+		tauri::webview::PageLoadEvent::Finished => {
+			soft_keyboard::ios::resend_insets(&window);
+		}
+	}
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+	#[cfg(target_os = "ios")]
+	api::push::helper::register_refresh();
+
 	#[cfg(target_os = "linux")]
 	appearance::apply_environment_defaults();
 
@@ -150,7 +223,7 @@ pub fn run() {
 	let devtools = tauri_plugin_devtools::init();
 
 	let mut context = tauri::generate_context!();
-	context.config_mut().app.android_hostname = app_origin::android_hostname();
+	app_origin::serve_from_app_hostname(&mut context.config_mut().app);
 
 	let builder = tauri::Builder::default();
 
@@ -172,8 +245,9 @@ pub fn run() {
 		.plugin(media_drag::plugin())
 		.plugin(api::recaptcha::plugin())
 		.plugin(app_origin::android::plugin())
-		.plugin(app_settings::plugin())
-		.plugin(media_picker::android::plugin());
+		.plugin(app_settings::android::plugin())
+		.plugin(media_picker::android::plugin())
+		.plugin(voice::android::plugin());
 
 	let builder = builder.plugin(api::push::plugin());
 
@@ -191,18 +265,28 @@ pub fn run() {
 		.plugin(api::google_oauth::plugin())
 		.plugin(api::facebook_oauth::plugin());
 
+	let builder = builder.plugin(api::apple_oauth::plugin());
+
 	#[cfg(any(target_os = "android", desktop))]
 	let builder = builder.plugin(api::update::plugin());
 
+	let builder = builder.on_page_load(voice::page::loaded);
+	#[cfg(any(target_os = "macos", target_os = "ios"))]
+	let builder = builder.on_web_content_process_terminate(voice::page::crashed);
+
 	builder
+        .plugin(disguise::plugin())
+        .plugin(regional::plugin())
+        .plugin(app_language::plugin())
         .manage(AppState {
             client: OnceLock::new(),
         })
         .manage(upload::UploadLock::default())
         .manage(media::MediaProxy::default())
         .manage(api::session_recovery::SessionRecovery::default())
+        .manage(api::auth::hidden_account::HiddenAccountRequests::default())
         .register_asynchronous_uri_scheme_protocol(media::SCHEME, media::handle)
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(voice::commands::expecting_starts(tauri::generate_handler![
             api::auth::sign_in_with_email,
             api::auth::sign_in_with_google,
             api::auth::sign_in_with_google_token,
@@ -211,8 +295,10 @@ pub fn run() {
             api::auth::sign_in_with_google_handoff,
             api::auth::discard_google_handoff,
             api::auth::sign_in_with_facebook,
+            api::auth::sign_in_with_apple,
             api::auth::refresh_session,
             api::auth::sign_out,
+            api::auth::hidden_account::hidden_account_released,
             api::auth::account_restriction,
             api::auth::session_feature_flags,
             api::auth::recaptcha_first_party_enabled,
@@ -227,6 +313,19 @@ pub fn run() {
             api::push::push_open_notification_settings,
             api::push::push_mode,
             api::push::push_set_mode,
+            api::push::push_fast_source,
+            api::push::push_set_fast_source,
+            api::push::push_play_services,
+            api::push::push_server,
+            api::push::push_ios_delivery,
+            api::push::push_relay_enable,
+            api::push::push_relay_register,
+            api::push::push_relay_unregister,
+            api::push::push_relay_cancel,
+            api::push::push_relay_forget,
+            api::push::push_relay_drop_orphans,
+            api::push::push_relay_status,
+            api::push::push_relay_maintain,
             api::push::push_categories,
             api::push::push_set_category,
             api::push::push_open_category_settings,
@@ -236,10 +335,15 @@ pub fn run() {
             api::push::push_take_deeplink,
             api::push::push_deeplink_pending,
             api::push::push_watch,
+            api::push::helper::push_helper_state,
+            api::push::helper::push_helper_turn_on,
+            api::push::helper::push_helper_cancel,
+            api::push::helper::push_helper_turn_off,
             storage::storage_backend,
             api::rest::request,
             api::rest::fetch_external,
             media::media_failure,
+            media::voice_message_audio,
             upload::bytes::upload_media,
             upload::inspect::inspect_media_file,
             upload::preview::preview_media,
@@ -247,13 +351,25 @@ pub fn run() {
             upload::staged::stage_media,
             upload::staged::append_staged_media,
             upload::staged::discard_staged_media,
+            upload::staged::stage_proxied_photo,
             upload::linked::stage_linked_media,
+            voice::commands::voice_start,
+            voice::commands::voice_begin,
+            voice::commands::voice_finish,
+            voice::commands::voice_upload,
+            voice::commands::voice_cancel,
+            voice::commands::voice_pong,
+            #[cfg(target_os = "android")]
+            voice::android::voice_exclude_gesture,
             api::ws::ws_connect,
             api::ws::ws_reconnect,
             api::ws::ws_send,
             api::client::rotate_api_params,
+            api::client::set_api_language,
             api::session_recovery::set_app_active,
             api::session_recovery::current_session,
+            #[cfg(target_os = "ios")]
+            api::session_recovery::allow_suspension,
             haptics::play_haptic,
             scroll_phase::set_scroll_gesture_capture,
             #[cfg(target_os = "linux")]
@@ -262,6 +378,10 @@ pub fn run() {
             desktop_entry::desktop_entry_install,
             #[cfg(target_os = "linux")]
             desktop_entry::desktop_entry_remove,
+            disguise::disguise_state,
+            disguise::disguise_select,
+            disguise::disguise_take_resume,
+            disguise::disguise_previews,
             #[cfg(any(target_os = "android", desktop))]
             api::update::commands::updater_capability,
             #[cfg(any(target_os = "android", desktop))]
@@ -291,7 +411,11 @@ pub fn run() {
             #[cfg(any(target_os = "android", desktop))]
             api::update::commands::updater_discard,
             #[cfg(target_os = "android")]
-            app_settings::open_app_settings,
+            app_settings::android::open_app_settings,
+            #[cfg(target_os = "ios")]
+            app_settings::ios::open_app_settings,
+            #[cfg(target_os = "macos")]
+            app_settings::macos::open_microphone_settings,
             #[cfg(target_os = "android")]
             media_picker::android::pick_android_media,
             #[cfg(target_os = "ios")]
@@ -300,17 +424,39 @@ pub fn run() {
             soft_keyboard::ios::set_keyboard_follow,
             #[cfg(target_os = "ios")]
             soft_keyboard::ios::set_keyboard_drag_dismiss,
+            #[cfg(target_os = "ios")]
+            system_gestures::back_swipe::set_back_swipe_armed,
+            #[cfg(target_os = "ios")]
+            system_gestures::scroll_to_top::stop_scroll_momentum,
+            #[cfg(target_os = "ios")]
+            voice_over::ios::voice_over_running,
             appearance::backdrop_filter_renders,
             appearance::webview_engine,
+            regional::regional_settings,
+            app_language::app_languages,
+            app_language::set_app_language,
+            app_language::set_native_language,
             app_data::read_app_data,
             app_data::write_app_data,
             app_data::remove_app_data,
-        ])
+        ]))
         .setup(|app| {
-            scroll_phase::install_scroll_gesture_bridge(app.handle());
+            #[cfg(target_os = "ios")]
+            backup_exclusion::exclude_from_backups(app.handle());
+            #[cfg(target_os = "ios")]
+            api::push::ios::prepare_shared_storage();
+            #[cfg(target_os = "ios")]
+            background_task::install(app.handle());
+            #[cfg(target_os = "ios")]
+            api::push::ios::install();
+            #[cfg(target_os = "macos")]
+            scroll_phase::macos::install(app.handle().clone());
             #[cfg(target_os = "android")]
             app_origin::android::prepare_served_origin(app.handle());
             upload::staged::discard_all(app.handle());
+            app.manage(voice::setup::recorder(app.handle()));
+            #[cfg(any(target_os = "android", target_os = "ios", target_os = "macos"))]
+            voice::hidden::watch(app.handle());
             let user_agent = format!(
                 "open-grind/{} (+https://opengrind.org/; contact: admin@opengrind.org)",
                 app.package_info().version
@@ -327,46 +473,55 @@ pub fn run() {
                 #[cfg(target_os = "ios")]
                 let window = tauri::utils::config::WindowConfig {
                     allow_link_preview: false,
+                    disable_input_accessory_view: true,
                     ..window
                 };
                 let builder =
                     tauri::WebviewWindowBuilder::from_config(app.handle(), &window)?
                         .user_agent(&user_agent)
                         .on_navigation(|url| {
-                            app_origin::is_app_url(url, app_origin::SERVED_HOSTNAME)
+                            app_origin::is_app_url(url, app_origin::SERVED_ORIGIN)
                         });
                 #[cfg(any(target_os = "macos", target_os = "windows"))]
                 let builder = builder.disable_drag_drop_handler();
                 #[cfg(target_os = "ios")]
-                let builder = builder
-                    .with_input_accessory_view_builder(|_| None)
-                    .on_page_load(soft_keyboard::reseed);
+                let builder = builder.on_page_load(reseed_ios_page);
                 #[cfg(target_os = "linux")]
                 let builder = builder.extensions_path(
                     app.path().resource_dir()?.join(media::WEBKIT_EXTENSIONS),
                 );
                 let window = builder.build()?;
+                voice::page_microphone::deny(&window);
+                #[cfg(any(target_os = "windows", target_os = "linux"))]
+                voice::page::watch_for_crashes(&window);
                 #[cfg(target_os = "ios")]
-                soft_keyboard::install(&window);
+                soft_keyboard::ios::install(&window);
+                #[cfg(target_os = "ios")]
+                system_gestures::back_swipe::install(&window);
+                #[cfg(target_os = "ios")]
+                system_gestures::scroll_to_top::install(&window);
+                #[cfg(target_os = "ios")]
+                voice_over::ios::install(&window);
                 #[cfg(target_os = "linux")]
                 media::serve_element_opens(&window);
                 #[cfg(target_os = "linux")]
                 scroll_phase::follow_touchpad(&window);
+                #[cfg(all(target_os = "macos", feature = "private-api"))]
                 appearance::unlock_visual_effects(&window);
+                #[cfg(target_os = "windows")]
                 context_menu::trim_native_menu(&window);
                 #[cfg(desktop)]
                 quit_when_closed(&window);
+                #[cfg(desktop)]
+                regional::refresh_on_focus(&window);
+                #[cfg(desktop)]
+                app_language::refresh_on_focus(&window);
+                #[cfg(desktop)]
+                disguise::desktop::restore(app.handle(), &window);
             }
 
-            #[cfg(desktop)]
-            if let Some(message) = outdated_webview_notice() {
-                use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
-                app.dialog()
-                    .message(message)
-                    .title("WebView may be too old")
-                    .kind(MessageDialogKind::Warning)
-                    .show(|_| {});
-            }
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
+            warn_about_outdated_webview(app.handle());
 
             #[cfg(any(
                 target_os = "linux",
@@ -476,11 +631,16 @@ pub fn run() {
                 .expect("client already set");
 
             api::ws::spawn_ws_task(app.handle().clone());
+            #[cfg(target_os = "ios")]
+            api::push::helper::install(app.handle());
+            #[cfg(target_os = "ios")]
+            api::push::direct::install(app.handle());
 
             Ok(())
         })
-        .run(context)
-        .expect("error while running tauri application");
+        .build(context)
+        .expect("error while running tauri application")
+        .run(|app, event| voice::page::event(app, &event));
 }
 
 #[cfg(test)]
@@ -551,6 +711,24 @@ mod frontend_method_pins {
 		include_str!("../../src/lib/platform/keyboard-follow.ts");
 	const KEYBOARD_DRAG_DISMISS: &str =
 		include_str!("../../src/lib/platform/keyboard-drag-dismiss.ts");
+	const IOS_SYSTEM_BACK: &str =
+		include_str!("../../src/lib/platform/ios-system-back.ts");
+	const SCROLL_MOMENTUM: &str =
+		include_str!("../../src/lib/platform/scroll-momentum.ts");
+	const SCREEN_READER: &str =
+		include_str!("../../src/lib/platform/screen-reader.svelte.ts");
+	const APP_LIFECYCLE: &str =
+		include_str!("../../src/lib/api/app-lifecycle.svelte.ts");
+	const APP_SETTINGS: &str =
+		include_str!("../../src/lib/platform/app-settings.ts");
+	const MEDIA_PICKER: &str =
+		include_str!("../../src/lib/platform/media-picker.ts");
+	const VOICE_RECORDER: &str =
+		include_str!("../../src/lib/platform/voice-recorder.ts");
+	const GESTURE_EXCLUSION: &str =
+		include_str!("../../src/lib/platform/gesture-exclusion.ts");
+	const VOICE_AUDIO: &str =
+		include_str!("../../src/lib/platform/voice-audio.ts");
 
 	fn between<'a>(haystack: &'a str, open: &str, close: &str) -> &'a str {
 		let start = haystack.find(open).expect(open) + open.len();
@@ -563,6 +741,28 @@ mod frontend_method_pins {
 			.split(',')
 			.filter_map(|entry| entry.trim().rsplit("::").next())
 			.collect()
+	}
+
+	fn invoked_commands(source: &str) -> Vec<&str> {
+		source
+			.split("invoke")
+			.skip(1)
+			.filter_map(|rest| {
+				let arguments = match rest.strip_prefix('<') {
+					Some(generic) => generic.split_once(">(")?.1,
+					None => rest.strip_prefix('(')?,
+				};
+				Some(arguments.strip_prefix('"')?.split_once('"')?.0)
+			})
+			.collect()
+	}
+
+	#[test]
+	fn a_recording_is_expected_as_soon_as_the_page_asks_for_it() {
+		assert_eq!(
+			between(THIS, ".invoke_handler(", "tauri::generate_handler!["),
+			"voice::commands::expecting_starts("
+		);
 	}
 
 	#[test]
@@ -584,23 +784,42 @@ mod frontend_method_pins {
 	}
 
 	#[test]
-	fn every_command_the_keyboard_code_invokes_is_registered() {
+	fn every_command_the_native_bridges_invoke_is_registered() {
 		let registered = registered_commands();
-		let invoked: Vec<&str> = [KEYBOARD_FOLLOW, KEYBOARD_DRAG_DISMISS]
-			.into_iter()
-			.flat_map(|source| source.split("invoke(\"").skip(1))
-			.filter_map(|rest| rest.split_once('"'))
-			.map(|(command, _)| command)
-			.collect();
-		assert_eq!(
-			invoked,
-			["set_keyboard_follow", "set_keyboard_drag_dismiss"]
-		);
-		for command in invoked {
-			assert!(
-				registered.contains(&command),
-				"{command} is invoked by the keyboard code but not registered"
-			);
+		let bridges: &[(&str, &[&str])] = &[
+			(KEYBOARD_FOLLOW, &["set_keyboard_follow"]),
+			(KEYBOARD_DRAG_DISMISS, &["set_keyboard_drag_dismiss"]),
+			(IOS_SYSTEM_BACK, &["set_back_swipe_armed"]),
+			(SCREEN_READER, &["voice_over_running"]),
+			(SCROLL_MOMENTUM, &["stop_scroll_momentum"]),
+			(APP_LIFECYCLE, &["allow_suspension"]),
+			(
+				APP_SETTINGS,
+				&["open_app_settings", "open_microphone_settings"],
+			),
+			(MEDIA_PICKER, &["pick_ios_media", "pick_android_media"]),
+			(
+				VOICE_RECORDER,
+				&[
+					"voice_start",
+					"voice_begin",
+					"voice_finish",
+					"voice_upload",
+					"voice_cancel",
+					"voice_pong",
+				],
+			),
+			(GESTURE_EXCLUSION, &["voice_exclude_gesture"]),
+			(VOICE_AUDIO, &["voice_message_audio"]),
+		];
+		for (source, expected) in bridges {
+			assert_eq!(&invoked_commands(source), expected);
+			for command in *expected {
+				assert!(
+					registered.contains(command),
+					"{command} is invoked by a native bridge but not registered"
+				);
+			}
 		}
 	}
 
@@ -664,7 +883,7 @@ mod opener_scope_pins {
 			.map(|scope| scope["url"].as_str().unwrap())
 			.collect();
 		let android_origin =
-			format!("https://{}", crate::app_origin::ANDROID_HOSTNAME);
+			format!("https://{}", crate::app_origin::APP_HOSTNAME);
 		for origin in [
 			"http://tauri.localhost",
 			"https://tauri.localhost",

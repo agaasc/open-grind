@@ -10,6 +10,10 @@ import {
 	backGestureEventHandlers,
 	runBackGestureHandlers,
 } from "#lib/platform/back-gesture-event.svelte.ts";
+import {
+	IOS_INSETS,
+	IOS_KEYBOARD_SHOWN,
+} from "#lib/platform/native-insets-test-helpers.ts";
 import { runningOn } from "#lib/test/platform.ts";
 import { ComposerSheetsState } from "./composer-sheets-state.svelte";
 
@@ -18,8 +22,13 @@ const { conversations, composerSheets, conversationState } = vi.hoisted(() => ({
 	composerSheets: { current: null as ComposerSheetsState | null },
 	conversationState: { conversationId: "a:1" },
 }));
+const sonner = vi.hoisted(() => ({ toast: { error: vi.fn() } }));
 
-vi.mock("$app/navigation", () => ({ onNavigate: vi.fn() }));
+vi.mock("$app/navigation", () => ({
+	beforeNavigate: vi.fn(),
+	onNavigate: vi.fn(),
+}));
+vi.mock("svelte-sonner", () => sonner);
 vi.mock("#lib/chat/conversations-context.svelte.ts", () => ({
 	getConversations: () => conversations,
 }));
@@ -102,7 +111,10 @@ describe("MessageComposer drafts", () => {
 		conversations.drafts = drafts;
 	});
 
-	afterEach(cleanup);
+	afterEach(() => {
+		cleanup();
+		vi.restoreAllMocks();
+	});
 
 	it("opens empty when the conversation has no draft", () => {
 		expect(renderComposer().textarea.value).toBe("");
@@ -204,6 +216,24 @@ describe("MessageComposer drafts", () => {
 		expect(onSend).toHaveBeenCalledWith([
 			draftFromMessage({ type: "Text", body: { text: "sending this" } }),
 		]);
+	});
+
+	it("keeps the text and says it couldn’t be sent when sending fails", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		const { textarea } = renderComposer({
+			onSend: () => Promise.reject(new Error("offline")),
+		});
+
+		await type(textarea, "sending this");
+		await fireEvent.submit(textarea.form!);
+
+		await vi.waitFor(() =>
+			expect(sonner.toast.error).toHaveBeenCalledWith(
+				"Couldn’t send message",
+				expect.anything(),
+			),
+		);
+		expect(textarea.value).toBe("sending this");
 	});
 });
 
@@ -456,6 +486,7 @@ describe("MessageComposer sheet triggers", () => {
 		expect(sheets.composer?.context()).toEqual({
 			conversationId: A,
 			disabled: false,
+			recording: false,
 			sendMessages: onSend,
 		});
 
@@ -482,13 +513,7 @@ describe("MessageComposer send button on ios", () => {
 		{ ime: false, held: false },
 	]) {
 		it(`${held ? "holds" : "lets go of"} the composer focus on the tap's mouse press while the keyboard is ${ime ? "up" : "down"}`, async () => {
-			window.__iosInsets = {
-				top: 62,
-				bottom: ime ? 0 : 34,
-				left: 0,
-				right: 0,
-				ime,
-			};
+			window.__iosInsets = ime ? IOS_KEYBOARD_SHOWN : IOS_INSETS;
 			const { textarea, getByRole } = renderComposer();
 			await type(textarea, "see you soon");
 			const press = new MouseEvent("mousedown", {

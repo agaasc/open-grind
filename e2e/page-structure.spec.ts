@@ -30,7 +30,7 @@ test.describe("every navigation bar has a name of its own", () => {
 		{ path: DEMO_CONVERSATION, names: ["Conversation"] },
 		{
 			path: DEMO_PROFILE,
-			names: ["Back", "Chat and tap", "Main", "Profile actions"],
+			names: ["Back", "Chat and Tap", "Main", "Profile Actions"],
 		},
 	];
 	for (const { path, names } of pages) {
@@ -59,6 +59,37 @@ test.describe("every screen has one main landmark", () => {
 	}
 });
 
+test.describe("every screen has one main heading", () => {
+	for (const { path, name } of [
+		{ path: "/settings", name: "Me" },
+		{ path: "/settings/app", name: "App Settings" },
+		{ path: "/interest/taps", name: "Interest" },
+		{ path: "/chat", name: "Inbox" },
+		{ path: DEMO_CONVERSATION, name: "James" },
+		{ path: DEMO_PROFILE, name: "James, 49" },
+		{ path: "/definitely-not-a-route", name: "Page not found" },
+	]) {
+		test(path, async ({ page }) => {
+			await page.goto(path);
+
+			const heading = page.getByRole("heading", { level: 1 });
+			await expect(heading).toHaveText(name, {
+				timeout: FIRST_ROUTE_COMPILE_MS,
+			});
+		});
+	}
+
+	test("an open conversation beside the inbox", async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto(DEMO_CONVERSATION);
+
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+			"James",
+			{ timeout: FIRST_ROUTE_COMPILE_MS },
+		);
+	});
+});
+
 test("the profile back link sits in a navigation landmark", async ({
 	page,
 }) => {
@@ -78,17 +109,17 @@ test("the command palette title exists only while the palette is open", async ({
 	await page
 		.getByRole("navigation", { name: "Main" })
 		.waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
-	await expect(page.getByText("Command Palette")).toHaveCount(0);
+	await expect(page.getByText("Command Center")).toHaveCount(0);
 
 	await page.keyboard.press("ControlOrMeta+k");
 
 	await expect(
-		page.getByRole("dialog", { name: "Command Palette" }),
+		page.getByRole("dialog", { name: "Command Center" }),
 	).toBeVisible();
 
 	await page.keyboard.press("Escape");
 
-	await expect(page.getByText("Command Palette")).toHaveCount(0);
+	await expect(page.getByText("Command Center")).toHaveCount(0);
 });
 
 test("the command palette search box names the suggestion list it controls", async ({

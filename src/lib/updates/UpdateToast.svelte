@@ -4,8 +4,12 @@
 
 	import { Progress } from "#lib/components/ui/progress/index.ts";
 	import { APP_COMPONENT, type ComponentKey } from "./components";
-	import type { InstallKind } from "./flow";
-	import { stageBody, stageTitle, type UpdateStage } from "./stage";
+	import {
+		type InstallKind,
+		stageBody,
+		stageTitle,
+		type UpdateStage,
+	} from "./stage";
 	import ToastCard from "./ToastCard.svelte";
 
 	let {
@@ -16,6 +20,7 @@
 		total,
 		onActivate,
 		onCancel,
+		onClose,
 	}: {
 		component?: ComponentKey;
 		kind: InstallKind;
@@ -24,6 +29,7 @@
 		total: number;
 		onActivate: () => void;
 		onCancel: () => void;
+		onClose?: () => void;
 	} = $props();
 
 	const icons = {
@@ -55,9 +61,11 @@
 	{body}
 	onActivate={body === undefined ? undefined : onActivate}
 	onCancel={stage === "downloading" ? onCancel : undefined}
+	{onClose}
 >
 	<Progress
 		value={percent}
+		aria-label={title}
 		class={["mt-2", { "animate-pulse": indeterminate }]}
 	/>
 </ToastCard>

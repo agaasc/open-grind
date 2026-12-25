@@ -4,10 +4,11 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 use tokio::sync::oneshot;
 
 use crate::error::AppError;
+#[cfg(any(desktop, target_os = "ios"))]
+use crate::native_strings::NativeText;
 
 use crate::api::oauth::{
-	is_allowed_target, new_nonce, sign_in_user_agent, without_secrets,
-	SignInPage, CANCELED,
+	await_sign_in, is_allowed_target, new_nonce, without_secrets, SignInWait,
 };
 
 use super::dialog::{
@@ -16,9 +17,6 @@ use super::dialog::{
 use super::FacebookOauthBridge;
 
 const WINDOW_LABEL: &str = "facebook-oauth";
-
-const FLOW_TIMEOUT: std::time::Duration =
-	std::time::Duration::from_secs(10 * 60);
 
 #[cfg(desktop)]
 const WINDOW_INNER_SIZE: (f64, f64) = (600.0, 700.0);
@@ -54,7 +52,6 @@ async fn run_flow(
 		WINDOW_LABEL,
 		WebviewUrl::External(dialog_url(&state)?),
 	)
-	.title("Sign in with Facebook")
 	.inner_size(window_width, window_height)
 	.incognito(true)
 	.general_autofill_enabled(false)
@@ -74,15 +71,30 @@ async fn run_flow(
 		false
 	});
 
-	if let Some(user_agent) = sign_in_user_agent(SignInPage::Facebook) {
-		builder = builder.user_agent(&user_agent);
+	#[cfg(target_os = "ios")]
+	{
+		builder =
+			builder.user_agent(&crate::api::oauth::user_agent::iphone_safari());
+	}
+
+	#[cfg(desktop)]
+	{
+		builder = builder.user_agent(crate::api::oauth::user_agent::MAC_SAFARI);
+	}
+
+	#[cfg(desktop)]
+	{
+		let strings = crate::app_language::native_strings(app);
+		builder = builder.title(strings.text(NativeText::FacebookSignInTitle));
 	}
 
 	#[cfg(target_os = "android")]
 	{
 		builder = builder
 			.activity_name("FacebookOauthActivity")
-			.created_by_activity_name("MainActivity");
+			.created_by_activity_name(
+				crate::api::oauth::android::creator_activity(app),
+			);
 	}
 
 	#[cfg(target_os = "windows")]
@@ -100,38 +112,15 @@ async fn run_flow(
 		AppError::Http(format!("failed to open sign-in window: {e}"))
 	})?;
 
-	let bridge_for_close = bridge.clone();
-	window.on_window_event(move |event| {
-		if matches!(
-			event,
-			tauri::WindowEvent::CloseRequested { .. }
-				| tauri::WindowEvent::Destroyed
-		) {
-			bridge_for_close.fulfill(Err(CANCELED.to_owned()));
-		}
-	});
-
-	#[cfg(target_os = "ios")]
-	if let Err(e) =
-		crate::api::oauth::sheet::present(&window, "Sign in with Facebook")
-			.await
-	{
-		bridge.fulfill(Err(format!(
-			"{}: {e}",
-			crate::api::oauth::sheet::UNAVAILABLE
-		)));
-	}
-
-	let result = match tokio::time::timeout(FLOW_TIMEOUT, rx).await {
-		Ok(Ok(result)) => result,
-		Ok(Err(_)) => {
-			dismiss_window(app).await;
-			return Err(AppError::Auth(
-				"sign-in flow ended unexpectedly".into(),
-			));
-		}
-		Err(_) => Err("Sign-in timed out".to_owned()),
-	};
+	let result = await_sign_in(SignInWait {
+		window: &window,
+		bridge,
+		answer: rx,
+		#[cfg(target_os = "ios")]
+		title: crate::app_language::native_strings(app)
+			.text(NativeText::FacebookSignInTitle),
+	})
+	.await;
 
 	dismiss_window(app).await;
 
@@ -144,5 +133,5 @@ async fn dismiss_window(app: &AppHandle) {
 		let _ = window.close();
 	}
 	#[cfg(target_os = "android")]
-	super::android::dismiss(app).await;
+	crate::api::oauth::android::dismiss::<super::Facebook, _>(app).await;
 }

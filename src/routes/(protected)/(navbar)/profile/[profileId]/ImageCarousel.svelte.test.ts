@@ -8,8 +8,24 @@ import {
 	within,
 } from "@testing-library/svelte";
 import PhotoSwipeLightbox from "photoswipe/lightbox";
+import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const matureContent = vi.hoisted(() => ({ covered: false }));
+
+vi.mock(
+	"#lib/components/mature-content/mature-content.ts",
+	async (importOriginal) => ({
+		...(await importOriginal<
+			typeof import("#lib/components/mature-content/mature-content.ts")
+		>()),
+		matureContentCovered: () => matureContent.covered,
+	}),
+);
+
+import { DISTANT_PROFILES_GUIDE } from "#lib/grid/distant-profiles-guide.ts";
+import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
+import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import { runningOn } from "#lib/test/platform.ts";
 import { isPhotoSwipeBusy } from "#lib/util/photoswipe/index.ts";
 import * as safeArea from "#lib/util/safe-area.ts";
@@ -28,6 +44,11 @@ function mediasOf(hashes: string[]) {
 }
 
 const MEDIAS = mediasOf(["first", "second"]);
+
+const photoLabels = (container: HTMLElement) =>
+	[...container.querySelectorAll(".item")].map((item) =>
+		item.getAttribute("aria-label"),
+	);
 
 function galleryOf({
 	container,
@@ -52,8 +73,64 @@ beforeEach(() => {
 });
 
 describe("ImageCarousel", () => {
-	afterEach(cleanup);
+	afterEach(async () => {
+		cleanup();
+		await setLocale({ locale: SOURCE_LOCALE });
+	});
 	afterEach(() => vi.restoreAllMocks());
+
+	it("labels each photo with its position among the photos", () => {
+		const { container } = render(ImageCarousel, {
+			props: { medias: MEDIAS },
+		});
+
+		expect(photoLabels(container)).toEqual([
+			"Profile photo 1 of 2",
+			"Profile photo 2 of 2",
+		]);
+	});
+
+	it("words the photo labels in the active locale", async () => {
+		const { container } = render(ImageCarousel, {
+			props: { medias: MEDIAS },
+		});
+
+		await setLocale({ locale: "en-XA" });
+
+		const labels = photoLabels(container);
+		for (const label of labels) expect(label).toMatch(PSEUDO_MESSAGE);
+		expect(labels.map((label) => label?.match(/\d+/g))).toEqual([
+			["1", "2"],
+			["2", "2"],
+		]);
+	});
+
+	it("explains a locked profile's missing photos with a link to the guide", () => {
+		render(ImageCarousel, { props: { medias: [], locked: true } });
+
+		expect(
+			screen.getByText(
+				"This profile is too far away for a free Grindr account",
+			),
+		).toBeTruthy();
+		expect(
+			screen
+				.getByRole("link", { name: "Learn more" })
+				.getAttribute("href"),
+		).toBe(DISTANT_PROFILES_GUIDE);
+	});
+
+	it("shows the photos a locked profile still has", () => {
+		const { container } = render(ImageCarousel, {
+			props: { medias: MEDIAS, locked: true },
+		});
+
+		expect(photoLabels(container)).toEqual([
+			"Profile photo 1 of 2",
+			"Profile photo 2 of 2",
+		]);
+		expect(screen.queryByRole("link", { name: "Learn more" })).toBeNull();
+	});
 
 	it("waits for the viewer to open before sending a normalized reply", async () => {
 		const onreply = vi.fn();
@@ -238,6 +315,34 @@ describe("ImageCarousel", () => {
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
+	it("pans a zoomed photo with the arrow keys before changing to the next one", async () => {
+		const opened = vi.spyOn(PhotoSwipeLightbox.prototype, "loadAndOpen");
+		const { getByRole } = render(ImageCarousel, {
+			props: { medias: MEDIAS },
+		});
+		await import("photoswipe/lightbox");
+		await new Promise((resolve) => setTimeout(resolve));
+		await fireEvent.click(
+			getByRole("link", { name: "Profile photo 1 of 2" }),
+		);
+		const lightbox = opened.mock.contexts.at(-1) as PhotoSwipeLightbox;
+		await vi.waitFor(() => expect(lightbox.pswp?.opener.isOpen).toBe(true));
+		const pswp = lightbox.pswp!;
+		const slide = pswp.currSlide!;
+		vi.spyOn(slide, "isPannable").mockReturnValue(true);
+		vi.spyOn(slide, "panTo").mockImplementation((x) => {
+			slide.pan.x = Math.max(-80, x);
+		});
+
+		await fireEvent.keyDown(document, { key: "ArrowRight" });
+		expect(slide.pan.x).toBe(-80);
+		expect(pswp.currIndex).toBe(0);
+
+		await fireEvent.keyDown(document, { key: "ArrowRight" });
+		expect(pswp.currIndex).toBe(1);
+		pswp.close();
+	});
+
 	it("replies with the displayed hash after an earlier photo failed", async () => {
 		const onreply = vi.fn();
 		const opened = vi.spyOn(PhotoSwipeLightbox.prototype, "loadAndOpen");
@@ -350,5 +455,45 @@ describe("ImageCarousel", () => {
 
 		unmount();
 		expect(isPhotoSwipeBusy()).toBe(false);
+	});
+});
+
+describe("ImageCarousel with mature content covered", () => {
+	const THREE_PHOTOS = SEVEN_PHOTOS.slice(0, 3);
+	const showLinks = () =>
+		screen.getAllByRole("link", { name: "Show mature content" });
+
+	beforeEach(() => {
+		matureContent.covered = true;
+	});
+
+	afterEach(() => {
+		cleanup();
+		matureContent.covered = false;
+	});
+
+	it("is one Tab stop, resting on the first photo's Show link", async () => {
+		const { container } = render(ImageCarousel, {
+			props: { medias: THREE_PHOTOS },
+		});
+		await tick();
+
+		const carousel = container.querySelector<HTMLElement>(".carousel")!;
+		const tabStops = [
+			...carousel.querySelectorAll<HTMLElement>("a[href], [tabindex]"),
+		].filter((element) => element.tabIndex >= 0);
+		expect(showLinks()).toHaveLength(THREE_PHOTOS.length);
+		expect(tabStops).toEqual([showLinks()[0]]);
+	});
+
+	it("walks the Show links with the down arrow", async () => {
+		render(ImageCarousel, { props: { medias: THREE_PHOTOS } });
+		await tick();
+		const [first, second] = showLinks();
+		first!.focus();
+
+		await fireEvent.keyDown(first!, { key: "ArrowDown" });
+
+		await vi.waitFor(() => expect(document.activeElement).toBe(second));
 	});
 });

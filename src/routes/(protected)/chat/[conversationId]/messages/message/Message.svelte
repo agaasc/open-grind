@@ -1,21 +1,19 @@
 <script lang="ts">
 	import ArrowBendUpLeftIcon from "phosphor-svelte/lib/ArrowBendUpLeftIcon";
 	import DotsThreeIcon from "phosphor-svelte/lib/DotsThreeIcon";
-	import { untrack } from "svelte";
+	import { flushSync, untrack } from "svelte";
 	import { expoOut } from "svelte/easing";
 	import type { VirtualElement } from "@floating-ui/dom";
+	import type { Attachment } from "svelte/attachments";
 
+	import DisplayName from "#lib/components/profile/DisplayName.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
-	import { playHaptic } from "#lib/haptics.ts";
-	import { firedByTouch } from "#lib/platform/touch-origin.ts";
-	import {
-		type LongPressHandlers,
-		longPressHandlers,
-		menuLongPressSource,
-	} from "#lib/util/long-press.ts";
+	import { formatClockTime } from "#lib/i18n/format.ts";
+	import { t } from "#lib/i18n/index.ts";
+	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
+	import { menuPressHandlers } from "#lib/util/long-press.ts";
 	import { observeIntersection } from "#lib/util/observe-intersection.ts";
 	import { scale } from "#lib/util/reduced-motion.ts";
-	import { returnFocus } from "#lib/util/return-focus.ts";
 	import {
 		MAX_DRAG_PX,
 		SwipeToReply,
@@ -32,7 +30,6 @@
 	import LocationMessage from "./LocationMessage.svelte";
 	import MessageContextMenu from "./MessageContextMenu.svelte";
 	import MessageDateGroup from "./MessageDateGroup.svelte";
-	import MessageTime from "./MessageTime.svelte";
 	import MessageWrapper from "./MessageWrapper.svelte";
 	import ProfilePhotoReplyMessage from "./ProfilePhotoReplyMessage.svelte";
 	import Reaction from "./Reaction.svelte";
@@ -40,34 +37,43 @@
 	import UnsentMessage from "./UnsentMessage.svelte";
 	import UnsupportedMessage from "./UnsupportedMessage.svelte";
 	import VideoMessage from "./VideoMessage.svelte";
+	import VoiceMessage from "./voice-message/VoiceMessage.svelte";
 
 	let {
 		message,
+		senderName = null,
+		rovingItem,
 		isOut,
 		isRead,
 		indexInStack,
 		stackLength,
 		dayStart,
 		status,
+		outOfReach = false,
 		onReact,
 		onDelete,
 		onVisible,
 		onUnsend,
+		onRetry,
 		onCopyError,
 		onReply,
 		onReport,
 	}: {
 		message: ApiResponseMessage;
+		senderName?: string | null;
+		rovingItem?: Attachment<HTMLElement>;
 		isOut: boolean;
 		isRead: boolean | null;
 		indexInStack: number;
 		stackLength: number;
 		dayStart?: number;
 		status?: "sent" | "pending" | "error";
+		outOfReach?: boolean;
 		onReact?: (reactionId: number) => void;
-		onDelete?: () => void;
+		onDelete?: (handoff: { fromKeyboard: boolean }) => void;
 		onVisible?: () => void;
 		onUnsend?: () => void;
+		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
 		onReport?: () => void;
@@ -96,33 +102,44 @@
 	});
 	const hasMenuActions = $derived(
 		textContent !== undefined ||
-			[onReply, onDelete, onUnsend, onCopyError, onReport].some(
+			[onReply, onDelete, onUnsend, onRetry, onCopyError, onReport].some(
 				(action) => action !== undefined,
 			),
 	);
 	const firstInStack = $derived(indexInStack === 0);
 	const lastInStack = $derived(indexInStack === stackLength - 1);
+	const time = $derived(formatClockTime(message.timestamp));
 
 	setMessageContext(() => ({
 		firstInStack,
 		lastInStack,
 		indexInStack,
 		isOut,
-		timestamp: message.timestamp,
+		claimPointer,
 	}));
+
+	function claimPointer(
+		event: PointerEvent & { currentTarget: EventTarget & HTMLElement },
+	): void {
+		rowPress.onpointercancel?.(event);
+		swipe?.resetTouch();
+	}
 
 	const ACTIONS_GAP_PX = 4;
 
+	const uid = $props.id();
+	const senderId = `${uid}-sender`;
+	const contentId = `${uid}-content`;
+	const statusId = `${uid}-status`;
+
 	let contextMenuOpen = $state(false);
+	let openedByKeyboard = $state(false);
 	let menuOpener: HTMLElement | null = null;
 	let rowElement: HTMLElement | null = $state(null);
 	let frameElement: HTMLElement | null = $state(null);
 	let messageElement: HTMLElement | null = $state(null);
+	let actionsButton: HTMLElement | null = $state(null);
 	let actionsFocused = $state(false);
-	let actionsPlacement = $state({ inset: 0, top: 0 });
-	const actionsStyle = $derived(
-		`top: ${actionsPlacement.top}px; ${isOut ? "right" : "left"}: min(${actionsPlacement.inset}px, 100% - 2rem)`,
-	);
 
 	function setRefs({ frame, content }: MessageRefs) {
 		frameElement = frame;
@@ -163,7 +180,7 @@
 		if (!hasMenuActions) contextMenuOpen = false;
 	});
 
-	function openContextMenu(): boolean {
+	function openContextMenu({ byKeyboard }: { byKeyboard: boolean }): boolean {
 		if (!messageElement || !frameElement || !hasMenuActions) return false;
 		const computed = getComputedStyle(messageElement);
 		inheritedStyles = INHERITED_PROPS.map(
@@ -174,27 +191,33 @@
 			focused instanceof HTMLElement && rowElement?.contains(focused)
 				? focused
 				: null;
+		openedByKeyboard = byKeyboard;
 		contextMenuOpen = true;
 		return true;
 	}
 
 	function closeContextMenu() {
-		contextMenuOpen = false;
-		if (menuOpener !== null) returnFocus(menuOpener);
+		const opener = menuOpener;
 		menuOpener = null;
+		contextMenuOpen = false;
+		flushSync();
+		if (opener?.isConnected && focusIsLost())
+			opener.focus({ preventScroll: true });
 	}
 
 	function placeActions() {
-		if (!rowElement || !messageElement) return;
+		if (!rowElement || !messageElement || !actionsButton) return;
 		const row = rowElement.getBoundingClientRect();
 		const bubble = messageElement.getBoundingClientRect();
-		const beside = isOut
-			? row.right - bubble.left
-			: bubble.right - row.left;
-		actionsPlacement = {
-			inset: beside + ACTIONS_GAP_PX,
-			top: bubble.top - row.top + bubble.height / 2,
-		};
+		const rtl = getComputedStyle(rowElement).direction === "rtl";
+		const rightOfBubble = isOut === rtl;
+		const beside = rightOfBubble
+			? bubble.right - row.left
+			: row.right - bubble.left;
+		const inset = `min(${beside + ACTIONS_GAP_PX}px, 100% - 2rem)`;
+		actionsButton.style.top = `${bubble.top - row.top + bubble.height / 2}px`;
+		actionsButton.style.left = rightOfBubble ? inset : "";
+		actionsButton.style.right = rightOfBubble ? "" : inset;
 	}
 
 	$effect(() => {
@@ -237,25 +260,24 @@
 	// tell a double tap (react) from a double click (reply).
 	let lastPointerType = "";
 
-	function rowPressHandlers(): LongPressHandlers {
-		switch (menuLongPressSource()) {
-			case "holdTimer":
-				return longPressHandlers(() => {
-					if (openContextMenu()) swipe?.cancel();
-				});
-			case "contextMenu":
-				return {
-					oncontextmenu(event) {
-						event.preventDefault();
-						if (!openContextMenu() || !firedByTouch(event)) return;
-						swipe?.cancel();
-						playHaptic("longPress");
-					},
-				};
-		}
-	}
+	const rowPress = menuPressHandlers({
+		openMenu: ({ byTouch }) => {
+			const opened = openContextMenu({ byKeyboard: false });
+			if (opened && byTouch) swipe?.resetTouch();
+			return opened;
+		},
+	});
 
-	const rowPress = rowPressHandlers();
+	function onRowContextMenu(
+		event: MouseEvent & { currentTarget: EventTarget & HTMLDivElement },
+	) {
+		if ((event as Partial<PointerEvent>).pointerType !== "") {
+			rowPress.oncontextmenu?.(event);
+			return;
+		}
+		event.preventDefault();
+		openContextMenu({ byKeyboard: true });
+	}
 
 	const wheelMode = wheelInputMode();
 	const railWheel = wheelMode === "rail";
@@ -290,8 +312,33 @@
 	</div>
 {/snippet}
 
+{#snippet actions()}
+	<Button
+		bind:ref={actionsButton}
+		data-slot="message-actions"
+		variant="secondary"
+		size="icon-sm"
+		aria-label={t("chat.message.a11y.actions")}
+		aria-describedby={[senderId, contentId, lastInStack && statusId]
+			.filter(Boolean)
+			.join(" ")}
+		aria-haspopup="menu"
+		aria-expanded={contextMenuOpen}
+		class="absolute size-8 -translate-y-1/2 transition-none not-focus-visible:sr-only"
+		onfocus={() => {
+			placeActions();
+			actionsFocused = true;
+		}}
+		onblur={() => (actionsFocused = false)}
+		onclick={(event) => openContextMenu({ byKeyboard: event.detail === 0 })}
+	>
+		<DotsThreeIcon weight="bold" />
+	</Button>
+{/snippet}
+
 {#snippet content(clone?: boolean)}
 	<MessageWrapper
+		id={clone ? undefined : contentId}
 		{clone}
 		{setRefs}
 		{adornments}
@@ -300,7 +347,7 @@
 		{#if message.type === "Text"}
 			<TextMessage message={message.body} />
 		{:else if message.type === "Image"}
-			<ImageMessage message={message.body} />
+			<ImageMessage message={message.body} {isOut} />
 		{:else if message.type === "Location"}
 			<LocationMessage message={message.body} />
 		{:else if message.type === "ExpiringImage"}
@@ -322,6 +369,13 @@
 				conversationId={message.conversationId}
 				messageId={message.messageId}
 				delivered={status !== "pending" && status !== "error"}
+				{isOut}
+			/>
+		{:else if message.type === "Audio"}
+			<VoiceMessage
+				message={message.body}
+				delivered={status !== "pending" && status !== "error"}
+				{isOut}
 			/>
 		{:else if message.type === "Gaymoji"}
 			<GaymojiMessage message={message.body} />
@@ -388,6 +442,7 @@
 					},
 				]}
 				role="article"
+				{@attach rovingItem}
 				onpointerdown={(event) => {
 					lastPointerType = event.pointerType;
 					if (hasMenuActions) rowPress.onpointerdown?.(event);
@@ -411,38 +466,31 @@
 						}
 						return;
 					}
-					if (onReply) {
+					if (onReply && !event.defaultPrevented) {
 						event.preventDefault();
 						onReply();
 						selection?.removeAllRanges();
 					}
 				}}
-				oncontextmenu={rowPress.oncontextmenu}
+				oncontextmenu={onRowContextMenu}
 				style:visibility={contextMenuOpen ? "hidden" : undefined}
 				style:transform={swipe?.deltaX
 					? `translateX(${swipe.deltaX}px)`
 					: undefined}
 			>
+				<span id={senderId} class="sr-only select-none">
+					{#if isOut}
+						{t("chat.message.a11y.you")}
+					{:else}
+						<DisplayName name={senderName} />
+					{/if}
+				</span>
+				{#if hasMenuActions && isOut}
+					{@render actions()}
+				{/if}
 				{@render content()}
-				{#if hasMenuActions}
-					<Button
-						data-slot="message-actions"
-						variant="secondary"
-						size="icon-sm"
-						aria-label="Message actions"
-						aria-haspopup="dialog"
-						aria-expanded={contextMenuOpen}
-						class="absolute size-8 -translate-y-1/2 scroll-my-20 transition-none not-focus-visible:sr-only"
-						style={actionsStyle}
-						onfocus={() => {
-							placeActions();
-							actionsFocused = true;
-						}}
-						onblur={() => (actionsFocused = false)}
-						onclick={() => openContextMenu()}
-					>
-						<DotsThreeIcon weight="bold" />
-					</Button>
+				{#if hasMenuActions && !isOut}
+					{@render actions()}
 				{/if}
 			</div>
 			{#if swipe && railWheel && isOut}
@@ -452,24 +500,26 @@
 	</div>
 	{#if lastInStack}
 		<span
+			id={statusId}
 			class={[
 				"mx-3 mt-0.5 text-xs text-muted-foreground",
 				{ "text-right": isOut },
 			]}
 		>
 			{#if status === "pending"}
-				Sending...
+				{t("chat.message.status.sending")}
 			{:else if status === "error"}
-				<span class="text-destructive"> Failed to send </span>
+				<span class="text-destructive">
+					{outOfReach
+						? t("chat.message.status.notSentOutOfReach")
+						: t("chat.message.status.notSent")}
+				</span>
+			{:else if isRead === null}
+				{time}
+			{:else if isRead}
+				{t("chat.message.status.readAt", { time })}
 			{:else}
-				{#if isRead !== null}
-					{#if isRead}
-						Read
-					{:else}
-						Sent
-					{/if}
-				{/if}
-				<MessageTime />
+				{t("chat.message.status.sentAt", { time })}
 			{/if}
 		</span>
 	{/if}
@@ -487,8 +537,11 @@
 		reactionAvailable={message.reactions.length === 0 &&
 			!isOut &&
 			!message.unsent}
-		{onDelete}
+		{openedByKeyboard}
+		onDelete={onDelete &&
+			(() => onDelete({ fromKeyboard: openedByKeyboard }))}
 		{onUnsend}
+		{onRetry}
 		{onCopyError}
 		{onReply}
 		{onReport}

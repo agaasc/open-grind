@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { type StackMotion, stackMotion } from "./motion";
-import { paneSurface } from "./surface";
+import { frontClearedAtRest, paneSurface } from "./surface";
 
 const slide = stackMotion({ platform: "android" });
 const windows = stackMotion({ platform: "windows" });
@@ -15,10 +15,10 @@ function paneAt(easedProgress: number | null) {
 			finish = resolve;
 		}),
 		cancel: vi.fn(),
-		effect: {
-			target: pane as Element | null,
-			getComputedTiming: () => timing,
-		},
+		effect: { target: pane, getComputedTiming: () => timing } as {
+			target: Element | null;
+			getComputedTiming: () => object;
+		} | null,
 	};
 	const animate = vi.fn(() => animation as unknown as Animation);
 	pane.animate = animate;
@@ -74,7 +74,7 @@ describe("paneSurface", () => {
 
 		const reached = running.detach();
 
-		expect(front.animation.effect.target).toBeNull();
+		expect(front.animation.effect?.target).toBeNull();
 		expect(front.animation.cancel).not.toHaveBeenCalled();
 		expect(back.animation.cancel).toHaveBeenCalledOnce();
 		expect(reached()).toBe(0.75);
@@ -99,6 +99,27 @@ describe("paneSurface", () => {
 		expect(await running.completed).toBe(false);
 		expect(front.pane.style.transform).toBe("");
 		expect(back.pane.style.transform).toBe("");
+	});
+
+	it("lets go of both panes once a settle finishes or stops, since WebKit keeps the animation", async () => {
+		const front = paneAt(0.25);
+		const back = paneAt(0.25);
+		const surface = surfaceOver({ front: front.pane, back: back.pane });
+		const settle = { from: 1, to: 0, duration: 540, easing: "linear" };
+
+		const finished = surface.animate(settle);
+		front.finish();
+		back.finish();
+		await finished.completed;
+		expect(front.animation.effect).toBeNull();
+		expect(back.animation.effect).toBeNull();
+
+		const stopped = { front: paneAt(0.25), back: paneAt(0.25) };
+		surfaceOver({ front: stopped.front.pane, back: stopped.back.pane })
+			.animate(settle)
+			.cancel();
+		expect(stopped.front.animation.effect).toBeNull();
+		expect(stopped.back.animation.effect).toBeNull();
 	});
 
 	it("applies an instant settle right away and reports its target", async () => {
@@ -210,5 +231,152 @@ describe("paneSurface", () => {
 			[{ opacity: 0 }, { opacity: 0 }],
 			expect.anything(),
 		);
+	});
+});
+
+describe("paneSurface rider", () => {
+	function riding() {
+		const front = paneAt(0);
+		const back = paneAt(0);
+		const rider = paneAt(0);
+		const surface = paneSurface({
+			panes: () => ({
+				front: front.pane,
+				back: back.pane,
+				dim: null,
+				rider: rider.pane,
+			}),
+			parallax: () => true,
+			motion: slide,
+		});
+		return { front, back, rider, surface };
+	}
+
+	it("moves the rider along with the front pane", () => {
+		const { front, back, rider, surface } = riding();
+
+		surface.apply(0.4);
+
+		expect(rider.pane.style.transform).toBe(front.pane.style.transform);
+		expect(rider.pane.style.transform).toBe("translate3d(40.000%,0,0)");
+		expect(back.pane.style.transform).not.toBe(rider.pane.style.transform);
+	});
+
+	it("settles the rider over the front pane's path and lands it with the front", async () => {
+		const { front, back, rider, surface } = riding();
+
+		const running = surface.animate({
+			from: 0.4,
+			to: 1,
+			duration: 540,
+			easing: "linear",
+		});
+
+		expect(rider.animate).toHaveBeenCalledExactlyOnceWith(
+			[
+				{ transform: "translate3d(40.000%,0,0)" },
+				{ transform: "translate3d(100.000%,0,0)" },
+			],
+			expect.objectContaining({ duration: 540 }),
+		);
+		front.finish();
+		back.finish();
+		rider.finish();
+		expect(await running.completed).toBe(true);
+		expect(rider.pane.style.transform).toBe("translate3d(100.000%,0,0)");
+	});
+});
+
+describe("frontClearedAtRest", () => {
+	function clearing() {
+		const front = paneAt(0);
+		const back = paneAt(0);
+		const surface = frontClearedAtRest({
+			surface: surfaceOver({ front: front.pane, back: back.pane }),
+			front: () => front.pane,
+		});
+		return { front, back, surface };
+	}
+
+	it("leaves no transform on the front pane once it rests in place", () => {
+		const { front, back, surface } = clearing();
+
+		surface.apply(0.5);
+		expect(front.pane.style.transform).toBe("translate3d(50.000%,0,0)");
+
+		surface.apply(0);
+		expect(front.pane.style.transform).toBe("");
+		expect(back.pane.style.transform).toBe("translate3d(-33.000%,0,0)");
+	});
+
+	it("clears the front pane's transform when a settle back into place finishes", async () => {
+		const { front, back, surface } = clearing();
+		const running = surface.animate({
+			from: 0.5,
+			to: 0,
+			duration: 540,
+			easing: "linear",
+		});
+
+		front.finish();
+		back.finish();
+
+		expect(await running.completed).toBe(true);
+		expect(front.pane.style.transform).toBe("");
+	});
+
+	it("keeps the front pane's transform when a settle ends away from its place, or is stopped", async () => {
+		const { front, back, surface } = clearing();
+		const committing = surface.animate({
+			from: 0.5,
+			to: 1,
+			duration: 540,
+			easing: "linear",
+		});
+		front.finish();
+		back.finish();
+		expect(await committing.completed).toBe(true);
+		expect(front.pane.style.transform).toBe("translate3d(100.000%,0,0)");
+
+		const canceled = clearing();
+		canceled.surface.apply(0.5);
+		const stopped = canceled.surface.animate({
+			from: 0.5,
+			to: 0,
+			duration: 540,
+			easing: "linear",
+		});
+		stopped.cancel();
+		canceled.front.finish();
+		canceled.back.finish();
+		expect(await stopped.completed).toBe(false);
+		expect(canceled.front.pane.style.transform).toBe(
+			"translate3d(50.000%,0,0)",
+		);
+	});
+	it("puts the rider back in place with the front pane", () => {
+		const front = paneAt(0);
+		const rider = paneAt(0);
+		const surface = frontClearedAtRest({
+			surface: paneSurface({
+				panes: () => ({
+					front: front.pane,
+					back: null,
+					dim: null,
+					rider: rider.pane,
+				}),
+				parallax: () => true,
+				motion: slide,
+			}),
+			front: () => front.pane,
+			rider: () => rider.pane,
+		});
+
+		surface.apply(0.5);
+		expect(rider.pane.style.transform).toBe("translate3d(50.000%,0,0)");
+
+		surface.apply(0);
+		expect(rider.pane.style.transform).toBe("");
+		expect(front.pane.style.transform).toBe("");
 	});
 });

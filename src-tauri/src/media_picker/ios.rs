@@ -22,7 +22,8 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use tokio::sync::oneshot;
 
-use crate::error::AppError;
+use crate::error::{AppError, MediaError};
+use crate::presenting::{present_on_top, Presentation};
 use crate::upload::staged::StagedMedia;
 use crate::MAIN_WINDOW_LABEL;
 
@@ -79,18 +80,12 @@ impl MediaKind {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct StagedPick {
-	id: String,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct Picked {
-	picks: Vec<StagedPick>,
+	ids: Vec<String>,
 	failed: usize,
 }
 
-type Loading = oneshot::Receiver<Result<StagedPick, String>>;
+type Loading = oneshot::Receiver<Result<String, String>>;
 
 type Answer = Result<Vec<Loading>, &'static str>;
 
@@ -171,7 +166,7 @@ define_class!(
 			if let Some(answer) = self.ivars().answer.take() {
 				let _ = answer.send(Ok(Vec::new()));
 			}
-			let _finished = finish();
+			drop(finish());
 		}
 	}
 );
@@ -230,10 +225,9 @@ impl Picking {
 	}
 }
 
-fn stage(staged: &StagedMedia, url: &NSURL) -> Result<StagedPick, String> {
+fn stage(staged: &StagedMedia, url: &NSURL) -> Result<String, String> {
 	let path = url.to_file_path().ok_or_else(|| NOT_MEDIA.to_owned())?;
-	let id = staged.adopt(&path).map_err(|error| error.to_string())?;
-	Ok(StagedPick { id })
+	staged.adopt(&path).map_err(|error| error.to_string())
 }
 
 fn present(
@@ -281,26 +275,26 @@ fn present(
 	}
 
 	PICKING.with(|current| *current.borrow_mut() = Some(delegate.clone()));
-	crate::presenting::present_on_top(
+	present_on_top(Presentation {
 		host,
-		Retained::into_super(picker),
-		move |shown| {
+		controller: Retained::into_super(picker),
+		shown: move |shown| {
 			if let Err(message) = shown {
-				let _finished = finish();
+				drop(finish());
 				if let Some(answer) = delegate.ivars().answer.take() {
 					let _ = answer.send(Err(message));
 				}
 			}
 		},
-	);
+	});
 }
 
 async fn collect(loading: Vec<Loading>) -> Picked {
-	let mut picks = Vec::with_capacity(loading.len());
+	let mut ids = Vec::with_capacity(loading.len());
 	let mut failed = 0;
 	for load in loading {
 		match load.await.unwrap_or_else(|_| Err(NEVER_LOADED.to_owned())) {
-			Ok(pick) => picks.push(pick),
+			Ok(id) => ids.push(id),
 			Err(message) => {
 				tracing::warn!(
 					"[picker] a pick could not be loaded: {message}"
@@ -309,7 +303,7 @@ async fn collect(loading: Vec<Loading>) -> Picked {
 			}
 		}
 	}
-	Picked { picks, failed }
+	Picked { ids, failed }
 }
 
 #[tauri::command]
@@ -318,13 +312,15 @@ pub async fn pick_ios_media(
 	kind: MediaKind,
 	multiple: bool,
 ) -> Result<Picked, AppError> {
-	let staged = Arc::new(
-		StagedMedia::of(&app)
-			.map_err(|error| AppError::Media(error.to_string()))?,
-	);
-	let main = app
-		.get_webview_window(MAIN_WINDOW_LABEL)
-		.ok_or_else(|| AppError::Media(NO_MAIN_WINDOW.to_owned()))?;
+	let staged =
+		Arc::new(StagedMedia::of(&app).map_err(|error| MediaError::Io {
+			detail: error.to_string(),
+		})?);
+	let main = app.get_webview_window(MAIN_WINDOW_LABEL).ok_or_else(|| {
+		MediaError::PickerFailed {
+			detail: NO_MAIN_WINDOW.to_owned(),
+		}
+	})?;
 	let (answer, answered) = oneshot::channel();
 	let request = Request {
 		kind,
@@ -344,11 +340,16 @@ pub async fn pick_ios_media(
 			}
 		}
 	})
-	.map_err(|error| AppError::Media(error.to_string()))?;
+	.map_err(|error| MediaError::PickerFailed {
+		detail: error.to_string(),
+	})?;
 
-	let loading = answered
-		.await
-		.unwrap_or(Err(NEVER_ANSWERED))
-		.map_err(|message| AppError::Media(message.to_owned()))?;
+	let loading =
+		answered
+			.await
+			.unwrap_or(Err(NEVER_ANSWERED))
+			.map_err(|message| MediaError::PickerFailed {
+				detail: message.to_owned(),
+			})?;
 	Ok(collect(loading).await)
 }

@@ -1,4 +1,5 @@
 import { currentPlatform } from "#lib/platform/os.ts";
+import { scrollKeyStart } from "#lib/platform/page-scroll-keys.ts";
 import {
 	scrollGestureHere,
 	type ScrollGestureState,
@@ -8,8 +9,10 @@ import {
 	keyScrollsToward,
 	scrollKeysToward,
 } from "#lib/util/scroll-keys.ts";
+import { attachNativeBandPull } from "./native-band-adapter";
 import { attachOverscrollPull } from "./overscroll-adapter";
 import type { PullModel } from "./pull-model.svelte";
+import { pullStyleHere } from "./pull-style";
 import type { RestingButtonModel } from "./resting-button.svelte";
 import {
 	AT_BOUNDARY_PX,
@@ -35,7 +38,6 @@ export type PullInputsOptions = {
 	shouldReveal: () => boolean;
 	shouldConceal: () => boolean;
 	fingerPhase?: ScrollGestureState | null;
-	nativeBand?: boolean;
 };
 
 function nativeOverscrollBandHere(): boolean {
@@ -65,7 +67,6 @@ export function attachPullInputs(
 		shouldReveal,
 		shouldConceal,
 		fingerPhase = scrollGestureHere(),
-		nativeBand = nativeOverscrollBandHere(),
 	}: PullInputsOptions,
 ): () => void {
 	let trackpadEndedAt = -Infinity;
@@ -108,10 +109,14 @@ export function attachPullInputs(
 	const onKeyDown = (event: KeyboardEvent) => {
 		if (event.defaultPrevented) return;
 		if (!scrollKeysToward[position].has(event.key)) return;
+		const focused = event.target instanceof Node ? event.target : null;
+		const start = target.contains(focused)
+			? focused
+			: scrollKeyStart(event);
+		if (!target.contains(start)) return;
 		if (consumesScrollKeys(event.target)) return;
 		if (boundaryDistance() >= AT_BOUNDARY_PX) return;
-		if (!chainAllowsPull({ start: event.target, root: target, position }))
-			return;
+		if (!chainAllowsPull({ start, root: target, position })) return;
 		restingButton.offerWithoutPull();
 	};
 
@@ -131,7 +136,7 @@ export function attachPullInputs(
 	target.addEventListener("wheel", onWheel as EventListener, {
 		passive: true,
 	});
-	target.addEventListener("keydown", onKeyDown);
+	window.addEventListener("keydown", onKeyDown);
 	target.addEventListener("touchmove", noteTouch, { passive: true });
 	window.addEventListener("keydown", noteScrollKey, onWindowCapture);
 	window.addEventListener("keyup", noteScrollKey, onWindowCapture);
@@ -141,22 +146,33 @@ export function attachPullInputs(
 		else restingButton.cancelProbe();
 	});
 
-	const detach = [
-		attachTouchPull(model, {
-			listenTarget: target,
-			scrollRoot: () => target,
-			boundaryDistance,
-			position,
-		}),
-		attachOverscrollPull(model, {
-			listenTarget: target,
-			overscrollPx,
-			scrollKeyAt: () => (trackpadScrolling() ? null : scrollKeyAt),
-			onPullBand: () => restingButton.leaveBoundary(),
-			onKeyBand: () => restingButton.offerWithoutPull(),
-		}),
-	];
-	if (fingerPhase && !nativeBand)
+	const pullsFromNativeBand = pullStyleHere().source === "band";
+	const detach = pullsFromNativeBand
+		? [
+				attachNativeBandPull(model, {
+					scroller: target,
+					position,
+					overscrollPx,
+					onPullBand: () => restingButton.leaveBoundary(),
+				}),
+			]
+		: [
+				attachTouchPull(model, {
+					listenTarget: target,
+					scrollRoot: () => target,
+					boundaryDistance,
+					position,
+				}),
+				attachOverscrollPull(model, {
+					listenTarget: target,
+					overscrollPx,
+					scrollKeyAt: () =>
+						trackpadScrolling() ? null : scrollKeyAt,
+					onPullBand: () => restingButton.leaveBoundary(),
+					onKeyBand: () => restingButton.offerWithoutPull(),
+				}),
+			];
+	if (fingerPhase && !nativeOverscrollBandHere())
 		detach.push(
 			attachTouchpadPull(model, {
 				listenTarget: target,
@@ -172,7 +188,7 @@ export function attachPullInputs(
 	return () => {
 		target.removeEventListener("scroll", onScroll);
 		target.removeEventListener("wheel", onWheel as EventListener);
-		target.removeEventListener("keydown", onKeyDown);
+		window.removeEventListener("keydown", onKeyDown);
 		target.removeEventListener("touchmove", noteTouch);
 		window.removeEventListener("keydown", noteScrollKey, onWindowCapture);
 		window.removeEventListener("keyup", noteScrollKey, onWindowCapture);

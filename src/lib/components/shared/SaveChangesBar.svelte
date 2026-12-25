@@ -3,6 +3,7 @@
 
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
+	import { t } from "#lib/i18n/index.ts";
 	import { fly } from "#lib/util/reduced-motion.ts";
 	import { bottomChrome } from "#lib/util/screen-chrome.svelte.ts";
 
@@ -28,7 +29,7 @@
 	<Button
 		{type}
 		size="lg"
-		class="h-12 w-full text-base"
+		class="h-[max(--spacing(12),1lh+--spacing(2))] w-full text-base"
 		disabled={disabled || saving}
 		aria-busy={saving}
 		{onclick}
@@ -36,6 +37,6 @@
 		{#if saving}
 			<Spinner class="size-5" aria-hidden="true" />
 		{/if}
-		Save changes
+		{t("shell.saveChangesBar.save")}
 	</Button>
 </div>

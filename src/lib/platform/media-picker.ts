@@ -1,12 +1,23 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { toast } from "svelte-sonner";
-import { AndroidFs, type AndroidFsUri } from "tauri-plugin-android-fs-api";
+import {
+	AndroidFs,
+	type AndroidFsUri,
+	type AndroidOpenFilePickerOptions,
+} from "tauri-plugin-android-fs-api";
 import z from "zod";
 
+import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 import { currentPlatform } from "#lib/platform/os.ts";
 
-type MediaFilter = { name: string; extensions: string[]; mimeTypes: string[] };
+export type MediaKind = "image" | "video" | "media";
+
+type MediaFilter = {
+	name: PlainMessageKey;
+	extensions: string[];
+	mimeTypes: string[];
+};
 
 const mimeTypesByExtension: Record<string, string> = {
 	heic: "image/heic",
@@ -27,26 +38,27 @@ const videoExtensions = ["mp4", "mov"];
 
 const filtersByKind = {
 	image: {
-		name: "Images",
+		name: "media.picker.filters.image",
 		extensions: imageExtensions,
 		mimeTypes: ["image/*"],
 	},
 	video: {
-		name: "Videos",
+		name: "media.picker.filters.video",
 		extensions: videoExtensions,
 		mimeTypes: ["video/*"],
 	},
 	media: {
-		name: "Media",
+		name: "media.picker.filters.media",
 		extensions: [...imageExtensions, ...videoExtensions],
 		mimeTypes: ["image/*", "video/*"],
 	},
-} satisfies Record<string, MediaFilter>;
+} satisfies Record<MediaKind, MediaFilter>;
 
-export type MediaKind = keyof typeof filtersByKind;
+const galleryPicker =
+	"Gallery" satisfies AndroidOpenFilePickerOptions["pickerType"];
 
 const iosPicksSchema = z.object({
-	picks: z.array(z.object({ id: z.string() })),
+	ids: z.array(z.string()),
 	failed: z.number().int().nonnegative(),
 });
 
@@ -73,38 +85,18 @@ async function pick({
 	kind: MediaKind;
 	multiple: boolean;
 }): Promise<PickedMedia[]> {
-	const filter = filtersByKind[kind];
-
-	if (__DEMO__) {
-		const files = await pickDemoFiles({ filter, multiple });
-		return files.map(
-			(file): PickedMedia => ({
-				source: "demo",
-				key: crypto.randomUUID(),
-				mimeType: file.type === "" ? null : file.type,
-				file,
-			}),
-		);
-	}
+	if (__DEMO__) return pickDemoMedia({ kind, multiple });
 
 	switch (currentPlatform()) {
-		case "android": {
-			const uris = await pickAndroidUris({ filter, multiple });
-			return uris.map(
-				(uri): PickedMedia => ({
-					source: "android",
-					key: crypto.randomUUID(),
-					mimeType: null,
-					uri,
-				}),
-			);
-		}
+		case "android":
+			return pickAndroidMedia({ kind, multiple });
 		case "ios":
 			return pickIosMedia({ kind, multiple });
 		case "linux":
-		case "macos":
 		case "windows":
-			return pickWithDialog({ kind, multiple });
+			return pickWithDialog({ kind, multiple, decodesHeif: false });
+		case "macos":
+			return pickWithDialog({ kind, multiple, decodesHeif: true });
 	}
 }
 
@@ -115,12 +107,16 @@ async function pickIosMedia({
 	kind: MediaKind;
 	multiple: boolean;
 }): Promise<PickedMedia[]> {
-	const { picks, failed } = iosPicksSchema.parse(
+	const { ids, failed } = iosPicksSchema.parse(
 		await invoke("pick_ios_media", { kind, multiple }),
 	);
-	if (failed > 0) toast.error(`Couldn't load ${failed} of the picked items`);
-	return picks.map(
-		({ id }): PickedMedia => ({
+	if (failed > 0) {
+		toast.error(
+			t("common.media.errors.pickedItemsLoadFailed", { count: failed }),
+		);
+	}
+	return ids.map(
+		(id): PickedMedia => ({
 			source: "staged",
 			key: crypto.randomUUID(),
 			mimeType: null,
@@ -132,13 +128,18 @@ async function pickIosMedia({
 async function pickWithDialog({
 	kind,
 	multiple,
+	decodesHeif,
 }: {
 	kind: MediaKind;
 	multiple: boolean;
+	decodesHeif: boolean;
 }): Promise<PickedMedia[]> {
-	const filters = [
-		{ name: filtersByKind[kind].name, extensions: dialogExtensions(kind) },
-	];
+	const { name, extensions } = filtersByKind[kind];
+	const offered =
+		decodesHeif && kind !== "video"
+			? [...extensions, ...heifExtensions]
+			: extensions;
+	const filters = [{ name: t(name), extensions: offered }];
 	const selection = multiple
 		? await open({ filters, multiple: true })
 		: await open({ filters, multiple: false });
@@ -158,42 +159,36 @@ async function pickWithDialog({
 	);
 }
 
-function dialogExtensions(kind: MediaKind): string[] {
-	const { extensions } = filtersByKind[kind];
-	switch (currentPlatform()) {
-		case "macos":
-			return kind === "video"
-				? extensions
-				: [...extensions, ...heifExtensions];
-		case "android":
-		case "ios":
-		case "linux":
-		case "windows":
-			return extensions;
-	}
-}
-
-async function pickAndroidUris({
-	filter,
+async function pickAndroidMedia({
+	kind,
 	multiple,
 }: {
-	filter: MediaFilter;
+	kind: MediaKind;
 	multiple: boolean;
-}): Promise<AndroidFsUri[]> {
+}): Promise<PickedMedia[]> {
+	const { mimeTypes } = filtersByKind[kind];
 	const picked = await invoke<string[] | null>("pick_android_media", {
-		mimeTypes: filter.mimeTypes,
+		mimeTypes,
 		multiple,
 	});
-	if (picked !== null) {
-		return picked.map(
-			(uri): AndroidFsUri => ({ uri, documentTopTreeUri: null }),
-		);
-	}
-	return AndroidFs.showOpenFilePicker({
-		pickerType: "Gallery",
-		mimeTypes: filter.mimeTypes,
-		multiple,
-	});
+	const uris =
+		picked === null
+			? await AndroidFs.showOpenFilePicker({
+					pickerType: galleryPicker,
+					mimeTypes,
+					multiple,
+				})
+			: picked.map(
+					(uri): AndroidFsUri => ({ uri, documentTopTreeUri: null }),
+				);
+	return uris.map(
+		(uri): PickedMedia => ({
+			source: "android",
+			key: crypto.randomUUID(),
+			mimeType: null,
+			uri,
+		}),
+	);
 }
 
 export function mimeTypeFromPath(path: string): string | null {
@@ -201,20 +196,28 @@ export function mimeTypeFromPath(path: string): string | null {
 	return mimeTypesByExtension[extension] ?? null;
 }
 
-function pickDemoFiles({
-	filter,
+async function pickDemoMedia({
+	kind,
 	multiple,
 }: {
-	filter: MediaFilter;
+	kind: MediaKind;
 	multiple: boolean;
-}): Promise<File[]> {
-	return new Promise((resolve) => {
+}): Promise<PickedMedia[]> {
+	const files = await new Promise<File[]>((resolve) => {
 		const input = document.createElement("input");
 		input.type = "file";
-		input.accept = filter.mimeTypes.join(",");
+		input.accept = filtersByKind[kind].mimeTypes.join(",");
 		input.multiple = multiple;
 		input.onchange = () => resolve(Array.from(input.files ?? []));
 		input.oncancel = () => resolve([]);
 		input.click();
 	});
+	return files.map(
+		(file): PickedMedia => ({
+			source: "demo",
+			key: crypto.randomUUID(),
+			mimeType: file.type === "" ? null : file.type,
+			file,
+		}),
+	);
 }

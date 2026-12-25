@@ -16,6 +16,8 @@ use super::super::baseline::Baseline;
 use super::super::component::Component;
 use super::super::error::UpdateError;
 use super::{Outcome, Unsupported};
+#[cfg(target_os = "macos")]
+pub use location::enforce_home;
 
 const INSTALLED_MARKER: &str = "update-installed";
 
@@ -38,19 +40,13 @@ pub fn reason() -> Unsupported {
 				path: path.display().to_string(),
 			}
 		}
-		_ => no_release_artifacts(),
+		_ => Unsupported::no_release_artifacts(),
 	}
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub fn reason() -> Unsupported {
-	no_release_artifacts()
-}
-
-fn no_release_artifacts() -> Unsupported {
-	Unsupported::NoReleaseArtifacts {
-		target: super::target(),
-	}
+	Unsupported::no_release_artifacts()
 }
 
 pub fn verdict(
@@ -66,12 +62,14 @@ pub fn verdict(
 pub async fn install(
 	app: &AppHandle,
 	payload: &Path,
+	#[cfg_attr(not(target_os = "windows"), allow(unused_variables))]
+	release_name: &str,
 	_package_name: &str,
 ) -> Result<(), UpdateError> {
 	#[cfg(target_os = "macos")]
 	bundle::install(payload)?;
 	#[cfg(target_os = "windows")]
-	installer::install(payload)?;
+	installer::install(payload, release_name)?;
 	#[cfg(target_os = "linux")]
 	binary::install(payload)?;
 
@@ -115,11 +113,6 @@ pub fn open_install_permission_settings(
 	_app: &AppHandle,
 ) -> Result<(), UpdateError> {
 	Err(UpdateError::Unsupported(reason()))
-}
-
-#[cfg(target_os = "macos")]
-pub fn enforce_home() {
-	location::enforce();
 }
 
 pub fn take_outcome(app: &AppHandle) -> Option<Outcome> {

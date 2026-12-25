@@ -1,25 +1,44 @@
 <script lang="ts">
-	import { tick, untrack } from "svelte";
+	import { onDestroy, tick, untrack } from "svelte";
 	import { SvelteSet } from "svelte/reactivity";
+	import type { Attachment } from "svelte/attachments";
 
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { edgeGap } from "#lib/components/feedback/refresh/scroll-geometry.ts";
+	import { holdScreenLanding } from "#lib/components/navigation/stack/screen-root.ts";
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
 	import { keyboardDragDismiss } from "#lib/platform/keyboard-drag-dismiss.ts";
+	import { answerStatusBarTaps } from "#lib/platform/status-bar-tap.ts";
 	import { preferredScrollBehavior } from "#lib/util/reduced-motion.ts";
+	import {
+		followInsertionsAbove,
+		jumpThenGlideToTop,
+	} from "#lib/util/scroll.ts";
 	import { getConversationState } from "../conversation-state.svelte";
 	import ConversationError from "./ConversationError.svelte";
 	import ConversationPaginationSentinel from "./ConversationPaginationSentinel.svelte";
+	import MessageAnnouncements from "./MessageAnnouncements.svelte";
 	import MessagesList from "./MessagesList.svelte";
 	import MessagesListSkeleton from "./MessagesListSkeleton.svelte";
 	import ScrollToBottomButton from "./ScrollToBottomButton.svelte";
 
-	let { composerHeight }: { composerHeight: number } = $props();
+	let {
+		composerHeight,
+		lockHintShowing,
+	}: { composerHeight: number; lockHintShowing: boolean } = $props();
 
 	const conversationState = $derived(getConversationState()());
+	// Never pass this down as a custom property: messages inherit it, so every
+	// composer resize would restyle all of them.
+	const composerClearance = $derived(
+		`calc(${composerHeight}px + var(--spacing) * 3)`,
+	);
 
 	let container: HTMLDivElement | null = $state(null);
 	let refreshControl: DataRefreshControl | undefined = $state();
+
+	const releaseLanding = holdScreenLanding();
+	onDestroy(releaseLanding);
 
 	const FLOOR_SLOP_PX = 16;
 
@@ -84,6 +103,25 @@
 		}
 	}
 
+	function scrollToOldestLoaded(scroller: HTMLElement): void {
+		endScrollingToRest();
+		const oldest = scroller.querySelector<HTMLElement>(
+			'[data-slot="message"]',
+		);
+		jumpThenGlideToTop({
+			element: scroller,
+			landing: oldest
+				? followInsertionsAbove({ scroller, anchor: oldest })
+				: undefined,
+		});
+	}
+
+	const scrollsToOldestOnStatusBarTap: Attachment<HTMLElement> = (scroller) =>
+		answerStatusBarTaps({
+			scroller,
+			scrollToTop: () => scrollToOldestLoaded(scroller),
+		});
+
 	function onContainerScroll() {
 		if (!readerScrolled()) return;
 		ownScrollTop = null;
@@ -144,7 +182,7 @@
 	function scrollToRestWhenLoaded(): void {
 		if (!conversationState.loading && !scrollDone && container) {
 			scrollDone = true;
-			void scrollToRest("instant");
+			void scrollToRest("instant").finally(releaseLanding);
 		}
 	}
 
@@ -257,13 +295,15 @@
 <div class="relative flex min-h-0 max-w-full flex-1 flex-col">
 	<div
 		data-slot="messages-scroller"
-		class="flex min-h-0 max-w-full flex-1 flex-col gap-1 overflow-auto overscroll-contain p-2 pt-20 *:first:mt-auto"
+		class="flex min-h-0 max-w-full flex-1 scroll-pt-[calc(var(--chat-header-height)+--spacing(1))] flex-col gap-1 overflow-auto overscroll-contain p-2 pt-[calc(var(--chat-header-height)+--spacing(1))] *:first:mt-auto"
 		bind:this={container}
 		style:overflow-anchor="none"
-		style:padding-bottom="calc({composerHeight}px + var(--spacing) * 3)"
+		style:padding-bottom={composerClearance}
+		style:scroll-padding-bottom={composerClearance}
 		onscroll={onContainerScroll}
 		onscrollend={onContainerScrollEnd}
 		{@attach keyboardDragDismiss}
+		{@attach scrollsToOldestOnStatusBarTap}
 	>
 		{#if conversationState.loading}
 			{#key conversationState.conversationId}
@@ -282,7 +322,9 @@
 					{/if}
 				</div>
 				<ConversationPaginationSentinel {container} />
-				<MessagesList {seenMessageIds} />
+				{#key conversationState.conversationId}
+					<MessagesList {seenMessageIds} />
+				{/key}
 			</div>
 		{/if}
 	</div>
@@ -291,14 +333,18 @@
 			bind:this={refreshControl}
 			{container}
 			updating={conversationState.refreshing}
+			failed={conversationState.refreshFailed}
 			anchorOffset={composerHeight}
 			hintOffset={8}
 			position="bottom"
 			onrefresh={() => void conversationState.refresh()}
 			oninsetchange={retargetRestScroll}
 		/>
+		{#key conversationState.conversationId}
+			<MessageAnnouncements />
+		{/key}
 		<div class="contents" style:--composer-height="{composerHeight}px">
-			{#if !atFloor}
+			{#if !atFloor && !lockHintShowing}
 				<ScrollToBottomButton
 					{seenMessageIds}
 					onclick={() => void scrollToRest(preferredScrollBehavior())}

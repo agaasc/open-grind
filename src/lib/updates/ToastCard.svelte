@@ -2,6 +2,10 @@
 	import XIcon from "phosphor-svelte/lib/XIcon";
 	import type { Component, Snippet } from "svelte";
 
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import { t } from "#lib/i18n/index.ts";
+	import { activatesWithoutPointer } from "#lib/util/activate-without-pointer.ts";
+
 	let {
 		icon: Icon,
 		title,
@@ -9,6 +13,7 @@
 		tone = "default",
 		onActivate,
 		onCancel,
+		onClose,
 		children,
 	}: {
 		icon: Component<{ weight?: "fill"; class?: string }>;
@@ -17,6 +22,7 @@
 		tone?: "default" | "error";
 		onActivate?: () => void;
 		onCancel?: () => void;
+		onClose?: () => void;
 		children?: Snippet;
 	} = $props();
 
@@ -27,6 +33,7 @@
 
 	const surface = $derived([
 		"flex w-full items-center gap-3 rounded-2xl border p-4 text-start",
+		{ "pe-14": onClose !== undefined },
 		tone === "error"
 			? "border-destructive bg-destructive text-background"
 			: "border-border bg-popover",
@@ -58,12 +65,6 @@
 			event.clientY <= box.bottom;
 		if (released) onActivate();
 	}
-
-	function activateOnKey(event: KeyboardEvent): void {
-		if (!onActivate || (event.key !== "Enter" && event.key !== " ")) return;
-		event.preventDefault();
-		onActivate();
-	}
 </script>
 
 {#snippet content()}
@@ -91,7 +92,7 @@
 	{#if onCancel}
 		<button
 			type="button"
-			aria-label="Stop the download"
+			aria-label={t("updates.toasts.a11y.stopDownload")}
 			class="-mr-1 shrink-0 cursor-pointer p-1 text-muted-foreground hover:text-foreground"
 			onpointerdown={(event) => event.stopPropagation()}
 			onclick={onCancel}
@@ -110,7 +111,7 @@
 		onpointerdown={press}
 		onpointerup={release}
 		onpointercancel={() => (pressedAt = null)}
-		onkeydown={activateOnKey}
+		{...activatesWithoutPointer(onActivate)}
 	>
 		{@render content()}
 	</div>
@@ -118,4 +119,15 @@
 	<div bind:this={card} role="status" class={surface}>
 		{@render content()}
 	</div>
+{/if}
+{#if onClose}
+	<Button
+		variant="secondary"
+		size="icon-sm"
+		aria-label={t("shell.toaster.a11y.close")}
+		class="absolute end-3 top-1/2 size-8 -translate-y-1/2 transition-none"
+		onclick={onClose}
+	>
+		<XIcon />
+	</Button>
 {/if}

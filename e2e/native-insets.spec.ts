@@ -7,15 +7,17 @@ import {
 	installTauriShim,
 } from "./support/app";
 import {
-	backToChats,
+	backToInbox,
 	openConversation,
 	openInbox,
 	sheet,
 } from "./support/chat-stack";
 import {
+	IPHONE_PORTRAIT_INSETS,
 	type Keyboard,
 	sendInsets,
 	sendIosInsets,
+	switchKeyboardAtOnce,
 	TEST_INSETS,
 } from "./support/keyboard";
 import { LIVE_STACK, PHONE } from "./support/stack-layers";
@@ -23,7 +25,7 @@ import { LIVE_STACK, PHONE } from "./support/stack-layers";
 const KEYBOARD_HEIGHT = 300;
 const KEYBOARD_CLOSED: Keyboard = {
 	viewport: PHONE,
-	insets: { top: 62, bottom: 34, left: 0, right: 0, ime: false },
+	insets: IPHONE_PORTRAIT_INSETS,
 };
 const KEYBOARD_OPEN: Keyboard = {
 	viewport: { ...PHONE, height: PHONE.height - KEYBOARD_HEIGHT },
@@ -35,15 +37,20 @@ const CLOSE_HOLD_MS = 400;
 const LINEAR = [0, 0, 1, 1] as const;
 const SAFE_AREA_STRIP = '[data-slot="safe-area-strip"]';
 const SAVE_CHANGES_BAR = '[data-slot="save-changes-bar"]';
+const NATIVE_SENDERS = [
+	{ platform: "ios", send: sendIosInsets, revealed: true },
+	{ platform: "android", send: sendInsets, revealed: false },
+] as const;
 
 test.describe.configure({ timeout: 180_000 });
 test.use({ viewport: PHONE });
 
-const mainNav = (page: Page) => page.locator('nav[aria-label="Main"]');
+const mainNav = (page: Page) =>
+	page.getByRole("navigation", { name: "Main", includeHidden: true });
 const landHeldInsets = (page: Page) =>
 	page.evaluate(() => window.dispatchEvent(new Event("resize")));
 const composerField = (page: Page) =>
-	page.getByRole("textbox", { name: "Say something..." });
+	page.getByRole("textbox", { name: "Write a message…" });
 const sentBubble = (page: Page, { text }: { text: string }) =>
 	page.locator('[data-slot="message-bubble"]').filter({ hasText: text });
 
@@ -61,11 +68,12 @@ const safeAreaBottom = (page: Page) =>
 
 async function switchIosKeyboard(
 	page: Page,
-	{ viewport, insets }: Keyboard,
+	keyboard: Keyboard,
 ): Promise<void> {
-	await sendIosInsets(page, insets);
-	await page.setViewportSize(viewport);
-	await expect.poll(() => safeAreaBottom(page)).toBe(`${insets.bottom}px`);
+	await switchKeyboardAtOnce(page, { ...keyboard, send: sendIosInsets });
+	await expect
+		.poll(() => safeAreaBottom(page))
+		.toBe(`${keyboard.insets.bottom}px`);
 }
 
 async function rideIosKeyboard(
@@ -129,7 +137,7 @@ async function slidingSoonAfterBack(
 			holdMs,
 		},
 	);
-	await backToChats(page).click();
+	await backToInbox(page).click();
 	return watch.evaluate(({ sliding }) => sliding);
 }
 
@@ -225,10 +233,7 @@ for (const { keyboard, text, focused } of [
 	});
 }
 
-for (const { platform, send, revealed } of [
-	{ platform: "ios", send: sendIosInsets, revealed: true },
-	{ platform: "android", send: sendInsets, revealed: false },
-] as const) {
+for (const { platform, send, revealed } of NATIVE_SENDERS) {
 	test(`a field the keyboard covers on ${platform} ${revealed ? "scrolls into view" : "is left to the WebView"}`, async ({
 		page,
 	}) => {
@@ -246,8 +251,7 @@ for (const { platform, send, revealed } of [
 			KEYBOARD_OPEN.viewport.height,
 		);
 
-		await send(page, KEYBOARD_OPEN.insets);
-		await page.setViewportSize(KEYBOARD_OPEN.viewport);
+		await switchKeyboardAtOnce(page, { ...KEYBOARD_OPEN, send });
 		await expect.poll(() => safeAreaBottom(page)).toBe("0px");
 		await afterTwoFrames(page);
 
@@ -258,10 +262,7 @@ for (const { platform, send, revealed } of [
 	});
 }
 
-for (const { platform, send, revealed } of [
-	{ platform: "ios", send: sendIosInsets, revealed: true },
-	{ platform: "android", send: sendInsets, revealed: false },
-] as const) {
+for (const { platform, send, revealed } of NATIVE_SENDERS) {
 	test(`a field the save bar lands on while typing on ${platform} ${revealed ? "scrolls above it" : "is left to the WebView"}`, async ({
 		page,
 	}) => {
@@ -275,8 +276,7 @@ for (const { platform, send, revealed } of [
 		await instagram.evaluate((field) =>
 			field.focus({ preventScroll: true }),
 		);
-		await send(page, KEYBOARD_OPEN.insets);
-		await page.setViewportSize(KEYBOARD_OPEN.viewport);
+		await switchKeyboardAtOnce(page, { ...KEYBOARD_OPEN, send });
 		await expect(mainNav(page)).toBeHidden();
 		await instagram.evaluate((field) =>
 			field.scrollIntoView({ block: "end" }),
@@ -316,10 +316,7 @@ for (const { platform, send, revealed } of [
 	});
 }
 
-for (const { platform, send } of [
-	{ platform: "ios", send: sendIosInsets },
-	{ platform: "android", send: sendInsets },
-] as const) {
+for (const { platform, send } of NATIVE_SENDERS) {
 	test(`the nav bar on ${platform} steps aside while the keyboard is up so a field can sit right on it, and comes back once it closes`, async ({
 		page,
 	}) => {
@@ -330,28 +327,33 @@ for (const { platform, send } of [
 		await expect(mainNav(page)).toBeVisible();
 		await about.evaluate((field) => field.focus({ preventScroll: true }));
 
-		await send(page, KEYBOARD_OPEN.insets);
-		await page.setViewportSize(KEYBOARD_OPEN.viewport);
+		await switchKeyboardAtOnce(page, { ...KEYBOARD_OPEN, send });
 		await expect(mainNav(page)).toBeHidden();
-		await about.evaluate((field) => field.scrollIntoView({ block: "end" }));
-		await afterTwoFrames(page);
-
-		expect(
-			await about.evaluate((field) => {
-				const { left, right, bottom } = field.getBoundingClientRect();
-				const hit = document.elementFromPoint(
-					(left + right) / 2,
-					bottom - 2,
+		await expect
+			.poll(async () => {
+				await about.evaluate((field) =>
+					field.scrollIntoView({ block: "end" }),
 				);
-				return {
-					bottom: Math.round(bottom),
-					uncovered: hit !== null && field.contains(hit),
-				};
-			}),
-		).toEqual({ bottom: KEYBOARD_OPEN.viewport.height, uncovered: true });
+				await afterTwoFrames(page);
+				return about.evaluate((field) => {
+					const { left, right, bottom } =
+						field.getBoundingClientRect();
+					const hit = document.elementFromPoint(
+						(left + right) / 2,
+						bottom - 2,
+					);
+					return {
+						bottom: Math.round(bottom),
+						uncovered: hit !== null && field.contains(hit),
+					};
+				});
+			})
+			.toEqual({
+				bottom: KEYBOARD_OPEN.viewport.height,
+				uncovered: true,
+			});
 
-		await send(page, KEYBOARD_CLOSED.insets);
-		await page.setViewportSize(KEYBOARD_CLOSED.viewport);
+		await switchKeyboardAtOnce(page, { ...KEYBOARD_CLOSED, send });
 		await expect(mainNav(page)).toBeVisible();
 	});
 }
@@ -363,8 +365,7 @@ test("the nav bar on macOS stays whatever the insets say about a keyboard", asyn
 	await page.goto("/settings/profile");
 	await mainNav(page).waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
 
-	await sendInsets(page, KEYBOARD_OPEN.insets);
-	await page.setViewportSize(KEYBOARD_OPEN.viewport);
+	await switchKeyboardAtOnce(page, KEYBOARD_OPEN);
 	await afterTwoFrames(page);
 
 	await expect(mainNav(page)).toBeVisible();
@@ -404,7 +405,7 @@ test("the nav bar on iOS stays under a conversation that follows the keyboard an
 		to: 0,
 		duration: CLOSE_RIDE_MS,
 	});
-	await backToChats(page).click();
+	await backToInbox(page).click();
 	await expect(sheet(page)).toHaveCount(0);
 	await expect(mainNav(page)).toBeVisible();
 	expect(await navHiddenChanges.jsonValue()).toEqual([]);

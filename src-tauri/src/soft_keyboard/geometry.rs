@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 
 const DOCKED_TOLERANCE: f64 = 0.5;
 const EASE_IN_OUT: [f64; 4] = [0.42, 0.0, 0.58, 1.0];
@@ -33,6 +33,33 @@ pub struct Edges {
 	pub right: f64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct KeyboardLayout {
+	pub safe: Edges,
+	pub overlap: f64,
+	pub page_follows: bool,
+}
+
+impl KeyboardLayout {
+	pub fn covered(&self) -> f64 {
+		if self.page_follows {
+			0.0
+		} else {
+			self.overlap
+		}
+	}
+
+	pub fn insets(&self) -> NativeInsets {
+		NativeInsets {
+			top: self.safe.top,
+			bottom: (self.safe.bottom - self.covered()).max(0.0),
+			left: self.safe.left,
+			right: self.safe.right,
+			ime: self.overlap > 0.0,
+		}
+	}
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 pub struct NativeInsets {
 	pub top: f64,
@@ -52,38 +79,44 @@ pub struct KeyboardMotion {
 	pub curve: [f64; 4],
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
-pub struct PagePoint {
-	pub x: f64,
-	pub y: f64,
+#[derive(Clone, Copy)]
+pub struct Timing {
+	pub seconds: f64,
+	pub curve: usize,
+}
+
+impl Timing {
+	pub const INSTANT: Self = Self {
+		seconds: 0.0,
+		curve: 0,
+	};
+
+	pub fn motion(self, span: MotionSpan) -> KeyboardMotion {
+		KeyboardMotion {
+			from: span.from,
+			to: span.to,
+			duration: self.seconds * 1000.0,
+			started_at: span.started_at,
+			curve: timing_curve(self.curve),
+		}
+	}
+}
+
+pub struct MotionSpan {
+	pub from: f64,
+	pub to: f64,
+	pub started_at: f64,
 }
 
 pub fn keyboard_overlap(bounds: Rect, keyboard: Rect) -> f64 {
 	let undocked = (keyboard.max_y() - bounds.max_y()).abs() > DOCKED_TOLERANCE;
-	if keyboard.is_empty() || keyboard.y >= bounds.max_y() || undocked {
+	if keyboard.is_empty() || undocked {
 		return 0.0;
 	}
 	(bounds.max_y() - keyboard.y).clamp(0.0, bounds.height)
 }
 
-pub fn insets(safe: Edges, overlap: f64) -> NativeInsets {
-	NativeInsets {
-		top: safe.top,
-		bottom: (safe.bottom - overlap).max(0.0),
-		left: safe.left,
-		right: safe.right,
-		ime: overlap > 0.0,
-	}
-}
-
-pub fn followed_insets(safe: Edges, overlap: f64) -> NativeInsets {
-	NativeInsets {
-		ime: overlap > 0.0,
-		..insets(safe, 0.0)
-	}
-}
-
-pub fn push_script(insets: &NativeInsets) -> String {
+pub fn insets_script(insets: &NativeInsets) -> String {
 	let insets =
 		serde_json::to_string(insets).expect("plain numbers always serialize");
 	format!(
@@ -91,7 +124,7 @@ pub fn push_script(insets: &NativeInsets) -> String {
 	)
 }
 
-pub fn timing_curve(curve: usize) -> [f64; 4] {
+fn timing_curve(curve: usize) -> [f64; 4] {
 	match curve {
 		0 => EASE_IN_OUT,
 		1 => EASE_IN,
@@ -142,6 +175,11 @@ mod tests {
 		bottom: 34.0,
 		left: 0.0,
 		right: 0.0,
+	};
+	const DOCKED: KeyboardLayout = KeyboardLayout {
+		safe: SAFE,
+		overlap: 328.0,
+		page_follows: false,
 	};
 
 	fn pushed_json(script: &str) -> serde_json::Value {
@@ -209,7 +247,7 @@ mod tests {
 	#[test]
 	fn the_bottom_inset_is_zero_under_the_keyboard() {
 		assert_eq!(
-			insets(SAFE, 328.0),
+			DOCKED.insets(),
 			NativeInsets {
 				top: 62.0,
 				bottom: 0.0,
@@ -218,9 +256,21 @@ mod tests {
 				ime: true,
 			}
 		);
-		assert_eq!(insets(SAFE, 20.0).bottom, 14.0);
 		assert_eq!(
-			insets(SAFE, 0.0),
+			KeyboardLayout {
+				overlap: 20.0,
+				..DOCKED
+			}
+			.insets()
+			.bottom,
+			14.0
+		);
+		assert_eq!(
+			KeyboardLayout {
+				overlap: 0.0,
+				..DOCKED
+			}
+			.insets(),
 			NativeInsets {
 				top: 62.0,
 				bottom: 34.0,
@@ -233,8 +283,12 @@ mod tests {
 
 	#[test]
 	fn a_followed_keyboard_keeps_the_bottom_inset_and_reports_itself() {
+		let followed = KeyboardLayout {
+			page_follows: true,
+			..DOCKED
+		};
 		assert_eq!(
-			followed_insets(SAFE, 328.0),
+			followed.insets(),
 			NativeInsets {
 				top: 62.0,
 				bottom: 34.0,
@@ -243,14 +297,38 @@ mod tests {
 				ime: true,
 			}
 		);
-		assert_eq!(followed_insets(SAFE, 0.0), insets(SAFE, 0.0));
+		assert_eq!(
+			KeyboardLayout {
+				overlap: 0.0,
+				..followed
+			}
+			.insets(),
+			KeyboardLayout {
+				overlap: 0.0,
+				..DOCKED
+			}
+			.insets()
+		);
+	}
+
+	#[test]
+	fn the_webview_gives_up_the_overlap_only_when_the_page_does_not_follow() {
+		assert_eq!(DOCKED.covered(), 328.0);
+		assert_eq!(
+			KeyboardLayout {
+				page_follows: true,
+				..DOCKED
+			}
+			.covered(),
+			0.0
+		);
 	}
 
 	#[test]
 	fn the_push_sets_ios_insets_before_reapplying_them() {
-		let pushed = insets(SAFE, 328.0);
+		let pushed = DOCKED.insets();
 		assert_eq!(
-			pushed_json(&push_script(&pushed)),
+			pushed_json(&insets_script(&pushed)),
 			serde_json::to_value(pushed).unwrap()
 		);
 		assert!(NATIVE_INSETS.contains("return window.__iosInsets;"));
@@ -273,7 +351,7 @@ mod tests {
 		read.push("ime");
 		read.sort_unstable();
 
-		let pushed = pushed_json(&push_script(&insets(SAFE, 0.0)));
+		let pushed = pushed_json(&insets_script(&DOCKED.insets()));
 		let mut fields: Vec<&str> = pushed
 			.as_object()
 			.unwrap()
@@ -297,13 +375,11 @@ mod tests {
 			.map(|(field, _)| field)
 			.collect();
 		read.sort_unstable();
-		let motion = serde_json::to_value(KeyboardMotion {
+		let motion = serde_json::to_value(Timing::INSTANT.motion(MotionSpan {
 			from: 0.0,
 			to: 0.0,
-			duration: 0.0,
 			started_at: 0.0,
-			curve: timing_curve(7),
-		})
+		}))
 		.unwrap();
 		let mut fields: Vec<&str> = motion
 			.as_object()
@@ -318,20 +394,10 @@ mod tests {
 
 	#[test]
 	fn the_drag_target_is_the_point_the_page_sends() {
-		assert!(KEYBOARD_DRAG_DISMISS.contains(
-			"export type DragDismissTarget = { x: number; y: number };"
-		));
+		assert!(KEYBOARD_DRAG_DISMISS
+			.contains("function letDragDismiss(target: PagePoint | null)"));
 		assert!(KEYBOARD_DRAG_DISMISS
 			.contains("invoke(\"set_keyboard_drag_dismiss\", { target })"));
-		assert_eq!(
-			serde_json::from_str::<Option<PagePoint>>(r#"{"x":201,"y":451}"#)
-				.unwrap(),
-			Some(PagePoint { x: 201.0, y: 451.0 })
-		);
-		assert_eq!(
-			serde_json::from_str::<Option<PagePoint>>("null").unwrap(),
-			None
-		);
 	}
 
 	#[test]
@@ -349,13 +415,15 @@ mod tests {
 
 	#[test]
 	fn the_motion_reaches_the_page_in_milliseconds_and_camel_case() {
-		let script = motion_script(&KeyboardMotion {
+		let timing = Timing {
+			seconds: 0.5,
+			curve: 7,
+		};
+		let script = motion_script(&timing.motion(MotionSpan {
 			from: 0.0,
 			to: 328.0,
-			duration: 383.3,
 			started_at: 1_800_000_000_020.0,
-			curve: timing_curve(7),
-		});
+		}));
 		let json = script
 			.strip_prefix("window.__iosKeyboardMotion?.(")
 			.and_then(|rest| rest.strip_suffix(')'))
@@ -365,7 +433,7 @@ mod tests {
 			serde_json::json!({
 				"from": 0.0,
 				"to": 328.0,
-				"duration": 383.3,
+				"duration": 500.0,
 				"startedAt": 1_800_000_000_020.0,
 				"curve": [0.296, 0.93, 0.287, 1.0],
 			})

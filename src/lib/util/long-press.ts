@@ -3,8 +3,9 @@ import type { HTMLAttributes } from "svelte/elements";
 import { playHaptic } from "#lib/haptics.ts";
 import { currentPlatform } from "#lib/platform/os.ts";
 import { firedByTouch } from "#lib/platform/touch-origin.ts";
+import type { PagePoint } from "#lib/util/page-point.ts";
 
-const LONG_PRESS_DURATION_MS = 450;
+export const LONG_PRESS_DURATION_MS = 450;
 const LONG_PRESS_MOVE_TOLERANCE_PX = 12;
 // A layout shift can land the contextmenu or the click on another element.
 const NATIVE_CONTEXTMENU_DELAY_MS = 500;
@@ -77,9 +78,7 @@ export type LongPressHandlers = Pick<
 	| "oncontextmenu"
 >;
 
-export type PressPoint = { x: number; y: number };
-
-export type MenuLongPressSource = "holdTimer" | "contextMenu";
+type MenuLongPressSource = "holdTimer" | "contextMenu";
 
 export function menuLongPressSource(): MenuLongPressSource {
 	switch (currentPlatform()) {
@@ -94,7 +93,7 @@ export function menuLongPressSource(): MenuLongPressSource {
 }
 
 export function longPressHandlers(
-	onLongPress: (point: PressPoint) => void,
+	onLongPress: (point: PagePoint) => void,
 ): LongPressHandlers {
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let originX = 0;
@@ -166,4 +165,29 @@ export function longPressHandlers(
 			fireOnce({ onLongPress: () => onLongPress(point), byTouch });
 		},
 	};
+}
+
+export function menuPressHandlers({
+	openMenu,
+	onHold,
+}: {
+	openMenu: (press: { byTouch: boolean }) => boolean;
+	onHold?: () => void;
+}): LongPressHandlers {
+	switch (menuLongPressSource()) {
+		case "holdTimer":
+			return longPressHandlers(() => {
+				onHold?.();
+				openMenu({ byTouch: true });
+			});
+		case "contextMenu":
+			return {
+				oncontextmenu(event) {
+					event.preventDefault();
+					const byTouch = firedByTouch(event);
+					if (openMenu({ byTouch }) && byTouch)
+						playHaptic("longPress");
+				},
+			};
+	}
 }

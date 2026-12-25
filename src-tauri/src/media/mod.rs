@@ -13,9 +13,9 @@ mod sessioned;
 mod stream;
 mod target;
 mod upstream;
-mod windowed;
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -23,7 +23,7 @@ use grindr::MediaFetcher;
 use tauri::async_runtime::JoinHandle;
 use tauri::http::{header, HeaderValue, Method, Request, Response, StatusCode};
 use tauri::{
-	AppHandle, Manager, Runtime, UriSchemeContext, UriSchemeResponder,
+	AppHandle, Manager, Runtime, UriSchemeContext, UriSchemeResponder, Webview,
 };
 use tokio::sync::{Mutex, Semaphore};
 
@@ -37,19 +37,25 @@ use response::refused;
 use sessioned::{answers_whole, serve_sessioned, Sessions};
 use stream::serve_streamed;
 use target::{decode_target, Target};
-use windowed::Windowed;
 
+use buffered::read_media;
+pub use buffered::read_photo;
 #[cfg(target_os = "linux")]
 pub use element::{serve_element_opens, WEBKIT_EXTENSIONS};
 
 pub const SCHEME: &str = "ogmedia";
 
 const MAX_MEDIA_BYTES: usize = 16 * 1024 * 1024;
+const MAX_SHOWN_IMAGE_BYTES: usize = match HOST {
+	Host::AndroidWebView => MAX_MEDIA_BYTES,
+	Host::WkWebView | Host::WholeBodies => 64 * 1024 * 1024,
+};
+const MAX_VOICE_BYTES: usize = 5 * 1024 * 1024;
 const OFFICIAL_APP_REQUESTS_PER_HOST: usize = 20;
-#[cfg(target_os = "android")]
-const STREAMING_PLATFORM: bool = true;
-#[cfg(any(target_os = "ios", desktop))]
-const STREAMING_PLATFORM: bool = false;
+const STREAMING_PLATFORM: bool = match HOST {
+	Host::AndroidWebView => true,
+	Host::WkWebView | Host::WholeBodies => false,
+};
 const ANDROID_ANSWER_DEADLINE: Duration = Duration::from_secs(25);
 const RETRIED_HEADERS_DEADLINE: Duration = Duration::from_secs(45);
 
@@ -95,24 +101,24 @@ impl Delivery {
 
 pub struct MediaProxy {
 	cache: Mutex<MediaCache>,
-	windowed: Mutex<Windowed>,
 	failures: Mutex<Failures>,
 	flights: Flights,
 	fetches: Arc<Semaphore>,
 	pumps: Mutex<HashMap<u64, JoinHandle<()>>>,
 	sessions: Sessions,
+	epoch: AtomicU64,
 }
 
 impl Default for MediaProxy {
 	fn default() -> Self {
 		Self {
 			cache: Mutex::default(),
-			windowed: Mutex::default(),
 			failures: Mutex::default(),
 			flights: Flights::default(),
 			fetches: Arc::new(Semaphore::new(OFFICIAL_APP_REQUESTS_PER_HOST)),
 			pumps: Mutex::default(),
 			sessions: Sessions::default(),
+			epoch: AtomicU64::default(),
 		}
 	}
 }
@@ -122,7 +128,12 @@ impl MediaProxy {
 		self.cache.lock().await.get(key)
 	}
 
+	fn epoch(&self) -> u64 {
+		self.epoch.load(Ordering::Acquire)
+	}
+
 	pub async fn forget_everything(&self) {
+		self.epoch.fetch_add(1, Ordering::AcqRel);
 		let pumps: Vec<_> = self.pumps.lock().await.drain().collect();
 		for (id, pump) in pumps {
 			pump.abort();
@@ -130,7 +141,6 @@ impl MediaProxy {
 		}
 		self.sessions.clear();
 		self.cache.lock().await.clear();
-		self.windowed.lock().await.clear();
 		self.failures.lock().await.clear();
 		self.flights.clear().await;
 	}
@@ -147,6 +157,24 @@ pub async fn media_failure(
 	src: String,
 ) -> Option<MediaFailure> {
 	app.state::<MediaProxy>().failure_of(&src).await
+}
+
+#[tauri::command]
+pub async fn voice_message_audio<R: Runtime>(
+	webview: Webview<R>,
+	url: String,
+) -> Result<tauri::ipc::Response, MediaFailure> {
+	if webview.label() != crate::MAIN_WINDOW_LABEL {
+		return Err(MediaFailure::refused(&url));
+	}
+	let bytes = read_media(
+		webview.app_handle(),
+		&url,
+		MediaFetcher::MediaPlayer,
+		MAX_VOICE_BYTES,
+	)
+	.await?;
+	Ok(tauri::ipc::Response::new(bytes.to_vec()))
 }
 
 pub fn handle<R: Runtime>(
@@ -486,7 +514,6 @@ mod tests {
 		let app = app_without_a_client();
 		let proxy = app.state::<MediaProxy>();
 		cache(&app, PHOTO, b"webpbytes").await;
-		proxy.windowed.lock().await.always(PHOTO.to_owned());
 		proxy
 			.failures
 			.lock()
@@ -497,7 +524,6 @@ mod tests {
 		proxy.forget_everything().await;
 
 		assert!(proxy.cache.lock().await.get(PHOTO).is_none());
-		assert!(proxy.windowed.lock().await.is_empty());
 		assert!(proxy.failures.lock().await.is_empty());
 		assert!(proxy.flights.is_empty().await);
 	}
@@ -532,6 +558,7 @@ mod tests {
 			upstream(403),
 			None,
 			false,
+			proxy.epoch(),
 		)
 		.await;
 		let failure = proxy.failure_of(&ogmedia_src(renewed)).await;
@@ -542,6 +569,7 @@ mod tests {
 			upstream(200),
 			None,
 			false,
+			proxy.epoch(),
 		)
 		.await;
 

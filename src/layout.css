@@ -26,6 +26,8 @@
 	--border: oklch(1 0 0 / 10%);
 	--input: oklch(1 0 0 / 15%);
 	--ring: oklch(0.556 0 0);
+	--focus-ring: color-mix(in oklab, var(--foreground) 40%, transparent);
+	--focus-ring-offset: 0px;
 	--chart-1: oklch(0.905 0.182 98.111);
 	--chart-2: oklch(86.521% 0.17664 90.372);
 	--chart-3: oklch(0.681 0.162 75.834);
@@ -41,6 +43,8 @@
 	--sidebar-ring: oklch(0.556 0 0);
 	--message-bubble-in: oklch(0.7882 0.1455 228.36);
 	--message-bubble-out: oklch(0.8618 0.1973 89.76);
+	--mature-cover: oklch(0.36 0.12 295);
+	--mature-cover-foreground: oklch(0.95 0.03 295);
 	--stack-scrim: 0.8;
 	--stack-edge: -1px 0 0 oklch(1 0 0 / 10%);
 	--list-rail: 117px;
@@ -67,6 +71,7 @@
 	--color-chart-2: var(--chart-2);
 	--color-chart-1: var(--chart-1);
 	--color-ring: var(--ring);
+	--color-focus-ring: var(--focus-ring);
 	--color-input: var(--input);
 	--color-border: var(--border);
 	--color-destructive: var(--destructive);
@@ -86,6 +91,8 @@
 	--color-background: var(--background);
 	--color-message-bubble-in: var(--message-bubble-in);
 	--color-message-bubble-out: var(--message-bubble-out);
+	--color-mature-cover: var(--mature-cover);
+	--color-mature-cover-foreground: var(--mature-cover-foreground);
 	--radius-sm: calc(var(--radius) * 0.6);
 	--radius-md: calc(var(--radius) * 0.8);
 	--radius-lg: var(--radius);
@@ -96,8 +103,18 @@
 
 	--container-row: 9rem;
 
-	--text-2xs: 0.6875rem; /* 11px */
-	--text-3xs: 0.625rem; /* 10px */
+	--text-2xs: calc(0.6875rem * var(--text-scale, 1)); /* 11px */
+	--text-3xs: calc(0.625rem * var(--text-scale, 1)); /* 10px */
+	--text-xs: calc(0.75rem * var(--text-scale, 1));
+	--text-sm: calc(0.875rem * var(--text-scale, 1));
+	--text-base: calc(1rem * var(--text-scale, 1));
+	--text-lg: calc(1.125rem * var(--text-scale, 1));
+	--text-xl: calc(1.25rem * var(--text-scale, 1));
+	--text-2xl: calc(1.5rem * var(--text-scale, 1));
+	--text-3xl: calc(1.875rem * var(--text-scale, 1));
+	--text-4xl: calc(2.25rem * var(--text-scale, 1));
+	--text-5xl: calc(3rem * var(--text-scale, 1));
+	--text-6xl: calc(3.75rem * var(--text-scale, 1));
 
 	--spacing-avatar: 37.5px;
 	--spacing-list-rail: var(--list-rail);
@@ -133,6 +150,9 @@
 
 	--spacing-count-badge: 5.5px;
 
+	--shadow-refresh-disc:
+		0 1.75px 3.5px rgb(0 0 0 / 0.12), 0 1px 4px rgb(0 0 0 / 0.24);
+
 	/* elbow that joins a quoted reply to the message replying to it */
 	--radius-quote-connector: 8px;
 
@@ -143,12 +163,12 @@
 }
 
 /* .photo-grid column-count thresholds, queried against the nearest
-   @container/photo-grid ancestor. Values are the former viewport breakpoints
-   (360/640/768/1024/1280) minus 2rem page padding (p-4) so full-page grids
-   keep the same column counts (modulo a classic scrollbar's width, which
+   @container/photo-grid ancestor. Values are viewport widths
+   (320/640/768/1024/1280) minus 2rem page padding (p-4) so full-page grids
+   change their column counts there (modulo a classic scrollbar's width, which
    viewport queries included but a container's content box does not). */
 @theme {
-	--container-grid3: 328px;
+	--container-grid3: 288px;
 	--container-grid4: 608px;
 	--container-grid5: 736px;
 	--container-grid6: 992px;
@@ -165,12 +185,48 @@
 	--container-gaymoji8: 672px;
 }
 
+/* 1rem as the system's text size draws it: 16px, or 32px with text at 200%.
+   Icons grow half as fast, so they still fit the boxes around them. */
+@property --text-rem {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 16px;
+}
+
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
 	}
+	:focus-visible {
+		@apply scroll-m-2 focus-ring;
+	}
+	:root:not([data-hover-pointer]) :is(input, textarea):focus-visible {
+		outline-style: none;
+	}
+	:where(p, li) :where(a):focus-visible {
+		@apply rounded-sm;
+	}
 	body {
 		@apply bg-background text-foreground;
+		font-size: var(--text-base);
+		--text-rem: calc(1lh / 1.5);
+		--icon-unit: max(--spacing(1), --spacing(0.5) + var(--text-rem) / 8);
+		--control-growth: max(
+			0px,
+			var(--text-rem) * 1.25 + --spacing(2) - --spacing(9)
+		);
+		--composer-line-height: max(
+			--spacing(11),
+			var(--text-rem) * 1.25 + --spacing(5.5)
+		);
+		--chat-header-height: max(
+			--spacing(19),
+			var(--text-rem) * 2.75 + --spacing(2)
+		);
+	}
+	svg,
+	[data-slot="checkbox"] {
+		--spacing: var(--icon-unit);
 	}
 	html {
 		@apply font-sans;
@@ -187,6 +243,7 @@ body {
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
 	--nav-height: 4rem;
+	--child-safety-bar-height: 4.5rem;
 	--slider-thumb-size: 1.5rem;
 	--selection-bar-height: 4.75rem;
 	--content-pb: calc(var(--nav-height) + var(--safe-area-bottom));
@@ -201,9 +258,27 @@ body {
 	shape-rendering: geometricPrecision;
 }
 
+:root[data-child-safety-bar],
+:root[data-child-safety-bar] body {
+	--nav-height: calc(4rem + var(--child-safety-bar-height));
+}
+
 :root[data-keyboard-shrinks-page],
 :root[data-keyboard-shrinks-page] body {
 	--nav-height: 0px;
+}
+
+:root[data-keyboard-shrinks-page]
+	:is(
+		.scroll-pb-nav-clear,
+		.scroll-pb-nav-clear-above-safe-area,
+		.scroll-pb-profile-bar-clear
+	) {
+	scroll-padding-bottom: 0;
+}
+
+:root[data-keyboard-shrinks-page] :is(input, textarea):focus-visible {
+	scroll-margin-bottom: 0;
 }
 
 a {
@@ -238,7 +313,8 @@ textarea,
 	}
 
 	/* Requires an ancestor with @container/photo-grid — columns follow that container's width, not the viewport.
-	   Only cells may be direct children because corner rules apply based on position. */
+	   Only cells may be direct children because corner rules apply based on position, except for
+	   display:contents .row wrappers (holding cells or display:contents .cell wrappers) that carry an ARIA grid. */
 	.photo-grid {
 		@apply mx-auto grid w-full max-w-400 flex-1 grid-cols-2 content-start gap-0.5 overflow-clip rounded-grid;
 
@@ -246,10 +322,36 @@ textarea,
 		--grid-radius-bottom: var(--radius-grid);
 		--photo-grid-aspect: 1 / 1;
 
+		:focus-visible {
+			@apply -outline-offset-2;
+		}
+		> * {
+			@apply focus-ring-overlay focus-visible:relative;
+		}
 		> :first-child {
 			border-top-left-radius: var(--grid-radius-top);
 		}
 		> :last-child {
+			border-bottom-right-radius: var(--grid-radius-bottom);
+		}
+		> .row > :not(.cell),
+		> .row > .cell > * {
+			@apply focus-ring-overlay focus-visible:relative;
+		}
+		> .row:first-child > :first-child,
+		> .row:first-child > .cell:first-child > * {
+			border-top-left-radius: var(--grid-radius-top);
+		}
+		> .row:first-child > :last-child,
+		> .row:first-child > .cell:last-child > * {
+			border-top-right-radius: var(--grid-radius-top);
+		}
+		> .row:last-child > :first-child,
+		> .row:last-child > .cell:first-child > * {
+			border-bottom-left-radius: var(--grid-radius-bottom);
+		}
+		> .row:last-child > :last-child,
+		> .row:last-child > .cell:last-child > * {
 			border-bottom-right-radius: var(--grid-radius-bottom);
 		}
 	}
@@ -359,6 +461,18 @@ textarea,
 @utility pb-fixed-nav {
 	padding-bottom: calc(0.5rem + var(--safe-area-bottom));
 }
+@utility p-safe {
+	padding-top: var(--safe-area-top);
+	padding-right: var(--safe-area-right);
+	padding-bottom: var(--safe-area-bottom);
+	padding-left: var(--safe-area-left);
+}
+@utility p-safe-* {
+	padding-top: calc(--spacing(--value(integer)) + var(--safe-area-top));
+	padding-right: calc(--spacing(--value(integer)) + var(--safe-area-right));
+	padding-bottom: calc(--spacing(--value(integer)) + var(--safe-area-bottom));
+	padding-left: calc(--spacing(--value(integer)) + var(--safe-area-left));
+}
 @utility px-safe {
 	padding-left: var(--safe-area-left);
 	padding-right: var(--safe-area-right);
@@ -367,14 +481,102 @@ textarea,
 	padding-left: calc(--spacing(--value(integer)) + var(--safe-area-left));
 	padding-right: calc(--spacing(--value(integer)) + var(--safe-area-right));
 }
+@utility inset-x-safe {
+	left: var(--safe-area-left);
+	right: var(--safe-area-right);
+}
+@utility inset-x-safe-* {
+	left: calc(--spacing(--value(integer)) + var(--safe-area-left));
+	right: calc(--spacing(--value(integer)) + var(--safe-area-right));
+}
 @utility pb-nav-clear {
 	padding-bottom: calc(0.5rem + var(--content-pb) + var(--bar-content-gap));
 }
+@utility scroll-pb-nav-clear {
+	scroll-padding-bottom: calc(
+		0.5rem + var(--content-pb) + var(--bar-content-gap)
+	);
+}
+@utility scroll-pb-nav-clear-above-safe-area {
+	scroll-padding-bottom: calc(
+		0.5rem + var(--nav-height) + var(--bar-content-gap)
+	);
+}
+@utility scroll-pb-save-bar-clear {
+	scroll-padding-bottom: calc(
+		0.5rem + var(--content-pb) + var(--bar-content-gap) + --spacing(15) +
+			var(--control-growth)
+	);
+}
+@utility scroll-pb-profile-bar-clear {
+	scroll-padding-bottom: calc(
+		0.5rem + var(--nav-height) + var(--bar-content-gap) + --spacing(16)
+	);
+}
 @utility pt-header-clear-* {
-	padding-top: calc(--spacing(--value(integer)) + var(--bar-content-gap));
+	padding-top: calc(
+		--spacing(--value(integer)) + var(--bar-content-gap) +
+			var(--control-growth)
+	);
+}
+@utility scroll-pt-header-clear-* {
+	scroll-padding-top: calc(
+		--spacing(--value(integer)) + var(--bar-content-gap) +
+			var(--control-growth)
+	);
 }
 @utility bottom-nav-clear {
 	bottom: calc(var(--nav-clear) + var(--safe-area-bottom));
+}
+@utility focus-ring {
+	@apply outline-2 outline-offset-(--focus-ring-offset) outline-focus-ring outline-solid;
+}
+@utility focus-ring-overlay {
+	&:focus-visible {
+		isolation: isolate;
+		outline-style: none;
+	}
+	&:focus-visible::after {
+		@apply focus-ring;
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 10;
+		border-radius: inherit;
+		pointer-events: none;
+		outline-offset: -2px;
+		box-shadow: inset 0 0 0 4px var(--color-background);
+	}
+}
+@utility focus-ring-icon {
+	&:focus-visible {
+		outline-style: none;
+	}
+	&:focus-visible::after {
+		@apply focus-ring;
+		content: "";
+		position: absolute;
+		top: 50%;
+		inset-inline-start: calc(
+			var(--icon-start, 0px) + var(--icon-size, var(--icon-unit) * 5) / 2
+		);
+		width: var(--icon-ring, 2.25rem);
+		height: var(--icon-ring, 2.25rem);
+		margin-top: calc(var(--icon-ring, 2.25rem) / -2);
+		margin-inline-start: calc(var(--icon-ring, 2.25rem) / -2);
+		border-radius: 9999px;
+		pointer-events: none;
+	}
+}
+@utility map-focus-ring {
+	--focus-ring: color-mix(in oklab, var(--background) 50%, transparent);
+	& .leaflet-container {
+		outline-offset: -2px !important;
+	}
+	& .leaflet-control-attribution a {
+		outline-offset: -2px;
+		scroll-margin: 0;
+	}
 }
 @utility max-h-photo {
 	max-height: min(70vh, 500px);
@@ -449,25 +651,51 @@ textarea,
 }
 
 .toast[data-styled="true"] {
+	--toast-close-button-start: auto;
+	--toast-close-button-end: 0;
+	--toast-close-button-transform: translate(35%, -35%);
 	background-color: var(--color-accent) !important;
 	color: var(--popover) !important;
 	border-radius: 1.25rem !important;
 	border: 1px solid var(--color-border) !important;
+	font-size: calc(13px * var(--text-scale, 1)) !important;
+	flex-wrap: wrap;
+}
+
+.toast[data-styled="true"] [data-content] {
+	flex-basis: 8em !important;
+}
+
+.toast[data-styled="true"] [data-button] {
+	height: auto !important;
+	min-height: calc(24px * var(--text-scale, 1));
+	font-size: calc(12px * var(--text-scale, 1)) !important;
+}
+
+.toast[data-styled="true"] [data-button] + [data-button] {
+	margin-inline-start: 0 !important;
+}
+
+.toast[data-styled="true"]:dir(rtl) {
+	--toast-close-button-start: 0;
+	--toast-close-button-end: auto;
+	--toast-close-button-transform: translate(-35%, -35%);
 }
 
 .toast[data-styled="true"] [data-close-button] {
-	background-color: var(--color-accent) !important;
-	color: var(--popover) !important;
+	background-color: var(--color-popover) !important;
+	color: var(--color-popover-foreground) !important;
 	border-color: var(--color-border) !important;
 }
 
 .toast[data-styled="true"] [data-close-button]:hover {
-	background-color: var(--popover) !important;
-	color: var(--color-accent) !important;
+	background-color: var(--color-secondary) !important;
 }
 
-:root:not([data-hover-pointer]) .toast [data-close-button] {
-	display: none;
+:root:not([data-hover-pointer])
+	.toast:not(.toast-lasting)
+	[data-close-button]:not(:focus-visible) {
+	clip-path: inset(50%);
 }
 
 .incoming-message-toast[data-sonner-toast] {
@@ -588,7 +816,7 @@ textarea,
 }
 
 @utility media-pill {
-	@apply bg-popover/20 scrim;
+	@apply bg-black/50 scrim;
 }
 
 @utility media-disc {
@@ -596,6 +824,14 @@ textarea,
 
 	@variant hover {
 		@apply bg-black/75;
+	}
+}
+
+@utility floating-chip {
+	@apply rounded-4xl scrim backdrop-filter-(--bd-chip);
+
+	@variant dark {
+		@apply bg-background/60;
 	}
 }
 
@@ -607,9 +843,9 @@ textarea,
 	--bd-rail: blur(16px);
 	--bd-panel: blur(24px);
 	--bd-chip: blur(40px);
-	--pill-frost: url(#frost-pill-40);
-	--chip-frost: url(#frost-tile-6) url(#frost-round-40);
-	--veil-frost: url(#frost-tile-1) url(#frost-round-8);
+	--photo-blur-pill: url(#photo-blur-pill-40);
+	--photo-blur-circle: url(#photo-blur-tile-2) blur(10cqw);
+	--photo-blur-circle-light: url(#photo-blur-tile-1) blur(8px);
 	--glass-controls-bg: rgba(0, 0, 0, 0.4);
 	--glass-controls-subdued-bg: rgba(0, 0, 0, 0.2);
 	--scrim: none;
@@ -619,8 +855,7 @@ textarea,
 	--bd-rail: blur(12px);
 	--bd-panel: blur(16px);
 	--bd-chip: blur(24px);
-	--pill-frost: url(#frost-pill-24);
-	--chip-frost: url(#frost-tile-6) url(#frost-round-24);
+	--photo-blur-pill: url(#photo-blur-pill-24);
 	--bar-content-gap: 0.75rem;
 }
 
@@ -838,7 +1073,7 @@ textarea,
 		rgba(0, 0, 0, 1) 100%
 	);
 }
-:root[data-backdrop-blur="off"] .frost {
+:root[data-backdrop-blur="off"] .photo-blur {
 	display: none;
 }
 :root[data-backdrop-blur="off"] .pblur-scrim {
@@ -891,6 +1126,61 @@ textarea,
 	}
 }
 
+@media (prefers-contrast: more) {
+	:root {
+		--muted-foreground: oklch(0.84 0 0);
+		--border: oklch(1 0 0 / 40%);
+		--input: oklch(1 0 0 / 40%);
+		--focus-ring: var(--foreground);
+	}
+}
+
+/* Windows contrast themes drop every fill, so whatever only a fill tells apart
+   takes a system color instead. */
+@media (forced-colors: active) {
+	[role="radio"][aria-checked="true"],
+	[role="tab"][aria-selected="true"],
+	[data-slot="toggle"][aria-pressed="true"],
+	[data-slot="button"][data-active],
+	[data-slot="navbar"] [aria-current="page"],
+	[data-slot="switch"][aria-checked="true"],
+	[data-slot="slider-range"],
+	[data-slot="progress-indicator"] {
+		forced-color-adjust: none;
+		border-color: Highlight;
+		background-color: Highlight;
+		color: HighlightText;
+	}
+
+	/* The tab's own active color would outrank this. */
+	[data-slot="navbar"] [aria-current="page"] {
+		color: HighlightText !important;
+	}
+
+	[data-slot="slider-track"],
+	[data-slot="progress"] {
+		outline: 1px solid CanvasText;
+	}
+
+	[data-slot="slider-thumb"],
+	[data-slot="switch-thumb"] {
+		forced-color-adjust: none;
+		background-color: CanvasText;
+	}
+
+	[data-slot="switch"][aria-checked="true"] [data-slot="switch-thumb"] {
+		background-color: HighlightText;
+	}
+
+	[data-slot="slider-thumb"] {
+		outline: 1px solid Canvas;
+	}
+
+	[data-slot="message-bubble"] {
+		outline: 1px solid CanvasText;
+	}
+}
+
 @supports not (
 	(-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
 ) {
@@ -905,7 +1195,7 @@ textarea,
 		--scrim: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45));
 	}
 	:root:root .pblur-layer,
-	:root:root .frost {
+	:root:root .photo-blur {
 		display: none;
 	}
 	:root:root .pblur-bg {

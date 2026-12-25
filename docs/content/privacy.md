@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective date: 2026-11-03
+Effective date: 2026-12-14
 
 Open Grind Governance, an unregistered project represented by Viktor Shchelochkov, makes the Open Grind app and runs the servers below. Contact: [admin@opengrind.org](mailto:admin@opengrind.org)
 
@@ -10,7 +10,7 @@ For the features you use, the app sends data straight to these services over enc
 
 **Required:**
 
-- **Grindr**: everything you do on Grindr, including sign-in details, profile, photos, messages and location. [Policy](https://www.grindr.com/privacy-policy)
+- **Grindr**: everything you do on Grindr, including sign-in details, profile, photos, messages, voice messages and location. [Policy](https://www.grindr.com/privacy-policy)
 - **OpenStreetMap**: map tiles for the area shown. [Policy](https://osmfoundation.org/wiki/Privacy_Policy)
 
 **Optional:**
@@ -23,15 +23,18 @@ For the features you use, the app sends data straight to these services over enc
   - **GIPHY**: your GIF searches and language, the GIFs you load, and that you use Grindr. [Policy](https://support.giphy.com/hc/en-us/articles/360032872931-GIPHY-Privacy-Policy)
 - Only when using the **reCAPTCHA helper add-on**:
   - **Google**: device information, whenever Grindr asks for a captcha. [Policy](https://policies.google.com/privacy)
-- Only in **Fast mode** for notifications (the **FCM service add-on**):
+- Only in **Fast Mode** for notifications with the **FCM service add-on**:
   - **Google**: this device's Firebase installation ID and push token, and every notification Grindr sends through Firebase, including sender names and message text. [Policy](https://policies.google.com/privacy)
   - **Grindr**: that push token, so it can send your notifications.
+- Only in **Fast Mode** for notifications with **push.opengrind.org**:
+  - **push.opengrind.org**: see [below](#push-opengrind-org).
+  - **Grindr**: the push token of the server's emulated device, so it can send your notifications there.
 
 To stop sending data, turn the feature off or sign out. To delete data a service holds, ask that service; for Grindr, delete your Grindr account.
 
 ## Open Grind servers and websites
 
-Your IP address is only used to answer your requests, and it's not stored.
+Your IP address is only used to answer your requests and to limit abuse. We keep nothing from it for more than an hour.
 
 - **opengrind.org**: this website.
 - **git.opengrind.org**: the app's update checks and add-on downloads.
@@ -43,11 +46,33 @@ Your IP address is only used to answer your requests, and it's not stored.
   - _Only if you join a Matrix chat room_: keeps a copy of the messages and member names of Open Grind's Matrix rooms for as long as the rooms exist, as every server in a room does.
 - **admin@opengrind.org**:
   - _Only if you send an email_: keeps your emails until your request is handled.
-- **apns.opengrind.org**:
-  - _Only if you enable notifications on iOS_: through your fcm-relay, receives your iPhone's push token and encrypted notifications, which it can't read, passes them to **Apple Inc. (US)** with the explicit consent you give when you set it up (GDPR Art. 49(1)(a)), and forgets them within 24 hours. Apple isn't certified under the EU-US Data Privacy Framework, so EU data protection law may not protect this data in the US. You withdraw this consent by turning notifications off.
+- **push.opengrind.org**: see [below](#push-opengrind-org).
 
-Legal basis: our legitimate interest in running these services (GDPR Art. 6(1)(f)).
+Legal basis: our legitimate interest in running these services (GDPR Art. 6(1)(f)), except for push.opengrind.org.
 
 You can ask us for access to, correction, deletion or restriction of your data, and complain to a data protection authority.
 
 You can object to this processing at any time.
+
+### push.opengrind.org {#push-opengrind-org}
+
+_Only if you turn on Fast Mode with push.opengrind.org_: receives your Grindr notifications and passes them to your phone. Everything stays in memory. [How it works](/guides/push-service)
+
+- **What it passes on:** your Grindr notifications, including sender names, message text and profile IDs. They can reveal your sexual orientation. It encrypts them for your phone and doesn't keep them.
+- **What it keeps:** the credentials of the emulated Android device that receives your notifications, your phone's push address, the keys used to encrypt for your phone, and when it last passed a notification on.
+- **How long:** until you turn notifications off or sign out, until your push address stops working, or until the server restarts or needs the room.
+- **Who else receives data:**
+  - **Google Cloud** (Netherlands) runs the server as our processor. [Terms](https://cloud.google.com/terms/data-processing-addendum)
+  - **Google** delivers Grindr's notifications to the server and can read them. [Policy](https://policies.google.com/privacy)
+  - _On Android_: **your UnifiedPush app's server**, which you choose and which may be outside the EU, gets your notifications encrypted. It can see when they arrive.
+  - _On iPhone_: **Apple Inc.** (US) gets your push token and your notifications encrypted. It can see when they arrive and for which app. Apple isn't certified under the EU-US Data Privacy Framework, so EU data protection law may not protect this data in the US. [Policy](https://www.apple.com/legal/privacy/)
+- **Legal basis:** your explicit consent (GDPR Art. 6(1)(a) and Art. 9(2)(a), and on iPhone Art. 49(1)(a) for passing data to Apple). Withdraw it at any time by turning notifications off.
+- **Your rights:** the server can't tell which record belongs to whom, so we can't find yours for you (GDPR Art. 11). Turning notifications off deletes it.
+
+### Open Grind Notifications {#open-grind-notifications}
+
+_Only if you use [Open Grind Notifications](/guides/open-grind-notifications)_, the iPhone app for copies of Open Grind you sign yourself. It sends its push token and encryption keys to push.opengrind.org when you pair it or send a test notification. Everything [above](#push-opengrind-org) applies.
+
+If you run your own server, push.opengrind.org only passes your notifications to Apple, encrypted.
+
+Tap "Unpair" or turn Fast Mode off in Open Grind to delete your record from the server.

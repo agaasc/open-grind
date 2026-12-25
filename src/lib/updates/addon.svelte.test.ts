@@ -110,6 +110,27 @@ describe("the add-on activity the sign-in screen observes", () => {
 		expect(listener).toHaveBeenCalledOnce();
 	});
 
+	it("stops telling a listener about installs once it unsubscribes", async () => {
+		const { addonUpdates, onAddonInstalled } =
+			await import("./addon.svelte");
+		const kept = vi.fn(() => Promise.resolve());
+		const dropped = vi.fn(() => Promise.resolve());
+		onAddonInstalled({ component: "google-oauth", listener: kept });
+		const unsubscribe = onAddonInstalled({
+			component: "google-oauth",
+			listener: dropped,
+		});
+		readiness["google-oauth"] = ready("install");
+
+		unsubscribe();
+		await addonUpdates.installNow();
+		emitOutcome(outcomeOf("google-oauth"));
+		await settled();
+
+		expect(kept).toHaveBeenCalledOnce();
+		expect(dropped).not.toHaveBeenCalled();
+	});
+
 	it("does not count an install the user canceled", async () => {
 		const { addonActivity, addonUpdates } = await import("./addon.svelte");
 		readiness["google-oauth"] = ready("install");
@@ -147,7 +168,7 @@ describe("the add-on activity the sign-in screen observes", () => {
 		await addonUpdates.installNow();
 
 		expect(toasts.showUpToDate).toHaveBeenCalledExactlyOnceWith(
-			"The Google OAuth app is up to date",
+			"The Open Grind Google OAuth app is up to date",
 		);
 	});
 });
@@ -202,7 +223,7 @@ describe("the reCAPTCHA helper's update flow", () => {
 		await recaptchaUpdates.installNow();
 
 		expect(toasts.showUpToDate).toHaveBeenCalledExactlyOnceWith(
-			"The reCAPTCHA helper is up to date",
+			"The Open Grind reCAPTCHA helper is up to date",
 		);
 	});
 });
@@ -280,7 +301,7 @@ describe("whether the Google OAuth app is published for this device", () => {
 		});
 		const { addonPublishedHere } = await import("./addon.svelte");
 
-		expect(await addonPublishedHere()).toBe(false);
+		expect(await addonPublishedHere("google-oauth")).toBe(false);
 		expect(api.getUpdateReadiness).toHaveBeenCalledExactlyOnceWith(
 			"google-oauth",
 		);
@@ -296,7 +317,7 @@ describe("whether the Google OAuth app is published for this device", () => {
 			unsupported({ reason: "undetermined" }),
 		] satisfies Readiness[]) {
 			readiness["google-oauth"] = answer;
-			expect(await addonPublishedHere()).toBe(true);
+			expect(await addonPublishedHere("google-oauth")).toBe(true);
 		}
 	});
 
@@ -304,6 +325,6 @@ describe("whether the Google OAuth app is published for this device", () => {
 		api.getUpdateReadiness.mockRejectedValue(new Error("plugin gone"));
 		const { addonPublishedHere } = await import("./addon.svelte");
 
-		expect(await addonPublishedHere()).toBe(true);
+		expect(await addonPublishedHere("google-oauth")).toBe(true);
 	});
 });

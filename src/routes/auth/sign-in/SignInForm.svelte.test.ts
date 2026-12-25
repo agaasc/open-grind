@@ -15,45 +15,38 @@ import {
 	getProfile,
 	isProfileCached,
 } from "#lib/api/users/profiles.ts";
+import { runningOn } from "#lib/test/platform.ts";
+import {
+	callMethodMock,
+	expectReady,
+	fetchRestMock,
+	gotoMock,
+	invalidCredentials,
+	platformMock,
+	resetSignInMocks,
+	settle,
+	submitSignIn,
+	toastMock,
+} from "./sign-in-form-test-helpers";
 import SignInForm from "./SignInForm.svelte";
 
-const { callMethodMock, fetchRestMock, gotoMock, toastMock } = vi.hoisted(
-	() => ({
-		fetchRestMock: vi.fn(),
-		callMethodMock: vi.fn(),
-		gotoMock: vi.fn(),
-		toastMock: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
-	}),
-);
-
-vi.mock("$app/navigation", () => ({ goto: gotoMock }));
+vi.mock("@tauri-apps/plugin-os", async () => ({
+	platform: (await import("./sign-in-form-test-helpers")).platformMock,
+}));
+vi.mock("$app/navigation", async () => ({
+	goto: (await import("./sign-in-form-test-helpers")).gotoMock,
+}));
 vi.mock("#lib/api/methods.ts", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#lib/api/methods.ts")>()),
-	callMethod: callMethodMock,
+	callMethod: (await import("./sign-in-form-test-helpers")).callMethodMock,
 }));
-vi.mock("svelte-sonner", () => ({ toast: toastMock }));
+vi.mock("svelte-sonner", async () => ({
+	toast: (await import("./sign-in-form-test-helpers")).toastMock,
+}));
 vi.mock("#lib/api/transport.ts", async (importOriginal) => ({
 	...(await importOriginal<typeof import("#lib/api/transport.ts")>()),
-	fetchRest: fetchRestMock,
+	fetchRest: (await import("./sign-in-form-test-helpers")).fetchRestMock,
 }));
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-async function submitSignIn() {
-	await fireEvent.input(screen.getByLabelText("Email"), {
-		target: { value: "someone@example.com" },
-	});
-	await fireEvent.input(screen.getByLabelText("Password"), {
-		target: { value: "hunter2" },
-	});
-	await fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-	await settle();
-}
-
-const invalidCredentials = {
-	kind: "Api",
-	message: { code: 4, message: "Invalid input parameters" },
-};
 
 async function cachePreviousProfile() {
 	fetchRestMock.mockResolvedValue({
@@ -72,25 +65,15 @@ async function cachePreviousProfile() {
 	expect(isProfileCached(123)).toBe(true);
 }
 
-function expectReady() {
-	const button = screen.getByRole("button", { name: "Sign in" });
-	expect(button).toHaveProperty("disabled", false);
-	expect(button.getAttribute("aria-busy")).toBe("false");
-}
-
 describe("SignInForm", () => {
 	beforeEach(() => {
-		callMethodMock.mockReset();
-		fetchRestMock.mockReset();
+		resetSignInMocks();
 		clearProfileCaches();
 		accountStatusState.open = false;
 		accountStatusState.status = null;
-		gotoMock.mockReset();
-		toastMock.error.mockReset();
 		requestBlockedAlertState.open = false;
 		requestBlockedAlertState.disable = false;
 		requestBlockedAlertState.kind = "cloudflare";
-		vi.spyOn(console, "error").mockImplementation(() => {});
 	});
 
 	afterEach(() => {
@@ -167,7 +150,7 @@ describe("SignInForm", () => {
 			await settle();
 
 			expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(
-				"Account not registered in Grindr. Register first using the official Grindr app",
+				"This account isn’t registered with Grindr. Sign up in the official Grindr app first.",
 			);
 			expect(gotoMock).not.toHaveBeenCalled();
 		},
@@ -184,9 +167,27 @@ describe("SignInForm", () => {
 		await settle();
 
 		expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(
-			"Something blocked the request before it reached Grindr",
+			"Something is blocking your requests to Grindr",
 		);
 	});
+
+	it.each(["linux", "macos", "windows"] as const)(
+		"opens the Google sign-in screen instead of the sign-in window on %s",
+		async (platform) => {
+			runningOn(platform);
+			render(SignInForm);
+
+			await fireEvent.click(
+				screen.getByRole("button", { name: "Sign in with Google" }),
+			);
+			await settle();
+
+			expect(gotoMock).toHaveBeenCalledExactlyOnceWith(
+				"/auth/sign-in/google",
+			);
+			expect(callMethodMock).not.toHaveBeenCalled();
+		},
+	);
 
 	it("sends a missing Google OAuth app to the Google sign-in screen", async () => {
 		callMethodMock.mockRejectedValue({
@@ -237,7 +238,7 @@ describe("SignInForm", () => {
 		await settle();
 
 		expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(
-			untrustedCompanionMessage,
+			untrustedCompanionMessage(),
 		);
 		expect(gotoMock).toHaveBeenCalledExactlyOnceWith(
 			"/auth/sign-in/google?paste",
@@ -257,7 +258,7 @@ describe("SignInForm", () => {
 		await settle();
 
 		expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(
-			refusedCompanionMessage,
+			refusedCompanionMessage(),
 		);
 		expect(gotoMock).toHaveBeenCalledExactlyOnceWith(
 			"/auth/sign-in/google?paste",
@@ -400,111 +401,6 @@ describe("SignInForm", () => {
 		},
 	);
 
-	it.each([
-		["disabled", false],
-		["check failed", new Error("Assignment check failed")],
-	])(
-		"reports wrong credentials when the CAPTCHA assignment is unavailable (%s)",
-		async (_name, assignment) => {
-			callMethodMock.mockRejectedValueOnce(invalidCredentials);
-			if (assignment === false)
-				callMethodMock.mockResolvedValueOnce(false);
-			else callMethodMock.mockRejectedValueOnce(assignment);
-			render(SignInForm);
-
-			await submitSignIn();
-
-			expect(callMethodMock).toHaveBeenCalledTimes(2);
-			expect(callMethodMock).toHaveBeenLastCalledWith(
-				"recaptcha_first_party_enabled",
-			);
-			expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(
-				"Invalid email or password",
-			);
-			expect(gotoMock).not.toHaveBeenCalled();
-			expectReady();
-		},
-	);
-
-	it.each([
-		[
-			"unsupportedPlatform",
-			"This account needs captcha verification, available through the Open Grind reCAPTCHA helper on Android.",
-		],
-		[
-			"addonUnavailable",
-			"Install the Open Grind reCAPTCHA helper to sign in to this account.",
-		],
-		[
-			"addonDisabled",
-			"Enable the Open Grind reCAPTCHA helper to sign in to this account.",
-		],
-		[
-			"addonUntrusted",
-			"The installed reCAPTCHA helper isn't the official Open Grind build.",
-		],
-		[
-			"grindrMissing",
-			"The reCAPTCHA helper needs the Grindr app installed to verify this sign-in.",
-		],
-		["failed", "Captcha verification failed. Try again."],
-		["cancelled", null],
-	])(
-		"handles the CAPTCHA helper's %s result without retrying",
-		async (reason, message) => {
-			callMethodMock
-				.mockRejectedValueOnce(invalidCredentials)
-				.mockResolvedValueOnce(true)
-				.mockRejectedValueOnce({
-					kind: "Recaptcha",
-					message: { reason },
-				});
-			render(SignInForm);
-
-			await submitSignIn();
-
-			expect(callMethodMock).toHaveBeenCalledTimes(3);
-			expect(callMethodMock).toHaveBeenLastCalledWith(
-				"mint_recaptcha_token",
-				{ action: "login" },
-			);
-			if (message === null)
-				expect(toastMock.error).not.toHaveBeenCalled();
-			else
-				expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(
-					message,
-				);
-			expect(gotoMock).not.toHaveBeenCalled();
-			expectReady();
-		},
-	);
-
-	it.each([
-		[invalidCredentials, "Invalid email or password"],
-		[{ kind: "Unauthorized" }, "Invalid email or password"],
-		[
-			{ kind: "Api", message: { code: 9, message: "Something broke" } },
-			"Error 9: Something broke",
-		],
-	])(
-		"reports a failed CAPTCHA retry exactly once (%j)",
-		async (failure, message) => {
-			callMethodMock
-				.mockRejectedValueOnce(invalidCredentials)
-				.mockResolvedValueOnce(true)
-				.mockResolvedValueOnce("captcha-token")
-				.mockRejectedValueOnce(failure);
-			render(SignInForm);
-
-			await submitSignIn();
-
-			expect(callMethodMock).toHaveBeenCalledTimes(4);
-			expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(message);
-			expect(gotoMock).not.toHaveBeenCalled();
-			expectReady();
-		},
-	);
-
 	it.each(["Google", "Facebook"])(
 		"silently restores the form after cancelled %s sign-in",
 		async (vendor) => {
@@ -549,7 +445,25 @@ describe("SignInForm", () => {
 		await submitSignIn();
 
 		expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(
-			"Invalid email or password",
+			"Incorrect email or password",
 		);
 	});
+});
+
+describe("Sign in with Apple", () => {
+	afterEach(() => {
+		cleanup();
+		platformMock.mockReturnValue("macos");
+	});
+
+	it.each(["android", "ios", "macos", "windows", "linux"])(
+		"is offered on %s",
+		(platform) => {
+			platformMock.mockReturnValue(platform);
+			render(SignInForm);
+			expect(
+				screen.getByRole("button", { name: "Sign in with Apple" }),
+			).toBeTruthy();
+		},
+	);
 });

@@ -1,38 +1,38 @@
 use std::cell::{Cell, RefCell};
-use std::ptr::NonNull;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use block2::{DynBlock, RcBlock};
 use objc2::rc::{Retained, Weak};
-use objc2::runtime::{
-	AnyObject, NSObject, NSObjectProtocol, ProtocolObject, Sel,
-};
+use objc2::runtime::{NSObject, Sel};
 use objc2::{
 	define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_foundation::{
-	NSArray, NSError, NSNotification, NSNotificationCenter, NSNotificationName,
-	NSNumber, NSOperationQueue, NSString, NSValue,
+	NSArray, NSNotification, NSNotificationCenter, NSNotificationName,
+	NSNumber, NSObjectNSDelayedPerforming, NSRunLoopCommonModes, NSString,
+	NSValue,
 };
 use objc2_ui_kit::{
-	NSValueUIGeometryExtensions, UICoordinateSpace,
+	NSValueUIGeometryExtensions, UICoordinateSpace, UIEdgeInsets,
 	UIKeyboardAnimationCurveUserInfoKey,
 	UIKeyboardAnimationDurationUserInfoKey,
 	UIKeyboardDidChangeFrameNotification, UIKeyboardDidShowNotification,
 	UIKeyboardFrameEndUserInfoKey, UIKeyboardIsLocalUserInfoKey,
 	UIKeyboardWillChangeFrameNotification, UIKeyboardWillHideNotification,
 	UIKeyboardWillShowNotification, UIResponder, UIScrollView,
-	UIScrollViewKeyboardDismissMode, UIView, UIViewAutoresizing, UIWindow,
+	UIScrollViewContentInsetAdjustmentBehavior,
+	UIScrollViewKeyboardDismissMode, UIView, UIViewAutoresizing,
 };
-use tauri::webview::{PageLoadEvent, PageLoadPayload};
-use tauri::WebviewWindow;
+use tauri::{Manager, WebviewWindow};
 
 use super::geometry::{
-	self, Edges, KeyboardMotion, NativeInsets, PagePoint, Rect,
+	self, Edges, KeyboardLayout, KeyboardMotion, MotionSpan, NativeInsets,
+	Rect, Timing,
 };
-
-type Observer = Retained<ProtocolObject<dyn NSObjectProtocol>>;
+use crate::child_scroller::child_scroller_at;
+use crate::page_point::PagePoint;
+use crate::presenting::presenting;
+use crate::uikit::{self, evaluate, on_main_thread, with_webview, Observer};
 
 const OPEN_LEAD_MS: f64 = 20.0;
 const CLOSE_LEAD_MS: f64 = 3.0;
@@ -56,12 +56,6 @@ struct Placement {
 	sent: Cell<Option<NativeInsets>>,
 	drag_target: Cell<Option<CGPoint>>,
 	drag_scroller: RefCell<Option<Weak<UIScrollView>>>,
-}
-
-#[derive(Clone, Copy)]
-struct Timing {
-	duration: f64,
-	curve: usize,
 }
 
 struct KeyboardChange {
@@ -127,29 +121,22 @@ impl KeyboardFrame {
 		if page_follows {
 			self.catch_up(overlap);
 		}
-		let safe = self.safeAreaInsets();
-		let safe = Edges {
-			top: safe.top,
-			bottom: safe.bottom,
-			left: safe.left,
-			right: safe.right,
+		let layout = KeyboardLayout {
+			safe: self.safeAreaInsets().into(),
+			overlap,
+			page_follows,
 		};
-		let insets = if page_follows {
-			geometry::followed_insets(safe, overlap)
-		} else {
-			geometry::insets(safe, overlap)
-		};
+		let insets = layout.insets();
 		if self.ivars().sent.get() != Some(insets) {
 			self.ivars().sent.set(Some(insets));
-			evaluate(&webview, &geometry::push_script(&insets));
+			evaluate(&webview, &geometry::insets_script(&insets));
 		}
-		let covered = if page_follows { 0.0 } else { overlap };
 		let frame = self.frame();
 		webview.setFrame(CGRect {
 			origin: frame.origin,
 			size: CGSize {
 				width: frame.size.width,
-				height: frame.size.height - covered,
+				height: frame.size.height - layout.covered(),
 			},
 		});
 		if page_follows && overlap > 0.0 {
@@ -168,7 +155,7 @@ impl KeyboardFrame {
 			self.ivars().keyboard.get(),
 			&window.screen().coordinateSpace(),
 		);
-		geometry::keyboard_overlap(rect(self.bounds()), rect(keyboard))
+		geometry::keyboard_overlap(self.bounds().into(), keyboard.into())
 	}
 
 	fn keyboard_will_change(&self, change: KeyboardChange) {
@@ -183,8 +170,8 @@ impl KeyboardFrame {
 		if overlap < travelled {
 			self.ivars().opening.set(None);
 			let mut timing = change.timing;
-			if overlap == 0.0 && timing.duration > 0.0 {
-				timing.duration = timing.duration.max(SHORTEST_CLOSE_SECONDS);
+			if overlap == 0.0 && timing.seconds > 0.0 {
+				timing.seconds = timing.seconds.max(SHORTEST_CLOSE_SECONDS);
 			}
 			self.ride(timing, CLOSE_LEAD_MS);
 		} else if overlap > travelled
@@ -199,31 +186,31 @@ impl KeyboardFrame {
 		let to = self.keyboard_overlap();
 		self.ivars().travelled.set(to);
 		if from != to {
-			self.push_motion(KeyboardMotion {
+			self.push_motion(timing.motion(MotionSpan {
 				from,
 				to,
-				duration: timing.duration * 1000.0,
 				started_at: epoch_milliseconds() + lead_ms,
-				curve: geometry::timing_curve(timing.curve),
-			});
+			}));
 		}
 		self.setNeedsLayout();
 		self.layoutIfNeeded();
 	}
 
 	fn catch_up(&self, overlap: f64) {
-		let travelled = self.ivars().travelled.get();
-		if self.ivars().opening.get().is_some() || overlap == travelled {
-			return;
+		if self.ivars().opening.get().is_none()
+			&& overlap != self.ivars().travelled.get()
+		{
+			self.jump(overlap);
 		}
-		self.ivars().travelled.set(overlap);
-		self.push_motion(KeyboardMotion {
-			from: travelled,
-			to: overlap,
-			duration: 0.0,
+	}
+
+	fn jump(&self, to: f64) {
+		let from = self.ivars().travelled.replace(to);
+		self.push_motion(Timing::INSTANT.motion(MotionSpan {
+			from,
+			to,
 			started_at: epoch_milliseconds(),
-			curve: geometry::timing_curve(0),
-		});
+		}));
 	}
 
 	fn push_motion(&self, motion: KeyboardMotion) {
@@ -242,13 +229,7 @@ impl KeyboardFrame {
 		self.setNeedsLayout();
 		self.layoutIfNeeded();
 		if page_follows && overlap > 0.0 {
-			self.push_motion(KeyboardMotion {
-				from: overlap,
-				to: overlap,
-				duration: 0.0,
-				started_at: epoch_milliseconds(),
-				curve: geometry::timing_curve(0),
-			});
+			self.jump(overlap);
 		}
 		if !page_follows {
 			self.aim_drag_dismiss();
@@ -295,30 +276,25 @@ impl KeyboardFrame {
 		}
 	}
 
-	fn reseed(&self, document_replaced: bool) {
-		if document_replaced {
-			self.ivars().page_follows.set(false);
-			self.ivars().opening.set(None);
-			self.ivars().drag_target.set(None);
-			self.aim_drag_dismiss();
-		}
+	fn forget_page(&self) {
+		self.ivars().page_follows.set(false);
+		self.ivars().opening.set(None);
+		self.ivars().drag_target.set(None);
+		self.aim_drag_dismiss();
+		self.resend_insets();
+	}
+
+	fn resend_insets(&self) {
 		self.ivars().sent.set(None);
 		self.setNeedsLayout();
 	}
 
 	fn after_this_turn(&self, selector: Sel) {
-		let nothing: Option<&AnyObject> = None;
-		let modes = NSArray::from_retained_slice(&[NSString::from_str(
-			"kCFRunLoopCommonModes",
-		)]);
-		let _: () = unsafe {
-			msg_send![
-				self,
-				performSelector: selector,
-				withObject: nothing,
-				afterDelay: 0.0f64,
-				inModes: &*modes
-			]
+		let modes = NSArray::from_slice(&[unsafe { NSRunLoopCommonModes }]);
+		unsafe {
+			self.performSelector_withObject_afterDelay_inModes(
+				selector, None, 0.0, &modes,
+			)
 		};
 	}
 }
@@ -329,54 +305,26 @@ fn epoch_milliseconds() -> f64 {
 		.map_or(0.0, |elapsed| elapsed.as_secs_f64() * 1000.0)
 }
 
-fn rect(rect: CGRect) -> Rect {
-	Rect {
-		x: rect.origin.x,
-		y: rect.origin.y,
-		width: rect.size.width,
-		height: rect.size.height,
-	}
-}
-
-fn presenting(window: &UIWindow) -> bool {
-	window
-		.rootViewController()
-		.and_then(|root| root.presentedViewController())
-		.is_some_and(|presented| !presented.isBeingDismissed())
-}
-
-fn child_scroller_at(
-	webview: &UIView,
-	target: CGPoint,
-) -> Option<Retained<UIScrollView>> {
-	let page: Option<Retained<UIScrollView>> =
-		unsafe { msg_send![webview, scrollView] };
-	let mut view = webview.hitTest_withEvent(target, None);
-	while let Some(current) = view {
-		match current.downcast::<UIScrollView>() {
-			Ok(scroller) => {
-				let is_page = page
-					.as_deref()
-					.is_some_and(|page| std::ptr::eq(page, &*scroller));
-				return (!is_page).then_some(scroller);
-			}
-			Err(current) => view = current.superview(),
+impl From<CGRect> for Rect {
+	fn from(rect: CGRect) -> Self {
+		Self {
+			x: rect.origin.x,
+			y: rect.origin.y,
+			width: rect.size.width,
+			height: rect.size.height,
 		}
 	}
-	None
 }
 
-fn evaluate(webview: &UIView, script: &str) {
-	let script = NSString::from_str(script);
-	let completion: Option<&DynBlock<dyn Fn(*mut AnyObject, *mut NSError)>> =
-		None;
-	let _: () = unsafe {
-		msg_send![
-			webview,
-			evaluateJavaScript: &*script,
-			completionHandler: completion
-		]
-	};
+impl From<UIEdgeInsets> for Edges {
+	fn from(insets: UIEdgeInsets) -> Self {
+		Self {
+			top: insets.top,
+			bottom: insets.bottom,
+			left: insets.left,
+			right: insets.right,
+		}
+	}
 }
 
 fn keyboard_change(notification: &NSNotification) -> Option<KeyboardChange> {
@@ -399,7 +347,7 @@ fn keyboard_change(notification: &NSNotification) -> Option<KeyboardChange> {
 	Some(KeyboardChange {
 		end: unsafe { end.CGRectValue() },
 		timing: Timing {
-			duration: number(unsafe { UIKeyboardAnimationDurationUserInfoKey })
+			seconds: number(unsafe { UIKeyboardAnimationDurationUserInfoKey })
 				.map_or(0.0, |duration| duration.doubleValue()),
 			curve: number(unsafe { UIKeyboardAnimationCurveUserInfoKey })
 				.map_or(0, |curve| curve.unsignedIntegerValue()),
@@ -411,26 +359,16 @@ fn observe(
 	name: &NSNotificationName,
 	handle: impl Fn(&KeyboardFrame, &NSNotification) + 'static,
 ) -> Observer {
-	let block = RcBlock::new(move |notification: NonNull<NSNotification>| {
-		let notification = unsafe { notification.as_ref() };
+	uikit::observe(name, move |_, notification| {
 		DRIVER.with_borrow(|driver| {
 			if let Some(driver) = driver {
 				handle(&driver.frame, notification);
 			}
 		});
-	});
-	unsafe {
-		NSNotificationCenter::defaultCenter()
-			.addObserverForName_object_queue_usingBlock(
-				Some(name),
-				None,
-				Some(&NSOperationQueue::mainQueue()),
-				&block,
-			)
-	}
+	})
 }
 
-fn drive(mtm: MainThreadMarker, webview: Retained<UIView>) {
+fn attach(mtm: MainThreadMarker, webview: Retained<UIView>) {
 	let Some(host) = webview.superview() else {
 		tracing::warn!("[keyboard] the webview has no superview");
 		return;
@@ -449,6 +387,11 @@ fn drive(mtm: MainThreadMarker, webview: Retained<UIView>) {
 		};
 	}
 	webview.setAutoresizingMask(UIViewAutoresizing::empty());
+	if let Some(scroller) = uikit::page_scroller(&webview) {
+		scroller.setContentInsetAdjustmentBehavior(
+			UIScrollViewContentInsetAdjustmentBehavior::Never,
+		);
+	}
 
 	let frame = KeyboardFrame::new(mtm, &webview, host.bounds());
 	frame.setAutoresizingMask(
@@ -491,33 +434,25 @@ fn drive(mtm: MainThreadMarker, webview: Retained<UIView>) {
 }
 
 pub fn install(window: &WebviewWindow) {
-	let reached = window.with_webview(|webview| {
-		let Some(mtm) = MainThreadMarker::new() else {
-			tracing::warn!("[keyboard] the webview left the main thread");
-			return;
-		};
-		match unsafe { Retained::retain(webview.inner().cast::<UIView>()) } {
-			Some(webview) => drive(mtm, webview),
-			None => tracing::warn!("[keyboard] the webview is gone"),
-		}
+	with_webview(window, "keyboard", attach);
+}
+
+fn with_frame(
+	window: &WebviewWindow,
+	work: impl FnOnce(&KeyboardFrame) + Send + 'static,
+) {
+	on_main_thread(window.app_handle(), "keyboard", move |_| {
+		DRIVER.with_borrow(|driver| {
+			if let Some(driver) = driver {
+				work(&driver.frame);
+			}
+		});
 	});
-	if let Err(error) = reached {
-		tracing::warn!("[keyboard] could not reach the webview: {error}");
-	}
 }
 
 #[tauri::command]
 pub fn set_keyboard_follow(window: WebviewWindow, follow: bool) {
-	let dispatched = window.run_on_main_thread(move || {
-		DRIVER.with_borrow(|driver| {
-			if let Some(driver) = driver {
-				driver.frame.let_page_follow(follow);
-			}
-		});
-	});
-	if let Err(error) = dispatched {
-		tracing::warn!("[keyboard] could not reach the main thread: {error}");
-	}
+	with_frame(&window, move |frame| frame.let_page_follow(follow));
 }
 
 #[tauri::command]
@@ -529,31 +464,13 @@ pub fn set_keyboard_drag_dismiss(
 		x: point.x,
 		y: point.y,
 	});
-	let dispatched = window.run_on_main_thread(move || {
-		DRIVER.with_borrow(|driver| {
-			if let Some(driver) = driver {
-				driver.frame.let_drag_dismiss(target);
-			}
-		});
-	});
-	if let Err(error) = dispatched {
-		tracing::warn!("[keyboard] could not reach the main thread: {error}");
-	}
+	with_frame(&window, move |frame| frame.let_drag_dismiss(target));
 }
 
-pub fn reseed(window: WebviewWindow, payload: PageLoadPayload<'_>) {
-	let document_replaced = match payload.event() {
-		PageLoadEvent::Started => true,
-		PageLoadEvent::Finished => false,
-	};
-	let dispatched = window.run_on_main_thread(move || {
-		DRIVER.with_borrow(|driver| {
-			if let Some(driver) = driver {
-				driver.frame.reseed(document_replaced);
-			}
-		});
-	});
-	if let Err(error) = dispatched {
-		tracing::warn!("[keyboard] could not reach the main thread: {error}");
-	}
+pub fn forget_page(window: &WebviewWindow) {
+	with_frame(window, KeyboardFrame::forget_page);
+}
+
+pub fn resend_insets(window: &WebviewWindow) {
+	with_frame(window, KeyboardFrame::resend_insets);
 }

@@ -67,7 +67,7 @@ jobs:
           cd "$BUILD_ROOT"
           git init -q .
           git remote add origin "$FORGEJO_SERVER_URL/$FORGEJO_REPOSITORY.git"
-          git fetch -q --depth 1 origin "$FORGEJO_REF_NAME"
+          git fetch -q --depth 1 origin "$FORGEJO_SHA"
           git checkout -q "$FORGEJO_SHA"
           git submodule update --init --recursive
       - name: Check the version
@@ -104,7 +104,9 @@ jobs:
         with:
           name: open-grind-unsigned-android-${{ matrix.provider }}
           path: out/
-          retention-days: 1
+          retention-days: 2
+      - name: List the checksums
+        run: cd out && sha256sum -- *
 
   build-linux:
     if: >-
@@ -131,7 +133,7 @@ jobs:
           cd "$BUILD_ROOT"
           git init -q .
           git remote add origin "$FORGEJO_SERVER_URL/$FORGEJO_REPOSITORY.git"
-          git fetch -q --depth 1 origin "$FORGEJO_REF_NAME"
+          git fetch -q --depth 1 origin "$FORGEJO_SHA"
           git checkout -q "$FORGEJO_SHA"
           git submodule update --init --recursive
       - name: Check the version
@@ -159,7 +161,9 @@ jobs:
         with:
           name: open-grind-unsigned-linux-${{ matrix.provider }}
           path: out/
-          retention-days: 1
+          retention-days: 2
+      - name: List the checksums
+        run: cd out && sha256sum -- *
 
   build-linux-arm64:
     if: >-
@@ -186,7 +190,7 @@ jobs:
           cd "$BUILD_ROOT"
           git init -q .
           git remote add origin "$FORGEJO_SERVER_URL/$FORGEJO_REPOSITORY.git"
-          git fetch -q --depth 1 origin "$FORGEJO_REF_NAME"
+          git fetch -q --depth 1 origin "$FORGEJO_SHA"
           git checkout -q "$FORGEJO_SHA"
           git submodule update --init --recursive
       - name: Check the version
@@ -214,7 +218,9 @@ jobs:
         with:
           name: open-grind-unsigned-linux-arm64-${{ matrix.provider }}
           path: out/
-          retention-days: 1
+          retention-days: 2
+      - name: List the checksums
+        run: cd out && sha256sum -- *
 
   build-windows-x64:
     if: >-
@@ -243,7 +249,7 @@ jobs:
           cd "$BUILD_ROOT"
           git init -q .
           git remote add origin "$FORGEJO_SERVER_URL/$FORGEJO_REPOSITORY.git"
-          git fetch -q --depth 1 origin "$FORGEJO_REF_NAME"
+          git fetch -q --depth 1 origin "$FORGEJO_SHA"
           git checkout -q "$FORGEJO_SHA"
           git submodule update --init --recursive
       - name: Check the version
@@ -266,7 +272,9 @@ jobs:
         with:
           name: open-grind-unsigned-windows-x86_64-${{ matrix.provider }}
           path: out/
-          retention-days: 1
+          retention-days: 2
+      - name: List the checksums
+        run: cd out && sha256sum -- *
 
   build-windows-arm64:
     if: >-
@@ -295,7 +303,7 @@ jobs:
           cd "$BUILD_ROOT"
           git init -q .
           git remote add origin "$FORGEJO_SERVER_URL/$FORGEJO_REPOSITORY.git"
-          git fetch -q --depth 1 origin "$FORGEJO_REF_NAME"
+          git fetch -q --depth 1 origin "$FORGEJO_SHA"
           git checkout -q "$FORGEJO_SHA"
           git submodule update --init --recursive
       - name: Check the version
@@ -318,7 +326,9 @@ jobs:
         with:
           name: open-grind-unsigned-windows-arm64-${{ matrix.provider }}
           path: out/
-          retention-days: 1
+          retention-days: 2
+      - name: List the checksums
+        run: cd out && sha256sum -- *
 
   verify:
     needs:
@@ -344,7 +354,7 @@ jobs:
         run: |
           git init -q .
           git remote add origin "$FORGEJO_SERVER_URL/$FORGEJO_REPOSITORY.git"
-          git fetch -q --depth 1 origin "$FORGEJO_REF_NAME"
+          git fetch -q --depth 1 origin "$FORGEJO_SHA"
           git checkout -q "$FORGEJO_SHA"
       - name: Download builds
         uses: https://code.forgejo.org/forgejo/download-artifact@d8d0a99033603453ad2255e58720b460a0555e1e # v4

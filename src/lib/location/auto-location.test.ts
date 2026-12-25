@@ -9,19 +9,15 @@ import { resetNowForTesting, setNowForTesting } from "#lib/util/clock.ts";
 const {
 	abortStaleMock,
 	preferencesSnapshotMock,
-	permissionToastMock,
 	reportFailureMock,
 	runMock,
 	setPreferencesMock,
-	showErrorToastMock,
 } = vi.hoisted(() => ({
 	abortStaleMock: vi.fn(),
 	preferencesSnapshotMock: vi.fn(),
-	permissionToastMock: vi.fn(),
 	reportFailureMock: vi.fn(),
 	runMock: vi.fn(),
 	setPreferencesMock: vi.fn(),
-	showErrorToastMock: vi.fn(),
 }));
 
 const locationRequestMock = vi.hoisted(() => ({
@@ -37,9 +33,6 @@ const locationRequestMock = vi.hoisted(() => ({
 	generation: 7,
 }));
 
-vi.mock("#lib/api/error-toast.ts", () => ({
-	showErrorToast: showErrorToastMock,
-}));
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
 	preferencesSnapshot: preferencesSnapshotMock,
 	setPreferences: setPreferencesMock,
@@ -49,7 +42,6 @@ vi.mock("./location-request.svelte", () => ({
 }));
 vi.mock("./location-feedback", () => ({
 	reportLocationFailure: reportFailureMock,
-	showLocationPermissionToast: permissionToastMock,
 }));
 
 const {
@@ -252,29 +244,74 @@ describe("autoLocation.resolveGeohash", () => {
 		);
 	});
 
-	it("turns the setting off and explains when permission is refused", async () => {
-		runMock.mockResolvedValue({ status: "denied" });
+	it("turns the setting off and explains what was refused", async () => {
+		const refused = { status: "denied", missing: "precision" } as const;
+		runMock.mockResolvedValue(refused);
 		await expect(autoLocation.resolveGeohash(CURRENT)).resolves.toBe(
 			CURRENT,
 		);
-		expect(permissionToastMock).toHaveBeenCalledTimes(1);
+		expect(reportFailureMock).toHaveBeenCalledExactlyOnceWith(refused);
 		expect(setPreferencesMock).toHaveBeenCalledExactlyOnceWith({
 			autoUpdateLocation: false,
 		});
 	});
 
 	it("reports a failure streak once, and again after a recovery", async () => {
-		runMock.mockResolvedValue({ status: "error", error: "unavailable" });
+		runMock.mockResolvedValue({
+			status: "error",
+			error: "unavailable",
+			reason: "failed",
+		});
 		await autoLocation.resolveGeohash(CURRENT);
 		await autoLocation.resolveGeohash(CURRENT);
-		expect(showErrorToastMock).toHaveBeenCalledTimes(1);
+		expect(reportFailureMock).toHaveBeenCalledTimes(1);
 
 		runMock.mockResolvedValue(ok(metersNorth(250)));
 		await autoLocation.resolveGeohash(CURRENT);
 
-		runMock.mockResolvedValue({ status: "error", error: "unavailable" });
+		runMock.mockResolvedValue({
+			status: "error",
+			error: "unavailable",
+			reason: "failed",
+		});
 		await autoLocation.resolveGeohash(CURRENT);
-		expect(showErrorToastMock).toHaveBeenCalledTimes(2);
+		expect(reportFailureMock).toHaveBeenCalledTimes(2);
+	});
+
+	it("still logs each failure of a streak after the one it reports", async () => {
+		const consoleError = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => {});
+		await autoLocation.resolveGeohash(CURRENT);
+		runMock.mockResolvedValue({
+			status: "error",
+			error: "unavailable",
+			reason: "failed",
+		});
+		await autoLocation.resolveGeohash(CURRENT);
+		await autoLocation.resolveGeohash(CURRENT);
+		await autoLocation.resolveGeohash(CURRENT);
+		expect(reportFailureMock).toHaveBeenCalledTimes(1);
+		expect(consoleError.mock.calls).toEqual([
+			["unavailable"],
+			["unavailable"],
+		]);
+		consoleError.mockRestore();
+	});
+
+	it("passes on why the fix failed so Location Services off gets its own copy", async () => {
+		await autoLocation.resolveGeohash(CURRENT);
+		const disabled = {
+			status: "error",
+			error: "[disabled] - Location services are not enabled.",
+			reason: "disabled",
+		} as const;
+		runMock.mockResolvedValue(disabled);
+		await autoLocation.resolveGeohash(CURRENT);
+		expect(reportFailureMock).toHaveBeenCalledExactlyOnceWith(disabled, {
+			label: "Couldn’t update your location automatically",
+		});
+		expect(setPreferencesMock).not.toHaveBeenCalled();
 	});
 
 	it("gives up on a hung fix instead of blocking the grid", async () => {
@@ -320,7 +357,7 @@ describe("autoLocation.resolveGeohash", () => {
 			await expect(autoLocation.resolveGeohash(CURRENT)).resolves.toBe(
 				CURRENT,
 			);
-			expect(permissionToastMock).not.toHaveBeenCalled();
+			expect(reportFailureMock).not.toHaveBeenCalled();
 			expect(setPreferencesMock).not.toHaveBeenCalled();
 		});
 

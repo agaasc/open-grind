@@ -1,14 +1,16 @@
 import { vi } from "vitest";
 
 import {
+	type AddonKey,
 	APP_COMPONENT,
 	COMPONENT_KEYS,
 	COMPONENT_PACKAGE,
 	type ComponentKey,
 	GOOGLE_OAUTH_COMPONENT,
 } from "./components";
-import type { InstallKind, StagePresenter, UpdateFlow } from "./flow";
+import type { UpdateFlow } from "./flow";
 import type * as UpdateApi from "./index";
+import type { InstallKind, StagePresenter } from "./stage";
 import type * as Toasts from "./toasts";
 import type {
 	Capability,
@@ -19,6 +21,12 @@ import type {
 } from "./types";
 
 const PUBLISHED_TAG = "v1.2.0";
+
+export const addonNames = {
+	"google-oauth": "Open Grind Google OAuth app",
+	recaptcha: "Open Grind reCAPTCHA helper",
+	fcm: "Open Grind FCM service",
+} satisfies Record<AddonKey, string>;
 
 export function installedBy(installer: string): Capability {
 	return {
@@ -210,6 +218,7 @@ export function toastsFake() {
 		dismissStage: vi.fn<typeof Toasts.dismissStage>(),
 		showAddonInstalled: vi.fn<typeof Toasts.showAddonInstalled>(),
 		showInstalled: vi.fn<typeof Toasts.showInstalled>(),
+		showInstallFailed: vi.fn<typeof Toasts.showInstallFailed>(),
 		showManualInstall: vi.fn<typeof Toasts.showManualInstall>(),
 		showProblem: vi.fn<typeof Toasts.showProblem>(),
 		showStage: vi.fn<typeof Toasts.showStage>(),
@@ -231,6 +240,8 @@ export function recorder() {
 			queueMicrotask(() => dismissed?.onDismiss());
 		},
 		problem: (title) => events.push(`problem:${title}`),
+		installFailed: ({ title, tag }) =>
+			events.push(`problem:${title}`, `release:${tag}`),
 		manualInstall: (body) => events.push(`manual:${body}`),
 		installed: ({ tag, kind }) => events.push(`installed:${kind}:${tag}`),
 		upToDate: () => events.push("upToDate"),
@@ -239,6 +250,7 @@ export function recorder() {
 		presenter,
 		events,
 		activate: () => lastShow?.onActivate(),
+		cancel: () => lastShow?.onCancel(),
 		shownKind: () => lastShow?.kind ?? null,
 		swipe: () => lastShow?.onDismiss(),
 		problems: () => events.filter((event) => event.startsWith("problem:")),

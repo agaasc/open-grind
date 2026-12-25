@@ -1,13 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
+import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import { ADDON_KEYS, type AddonKey } from "./components";
+import { unsupportedText } from "./error-copy";
 import type { CheckReport } from "./flow";
-
-const addonNames = {
-	"google-oauth": "Google OAuth app",
-	recaptcha: "reCAPTCHA helper",
-	fcm: "FCM service",
-} satisfies Record<AddonKey, string>;
+import { addonNames } from "./updates-test-helpers";
 
 const addonCases = ADDON_KEYS.map((addon): [AddonKey, string] => [
 	addon,
@@ -102,7 +100,8 @@ describe("the automatic update checks switch", () => {
 		).toEqual({
 			title: "Check updates automatically",
 			description:
-				"Periodically request updates for Open Grind and its add-ons from git.opengrind.org. No personally identifiable information is sent, no requests are stored or analyzed.",
+				"Periodically request updates for Open Grind and its add-ons from git.opengrind.org. No personally identifiable information is sent, and no requests are stored or analyzed.",
+			note: null,
 			blocked: false,
 		});
 	});
@@ -115,7 +114,7 @@ describe("the automatic update checks switch", () => {
 				addonAvailable: false,
 			}).description,
 		).toBe(
-			"Periodically request updates for Open Grind from git.opengrind.org. No personally identifiable information is sent, no requests are stored or analyzed.",
+			"Periodically request updates for Open Grind from git.opengrind.org. No personally identifiable information is sent, and no requests are stored or analyzed.",
 		);
 	});
 
@@ -123,7 +122,8 @@ describe("the automatic update checks switch", () => {
 		expect(automaticChecksSetting(storeBuild)).toEqual({
 			title: "Check add-on updates automatically",
 			description:
-				"Periodically ask git.opengrind.org whether newer versions of your installed add-ons are published. Open Grind itself isn't updated from here. No personally identifiable information is sent, no requests are stored or analyzed.",
+				"Periodically ask git.opengrind.org whether newer versions of your installed add-ons are published. Open Grind itself isn’t updated from here. No personally identifiable information is sent, and no requests are stored or analyzed.",
+			note: null,
 			blocked: false,
 		});
 	});
@@ -131,14 +131,16 @@ describe("the automatic update checks switch", () => {
 	it("stays usable for the add-ons when the app cannot update itself", () => {
 		const setting = automaticChecksSetting({
 			...storeBuild,
-			unsupportedReason:
-				"Open Grind can't tell whether it may update itself",
+			unsupportedReason: "undetermined",
 		});
 
 		expect(setting.blocked).toBe(false);
 		expect(setting.title).toBe("Check add-on updates automatically");
-		expect(setting.description).toMatch(
-			/^Open Grind can't tell whether it may update itself\. Periodically ask git\.opengrind\.org whether newer versions of your installed add-ons/,
+		expect(setting.description).toBe(
+			"Periodically ask git.opengrind.org whether newer versions of your installed add-ons are published. Open Grind itself isn’t updated from here. No personally identifiable information is sent, and no requests are stored or analyzed.",
+		);
+		expect(setting.note).toBe(
+			"Open Grind can’t tell whether it may update itself",
 		);
 	});
 
@@ -146,14 +148,52 @@ describe("the automatic update checks switch", () => {
 		expect(
 			automaticChecksSetting({
 				selfManaged: false,
-				unsupportedReason:
-					"Open Grind can't install the update in its directory",
+				unsupportedReason: "locationNotWritable",
 				addonAvailable: false,
 			}),
 		).toEqual({
 			title: "Check updates automatically",
-			description: "Open Grind can't install the update in its directory",
+			description: "Open Grind can’t install the update in its directory",
+			note: null,
 			blocked: true,
+		});
+	});
+});
+
+describe("the update checks in another language", () => {
+	afterEach(async () => {
+		await setLocale({ locale: SOURCE_LOCALE });
+	});
+
+	it("words the switch and the reason the app cannot update", async () => {
+		await setLocale({ locale: "en-XA" });
+
+		const { title, description, note } = automaticChecksSetting({
+			...storeBuild,
+			unsupportedReason: "undetermined",
+		});
+
+		expect(title).toMatch(PSEUDO_MESSAGE);
+		expect(description).toMatch(PSEUDO_MESSAGE);
+		expect(note).toBe(unsupportedText({ reason: "undetermined" }));
+		expect(note).toMatch(PSEUDO_MESSAGE);
+	});
+
+	it("words the check results in that language", async () => {
+		await setLocale({ locale: "en-XA" });
+
+		await checkForUpdatesNow(selfManagedBuild);
+		installed({});
+		await checkForUpdatesNow(storeBuild);
+		installed({ "google-oauth": { rejects: new Error("no plugin") } });
+		await checkForUpdatesNow(storeBuild);
+
+		const words = expect.stringMatching(PSEUDO_MESSAGE);
+		expect(toasts.showUpToDate).toHaveBeenCalledExactlyOnceWith(words);
+		expect(toasts.showNotice).toHaveBeenCalledExactlyOnceWith(words);
+		expect(toasts.showProblem).toHaveBeenCalledExactlyOnceWith({
+			title: words,
+			body: words,
 		});
 	});
 });
@@ -314,8 +354,8 @@ describe("the Check for updates action", () => {
 		expect(googleOAuth.checkNow).not.toHaveBeenCalled();
 		expect(toasts.showUpToDate).not.toHaveBeenCalled();
 		expect(toasts.showProblem).toHaveBeenCalledExactlyOnceWith({
-			title: "Couldn't check for updates",
-			body: "Google OAuth app",
+			title: "Couldn’t check for updates",
+			body: "Open Grind Google OAuth app",
 		});
 	});
 
@@ -332,7 +372,7 @@ describe("the Check for updates action", () => {
 		await checkForUpdatesNow(storeBuild);
 
 		expect(toasts.showProblem).toHaveBeenCalledExactlyOnceWith({
-			title: "The installed Google OAuth app isn't signed by Open Grind. Uninstall it to install the official one.",
+			title: "The installed Open Grind Google OAuth app isn’t signed by Open Grind. Uninstall it to install the official one.",
 			body: undefined,
 		});
 	});
@@ -456,7 +496,7 @@ describe.each<[AddonKey, string]>(addonCases)(
 
 			expect(flow.checkNow).not.toHaveBeenCalled();
 			expect(toasts.showProblem).toHaveBeenCalledExactlyOnceWith({
-				title: "Couldn't check for updates",
+				title: "Couldn’t check for updates",
 				body: name,
 			});
 		});

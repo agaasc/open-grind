@@ -3,11 +3,16 @@ import XCTest
 
 final class Driver: XCTestCase {
 	private static let stepKeys: Set<String> = [
-		"launch", "activate", "home", "rotate", "pasteboardImage", "pasteboardText", "tap", "tapSecure", "tapIfPresent",
-		"doubleTap", "press", "seconds", "springboard", "tapAt", "drag", "dragHold", "type", "swipe", "on", "wait",
-		"expect", "expectGone", "keyboard", "screenshot", "tree",
+		"app", "launch", "activate", "home", "rotate", "pasteboardImage", "pasteboardText", "tap", "tapSecure", "tapIfPresent",
+		"doubleTap", "press", "seconds", "springboard", "tapAt", "drag", "dragHold", "touchPath", "edgeSwipe", "type", "swipe",
+		"on", "wait", "expect", "expectGone", "keyboard", "screenshot", "tree",
 	]
-	private static let dragHoldKeys: Set<String> = ["path", "hold", "velocity", "screenshot", "tree"]
+	private static let optionKeys: KeyValuePairs<String, Set<String>> = [
+		"dragHold": ["path", "hold", "velocity", "screenshot", "tree"],
+		"edgeSwipe": ["inset", "y", "to", "seconds", "press", "hold"],
+	]
+	private static let edgeSwipeStepsPerSecond = 30.0
+	private static let dragPress: TimeInterval = 0.05
 	private let timeout: TimeInterval = 15
 	private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
@@ -38,16 +43,21 @@ final class Driver: XCTestCase {
 		let steps = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [[String: Any]])
 		for (index, step) in steps.enumerated() {
 			try rejectUnknownKeys(in: step, known: Self.stepKeys, of: "step \(index + 1)")
-			if let options: [String: Any] = try value("dragHold", in: step) {
-				try rejectUnknownKeys(in: options, known: Self.dragHoldKeys, of: "step \(index + 1) dragHold")
+			for (key, known) in Self.optionKeys {
+				if let options: [String: Any] = try value(key, in: step) {
+					try rejectUnknownKeys(in: options, known: known, of: "step \(index + 1) \(key)")
+				}
 			}
 		}
 		if steps.contains(where: { $0["pasteboardText"] != nil }) {
 			addTeardownBlock { UIPasteboard.general.items = [] }
 		}
-		let app = XCUIApplication(bundleIdentifier: "org.opengrind.app")
+		var app = XCUIApplication(bundleIdentifier: "org.opengrind.app")
 
 		for (index, step) in steps.enumerated() {
+			if let bundle: String = try value("app", in: step) {
+				app = XCUIApplication(bundleIdentifier: bundle)
+			}
 			try XCTContext.runActivity(named: "step \(index + 1): \(step)") { _ in
 				try run(step, in: app)
 			}
@@ -83,10 +93,10 @@ final class Driver: XCTestCase {
 			try element(label, in: app).tap()
 		}
 		if let label: String = try value("tapSecure", in: step) {
-			try first(label, in: app.secureTextFields).tap()
+			try element(label, in: app, of: .secureTextField).tap()
 		}
 		if let label: String = try value("tapIfPresent", in: step) {
-			let match = app.descendants(matching: .any).matching(labelled(label)).firstMatch
+			let match = labelled(label, in: app)
 			if match.waitForExistence(timeout: 3) {
 				match.tap()
 			}
@@ -109,10 +119,16 @@ final class Driver: XCTestCase {
 			guard path.count == 4 else { throw failure("drag needs a path of [x1, y1, x2, y2]") }
 			let start = coordinate(path[0], path[1], in: app)
 			let end = coordinate(path[2], path[3], in: app)
-			start.press(forDuration: 0.05, thenDragTo: end)
+			start.press(forDuration: Self.dragPress, thenDragTo: end)
 		}
 		if let options: [String: Any] = try value("dragHold", in: step) {
 			try dragHold(options, in: app)
+		}
+		if let points: [[Double]] = try value("touchPath", in: step) {
+			try touchPath(points, in: app)
+		}
+		if let options: [String: Any] = try value("edgeSwipe", in: step) {
+			try edgeSwipe(options, in: app)
 		}
 		if let text: String = try value("type", in: step) {
 			app.typeText(text)
@@ -135,7 +151,7 @@ final class Driver: XCTestCase {
 			_ = try element(label, in: app)
 		}
 		if let label: String = try value("expectGone", in: step) {
-			let match = app.descendants(matching: .any).matching(labelled(label)).firstMatch
+			let match = labelled(label, in: app)
 			guard disappears(match) else { throw failure("\(label) is still shown") }
 		}
 		if let visible: Bool = try value("keyboard", in: step) {
@@ -151,15 +167,53 @@ final class Driver: XCTestCase {
 		guard let path: [Double] = try value("path", in: options), path.count == 4 else {
 			throw failure("dragHold needs a path of [x1, y1, x2, y2]")
 		}
-		let press = 0.05
 		let hold: Double = try value("hold", in: options) ?? 2
 		let velocity: Double = try value("velocity", in: options) ?? 1000
 		let start = coordinate(path[0], path[1], in: app)
 		let end = coordinate(path[2], path[3], in: app)
 		let travel = hypot(end.screenPoint.x - start.screenPoint.x, end.screenPoint.y - start.screenPoint.y) / velocity
-		let captured = captureLater(options, of: app, after: press + travel + hold / 2)
-		start.press(forDuration: press, thenDragTo: end, withVelocity: XCUIGestureVelocity(velocity), thenHoldForDuration: hold)
+		let captured = captureLater(options, of: app, after: Self.dragPress + travel + hold / 2)
+		start.press(forDuration: Self.dragPress, thenDragTo: end, withVelocity: XCUIGestureVelocity(velocity), thenHoldForDuration: hold)
 		try captured()
+	}
+
+	private func touchPath(_ points: [[Double]], in app: XCUIApplication) throws {
+		guard points.count >= 2, points.allSatisfy({ $0.count == 3 }) else {
+			throw failure("touchPath needs at least two points of [x, y, seconds]")
+		}
+		let screen = points.map { NSValue(cgPoint: coordinate($0[0], $0[1], in: app).screenPoint) }
+		let offsets = points.map { NSNumber(value: $0[2]) }
+		let done = XCTestExpectation(description: "touchPath synthesized")
+		var outcome: Error?
+		let started = OGTouchPath.synthesizePoints(screen, offsets: offsets) { synthesized, error in
+			outcome = synthesized ? nil : error ?? self.failure("touchPath was not synthesized")
+			done.fulfill()
+		}
+		guard started else { throw failure("this XCTest has no event synthesizer") }
+		guard XCTWaiter().wait(for: [done], timeout: timeout + points[points.count - 1][2]) == .completed else {
+			throw failure("touchPath timed out")
+		}
+		if let outcome { throw outcome }
+	}
+
+	private func edgeSwipe(_ options: [String: Any], in app: XCUIApplication) throws {
+		guard let y: Double = try value("y", in: options), let to: Double = try value("to", in: options),
+			let seconds: Double = try value("seconds", in: options), seconds > 0
+		else {
+			throw failure("edgeSwipe needs y, to and seconds above 0")
+		}
+		let startX = (try value("inset", in: options) ?? 2.0) / Double(app.frame.width)
+		let press: Double = try value("press", in: options) ?? 0
+		let hold: Double = try value("hold", in: options) ?? 0
+		let steps = max(1, Int((seconds * Self.edgeSwipeStepsPerSecond).rounded(.up)))
+		var points: [[Double]] = [[startX, y, 0]]
+		if press > 0 { points.append([startX, y, press]) }
+		for step in 1...steps {
+			let share = Double(step) / Double(steps)
+			points.append([startX + (to - startX) * share, y, press + seconds * share])
+		}
+		if hold > 0 { points.append([to, y, press + seconds + hold]) }
+		try touchPath(points, in: app)
 	}
 
 	private func captureLater(_ options: [String: Any], of app: XCUIApplication, after delay: TimeInterval) -> () throws -> Void {
@@ -199,16 +253,14 @@ final class Driver: XCTestCase {
 		app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
 	}
 
-	private func labelled(_ label: String) -> NSPredicate {
-		NSPredicate(format: "label == %@ OR identifier == %@ OR placeholderValue == %@", label, label, label)
+	private func labelled(_ label: String, in app: XCUIApplication, of type: XCUIElement.ElementType = .any) -> XCUIElement {
+		app.descendants(matching: type)
+			.matching(NSPredicate(format: "label == %@ OR identifier == %@ OR placeholderValue == %@", label, label, label))
+			.firstMatch
 	}
 
-	private func element(_ label: String, in app: XCUIApplication) throws -> XCUIElement {
-		try first(label, in: app.descendants(matching: .any))
-	}
-
-	private func first(_ label: String, in query: XCUIElementQuery) throws -> XCUIElement {
-		let match = query.matching(labelled(label)).firstMatch
+	private func element(_ label: String, in app: XCUIApplication, of type: XCUIElement.ElementType = .any) throws -> XCUIElement {
+		let match = labelled(label, in: app, of: type)
 		guard match.waitForExistence(timeout: timeout) else {
 			throw failure("no element labelled \(label)")
 		}

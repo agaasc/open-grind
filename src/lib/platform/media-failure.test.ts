@@ -8,6 +8,8 @@ vi.mock("@tauri-apps/api/core", async (importOriginal) => ({
 }));
 
 import {
+	asMediaFailure,
+	describeMediaError,
 	describeMediaFailure,
 	type MediaFailure,
 	mediaFailure,
@@ -43,6 +45,35 @@ describe("mediaFailure", () => {
 	});
 });
 
+describe("asMediaFailure", () => {
+	const failure = {
+		kind: "timeout",
+		status: null,
+		phase: "receiving",
+		host: "cdns.grindr.com",
+		signatureExpired: false,
+	};
+
+	it("reads a failure the app reported", () => {
+		expect(asMediaFailure(failure)).toEqual(failure);
+		expect(
+			asMediaFailure({ ...failure, kind: "status", status: 403 }),
+		).toEqual({ ...failure, kind: "status", status: 403 });
+	});
+
+	it.each([
+		["an error", new Error("ipc")],
+		["a message", "offline"],
+		["nothing", null],
+		["undefined", undefined],
+		["an unknown kind", { ...failure, kind: "somethingNew" }],
+		["a missing host", { ...failure, host: undefined }],
+		["a fractional status", { ...failure, status: 403.5 }],
+	])("reads %s as no failure", (_what, value) => {
+		expect(asMediaFailure(value)).toBeNull();
+	});
+});
+
 describe("describeMediaFailure", () => {
 	it("names the status or kind, the host and an expired signature", () => {
 		expect(
@@ -73,6 +104,29 @@ describe("describeMediaFailure", () => {
 			}),
 		).toBe("timeout (headers) from d3.cloudfront.net");
 		expect(describeMediaFailure(null)).toBe("no details");
+	});
+});
+
+describe("describeMediaError", () => {
+	it("names the error code, the time it took and the browser's message", () => {
+		expect(
+			describeMediaError({
+				error: {
+					code: 4,
+					message: "DEMUXER_ERROR_NO_SUPPORTED_STREAMS",
+				},
+				elapsedSeconds: 2.04,
+			}),
+		).toBe("MediaError 4 after 2.0s: DEMUXER_ERROR_NO_SUPPORTED_STREAMS");
+		expect(
+			describeMediaError({
+				error: { code: 2, message: "" },
+				elapsedSeconds: 0.42,
+			}),
+		).toBe("MediaError 2 after 0.4s");
+		expect(describeMediaError({ error: null, elapsedSeconds: 12 })).toBe(
+			"unknown media error after 12.0s",
+		);
 	});
 });
 

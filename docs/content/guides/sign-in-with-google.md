@@ -8,29 +8,36 @@ title: 'Sign in with Google'
 
 Starting with v0.1.0-beta.2 it's possible to authenticate if your account in Grindr was created with Google.
 
-## Windows, Linux, macOS, iOS
+## Windows, Linux, macOS
 
-Just download the app and tap "Sign in with Google" on the sign-in screen.
+1. Click "Sign in with Google" on the sign-in screen
+2. Either click "Continue" and sign in on Google's page in the new window, or click "paste the OAuth token manually" under the form and follow the [browser extension steps](#manually-paste-google-oauth-token)
+
+Google refuses sign-in from the app window on Windows, so use the pasted token there.
+
+## iOS
+
+Tap "Sign in with Google" on the sign-in screen. Google's sign-in page opens in a sheet. To close it, tap "Cancel" or swipe it down.
 
 ## Android
 
-Due to security checks by Google, you must [install a Google OAuth add-on (recommended)](#open-grind-google-oauth-app-recommended) or [paste the sign in token manually](#manually-paste-google-oauth-token).
+Due to security checks by Google, you must [install the Open Grind Google OAuth app (recommended)](#open-grind-google-oauth-app-recommended) or [paste the sign-in token manually](#manually-paste-google-oauth-token).
 
 ### Open Grind Google OAuth app (recommended)
 
 1. Tap "Sign in with Google"
-2. On the sign in screen, tap "Install" and confirm Android's install prompt; alternatively, install [Google OAuth App manually](https://git.opengrind.org/open-grind/google-oauth-app/releases)
+2. On the sign-in screen, tap "Install" and confirm Android's install prompt; alternatively, install the [Open Grind Google OAuth app manually](https://git.opengrind.org/open-grind/google-oauth-app/releases)
 3. Tap "Continue", then follow the instructions
 
 ### Installed from Google Play
 
-Open Grind from Google Play can't install other apps, so install the add-on yourself:
+Open Grind from Google Play can't install other apps, so install the Open Grind Google OAuth app yourself:
 
-1. Open [Google OAuth App releases](https://git.opengrind.org/open-grind/google-oauth-app/releases) in your browser
+1. Open [Open Grind Google OAuth app releases](https://git.opengrind.org/open-grind/google-oauth-app/releases) in your browser
 2. Download the APK for your device and open it; Android asks your browser for permission to install apps once
 3. Return to Open Grind, tap "Sign in with Google", then "Continue"
 
-Or skip the add-on and [paste the sign in token manually](#manually-paste-google-oauth-token).
+Or skip the app and [paste the sign-in token manually](#manually-paste-google-oauth-token).
 
 ### Manually paste Google OAuth token
 
@@ -39,7 +46,7 @@ Or skip the add-on and [paste the sign in token manually](#manually-paste-google
 1. Launch **Open Grind Google OAuth** app from your Android launcher or home
 2. Tap the "Sign in with Google" button, then follow the instructions to sign in
 3. You land on a page with your token masked. Tap "Copy token"
-4. Go to Open Grind sign in with Google screen and tap "paste the OAuth token manually"
+4. Go to the "Sign In with Google" screen in Open Grind and tap "paste the OAuth token manually"
 5. Paste the copied token and tap "Sign in"
 
 **If you have Firefox or Librewolf installed (Desktop/Android), Google Chrome or Chromium-based browsers (Desktop only, there are no extensions in Google Chrome for Android),** you have an option to avoid using the Google OAuth app altogether.
@@ -48,7 +55,7 @@ Or skip the add-on and [paste the sign in token manually](#manually-paste-google
 2. In the extensions list in the browser toolbar, click on the **extension's icon**
 3. A new page should open with the "Sign in with Google" button — tap it, then follow the instructions to sign in
 4. You land on a page with your token masked. Tap "Copy token"
-5. Go to Open Grind sign in with Google screen and tap "paste the OAuth token manually"
+5. Go to the "Sign In with Google" screen in Open Grind and tap "paste the OAuth token manually"
 6. Paste the copied token and tap "Sign in"
 
 ### Why a separate app? (technical in-depth explanation)
@@ -75,7 +82,7 @@ Yes, that's how web.grindr.com works. The entire authentication is web flow, mea
 
 However, there's another problem: Google OAuth Web Flow page checks aggressively for any signs of rendering the sign-in page in embedded windows (including system WebViews, which is what Tauri uses under the hood of Open Grind UI), and while changing User-Agent and removing Sec- headers is possible for both WebKit-based WebViews (WKWebView for macOS & iOS, WebKitGTK for Linux) and Chromium-based WebViews (WebView2 for Windows, Chromium for Android), **Android's Chromium WebView specifically adds a special X-Requested-With header that's impossible to remove.** This has been pushed by Google specifically for "fraud/abuse detection" (i.e. to detect Android WebView in their services, such as the OAuth page). In 2023 it was announced Google starts a trial to allow developers to opt-out of sending this header, **but in 2025 the decision was reversed and X-Requested-With is now sent on all Android system's Chromium WebView requests with no option to disable it,** which is exactly what triggers Google OAuth page "security checks" and rejects attempts to sign in.
 
-**All other platforms work just fine by rendering Google's OAuth page directly in platform's native WebView,** so it's only an issue on Android.
+**Other platforms usually work by rendering Google's OAuth page directly in the platform's native WebView,** but Google refuses some of these windows too, most often WebView2 on Windows, so the desktop app also accepts a pasted token.
 
 #### Can we bundle a different WebView for Android?
 

@@ -2,17 +2,19 @@
 
 Reproducibility verifies that a released artifact was built from a given source code snapshot. This is stronger than a simple artifact signature check, because it means you trust the code rather than whoever built it. Reproducibility verification requires [building](./BUILDING.md) the artifact in a deterministic way with pinned toolchain on a canonical OS and CPU arch. This means, you must pull ~30 GB of environment, allocate ~12 GB of RAM and run the build which takes up to 4 hours. If you trust Open Grind developers, simply [verify the signature](./BUILDING.md#verify-minisign-signature) instead.
 
-The Linux, Windows and macOS recipes need a checkout with submodules — `git clone --recurse-submodules https://git.opengrind.org/open-grind/open-grind.git`, or `git submodule update --init` after switching tags. `src-tauri/vendor/grindr-google-oauth-webextension` is compiled into the desktop binaries; without it the build fails in `include_str!`.
+The Linux, Windows, macOS and iOS recipes need a checkout with submodules — `git clone --recurse-submodules https://git.opengrind.org/open-grind/open-grind.git`, or `git submodule update --init` after switching tags. `src-tauri/vendor/grindr-google-oauth-webextension` is compiled into the desktop and iOS binaries; without it the build fails in `include_str!`.
 
 - [Open Grind Reproducibility](#open-grind-reproducibility)
     - [Trusting the build environment](#trusting-the-build-environment)
         - [Verifying Nix and flake.lock](#verifying-nix-and-flakelock)
         - [Verifying the Gradle wrapper jar](#verifying-the-gradle-wrapper-jar)
+    - [Rebuilds on GitHub](#rebuilds-on-github)
     - [Pinned inputs](#pinned-inputs)
     - [Android](#android)
     - [Linux](#linux)
     - [Windows](#windows)
     - [macOS](#macos)
+    - [iOS](#ios)
 
 ## Trusting the build environment
 
@@ -37,6 +39,18 @@ shasum -a 256 src-tauri/gen/android/gradle/wrapper/gradle-wrapper.jar
 # -> ad16bca46cb71bb5887c546860d93992aeee35c1fdaf4a242b0a612375d937e0
 # Compare against Gradle's published checksums at https://gradle.org/release-checksums/#8.14.6
 ```
+
+## Rebuilds on GitHub
+
+GitHub rebuilds every release after v0.1.0-rc.2.1 from its signed tag in the [official mirror](https://github.com/open-grind/open-grind), macOS and iOS included. Releases are signed without this check. Once a release is published, GitHub compares the published files with its own builds and attests them only if they match. The IPA is attested separately and can follow later, because GitHub often has no Mac with Xcode 27 free.
+
+Check the attestation of a downloaded file with the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify /path/to/file --repo open-grind/open-grind
+```
+
+A valid attestation means that this file passed the comparison. The APKs and the macOS zip are signed after the build, so they are compared as described in [Android](#android) and [macOS](#macos).
 
 ## Pinned inputs
 
@@ -226,7 +240,7 @@ fi
 ## macOS
 
 - **Canonical builder:** macOS on Apple Silicon
-- **Official releases:** Built locally, not attested
+- **Official releases:** Built locally; releases after v0.1.0-rc.2.1 are also [rebuilt on GitHub](#rebuilds-on-github)
 - Cross-compilation table **for macOS builds**:
 
     |          | On x86_64 | on arm64    |
@@ -246,7 +260,7 @@ fi
     | `lipo`, `install_name_tool`, `codesign_allocate` | `flake.lock` (nixpkgs `cctools`)                           |
     | App icon (`Assets.car`, `icon.icns`)             | `src-tauri/icons/`, committed (`actool` output varies)     |
 
-Releases are signed with a Developer ID of the Apple team [KEYS.md](./KEYS.md) publishes and notarized by Apple. `--resign-ad-hoc` checks that a release is notarized, carries no entitlements and requires that team, then removes the notarization ticket and signs the app ad-hoc with the pinned `rcodesign`, which turns it back into the zip a local build produces.
+Releases are signed with a Developer ID of the Apple team [KEYS.md](./KEYS.md) publishes and notarized by Apple. `--resign-ad-hoc` checks that a release holds nothing but the app, is notarized, carries only the microphone entitlement in `src-tauri/macos.entitlements.plist` and requires that team, then removes the notarization ticket and signs the app ad-hoc with the pinned `rcodesign`, which turns it back into the zip a local build produces.
 
 ```bash
 # 1. Reproduce the zip locally
@@ -267,6 +281,55 @@ if cmp -s "$LOCAL" "$RESIGNED"; then
   echo "✓ zip matches"
 else
   echo "✗ zip mismatch, local build does not match the published zip" >&2
+  exit 1
+fi
+```
+
+## iOS
+
+- **Canonical builder:** macOS on Apple Silicon with Xcode 27.0 (build 27A266a, iOS SDK build 24A430) selected by `xcode-select`
+- **Official releases:** Built locally; releases after v0.1.0-rc.2.1 are also [rebuilt on GitHub](#rebuilds-on-github). Only the sideload IPA can be compared byte for byte: Apple encrypts (FairPlay) and re-signs TestFlight and AltStore PAL builds
+- Cross-compilation table **for iOS builds**:
+
+    |          | On x86_64 | on arm64    |
+    | -------- | --------- | ----------- |
+    | On macOS | Untested  | _Canonical_ |
+
+- Pinned inputs:
+
+    | Component                                         | Where it's pinned                                                            |
+    | ------------------------------------------------- | ---------------------------------------------------------------------------- |
+    | Xcode (clang, ld, Swift, `ibtool`) and iOS SDK    | `scripts/ios/sideload.ts`, checked before the build and in Info.plist        |
+    | Rust toolchain with `llvm-tools`, CMake, Perl, Go | `rust-toolchain.toml` (Rust version) and `flake.lock`                        |
+    | Checkout path and `CARGO_HOME`                    | remapped to `/open-grind` and `/cargo` by `nix/common.nix` and `nix/ios.nix` |
+    | `Info.plist`                                      | rewritten with sorted keys and without `BuildMachineOSBuild`                 |
+    | Mach-O `LC_UUID`                                  | recomputed from the stripped binary, also in the archive's dSYM              |
+    | SwiftRs, the Swift package Tauri uses             | commit in `src-tauri/patches/tauri@2.11.6.patch`                             |
+    | Objective-C stubs                                 | `-objc_stubs_small` in `src-tauri/gen/apple/project.yml`                     |
+    | Ad-hoc signature                                  | `flake.lock` (nixpkgs `rcodesign`)                                           |
+    | Zip archive                                       | `flake.lock` (nixpkgs `zip`)                                                 |
+    | `codesign_allocate`                               | `flake.lock` (nixpkgs `cctools`)                                             |
+    | App icon (`Assets.car`)                           | `src-tauri/gen/apple/AppIcon/`, committed (`actool` output varies)           |
+
+Up to v0.1.0-rc.2.1, `ld` picks one of two equal entries for these stubs at random, so only about every second build matches the release. If yours doesn't, build again.
+
+The IPA is signed ad-hoc without entitlements, so sideloaders re-sign it with their own identity. It leaves out the notification service extension, which only works with Open Grind's push entitlement.
+
+```bash
+# 1. Reproduce the IPA locally
+git checkout v<tag>
+nix run .#build-ios
+LOCAL=src-tauri/target/release/artifacts/open-grind-v<tag>-ios.ipa
+
+# 2. Fetch from https://git.opengrind.org/open-grind/open-grind/releases
+PUBLISHED=/path/to/open-grind-v<tag>-ios.ipa
+
+# 3. Confirm the IPA reproduces
+shasum -a 256 "$LOCAL" "$PUBLISHED"
+if cmp -s "$LOCAL" "$PUBLISHED"; then
+  echo "✓ IPA matches"
+else
+  echo "✗ IPA mismatch, local build does not match the published IPA" >&2
   exit 1
 fi
 ```

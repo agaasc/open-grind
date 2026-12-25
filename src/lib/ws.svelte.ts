@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import z from "zod";
 
 import { ApiError } from "#lib/api/api-error.ts";
-import { asAppError } from "#lib/api/methods.ts";
+import { asAppError, diagnosticMessage } from "#lib/api/methods.ts";
 import { demoSendCommand } from "#lib/demo/index.ts";
 import { tapTypeOrNoneSchema } from "#lib/model/interest/taps.ts";
 import { mediaHashPublicSchema } from "#lib/model/media.ts";
@@ -165,16 +165,18 @@ class WsState {
 		payload,
 		responseSchema,
 		timeoutMs = 10_000,
+		refId,
 	}: {
 		type: string;
 		payload: unknown;
 		responseSchema: z.ZodType<T>;
 		timeoutMs?: number;
+		refId?: string;
 	}): Promise<T> {
 		if (__DEMO__) {
 			return responseSchema.parse(demoSendCommand({ type, payload }));
 		}
-		const ref_id = crypto.randomUUID();
+		const ref_id = refId ?? crypto.randomUUID();
 
 		return new Promise<T>((resolve, reject) => {
 			let unlisten: (() => void) | undefined;
@@ -206,11 +208,7 @@ class WsState {
 						error instanceof ApiError
 							? error
 							: new ApiError({
-									message:
-										asAppError(error)?.prettyMessage ??
-										(error instanceof Error
-											? error.message
-											: String(error)),
+									message: diagnosticMessage(error),
 									request,
 									kind: asAppError(error)?.kind ?? null,
 									cause: error,

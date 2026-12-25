@@ -5,16 +5,16 @@ import InfoIcon from "phosphor-svelte/lib/InfoIcon";
 import SealWarningIcon from "phosphor-svelte/lib/SealWarningIcon";
 import { toast } from "svelte-sonner";
 
+import { t } from "#lib/i18n/index.ts";
 import { openExternalLink } from "#lib/platform/link-opener.ts";
+import { ADDON_MESSAGES } from "./addon-messages";
 import {
-	ADDON_NAME,
 	type AddonKey,
 	APP_COMPONENT,
 	COMPONENT_REPO,
 	type ComponentKey,
 } from "./components";
-import type { InstallKind } from "./flow";
-import type { StageView } from "./stage";
+import type { InstallKind, StageView } from "./stage";
 import ToastCard from "./ToastCard.svelte";
 import UpdateToast from "./UpdateToast.svelte";
 
@@ -59,6 +59,7 @@ export function showStage({
 				if (actionable) onActivate();
 			},
 			onCancel,
+			onClose: offered ? () => dismissStage(component) : undefined,
 		},
 	});
 }
@@ -76,6 +77,27 @@ export function showProblem({ title, body }: { title: string; body?: string }) {
 	});
 }
 
+export function showInstallFailed({
+	title,
+	href,
+}: {
+	title: string;
+	href: string;
+}): void {
+	toast.custom(ToastCard, {
+		...PLACEMENT,
+		duration: 30000,
+		class: CARD_CLASS,
+		componentProps: {
+			icon: SealWarningIcon,
+			tone: "error",
+			title,
+			body: t("updates.toasts.downloadFromRelease"),
+			onActivate: () => openExternalLink(href),
+		},
+	});
+}
+
 export function showManualInstall(body: string): void {
 	toast.custom(ToastCard, {
 		...PLACEMENT,
@@ -83,7 +105,7 @@ export function showManualInstall(body: string): void {
 		class: CARD_CLASS,
 		componentProps: {
 			icon: FolderOpenIcon,
-			title: "The update is ready in Finder",
+			title: t("updates.toasts.manualInstall"),
 			body,
 		},
 	});
@@ -100,8 +122,8 @@ export async function showInstalled(): Promise<void> {
 		class: CARD_CLASS,
 		componentProps: {
 			icon: CheckCircleIcon,
-			title: `Updated to ${tag}`,
-			body: "Tap to see changelog",
+			title: t("updates.toasts.updatedTo", { tag }),
+			body: t("updates.toasts.changelog"),
 			onActivate: () =>
 				openExternalLink(
 					`${COMPONENT_REPO[APP_COMPONENT]}/releases/tag/${tag}`,
@@ -110,17 +132,27 @@ export async function showInstalled(): Promise<void> {
 	});
 }
 
+type AddonInstall = {
+	component: AddonKey;
+	tag: string | null;
+	kind: InstallKind;
+};
+
+function addonInstalledTitle({ component, tag, kind }: AddonInstall): string {
+	const messages = ADDON_MESSAGES[component];
+	const installed = kind === "install";
+	if (!tag) return t(installed ? messages.installed : messages.updated);
+	const versioned = installed
+		? messages.installedVersion
+		: messages.updatedVersion;
+	return t(versioned, { tag });
+}
+
 export function showAddonInstalled({
 	component,
 	tag,
 	kind,
-}: {
-	component: AddonKey;
-	tag: string | null;
-	kind: InstallKind;
-}): void {
-	const addon = ADDON_NAME[component];
-	const done = kind === "install" ? `${addon} installed` : `${addon} updated`;
+}: AddonInstall): void {
 	toast.custom(ToastCard, {
 		...PLACEMENT,
 		id: `${INSTALLED_TOAST}:${component}`,
@@ -128,8 +160,8 @@ export function showAddonInstalled({
 		class: CARD_CLASS,
 		componentProps: {
 			icon: CheckCircleIcon,
-			title: tag ? `${done}: ${tag}` : done,
-			body: tag ? "Tap to see changelog" : undefined,
+			title: addonInstalledTitle({ component, tag, kind }),
+			body: tag ? t("updates.toasts.changelog") : undefined,
 			onActivate: tag
 				? () =>
 						openExternalLink(

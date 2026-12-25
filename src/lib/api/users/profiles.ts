@@ -4,7 +4,12 @@ import { ApiError } from "#lib/api/api-error.ts";
 import { getBlockedUsers } from "#lib/api/browse/blocks.ts";
 import { getHiddenUsers } from "#lib/api/browse/hides.ts";
 import { FetchCache } from "#lib/api/cache.ts";
-import { fetchRest, invokeRest } from "#lib/api/transport.ts";
+import {
+	fetchRest,
+	invokeRest,
+	sceneFaultResponse,
+} from "#lib/api/transport.ts";
+import { announceProfileLoad } from "#lib/api/users/profile-loads.ts";
 import {
 	ProfileModerationError,
 	readBannedTerms,
@@ -14,7 +19,7 @@ import {
 	onProfileViewabilityChange,
 } from "#lib/api/users/profile-viewability.ts";
 import { mediaHashPublicSchema } from "#lib/model/media.ts";
-import { rightNowAttributionStatusSchema } from "#lib/model/right-now.ts";
+import { rightNowAttributionStatusSchema } from "#lib/model/right-now/index.ts";
 import { arrayOfParsableEntries } from "#lib/model/tolerance.ts";
 import {
 	type Profile,
@@ -147,7 +152,13 @@ async function fetchProfile(profileId: number): Promise<Profile> {
 	return profile;
 }
 
-const profiles = new FetchCache(fetchProfile, { ttlMs: 60_000 });
+async function fetchAndAnnounceProfile(profileId: number): Promise<Profile> {
+	const profile = await fetchProfile(profileId);
+	announceProfileLoad({ profileId, profile });
+	return profile;
+}
+
+const profiles = new FetchCache(fetchAndAnnounceProfile, { ttlMs: 60_000 });
 
 export function getProfile(profileId: number): Promise<Profile> {
 	return profiles.fetch(profileId).catch((error: unknown) => {
@@ -350,18 +361,29 @@ const uploadProfilePhotoResponseSchema = z.object({
 	),
 });
 
+async function demoProfilePhotoUpload(path: string) {
+	const answered = await sceneFaultResponse({ method: "POST", path });
+	if (answered === undefined) {
+		throw new Error("Profile photos can't be uploaded in the demo");
+	}
+	return answered;
+}
+
 export async function uploadProfilePhoto(
 	media: PickedMedia,
 ): Promise<{ mediaHash: string; pending: boolean }> {
-	if (__DEMO__) {
-		throw new Error("Profile photos can't be uploaded in the demo");
-	}
-	const file = mediaFileDescriptor(media);
 	const path = "/v4/media/upload?takenOnGrindr=false";
-	const response = await invokeRest("upload_media", {
-		args: { path, signed: false, file, squareThumb: true },
-		requestInfo: { method: "POST", path },
-	});
+	const response = __DEMO__
+		? await demoProfilePhotoUpload(path)
+		: await invokeRest("upload_media", {
+				args: {
+					path,
+					signed: false,
+					file: mediaFileDescriptor(media),
+					crop: "thumbCoords",
+				},
+				requestInfo: { method: "POST", path },
+			});
 	const [uploaded] = response.jsonParsed(
 		uploadProfilePhotoResponseSchema,
 	).imageSizes;

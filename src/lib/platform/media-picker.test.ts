@@ -17,6 +17,8 @@ vi.mock("svelte-sonner", () => ({ toast: toastMock }));
 
 import type { AndroidFsUri } from "tauri-plugin-android-fs-api";
 
+import { PSEUDO_MESSAGE } from "#lib/i18n/fixtures/pseudo-message.ts";
+import { setLocale, SOURCE_LOCALE } from "#lib/i18n/index.ts";
 import { pickMedia, pickMultipleMedia } from "#lib/platform/media-picker.ts";
 import { runningOn } from "#lib/test/platform.ts";
 import type { SupportedPlatform } from "#lib/platform/os.ts";
@@ -42,8 +44,9 @@ beforeEach(() => {
 	runningOn("macos");
 });
 
-afterEach(() => {
+afterEach(async () => {
 	vi.restoreAllMocks();
+	await setLocale({ locale: SOURCE_LOCALE });
 });
 
 describe("pickMedia", () => {
@@ -96,7 +99,7 @@ describe("pickMedia", () => {
 
 	it("returns null without the dialog when the iOS picker is cancelled", async () => {
 		runningOn("ios");
-		invokeMock.mockResolvedValue({ picks: [], failed: 0 });
+		invokeMock.mockResolvedValue({ ids: [], failed: 0 });
 
 		await expect(pickMedia("video")).resolves.toBeNull();
 
@@ -129,25 +132,6 @@ describe("pickMultipleMedia", () => {
 				path: "/tmp/raw.unknown",
 			},
 		]);
-
-		expect(openMock).toHaveBeenCalledWith({
-			filters: [
-				{
-					name: "Media",
-					extensions: [
-						"jpg",
-						"jpeg",
-						"png",
-						"webp",
-						"mp4",
-						"mov",
-						"heic",
-						"heif",
-					],
-				},
-			],
-			multiple: true,
-		});
 	});
 
 	it.each([
@@ -214,6 +198,23 @@ describe("pickMultipleMedia", () => {
 		await expect(pickMultipleMedia("media")).resolves.toEqual([
 			{ source: "desktop", key: firstKey, mimeType, path },
 		]);
+	});
+
+	it("names the desktop filter in the app language", async () => {
+		await setLocale({ locale: "en-XA" });
+		openMock.mockResolvedValue([]);
+
+		await pickMultipleMedia("video");
+
+		expect(openMock).toHaveBeenCalledWith({
+			filters: [
+				{
+					name: expect.stringMatching(PSEUDO_MESSAGE),
+					extensions: ["mp4", "mov"],
+				},
+			],
+			multiple: true,
+		});
 	});
 
 	it("narrows the desktop filter to videos for the video kind", async () => {
@@ -299,7 +300,7 @@ describe("pickMultipleMedia", () => {
 			.mockReturnValueOnce(firstKey)
 			.mockReturnValueOnce(secondKey);
 		invokeMock.mockResolvedValue({
-			picks: [{ id: "staged-2" }, { id: "staged-1" }],
+			ids: ["staged-2", "staged-1"],
 			failed: 0,
 		});
 
@@ -324,17 +325,14 @@ describe("pickMultipleMedia", () => {
 	it("keeps the iOS picks that loaded and says how many did not", async () => {
 		runningOn("ios");
 		vi.spyOn(crypto, "randomUUID").mockReturnValueOnce(firstKey);
-		invokeMock.mockResolvedValue({
-			picks: [{ id: "staged-1" }],
-			failed: 2,
-		});
+		invokeMock.mockResolvedValue({ ids: ["staged-1"], failed: 2 });
 
 		await expect(pickMultipleMedia("image")).resolves.toEqual([
 			{ source: "staged", key: firstKey, mimeType: null, id: "staged-1" },
 		]);
 
 		expect(toastMock.error).toHaveBeenCalledExactlyOnceWith(
-			"Couldn't load 2 of the picked items",
+			"Couldn’t load 2 of the picked items",
 		);
 	});
 

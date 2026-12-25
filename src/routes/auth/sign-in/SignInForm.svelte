@@ -1,10 +1,12 @@
 <script lang="ts">
+	import SiApple from "@icons-pack/svelte-simple-icons/icons/SiApple";
 	import SiFacebook from "@icons-pack/svelte-simple-icons/icons/SiFacebook";
 	import SiGoogle from "@icons-pack/svelte-simple-icons/icons/SiGoogle";
 	import { goto } from "$app/navigation";
 	import { toast } from "svelte-sonner";
 	import z from "zod";
 
+	import { googleSignInMode } from "#lib/api/google-handoff-state.svelte.ts";
 	import { callMethod } from "#lib/api/methods.ts";
 	import {
 		companionDisabled,
@@ -15,6 +17,7 @@
 		finishSignIn,
 		refusedCompanionMessage,
 		reportSignInFailure,
+		reportSignInFlowFailure,
 		untrustedCompanionMessage,
 	} from "#lib/api/sign-in.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -22,13 +25,29 @@
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import { Label } from "#lib/components/ui/label/index.ts";
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
+	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
+	import { openExternalLink } from "#lib/platform/link-opener.ts";
+	import {
+		addonInstallerAvailable,
+		addonPublishedHere,
+		recaptchaUpdates,
+	} from "#lib/updates/addon.svelte.ts";
+	import { RECAPTCHA_COMPONENT } from "#lib/updates/components.ts";
+	import {
+		manualInstallHref,
+		RECAPTCHA_HELPER_GUIDE,
+	} from "#lib/updates/manual-install.ts";
+	import RecaptchaHelperDialog from "./RecaptchaHelperDialog.svelte";
 
-	type OauthProvider = "google" | "facebook";
+	type OauthProvider = "google" | "facebook" | "apple";
 
 	const oauthProviders: Record<
 		OauthProvider,
 		{
-			method: "sign_in_with_google" | "sign_in_with_facebook";
+			method:
+				| "sign_in_with_google"
+				| "sign_in_with_facebook"
+				| "sign_in_with_apple";
 			label: string;
 			failures: Record<string, () => void>;
 		}
@@ -39,13 +58,13 @@
 			failures: {
 				[companionUnavailable]: () => void goto("/auth/sign-in/google"),
 				[companionDisabled]: () =>
-					toast.error(disabledCompanionMessage),
+					toast.error(disabledCompanionMessage()),
 				[companionUntrusted]: () => {
-					toast.error(untrustedCompanionMessage);
+					toast.error(untrustedCompanionMessage());
 					void goto("/auth/sign-in/google?paste");
 				},
 				[companionRefused]: () => {
-					toast.error(refusedCompanionMessage);
+					toast.error(refusedCompanionMessage());
 					void goto("/auth/sign-in/google?paste");
 				},
 			},
@@ -55,13 +74,23 @@
 			label: "Facebook",
 			failures: {
 				"facebook-dialog-error": () =>
-					toast.error(
-						"Facebook didn't grant access. Try again, or sign in with your email and password.",
-					),
+					toast.error(t("auth.signIn.facebook.errors.dialogError")),
 				"facebook-handoff-refused": () =>
 					toast.error(
-						"Facebook tried to open its own app, which Open Grind can't use. Sign in with your email and password instead.",
+						t("auth.signIn.facebook.errors.handoffRefused"),
 					),
+				"facebook-unverified": () =>
+					toast.error(t("auth.signIn.facebook.errors.unverified")),
+			},
+		},
+		apple: {
+			method: "sign_in_with_apple",
+			label: "Apple",
+			failures: {
+				"apple-dialog-error": () =>
+					toast.error(t("auth.signIn.apple.errors.dialogError")),
+				"apple-unverified": () =>
+					toast.error(t("auth.signIn.apple.errors.unverified")),
 			},
 		},
 	};
@@ -70,12 +99,20 @@
 	let password = $state("");
 	let submitting: false | "password" | OauthProvider = $state(false);
 
-	const invalidCredentialsSchema = z.object({
-		kind: z.literal("Api"),
-		message: z.object({
-			code: z.literal(4),
-			message: z.literal("Invalid input parameters"),
+	const refusedCredentialsSchema = z.union([
+		z.object({ kind: z.literal("Unauthorized") }),
+		z.object({
+			kind: z.literal("Api"),
+			message: z.object({
+				code: z.literal(4),
+				message: z.literal("Invalid input parameters"),
+			}),
 		}),
+	]);
+
+	const rejectedCaptchaSchema = z.object({
+		kind: z.literal("Api"),
+		message: z.object({ code: z.literal(18) }),
 	});
 
 	const recaptchaErrorSchema = z.object({
@@ -83,32 +120,55 @@
 		message: z.object({ reason: z.string() }),
 	});
 
-	const captchaSignInMessages: Record<string, string> = {
+	const captchaGuideMessageKeys = {
 		unsupportedPlatform:
-			"This account needs captcha verification, available through the Open Grind reCAPTCHA helper on Android.",
-		addonUnavailable:
-			"Install the Open Grind reCAPTCHA helper to sign in to this account.",
-		addonDisabled:
-			"Enable the Open Grind reCAPTCHA helper to sign in to this account.",
-		addonUntrusted:
-			"The installed reCAPTCHA helper isn't the official Open Grind build.",
-		grindrMissing:
-			"The reCAPTCHA helper needs the Grindr app installed to verify this sign-in.",
-	};
+			"auth.signIn.captcha.errors.credentialsOrUnsupportedPlatform",
+		grindrMissing: "auth.signIn.captcha.errors.grindrMissing",
+	} as const satisfies Record<string, PlainMessageKey>;
+
+	const captchaSignInMessageKeys = {
+		addonDisabled: "auth.signIn.captcha.errors.addonDisabled",
+		addonUntrusted: "auth.signIn.captcha.errors.addonUntrusted",
+	} as const satisfies Record<string, PlainMessageKey>;
+
+	function captchaMessageKey(
+		keys: Readonly<Record<string, PlainMessageKey>>,
+		reason: string | undefined,
+	): PlainMessageKey | undefined {
+		return reason !== undefined && Object.hasOwn(keys, reason)
+			? keys[reason]
+			: undefined;
+	}
+
+	let helperDialog: "install" | "manual" | null = $state(null);
 
 	async function signIn(event: SubmitEvent) {
 		event.preventDefault();
 		if (submitting) return;
 		submitting = "password";
 		try {
-			if (await trySignIn()) return;
-			await trySignInWithCaptcha();
+			const refusal = await trySignIn();
+			if (refusal) await trySignInWithCaptcha(refusal);
 		} finally {
 			submitting = false;
 		}
 	}
 
-	async function trySignIn(captchaToken?: string): Promise<boolean> {
+	type Refusal = "credentials" | "captcha";
+
+	const refusalAfterCaptchaMessageKeys = {
+		captcha: "auth.signIn.captcha.errors.rejected",
+		credentials: "auth.signIn.captcha.errors.credentialsOrRejected",
+	} as const satisfies Record<Refusal, PlainMessageKey>;
+
+	function refusalOf(error: unknown): Refusal | null {
+		if (rejectedCaptchaSchema.safeParse(error).success) return "captcha";
+		if (refusedCredentialsSchema.safeParse(error).success)
+			return "credentials";
+		return null;
+	}
+
+	async function trySignIn(captchaToken?: string): Promise<Refusal | null> {
 		try {
 			finishSignIn(
 				await callMethod("sign_in_with_email", {
@@ -117,40 +177,31 @@
 					captchaToken,
 				}),
 			);
-			return true;
+			return null;
 		} catch (error) {
-			let invalidCredentials = false;
-			reportSignInFailure({
-				error,
-				onFailure: (appError) => {
-					if (
-						appError.kind !== "Unauthorized" &&
-						!invalidCredentialsSchema.safeParse(appError).success
-					) {
-						return false;
-					}
-					invalidCredentials = true;
-					return true;
-				},
-			});
-			if (invalidCredentials && captchaToken === undefined) return false;
-			if (invalidCredentials) toast.error("Invalid email or password");
-			return true;
+			const refusal = refusalOf(error);
+			reportSignInFailure({ error, onFailure: () => refusal !== null });
+			if (refusal === null || captchaToken === undefined) return refusal;
+			showCaptchaGuideToast(refusalAfterCaptchaMessageKeys[refusal]);
+			return null;
 		}
 	}
 
-	async function trySignInWithCaptcha() {
-		let required = false;
+	async function captchaAssigned(): Promise<boolean> {
 		try {
-			required = await callMethod("recaptcha_first_party_enabled");
+			return await callMethod("recaptcha_first_party_enabled");
 		} catch (error) {
 			console.error(
 				"[sign-in] failed to check recaptcha_first_party assignment",
 				error,
 			);
+			return false;
 		}
-		if (!required) {
-			toast.error("Invalid email or password");
+	}
+
+	async function trySignInWithCaptcha(refusal: Refusal) {
+		if (refusal === "credentials" && !(await captchaAssigned())) {
+			toast.error(t("auth.signIn.errors.invalidCredentials"));
 			return;
 		}
 		try {
@@ -167,10 +218,45 @@
 		const parsed = recaptchaErrorSchema.safeParse(error);
 		const reason = parsed.success ? parsed.data.message.reason : undefined;
 		if (reason === "cancelled") return;
+		if (reason === "addonUnavailable") {
+			helperDialog = addonInstallerAvailable() ? "install" : "manual";
+			return;
+		}
+		const guided = captchaMessageKey(captchaGuideMessageKeys, reason);
+		if (guided) {
+			showCaptchaGuideToast(guided);
+			return;
+		}
 		toast.error(
-			(reason ? captchaSignInMessages[reason] : undefined) ??
-				"Captcha verification failed. Try again.",
+			t(
+				captchaMessageKey(captchaSignInMessageKeys, reason) ??
+					"auth.signIn.captcha.errors.verifyFailed",
+			),
 		);
+	}
+
+	function showCaptchaGuideToast(message: PlainMessageKey) {
+		toast.error(t(message), {
+			action: {
+				label: t("common.actions.learnMore"),
+				onClick: () => openExternalLink(RECAPTCHA_HELPER_GUIDE),
+			},
+		});
+	}
+
+	async function continueToHelper() {
+		const installable = helperDialog === "install";
+		helperDialog = null;
+		if (installable && (await addonPublishedHere(RECAPTCHA_COMPONENT))) {
+			await recaptchaUpdates.installNow();
+			return;
+		}
+		openExternalLink(manualInstallHref(RECAPTCHA_COMPONENT));
+	}
+
+	function startGoogleSignIn() {
+		if (googleSignInMode() === "window") void goto("/auth/sign-in/google");
+		else void signInWith("google");
 	}
 
 	async function signInWith(provider: OauthProvider) {
@@ -182,11 +268,16 @@
 		} catch (error) {
 			reportSignInFailure({
 				error,
-				label: `${label} sign-in failed`,
+				label: t("auth.signIn.errors.providerFailed", {
+					provider: label,
+				}),
 				onAuthFailure: (message) => {
 					const handle = failures[message];
 					handle?.();
-					return handle !== undefined;
+					return (
+						handle !== undefined ||
+						reportSignInFlowFailure({ message, provider: label })
+					);
 				},
 			});
 		} finally {
@@ -198,24 +289,26 @@
 <form onsubmit={signIn} class="contents">
 	<Card.Root class="m-auto w-full max-w-sm">
 		<Card.Header>
-			<Card.Title>Sign in to your account</Card.Title>
+			<Card.Title role="heading" aria-level={1}>
+				{t("auth.signIn.heading")}
+			</Card.Title>
 			<Card.Description>
-				Enter your email below to sign in to your account
+				{t("auth.signIn.description")}
 			</Card.Description>
 			<Card.Action>
 				<Button variant="link" href="/auth/sign-up" class="px-0">
-					Sign Up
+					{t("auth.signIn.signUp")}
 				</Button>
 			</Card.Action>
 		</Card.Header>
 		<Card.Content>
 			<div class="flex flex-col gap-6">
 				<div class="grid gap-2">
-					<Label for="email">Email</Label>
+					<Label for="email">{t("auth.signIn.email.label")}</Label>
 					<Input
 						id="email"
 						type="email"
-						placeholder="m@example.com"
+						placeholder={t("auth.signIn.email.placeholder")}
 						required
 						autocomplete="username"
 						bind:value={email}
@@ -224,12 +317,14 @@
 				</div>
 				<div class="grid gap-2">
 					<div class="flex items-center">
-						<Label for="password">Password</Label>
+						<Label for="password"
+							>{t("auth.signIn.password.label")}</Label
+						>
 						<a
 							href="/auth/password-reset"
 							class="ms-auto inline-block text-sm underline-offset-4 hover:underline"
 						>
-							Forgot your password?
+							{t("auth.signIn.forgotPassword")}
 						</a>
 					</div>
 					<Input
@@ -253,7 +348,7 @@
 				{#if submitting === "password"}
 					<Spinner aria-hidden="true" />
 				{/if}
-				Sign in
+				{t("auth.signIn.submit")}
 			</Button>
 			<Button
 				type="button"
@@ -261,14 +356,14 @@
 				class="w-full"
 				disabled={submitting !== false}
 				aria-busy={submitting === "google"}
-				onclick={() => signInWith("google")}
+				onclick={startGoogleSignIn}
 			>
 				{#if submitting === "google"}
 					<Spinner aria-hidden="true" />
 				{:else}
 					<SiGoogle class="size-4" aria-hidden="true" />
 				{/if}
-				Sign in with Google
+				{t("auth.signIn.withGoogle")}
 			</Button>
 			<Button
 				type="button"
@@ -283,8 +378,32 @@
 				{:else}
 					<SiFacebook class="size-4" aria-hidden="true" />
 				{/if}
-				Sign in with Facebook
+				{t("auth.signIn.withFacebook")}
+			</Button>
+			<Button
+				type="button"
+				variant="outline"
+				class="w-full"
+				disabled={submitting !== false}
+				aria-busy={submitting === "apple"}
+				onclick={() => signInWith("apple")}
+			>
+				{#if submitting === "apple"}
+					<Spinner aria-hidden="true" />
+				{:else}
+					<SiApple class="size-4" aria-hidden="true" />
+				{/if}
+				{t("auth.signIn.withApple")}
 			</Button>
 		</Card.Footer>
 	</Card.Root>
 </form>
+<RecaptchaHelperDialog
+	bind:open={
+		() => helperDialog !== null,
+		(next) => {
+			if (!next) helperDialog = null;
+		}
+	}
+	onContinue={() => void continueToHelper()}
+/>

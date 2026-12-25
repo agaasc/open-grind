@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import type { SupportedPlatform } from "../src/lib/platform/os";
 import {
 	afterTwoFrames,
 	DEMO_CONVERSATION,
@@ -12,8 +11,12 @@ import {
 	watchRendered,
 } from "./support/app";
 import {
-	backToChats,
+	backToInbox,
+	deleteFromList,
 	dim,
+	openInboxFromHome,
+	openRow,
+	openRows,
 	recordFrames,
 	row,
 	rows,
@@ -23,50 +26,8 @@ import {
 import { systemBack } from "./support/page-stack";
 import { PHONE } from "./support/stack-layers";
 
-async function openInboxFromHome(
-	page: Page,
-	{ platform }: { platform: SupportedPlatform },
-) {
-	await page.setViewportSize(WIDE);
-	await installTauriShim(page, { platform });
-	await page.goto("/");
-	await page
-		.getByRole("link", { name: "Inbox", exact: true })
-		.click({ timeout: FIRST_ROUTE_COMPILE_MS });
-	await expect(page).toHaveURL(/\/chat$/);
-	await rows(page).nth(3).waitFor({ timeout: FIRST_ROUTE_COMPILE_MS });
-}
-
-async function deleteFromList(page: Page, { href }: { href: string }) {
-	await row(page, { href }).click({ button: "right" });
-	await page.getByRole("menuitem", { name: "Delete" }).click();
-	await page.getByRole("button", { name: "Delete", exact: true }).click();
-	await expect(row(page, { href })).toHaveCount(0);
-}
-
 const noConversation = (page: Page) =>
 	page.getByText("Select a conversation to start chatting");
-
-async function openHref(page: Page, { href }: { href: string }) {
-	await row(page, { href }).click();
-	await expect(page).toHaveURL(new RegExp(`${href}$`));
-}
-
-async function openRow(page: Page, { nth }: { nth: number }) {
-	const href = (await rows(page).nth(nth).getAttribute("href"))!;
-	await openHref(page, { href });
-	return href;
-}
-
-async function openRows(page: Page, { count }: { count: number }) {
-	const hrefs = await rows(page).evaluateAll(
-		(links, count) =>
-			links.slice(1, count + 1).map((link) => link.getAttribute("href")!),
-		count,
-	);
-	for (const href of hrefs) await openHref(page, { href });
-	return hrefs;
-}
 
 test("deleting the open conversation from the list walks back to the inbox", async ({
 	page,
@@ -250,7 +211,7 @@ test.describe("Back into a conversation deleted this session", () => {
 		await expect(page.locator(MESSAGE_ROW).first()).toBeVisible();
 	});
 
-	test("Back to chats skips it and still answers the next tap", async ({
+	test("Back to Inbox skips it and still answers the next tap", async ({
 		page,
 	}) => {
 		await openInboxFromHome(page, { platform: "macos" });
@@ -259,13 +220,13 @@ test.describe("Back into a conversation deleted this session", () => {
 		await deleteFromList(page, { href: deleted! });
 		const paths = [...atInbox.paths, kept, deleted, open];
 
-		await backToChats(page).click();
+		await backToInbox(page).click();
 		await expect
 			.poll(() => historyEntries(page), {
-				message: "Back to chats lands on the conversation before",
+				message: "Back to Inbox lands on the conversation before",
 			})
 			.toEqual({ index: atInbox.index + 1, paths });
-		await backToChats(page).click();
+		await backToInbox(page).click();
 
 		await expect
 			.poll(() => historyEntries(page), {
@@ -313,39 +274,5 @@ test.describe("Back into a conversation deleted this session", () => {
 			await messagesShown(),
 			"the deleted conversation never opened",
 		).toBe(false);
-	});
-
-	test("without the Navigation API Back steps past each one", async ({
-		page,
-	}) => {
-		await page.addInitScript(() =>
-			Object.defineProperty(window, "navigation", { value: undefined }),
-		);
-		await openInboxFromHome(page, { platform: "macos" });
-		const [first, second] = await openRows(page, { count: 3 });
-		await deleteFromList(page, { href: first! });
-		await deleteFromList(page, { href: second! });
-		const messagesShown = await watchRendered(page, {
-			selector: MESSAGE_ROW,
-		});
-
-		await page.goBack();
-
-		await expect
-			.poll(() => pathname(page), { message: "Back lands on the inbox" })
-			.toBe("/chat");
-		await afterTwoFrames(page);
-		expect(await pathname(page)).toBe("/chat");
-		expect(
-			await messagesShown(),
-			"neither deleted conversation opened",
-		).toBe(false);
-		await page.goBack();
-		await expect
-			.poll(() => pathname(page), {
-				message:
-					"that was the inbox entry, with the home screen before it",
-			})
-			.toBe("/");
 	});
 });

@@ -3,10 +3,11 @@ import { exists, mkdtemp, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { XCRUN } from "../../scripts/lib/xcrun";
+
 const root = import.meta.dir;
 const derivedData = join(root, "build");
 const simulatorName = Bun.env.OG_SIMULATOR ?? "og-ios-test";
-const cleanXcodeEnv = ["/usr/bin/env", "-u", "DEVELOPER_DIR", "-u", "SDKROOT"];
 
 interface SimulatorListing {
 	devices: Record<string, { name: string; udid: string }[]>;
@@ -14,7 +15,7 @@ interface SimulatorListing {
 
 async function simulatorId(): Promise<string> {
 	const listing: SimulatorListing =
-		await $`${cleanXcodeEnv} xcrun simctl list devices --json`.json();
+		await $`${XCRUN} simctl list devices --json`.json();
 	for (const devices of Object.values(listing.devices)) {
 		const device = devices.find(
 			(candidate) => candidate.name === simulatorName,
@@ -55,7 +56,7 @@ async function sourcesModified(): Promise<number> {
 
 async function build(destination: string): Promise<string> {
 	await $`xcodegen generate --spec ${join(root, "project.yml")} --quiet`;
-	await $`${cleanXcodeEnv} xcodebuild build-for-testing -project ${join(root, "OpenGrindUITests.xcodeproj")} -scheme OpenGrindUITests -destination ${destination} -derivedDataPath ${derivedData} -quiet`;
+	await $`${XCRUN} xcodebuild build-for-testing -project ${join(root, "OpenGrindUITests.xcodeproj")} -scheme OpenGrindUITests -destination ${destination} -derivedDataPath ${derivedData} -quiet`;
 	const run = await testRun();
 	if (!run) throw new Error("build-for-testing produced no .xctestrun");
 	return run.path;
@@ -67,6 +68,7 @@ Runs on the simulator named OG_SIMULATOR (default og-ios-test), which must exist
 An unknown step key fails the run before any step runs; a wrongly typed value or any failed step stops it.
 
 Steps (labels match label, identifier or placeholder; points are normalized 0..1):
+	{"app": "<bundle id>"} makes this and later steps act on that app, such as "com.apple.Preferences" (default org.opengrind.app)
 	{"launch": true} | {"activate": true} | {"home": true}
 	{"rotate": "portrait" | "landscapeLeft" | "landscapeRight"}
 	{"pasteboardImage": "<host png path>"} | {"pasteboardText": "<host text file path>"} (for secrets: the text never enters a log, unlike "type", expires after 60 s and is cleared when the run ends)
@@ -75,11 +77,15 @@ Steps (labels match label, identifier or placeholder; points are normalized 0..1
 	{"springboard": label} taps a SpringBoard element, such as a system alert button ("Allow While Using App")
 	{"tapAt": [x, y]} | {"drag": [x1, y1, x2, y2]}
 	{"dragHold": {"path": [x1, y1, x2, y2], "hold": 2, "velocity": 1000, "screenshot": path, "tree": path}}
+	{"touchPath": [[x, y, seconds], ...]}
+	{"edgeSwipe": {"y": 0.5, "to": 0.6, "seconds": 0.3, "inset": 2, "press": 0, "hold": 0}}
 	{"type": text} | {"swipe": "up" | "down" | "left" | "right", "on": label}
 	{"wait": seconds} | {"expect": label} | {"expectGone": label} | {"keyboard": true | false}
 	{"screenshot": "<host path>"} | {"tree": "<host path>"}
 
-dragHold presses, drags at velocity points/s and holds without lifting; it captures once, about hold/2 into the hold, timed from the call because the gesture runs as one synthesized event. The gesture starts about 0.5 s after the call, so keep hold at 2 s or more.
+dragHold presses, drags at velocity points/s and holds without lifting; it captures once, about hold/2 into the hold, timed from the call because the gesture runs as one synthesized event. The gesture starts about 0.5 s after the call, so keep hold at 2 s or more. Its drag eases out before the hold, and UIKit keeps the last drag velocity through a hold, so it can't set a release velocity.
+touchPath lands one finger on the first point, moves to each next point by its time offset from touch-down and lifts at the last point. Each segment eases in and out, so a release at speed needs segments of about 1/30 s; shorter ones run slow. It drives XCTest's private event synthesizer and assumes portrait.
+edgeSwipe is a touchPath that lands inset points (default 2) from the left edge at height y, rests press seconds, slides to x = to in 1/30 s steps over seconds and lifts after resting hold seconds, so it lets go at (to × width − inset) / seconds points/s, or still after a hold.
 Screenshots keep the portrait pixel buffer, so landscape content comes out rotated; tree frames follow the app's orientation.
 Runs that need the software keyboard need: defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 Runs that paste secrets need: defaults write com.apple.iphonesimulator PasteboardAutomaticSync -bool false (or a running Simulator app copies them to the Mac clipboard)`;
@@ -92,7 +98,7 @@ if (!stepsArgument) {
 
 const udid = await simulatorId();
 const destination = `platform=iOS Simulator,id=${udid}`;
-await $`${cleanXcodeEnv} xcrun simctl bootstatus ${udid} -b`.quiet();
+await $`${XCRUN} simctl bootstatus ${udid} -b`.quiet();
 
 const cached = await testRun();
 const run =
@@ -109,7 +115,7 @@ if (stepsArgument.trimStart().startsWith("[")) {
 }
 
 const result =
-	await $`${cleanXcodeEnv} xcodebuild test-without-building -xctestrun ${run} -destination ${destination} -only-testing:OpenGrindUITests/Driver/testSteps -collect-test-diagnostics never`
+	await $`${XCRUN} xcodebuild test-without-building -xctestrun ${run} -destination ${destination} -only-testing:OpenGrindUITests/Driver/testSteps -collect-test-diagnostics never`
 		.env({ ...process.env, TEST_RUNNER_OG_STEPS: stepsPath })
 		.nothrow()
 		.quiet();

@@ -3,7 +3,9 @@ import type { Attachment } from "svelte/attachments";
 
 import { currentPlatform } from "#lib/platform/os.ts";
 import { notePageFollowsSoftKeyboard } from "#lib/platform/soft-keyboard.svelte.ts";
+import { endAnimation } from "#lib/util/end-animation.ts";
 import { remeasureScreenChrome } from "#lib/util/screen-chrome.svelte.ts";
+import { typesText } from "#lib/util/text-entry.ts";
 
 const KEYFRAMES = 32;
 const SETTLED_PX = 0.5;
@@ -21,15 +23,13 @@ export type KeyboardMotion = {
 
 type Travel = KeyboardMotion & { start: number };
 
-type Follower = { animation: Animation | undefined; lift: number };
-
 type CloseWait = {
 	settleMs: number;
 	timeout: ReturnType<typeof setTimeout> | undefined;
 	resolve: () => void;
 };
 
-const followers = new Map<HTMLElement, Follower>();
+const followers = new Map<HTMLElement, KeyboardFollower>();
 const closeWaits = new Set<CloseWait>();
 let travel: Travel | undefined;
 let following = false;
@@ -47,6 +47,8 @@ function easedProgress(
 	[x1, y1, x2, y2]: KeyboardCurve,
 	progress: number,
 ): number {
+	if (progress <= 0) return 0;
+	if (progress >= 1) return 1;
 	let low = 0;
 	let high = 1;
 	while (high - low > CURVE_PRECISION) {
@@ -58,10 +60,9 @@ function easedProgress(
 }
 
 function overlapAt(journey: Travel, progress: number): number {
-	const clamped = Math.min(Math.max(progress, 0), 1);
 	return (
 		journey.start +
-		(journey.to - journey.start) * easedProgress(journey.curve, clamped)
+		(journey.to - journey.start) * easedProgress(journey.curve, progress)
 	);
 }
 
@@ -71,9 +72,13 @@ function progressAt(journey: Travel, now: number): number {
 		: 1;
 }
 
+function runningTravel(now: number): Travel | undefined {
+	return travel && progressAt(travel, now) < 1 ? travel : undefined;
+}
+
 function closingRide(): Travel | undefined {
-	if (!travel || travel.to > 0) return undefined;
-	return progressAt(travel, Date.now()) < 1 ? travel : undefined;
+	const running = runningTravel(Date.now());
+	return running && running.to <= 0 ? running : undefined;
 }
 
 function endCloseWait(wait: CloseWait) {
@@ -109,72 +114,81 @@ function restClearance(element: HTMLElement): number {
 	);
 }
 
-function settle(element: HTMLElement, follower: Follower, lift: number) {
-	follower.lift = lift;
-	if (lift > 0) element.style.marginBottom = `${lift}px`;
-	else element.style.removeProperty("margin-bottom");
-}
+class KeyboardFollower {
+	readonly #element: HTMLElement;
+	#animation: Animation | undefined;
+	#lift = 0;
 
-function rest(element: HTMLElement, follower: Follower) {
-	follower.animation?.cancel();
-	follower.animation = undefined;
-	settle(element, follower, 0);
-}
-
-function ride(element: HTMLElement, follower: Follower, journey: Travel) {
-	follower.animation?.cancel();
-	follower.animation = undefined;
-	const clearance = restClearance(element);
-	const liftAbove = (overlap: number) => Math.max(overlap - clearance, 0);
-	const target = liftAbove(journey.to);
-	if (target < follower.lift) settle(element, follower, target);
-	const elapsed = Date.now() - journey.startedAt;
-	const offsets = Array.from(
-		{ length: KEYFRAMES + 1 },
-		(_, index) =>
-			follower.lift - liftAbove(overlapAt(journey, index / KEYFRAMES)),
-	);
-	const still = offsets.every((offset) => Math.abs(offset) < SETTLED_PX);
-	if (still || elapsed >= journey.duration) {
-		settle(element, follower, target);
-		remeasureScreenChrome();
-		rideEnded(journey);
-		return;
+	constructor({ element }: { element: HTMLElement }) {
+		this.#element = element;
 	}
-	const animation = element.animate(
-		offsets.map((offset, index) => ({
-			transform: `translateY(${offset}px)`,
-			offset: index / KEYFRAMES,
-		})),
-		{ duration: journey.duration, easing: "linear", fill: "both" },
-	);
-	animation.startTime = performance.now() - elapsed;
-	animation.addEventListener("finish", () => {
-		if (follower.animation !== animation) return;
-		settle(element, follower, target);
-		animation.cancel();
-		follower.animation = undefined;
+
+	rest() {
+		this.#stopRide();
+		this.#settle(0);
+	}
+
+	ride(journey: Travel) {
+		this.#stopRide();
+		const clearance = restClearance(this.#element);
+		const liftAbove = (overlap: number) => Math.max(overlap - clearance, 0);
+		const target = liftAbove(journey.to);
+		if (target < this.#lift) this.#settle(target);
+		const elapsed = Date.now() - journey.startedAt;
+		const offsets = Array.from(
+			{ length: KEYFRAMES + 1 },
+			(_, index) =>
+				this.#lift - liftAbove(overlapAt(journey, index / KEYFRAMES)),
+		);
+		const still = offsets.every((offset) => Math.abs(offset) < SETTLED_PX);
+		if (still || elapsed >= journey.duration) {
+			this.#land({ lift: target, journey });
+			return;
+		}
+		const animation = this.#element.animate(
+			offsets.map((offset, index) => ({
+				transform: `translateY(${offset}px)`,
+				offset: index / KEYFRAMES,
+			})),
+			{ duration: journey.duration, easing: "linear", fill: "both" },
+		);
+		animation.startTime = performance.now() - elapsed;
+		animation.onfinish = () => this.#land({ lift: target, journey });
+		this.#animation = animation;
+	}
+
+	#settle(lift: number) {
+		this.#lift = lift;
+		if (lift > 0) this.#element.style.marginBottom = `${lift}px`;
+		else this.#element.style.removeProperty("margin-bottom");
+	}
+
+	#stopRide() {
+		if (this.#animation) endAnimation(this.#animation);
+		this.#animation = undefined;
+	}
+
+	#land({ lift, journey }: { lift: number; journey: Travel }) {
+		this.#settle(lift);
+		this.#stopRide();
 		remeasureScreenChrome();
 		rideEnded(journey);
-	});
-	follower.animation = animation;
+	}
 }
 
 function followMotion(motion: KeyboardMotion) {
 	if (!following) return;
 	const now = Date.now();
-	const running = travel !== undefined && progressAt(travel, now) < 1;
+	const running = runningTravel(now);
 	const journey: Travel = {
 		...motion,
-		start:
-			running && travel
-				? overlapAt(travel, progressAt(travel, now))
-				: motion.from,
+		start: running
+			? overlapAt(running, progressAt(running, now))
+			: motion.from,
 	};
 	travel = journey;
 	if (journey.to <= 0) for (const wait of closeWaits) armCloseWait(wait);
-	for (const [element, follower] of followers)
-		ride(element, follower, journey);
+	for (const follower of followers.values()) follower.ride(journey);
 }
 
 function letPageFollow(follow: boolean) {
@@ -183,20 +197,12 @@ function letPageFollow(follow: boolean) {
 	notePageFollowsSoftKeyboard(follow);
 	if (!follow) {
 		travel = undefined;
-		for (const [element, follower] of followers) rest(element, follower);
+		for (const follower of followers.values()) follower.rest();
 		endCloseWaits();
 	}
 	invoke("set_keyboard_follow", { follow }).catch((error: unknown) => {
 		console.error("Failed to hand the keyboard to the page", error);
 	});
-}
-
-function typesText(target: EventTarget | null): target is HTMLElement {
-	return (
-		target instanceof HTMLInputElement ||
-		target instanceof HTMLTextAreaElement ||
-		(target instanceof HTMLElement && target.isContentEditable)
-	);
 }
 
 function insideFollower(target: Node): boolean {
@@ -221,17 +227,17 @@ function stopFollowingWithoutFollowers() {
 }
 
 function followIosKeyboard(element: HTMLElement): () => void {
-	const follower: Follower = { animation: undefined, lift: 0 };
+	const follower = new KeyboardFollower({ element });
 	followers.set(element, follower);
 	if (followers.size === 1) {
 		window.__iosKeyboardMotion = followMotion;
 		document.addEventListener("focusin", followFocus);
 		document.addEventListener("focusout", followBlur);
 	}
-	if (following && travel) ride(element, follower, travel);
+	if (following && travel) follower.ride(travel);
 	else if (followers.size === 1) letPageFollow(true);
 	return () => {
-		rest(element, follower);
+		follower.rest();
 		followers.delete(element);
 		if (followers.size > 0) return;
 		delete window.__iosKeyboardMotion;
@@ -254,9 +260,7 @@ export const followSoftKeyboard: Attachment<HTMLElement> = (element) => {
 };
 
 export function followedKeyboardMoving(): boolean {
-	return (
-		following && travel !== undefined && progressAt(travel, Date.now()) < 1
-	);
+	return following && runningTravel(Date.now()) !== undefined;
 }
 
 export function followedKeyboardClosed({

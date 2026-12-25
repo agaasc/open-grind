@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, render } from "@testing-library/svelte";
+import { cleanup, render, screen } from "@testing-library/svelte";
 import { tick } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Drafts } from "#lib/chat/drafts.svelte.ts";
+import { restoreCountFormatter } from "#lib/i18n/fixtures/count-formatter.ts";
+import { setCountFormatter } from "#lib/i18n/index.ts";
 
 const { conversations, currentPage, playHapticMock } = vi.hoisted(() => ({
 	conversations: { drafts: null as Drafts | null },
@@ -18,22 +20,24 @@ vi.mock("#lib/chat/conversations-context.svelte.ts", () => ({
 }));
 vi.mock("#lib/haptics.ts", () => ({ playHaptic: playHapticMock }));
 
-import { applyBackGestureHandler } from "#lib/platform/android-native-bridge.ts";
+import { applyBackGestureHandler } from "#lib/platform/android-system-back.ts";
 import { contextMenuEvent } from "#lib/test/context-menu.ts";
+import { useHoldClock } from "#lib/test/long-press.ts";
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 import { pointerEvent } from "#lib/test/pointer.ts";
+import { untranslatableTexts } from "#lib/test/untranslatable.ts";
+import { LONG_PRESS_DURATION_MS } from "#lib/util/long-press.ts";
 import type { Conversation as ConversationType } from "#lib/model/messaging/conversations.ts";
 import Conversation from "./Conversation.svelte";
 
 const DESCRIPTION = '[data-slot="item-description"]';
 const DRAFT_PREFIX = '[data-slot="conversation-draft-prefix"]';
+const UNREAD_BADGE = '[data-slot="badge"]';
 const MENU_TRIGGER = '[data-slot="context-menu-trigger"]';
 const CONVERSATION_ID = "a:1";
 const BITS_HOLD_MS = 750;
-const LONG_PRESS_MS = 450;
 
 let drafts: Drafts;
-let clock = 1_700_000_000_000;
 
 beforeEach(() => {
 	runningOn("android");
@@ -102,6 +106,12 @@ function renderRow(
 
 function descriptionClass(container: HTMLElement): string {
 	return container.querySelector(DESCRIPTION)?.className ?? "";
+}
+
+function untranslatablePreview(container: HTMLElement): string[] {
+	const description = container.querySelector(DESCRIPTION);
+	if (description === null) throw new Error("Missing preview line");
+	return untranslatableTexts(description);
 }
 
 function previewLine(container: HTMLElement): string {
@@ -193,11 +203,92 @@ describe("Conversation preview line", () => {
 		expect(descriptionClass(drafted)).not.toContain("text-white");
 	});
 
+	it("keeps message words out of page translation but not a type label", () => {
+		const { container: text } = renderRow(textPreview("hello there"));
+
+		expect(untranslatablePreview(text)).toEqual(["hello there"]);
+		cleanup();
+
+		const { container: photo } = renderRow({
+			...textPreview("hello there"),
+			type: "Image",
+			text: null,
+			imageHash: "abc",
+		});
+
+		expect(previewLine(photo)).toBe("Photo");
+		expect(untranslatablePreview(photo)).toEqual([]);
+		cleanup();
+
+		const { container: missing } = renderRow(null);
+
+		expect(untranslatablePreview(missing)).toEqual([]);
+	});
+
+	it("keeps the draft out of page translation but not its prefix", () => {
+		drafts.save({ conversationId: CONVERSATION_ID, text: "see you at" });
+		const { container } = renderRow(textPreview("hello there"));
+
+		expect(untranslatablePreview(container)).toEqual(["see you at"]);
+	});
+
 	it("ignores a draft belonging to another conversation", () => {
 		drafts.save({ conversationId: "b:2", text: "not mine" });
 		const { container } = renderRow(textPreview("hello there"));
 
 		expect(previewLine(container)).toBe("hello there");
+	});
+});
+
+describe("Conversation unread badge", () => {
+	beforeEach(() => {
+		conversations.drafts = new Drafts();
+	});
+
+	afterEach(() => {
+		cleanup();
+		restoreCountFormatter();
+	});
+
+	it("says what the count counts, in the count formatter’s digits", () => {
+		const bracketed = (value: number) => `[${value}]`;
+		setCountFormatter(({ count }) => bracketed(count));
+		const { container } = renderRow(textPreview("hello there"), 12);
+
+		expect(container.querySelector(UNREAD_BADGE)?.textContent?.trim()).toBe(
+			`${bracketed(12)} unread messages`,
+		);
+	});
+});
+
+describe("Conversation states for screen readers", () => {
+	beforeEach(() => {
+		conversations.drafts = new Drafts();
+	});
+
+	afterEach(cleanup);
+
+	function rowLink(states: Partial<ConversationType["data"]>) {
+		const base = conversation(textPreview("hi"), 1);
+		render(Conversation, {
+			props: {
+				conversation: { ...base, data: { ...base.data, ...states } },
+				onEnterSelection: () => {},
+			},
+		});
+		return screen.getByRole("link", { name: /hi/ });
+	}
+
+	it("names a muted and pinned conversation", () => {
+		const { textContent } = rowLink({ muted: true, pinned: true });
+
+		expect(textContent).toContain("Muted");
+		expect(textContent).toContain("Pinned");
+		expect(textContent).toContain("1 unread message");
+	});
+
+	it("names neither on a plain conversation", () => {
+		expect(rowLink({}).textContent).not.toMatch(/Muted|Pinned/);
 	});
 });
 
@@ -208,12 +299,6 @@ function renderRowWithMenu(): HTMLElement {
 	const trigger = container.querySelector<HTMLElement>(MENU_TRIGGER);
 	if (trigger === null) throw new Error("Missing context menu trigger");
 	return trigger;
-}
-
-function pointerDown(pointerType: string): MouseEvent {
-	return Object.assign(new MouseEvent("pointerdown", { bubbles: true }), {
-		pointerType,
-	});
 }
 
 async function menuOpened(trigger: HTMLElement): Promise<boolean> {
@@ -232,7 +317,7 @@ describe("Conversation menu haptics", () => {
 	it("taps once when a touch long press opens the menu", async () => {
 		const trigger = renderRowWithMenu();
 
-		trigger.dispatchEvent(pointerDown("touch"));
+		trigger.dispatchEvent(pointerEvent("pointerdown"));
 		trigger.dispatchEvent(contextMenuEvent({ pointerType: "touch" }));
 
 		expect(await menuOpened(trigger)).toBe(true);
@@ -242,7 +327,7 @@ describe("Conversation menu haptics", () => {
 	it("taps when the menu's own hold timer opens it for a touch", async () => {
 		const trigger = renderRowWithMenu();
 
-		trigger.dispatchEvent(pointerDown("touch"));
+		trigger.dispatchEvent(pointerEvent("pointerdown"));
 		await new Promise((resolve) => setTimeout(resolve, BITS_HOLD_MS));
 
 		expect(await menuOpened(trigger)).toBe(true);
@@ -252,7 +337,9 @@ describe("Conversation menu haptics", () => {
 	it("stays quiet when a right-click opens the menu", async () => {
 		const trigger = renderRowWithMenu();
 
-		trigger.dispatchEvent(pointerDown("mouse"));
+		trigger.dispatchEvent(
+			pointerEvent("pointerdown", { pointerType: "mouse" }),
+		);
 		trigger.dispatchEvent(contextMenuEvent({ pointerType: "mouse" }));
 
 		expect(await menuOpened(trigger)).toBe(true);
@@ -262,7 +349,7 @@ describe("Conversation menu haptics", () => {
 	it("stays quiet when the menu key opens the menu after a touch", async () => {
 		const trigger = renderRowWithMenu();
 
-		trigger.dispatchEvent(pointerDown("touch"));
+		trigger.dispatchEvent(pointerEvent("pointerdown"));
 		trigger.dispatchEvent(contextMenuEvent({ pointerType: "" }));
 
 		expect(await menuOpened(trigger)).toBe(true);
@@ -285,7 +372,7 @@ describe("Conversation menu back gesture", () => {
 			"a closed menu leaves Back alone",
 		).toBe(true);
 
-		trigger.dispatchEvent(pointerDown("touch"));
+		trigger.dispatchEvent(pointerEvent("pointerdown"));
 		trigger.dispatchEvent(contextMenuEvent({ pointerType: "touch" }));
 		expect(await menuOpened(trigger)).toBe(true);
 
@@ -302,25 +389,21 @@ describe("Conversation menu back gesture", () => {
 });
 
 describe("Conversation menu on iOS", () => {
+	useHoldClock();
+
 	beforeEach(() => {
 		runningOn("ios");
 		conversations.drafts = new Drafts();
 		playHapticMock.mockReset();
-		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
-		vi.setSystemTime((clock += 60_000));
 	});
 
-	afterEach(() => {
-		window.dispatchEvent(new Event("pointerup"));
-		vi.useRealTimers();
-		cleanup();
-	});
+	afterEach(cleanup);
 
 	it("opens once a touch is held, with one haptic tap", async () => {
 		const trigger = renderRowWithMenu();
 
 		trigger.dispatchEvent(pointerEvent("pointerdown"));
-		vi.advanceTimersByTime(LONG_PRESS_MS);
+		vi.advanceTimersByTime(LONG_PRESS_DURATION_MS);
 		vi.useRealTimers();
 
 		expect(await menuOpened(trigger)).toBe(true);
@@ -333,7 +416,7 @@ describe("Conversation menu on iOS", () => {
 		trigger.dispatchEvent(pointerEvent("pointerdown"));
 		vi.advanceTimersByTime(100);
 		trigger.dispatchEvent(pointerEvent("pointermove", { x: 15 }));
-		vi.advanceTimersByTime(LONG_PRESS_MS - 100);
+		vi.advanceTimersByTime(LONG_PRESS_DURATION_MS - 100);
 		vi.useRealTimers();
 
 		expect(await menuOpened(trigger)).toBe(true);
@@ -350,5 +433,32 @@ describe("Conversation menu on iOS", () => {
 
 		expect(await menuOpened(trigger)).toBe(false);
 		expect(playHapticMock).not.toHaveBeenCalled();
+	});
+});
+
+describe("Conversation Right Now status", () => {
+	beforeEach(() => {
+		conversations.drafts = new Drafts();
+	});
+
+	afterEach(cleanup);
+
+	it("marks a participant on Right Now next to the name", () => {
+		const base = conversation(textPreview("hi"));
+		const { container } = render(Conversation, {
+			props: {
+				conversation: {
+					...base,
+					data: { ...base.data, rightNow: "HOSTING" },
+				},
+				onEnterSelection: () => {},
+			},
+		});
+
+		expect(
+			container.querySelector(
+				'[data-slot="item-title"] [data-slot="right-now-indicator"]',
+			),
+		).not.toBeNull();
 	});
 });

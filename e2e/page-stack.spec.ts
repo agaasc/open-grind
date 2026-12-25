@@ -16,6 +16,8 @@ import {
 	openAppSettings,
 	openSettings,
 	pane,
+	SCREEN_DIM,
+	screenSettled,
 	SETTINGS,
 	STACK_DIM,
 	STACK_GHOST,
@@ -114,7 +116,7 @@ test("a pushed page enters over a snapshot of the page it came from", async ({
 	await page.getByRole("link", { name: "App Settings" }).click();
 	await expect(dim(page)).toBeAttached();
 	await expect(ghost(page)).toHaveCount(1);
-	await expect(ghost(page)).toContainText("Sign Out");
+	await expect(ghost(page)).toContainText("Sign out");
 
 	await expect(ghost(page)).toHaveCount(0, { timeout: 5_000 });
 	await expect(backLink(page)).toBeVisible();
@@ -127,14 +129,14 @@ test("My Albums slides onto the settings stack and swipes back off it", async ({
 
 	await page.getByRole("link", { name: "My Albums" }).click();
 	await expect(dim(page)).toBeAttached();
-	await expect(ghost(page)).toContainText("Sign Out");
+	await expect(ghost(page)).toContainText("Sign out");
 	await expect(page).toHaveURL(/\/settings\/albums$/);
 	await expect(ghost(page)).toHaveCount(0, { timeout: 5_000 });
 
 	expect(await startSystemBack(page), "the Me screen waits behind").toBe(
 		true,
 	);
-	await expect(ghost(page)).toContainText("Sign Out");
+	await expect(ghost(page)).toContainText("Sign out");
 	await progressSystemBack(page, 0.8);
 	await commitSystemBack(page);
 
@@ -235,25 +237,38 @@ test("the Back button pops with the same animation", async ({ page }) => {
 	expect(await documentOverflow(page)).toEqual({ x: 0, y: 0 });
 });
 
-test("the detour through your own profile cuts on every hop, both ways and from the Me tab, while a pushed page still slides off", async ({
+test("the detour through your own profile slides only Edit Profile in, over a picture of your profile, and cuts on every other hop, both ways and from the Me tab, while a pushed page still slides off", async ({
 	page,
 }) => {
 	const viewProfile = page.getByRole("link", { name: "View your profile" });
 	const editProfile = page.getByRole("link", { name: "Edit profile" });
 	const openProfileEditor = async () => {
+		const slidIn = await watchRendered(page, { selector: SCREEN_DIM });
 		await viewProfile.click();
+		await expect(editProfile).toBeVisible();
+		expect(await slidIn(), "your profile cuts in").toBe(false);
 		await editProfile.click();
 		await expect(page).toHaveURL(/\/settings\/profile$/);
 		await expect(pane(page)).toBeVisible();
+		await screenSettled(page);
+		expect(
+			await slidIn(),
+			"Edit Profile slides in over a picture of your profile",
+		).toBe(true);
 	};
 	await openSettings(page, { platform: "android" });
 	const slid = await watchRendered(page, { selector: STACK_GHOST });
 
 	await openProfileEditor();
+	const slidOverPicture = await watchRendered(page, { selector: SCREEN_DIM });
 	await backLink(page).click();
 	await expect(editProfile).toBeVisible();
 	await backLink(page).click();
 	await expect(viewProfile).toBeVisible();
+	expect(
+		await slidOverPicture(),
+		"a screen slid over a picture on the way back",
+	).toBe(false);
 
 	await openProfileEditor();
 	await clickMeTab(page);
@@ -277,13 +292,24 @@ test("Back still slides down the stack after a profile was opened from the block
 	const blockedList = /\/settings\/account\/blocked$/;
 	await openSettings(page, { platform: "android" });
 	await page.getByRole("link", { name: "Account Settings" }).click();
-	await page.getByRole("link", { name: "Blocked users" }).click();
+	await page.getByRole("link", { name: "Blocked Users" }).click();
 	await expect(page).toHaveURL(blockedList);
 	await page.locator('a[href^="/profile/"]').first().click();
 	await expect(page).toHaveURL(/\/profile\/\d+$/);
 	await backLink(page).click();
 	await expect(page).toHaveURL(blockedList);
 	await expect(pane(page)).toBeVisible();
+	await stackSettled(page);
+
+	expect(
+		await startSystemBack(page),
+		"the remounted page follows the back gesture",
+	).toBe(true);
+	await progressSystemBack(page, 0.5);
+	await expect(ghost(page)).toContainText("Blocked Users");
+	await cancelSystemBack(page);
+	await stackSettled(page);
+	await expect(page).toHaveURL(blockedList);
 
 	for (const parent of [/\/settings\/account$/, /\/settings$/]) {
 		const slid = await watchRendered(page, { selector: STACK_DIM });
@@ -412,7 +438,7 @@ test("a back gesture during the slide-in picks the page up where it is, lets the
 	expect(pickedUp, "the page stays where it was").toBeCloseTo(before, -1);
 	expect(aFrameLater, "the page must not snap fully in").toBeGreaterThan(0);
 	expect(aFrameLater).toBeLessThanOrEqual(before);
-	await expect(ghost(page)).toContainText("Sign Out");
+	await expect(ghost(page)).toContainText("Sign out");
 
 	await progressSystemBack(page, 0.5);
 	expect((await panePosition(page)).live).toBeGreaterThanOrEqual(
@@ -453,7 +479,7 @@ test("a back swipe started while the last one is still sliding out goes back fro
 	await page.evaluate(() => history.back());
 	await expect(page).toHaveURL(new RegExp(`${SETTINGS}$`));
 	await expect(ghost(page)).toHaveCount(0, { timeout: 5_000 });
-	await expect(pane(page)).toContainText("Sign Out");
+	await expect(pane(page)).toContainText("Sign out");
 });
 
 test("canceling the system back gesture stays on the page", async ({
@@ -514,7 +540,7 @@ test("a modal opened from settings covers both panes and the nav bar", async ({
 	page,
 }) => {
 	await openSettings(page, { platform: "android" });
-	await page.getByRole("button", { name: "Sign Out" }).click();
+	await page.getByRole("button", { name: "Sign out" }).click();
 	await expect(
 		page.locator('[data-slot="alert-dialog-content"]'),
 	).toBeVisible();
