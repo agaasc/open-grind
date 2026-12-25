@@ -7,9 +7,17 @@
 
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import PagingSentinel from "#lib/components/shared/PagingSentinel.svelte";
+	import HistoryFilterEnd from "#lib/components/private-history/HistoryFilterEnd.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { visibleBand } from "#lib/platform/reveal-keyboard-focus.ts";
+	import {
+		filtersHistory,
+		NO_HISTORY_FILTER,
+		passesHistoryFilter,
+	} from "#lib/private-history/history-filter.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import { textedProfiles } from "#lib/private-history/texted.svelte.ts";
 	import {
 		gridColumns,
 		RovingFocusState,
@@ -34,25 +42,54 @@
 	let gridElement: HTMLElement | null = $state(null);
 	let wrapper: HTMLElement | null = null;
 
-	const empty = $derived(gridState.profiles.length === 0);
+	const historyFilter = $derived(privateHistory.gridFilter);
+	const filtering = $derived(
+		privateHistory.open && filtersHistory(historyFilter),
+	);
+	const profiles = $derived.by(() => {
+		if (!filtering) return gridState.profiles;
+		const texted = historyFilter.texted === null ? null : textedProfiles();
+		return gridState.profiles.filter((profile) =>
+			passesHistoryFilter({
+				filter: historyFilter,
+				facts: {
+					...privateHistory.factsOf(profile.id),
+					texted:
+						(texted?.has(profile.id) ?? false) ||
+						(profile.type === "rendered" &&
+							profile.hasChattedInLast24Hrs),
+				},
+			}),
+		);
+	});
+	// Without a stop, a filter that fits nobody would load the whole grid.
+	const CHECK_AT_ONCE = 300;
+	let checkedFrom = $state(0);
+	$effect.pre(() => {
+		if (filtering && historyFilter) checkedFrom = 0;
+	});
+	const hiddenByFilter = $derived(
+		gridState.profiles.length - profiles.length,
+	);
+	const checkingPaused = $derived(
+		filtering && hiddenByFilter - checkedFrom >= CHECK_AT_ONCE,
+	);
+
+	const empty = $derived(profiles.length === 0);
 	const placeholding = $derived(empty && gridState.loading);
-	const profileIds = $derived(gridState.profiles.map(({ id }) => id));
+	const profileIds = $derived(profiles.map(({ id }) => id));
 	const pendingSkeletons = $derived(
 		gridState.paging.running ? PAGE_SKELETONS : 0,
 	);
 	const view = virtualGrid({
 		grid: () => gridElement,
-		count: () => gridState.profiles.length + pendingSkeletons,
+		count: () => profiles.length + pendingSkeletons,
 	});
 	const visibleProfiles = $derived(
-		gridState.profiles.slice(view.startIndex, view.endIndex),
+		profiles.slice(view.startIndex, view.endIndex),
 	);
 	const visibleSkeletons = $derived(
-		Math.max(
-			0,
-			view.endIndex -
-				Math.max(view.startIndex, gridState.profiles.length),
-		),
+		Math.max(0, view.endIndex - Math.max(view.startIndex, profiles.length)),
 	);
 	let columns = $state(lastColumns);
 	const cells = $derived([
@@ -91,7 +128,7 @@
 			return -1;
 		return columns === null
 			? undefined
-			: Math.ceil(gridState.profiles.length / columns);
+			: Math.ceil(profiles.length / columns);
 	});
 
 	function sitsInsideBand(key: RovingKey): boolean {
@@ -187,7 +224,9 @@
 			/>
 		</div>
 	{:else if empty && !gridState.loading && !gridState.paging.running}
-		<EmptyGrid />
+		{#if !filtering}
+			<EmptyGrid />
+		{/if}
 	{:else}
 		<div
 			bind:this={gridElement}
@@ -272,7 +311,17 @@
 				? t("browse.grid.errors.loadMoreFailed")
 				: ""}
 	</div>
-	{#if gridState.nextPage !== 0 && gridState.nextPage !== null}
+	{#if filtering && !gridState.loading && !gridState.error && (checkingPaused || gridState.nextPage === null)}
+		<HistoryFilterEnd
+			shown={profiles.length}
+			checked={gridState.profiles.length}
+			onmore={checkingPaused && gridState.nextPage !== null
+				? () => (checkedFrom = hiddenByFilter)
+				: null}
+			onclear={() => (privateHistory.gridFilter = NO_HISTORY_FILTER)}
+		/>
+	{/if}
+	{#if gridState.nextPage !== 0 && gridState.nextPage !== null && !checkingPaused}
 		{#if gridState.paging.failure}
 			<ApiErrorDisplay
 				error={gridState.paging.failure}

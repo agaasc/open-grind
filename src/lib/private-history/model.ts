@@ -31,6 +31,9 @@ export const personSchema = z.object({
 	statusAt: z.number().nullable().default(null),
 	reason: statusReasonSchema.nullable().default(null),
 	note: z.string().default(""),
+	phone: z.string().default(""),
+	address: z.string().default(""),
+	archived: z.boolean().default(false),
 	createdAt: z.number(),
 	updatedAt: z.number(),
 });
@@ -52,6 +55,8 @@ export const meetingSchema = z.object({
 	id: z.string(),
 	at: z.number(),
 	people: z.array(z.string()),
+	/** People at a group meeting whom he cannot name. */
+	unknownPeople: z.int().min(0).default(0),
 	protection: protectionSchema.nullable().default(null),
 	/** 0 while it is not rated. */
 	stars: z.int().min(0).max(MAX_STARS).default(0),

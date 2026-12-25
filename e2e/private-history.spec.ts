@@ -13,7 +13,8 @@ async function shot(page: Page, name: string) {
 	await page.screenshot({ path: `${dir}/${name}.png` });
 }
 
-const card = (page: Page) => page.locator('main:not([inert]) [data-slot="private-history"]');
+const card = (page: Page) =>
+	page.locator('main:not([inert]) [data-slot="private-history"]');
 const title = (page: Page, name: string) =>
 	page.getByRole("heading", { level: 1, name, exact: true });
 
@@ -184,4 +185,111 @@ test("needs the recovery code once Face ID has changed", async ({ page }) => {
 	await field.fill("0110-ABCD-EFGH-JKMN-PQRS-TVWX");
 	await page.getByRole("button", { name: "Open" }).click();
 	await expect(page.getByRole("switch").first()).toBeVisible();
+});
+
+test("lists people, group meetings, and the calendar", async ({ page }) => {
+	const uncaught: string[] = [];
+	page.on("pageerror", (error) => uncaught.push(error.message));
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	await expect(card(page).first()).toContainText("No meetings yet");
+
+	await page.goBack();
+	await page.getByRole("link", { name: "Me", exact: true }).click();
+	const link = page.locator('a[href="/settings/history"]');
+	await link.waitFor();
+	await page.waitForTimeout(500);
+	await shot(page, "people-1-me");
+	await link.click();
+	await expectTitle(page, "People I Met");
+	const people = page.locator('[data-slot="private-people"] a');
+	await expect(people).toHaveCount(1);
+
+	await page
+		.getByRole("button", { name: "Add someone not on Grindr" })
+		.click();
+	await page.getByRole("textbox", { name: "Name" }).fill("Dan");
+	await page.getByRole("button", { name: "Save" }).click();
+	await expectTitle(page, "Details");
+	await page
+		.locator('main:not([inert]) [data-slot="private-meetings"]')
+		.getByRole("button", { name: "Add meeting" })
+		.click();
+	const editor = page.getByRole("dialog", { name: "Add Meeting" });
+	await editor.getByRole("button", { name: "Condom", exact: true }).click();
+	await editor.getByRole("button", { name: "5 of 5 stars" }).click();
+	await editor.getByRole("button", { name: "Add people" }).click();
+	await editor.getByRole("list").getByRole("button").first().click();
+	await editor.getByRole("button", { name: "One more" }).click();
+	await editor.getByRole("button", { name: "One more" }).click();
+	await page.waitForTimeout(300);
+	await editor.getByRole("region", { name: "With" }).scrollIntoViewIfNeeded();
+	await shot(page, "people-2-picker");
+	await editor.getByRole("button", { name: "Done" }).click();
+	await expect(editor.getByRole("tab", { name: /They did/ })).toBeVisible();
+	await editor.getByRole("button", { name: "Kiss" }).click();
+	await editor.getByRole("button", { name: "Save" }).click();
+	await expect(editor).toBeHidden();
+	const details = page.locator("main:not([inert])");
+	await expect(details).toContainText("with 2 more people");
+	await shot(page, "people-3-person");
+
+	await page.goBack();
+	await expectTitle(page, "People I Met");
+	await expect(people).toHaveCount(2);
+	await shot(page, "people-4-list");
+	await page.getByRole("searchbox", { name: /Search names/ }).fill("dan");
+	await expect(people).toHaveCount(1);
+	await page.getByRole("searchbox", { name: /Search names/ }).fill("");
+
+	await page.getByRole("link", { name: "Calendar" }).click();
+	await expectTitle(page, "Calendar");
+	await expect(details).toContainText("1 meeting this month");
+	await shot(page, "people-5-calendar");
+	await page.getByRole("button", { name: "Previous month" }).click();
+	await expect(details).toContainText("0 meetings this month");
+	expect(uncaught).toEqual([]);
+});
+
+test("filters the grid by the history", async ({ page }) => {
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await page.getByRole("menuitem", { name: /^Dating/ }).click();
+	await page.goBack();
+	const tiles = page.locator(
+		'main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/"]',
+	);
+	await expect(tiles.nth(5)).toBeVisible();
+	await page.waitForTimeout(500);
+	const history = page.getByRole("button", { name: "History", exact: true });
+	await history.click();
+	const sheet = page.getByRole("dialog", { name: "History" });
+	await sheet.getByRole("button", { name: "Dating" }).click();
+	await shot(page, "filter-1-sheet");
+	await sheet.getByRole("button", { name: "Apply" }).click();
+	await expect(tiles).toHaveCount(1);
+	await shot(page, "filter-2-grid");
+	await page.getByRole("button", { name: "Clear history filter" }).click();
+	await expect(tiles.nth(5)).toBeVisible();
+
+	await history.click();
+	await sheet.getByRole("button", { name: "Have texted before" }).click();
+	await sheet.getByRole("button", { name: "Apply" }).click();
+	await page.waitForTimeout(500);
+	await shot(page, "filter-3-texted");
+	await page.locator('nav a[href="/chat"]').click();
+	await page
+		.getByRole("toolbar", { name: /onversation|nbox|hat/ })
+		.getByRole("button", { name: "History", exact: true })
+		.click();
+	await expect(sheet.getByText("Texts")).toHaveCount(0);
+	await sheet.getByRole("button", { name: "Dating" }).click();
+	await sheet.getByRole("button", { name: "Apply" }).click();
+	await expect(
+		page.locator('main:not([inert]) [data-slot="history-filter-end"]'),
+	).toBeVisible();
+	await shot(page, "filter-4-inbox");
 });

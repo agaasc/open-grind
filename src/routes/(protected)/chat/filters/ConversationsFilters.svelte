@@ -3,8 +3,11 @@
 
 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
 	import QuickFilterToggle from "#lib/components/filters/QuickFilterToggle.svelte";
+	import HistoryQuickFilter from "#lib/components/private-history/HistoryQuickFilter.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import { filtersHistory } from "#lib/private-history/history-filter.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import type { ConversationFilters } from "#lib/chat/conversation-filters.svelte.ts";
@@ -27,15 +30,16 @@
 		locked?: boolean;
 	} = $props();
 
-	const CHIPS = [
+	const CHIPS = $derived([
 		"search",
 		"favorites",
+		...(privateHistory.open ? (["history"] as const) : []),
 		"unread",
 		"online",
 		"rightNow",
 		"distance",
 		"position",
-	] as const;
+	] as const);
 
 	const chips = new RovingFocusState({
 		keys: () => CHIPS,
@@ -45,7 +49,7 @@
 
 	const values = $derived(filters.value);
 
-	let open = $state({ distance: false, position: false });
+	let open = $state({ history: false, distance: false, position: false });
 </script>
 
 <ProgressiveBlur
@@ -78,6 +82,16 @@
 				<StarIcon weight={values.favorites ? "fill" : "bold"} />
 			</QuickFilterToggle>
 		</div>
+		{#if privateHistory.open}
+			<QuickFilterButton
+				active={filtersHistory(privateHistory.inboxFilter)}
+				drawerOpen={open.history}
+				onclick={() => (open.history = true)}
+				{@attach chips.item("history")}
+			>
+				{t("added.private.filter.title")}
+			</QuickFilterButton>
+		{/if}
 		<div class="flex w-fit items-center">
 			<QuickFilterToggle
 				bind:pressed={
@@ -123,6 +137,12 @@
 	</div>
 </ProgressiveBlur>
 
+<HistoryQuickFilter
+	bind:open={open.history}
+	inbox
+	filter={privateHistory.inboxFilter}
+	onapply={(filter) => (privateHistory.inboxFilter = filter)}
+/>
 <DistanceQuickFilter
 	bind:open={open.distance}
 	distanceMetres={values.distanceMetres}

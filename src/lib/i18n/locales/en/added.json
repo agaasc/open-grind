@@ -160,7 +160,8 @@
 			"him": "He did",
 			"both": "Together",
 			"title": "What we did",
-			"nothing": "Nothing yet"
+			"nothing": "Nothing yet",
+			"them": "They did"
 		},
 		"meeting": {
 			"new": "Add Meeting",
@@ -255,6 +256,79 @@
 			"wrongCode": "This recovery code is not right",
 			"failed": "That didn’t work. Try again.",
 			"saveFailed": "Couldn’t save"
+		},
+		"with": {
+			"title": "With",
+			"add": "Add people",
+			"done": "Done",
+			"search": "Search names",
+			"notOnGrindr": "Add “{{name}}”, not on Grindr",
+			"remove": "Remove {{name}}",
+			"unknown": "People you can’t name",
+			"fewer": "One less",
+			"more": "One more",
+			"unnamed": "No name",
+			"others_one": "with {{count}} more person",
+			"others_other": "with {{count}} more people"
+		},
+		"people": {
+			"link": "Private History",
+			"linkDescription": "People, ratings, and calendar",
+			"title": "People I Met",
+			"search": "Search names, notes, and tags",
+			"all": "All",
+			"none": "Nobody here yet",
+			"noneDescription": "Set a status on a profile, or add someone who is not on Grindr.",
+			"notFound": "Nobody found",
+			"add": "Add someone not on Grindr",
+			"name": "Name",
+			"last": "Last met {{date}}",
+			"meetings_one": "{{count}} meeting",
+			"meetings_other": "{{count}} meetings",
+			"notOnGrindr": "Not on Grindr",
+			"archive": "Archive",
+			"showArchive": "Archive, {{total}}",
+			"leaveArchive": "Leave the archive"
+		},
+		"person": {
+			"title": "Details",
+			"phone": "Phone",
+			"address": "Address",
+			"note": "Private note",
+			"openProfile": "Open Grindr profile",
+			"added": "Added {{date}}",
+			"saved": "Saved",
+			"archive": "Move to archive",
+			"unarchive": "Take out of the archive",
+			"delete": "Delete permanently",
+			"deleteDialog": {
+				"title": "Delete him from your history?",
+				"description": "His details are deleted. Meetings with others stay, without him. This can’t be undone."
+			}
+		},
+		"calendar": {
+			"title": "Calendar",
+			"open": "Calendar",
+			"previous": "Previous month",
+			"next": "Next month",
+			"month_one": "{{count}} meeting this month",
+			"month_other": "{{count}} meetings this month",
+			"none": "No meetings on this day",
+			"add": "Add meeting on this day"
+		},
+		"filter": {
+			"title": "History",
+			"hookups": "Hookups",
+			"hookedUp": "Have hooked up",
+			"texts": "Texts",
+			"texted": "Have texted before",
+			"notTexted": "Have not texted before",
+			"status": "Status",
+			"note": "Grindr can’t filter by these, so the app checks the people it has loaded.",
+			"chatsMissing": "Older chats are still loading, so someone you texted long ago may be missing here.",
+			"shown": "{{shown}} of {{checked}} loaded people",
+			"more": "Check more people",
+			"clear": "Clear history filter"
 		}
 	}
 }

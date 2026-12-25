@@ -6,6 +6,8 @@
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { filtersHistory } from "#lib/private-history/history-filter.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
 	import { revealedGridScrollTop, revealInGhostGrid } from "./grid-reveal";
 	import Grid from "./Grid.svelte";
@@ -13,6 +15,12 @@
 
 	let gridContainer: HTMLElement | null = $state(null);
 	let grid: ReturnType<typeof Grid> | undefined = $state();
+
+	/** -1 while a history filter leaves people out: their places differ. */
+	const indexInGrid = (profileId: number) =>
+		privateHistory.open && filtersHistory(privateHistory.gridFilter)
+			? -1
+			: gridState.indexInProfiles(profileId);
 
 	restoreScrollOnce({
 		container: () => gridContainer,
@@ -23,7 +31,7 @@
 			return revealedGridScrollTop({
 				scroller,
 				savedTop,
-				index: gridState.indexInProfiles(revealId),
+				index: indexInGrid(revealId),
 			});
 		},
 	});
@@ -37,7 +45,7 @@
 				revealInGhostGrid({
 					ghost,
 					profileId,
-					index: gridState.indexInProfiles(profileId),
+					index: indexInGrid(profileId),
 				});
 			},
 		}),

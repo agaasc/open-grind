@@ -7,11 +7,18 @@
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { escapeMeansBack } from "#lib/components/navigation/escape-back.ts";
+	import HistoryFilterEnd from "#lib/components/private-history/HistoryFilterEnd.svelte";
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
+	import {
+		filtersHistory,
+		NO_HISTORY_FILTER,
+		passesHistoryFilter,
+	} from "#lib/private-history/history-filter.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import { below } from "#lib/util/breakpoints.svelte.ts";
 	import { leaveDeletedPages } from "#lib/util/deleted-pages.ts";
@@ -46,6 +53,37 @@
 	const ROW_CELLS = 'a[href], [data-slot="conversation-actions"]';
 
 	const conversations: ConversationsState = getConversations();
+	const historyFilter = $derived(privateHistory.inboxFilter);
+	const filtering = $derived(
+		privateHistory.open && filtersHistory(historyFilter),
+	);
+	const entries = $derived(
+		filtering
+			? conversations.entries.filter(({ data }) =>
+					passesHistoryFilter({
+						filter: historyFilter,
+						facts: {
+							...privateHistory.factsOf(
+								data.participants[0]?.profileId,
+							),
+							texted: true,
+						},
+					}),
+				)
+			: conversations.entries,
+	);
+	// Without a stop, a filter that fits nobody would load every chat.
+	const CHECK_AT_ONCE = 300;
+	let checkedFrom = $state(0);
+	$effect.pre(() => {
+		if (filtering && historyFilter) checkedFrom = 0;
+	});
+	const hiddenByFilter = $derived(
+		conversations.entries.length - entries.length,
+	);
+	const checkingPaused = $derived(
+		filtering && hiddenByFilter - checkedFrom >= CHECK_AT_ONCE,
+	);
 	const mobile = below("split");
 	const mountQueue = new MountQueue();
 
@@ -68,8 +106,7 @@
 	}
 
 	const roving = new RovingFocusState({
-		keys: () =>
-			conversations.entries.map((entry) => entry.data.conversationId),
+		keys: () => entries.map((entry) => entry.data.conversationId),
 		orientation: "vertical",
 		cells: rowCells,
 		primaryCell: (cells) =>
@@ -341,7 +378,7 @@
 						class="flex flex-col gap-1 empty:hidden"
 						{@attach roving.container}
 					>
-						{#each conversations.entries as conversation, i (conversation.data.conversationId)}
+						{#each entries as conversation, i (conversation.data.conversationId)}
 							{@const conversationId =
 								conversation.data.conversationId}
 							<div
@@ -366,12 +403,26 @@
 							</div>
 						{/each}
 					</div>
-					<ConversationsPagingTail
-						paging={conversations.paging}
-						hasMore={conversations.nextPage !== null}
-						listEmpty={conversations.entries.length === 0}
-						filtered={conversations.filters.filtered}
-					/>
+					{#if filtering && (checkingPaused || conversations.nextPage === null)}
+						<HistoryFilterEnd
+							shown={entries.length}
+							checked={conversations.entries.length}
+							onmore={checkingPaused &&
+							conversations.nextPage !== null
+								? () => (checkedFrom = hiddenByFilter)
+								: null}
+							onclear={() =>
+								(privateHistory.inboxFilter =
+									NO_HISTORY_FILTER)}
+						/>
+					{:else}
+						<ConversationsPagingTail
+							paging={conversations.paging}
+							hasMore={conversations.nextPage !== null}
+							listEmpty={entries.length === 0}
+							filtered={conversations.filters.filtered}
+						/>
+					{/if}
 				</div>
 			{/if}
 		</div>

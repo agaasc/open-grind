@@ -40,6 +40,9 @@ const TITLES: Record<string, string> = {
 	"/app/private": "Private App Settings",
 	"/app/updates": "Updates",
 	"/app/credits": "Credits & Licenses",
+	"/history": "People I Met",
+	"/history/calendar": "Calendar",
+	"/history/[personId]": "Details",
 	"/profile": "Edit Profile",
 };
 

@@ -2,7 +2,8 @@
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import * as Tabs from "#lib/components/ui/tabs/index.ts";
 	import { formatInteger, formatList } from "#lib/i18n/format.ts";
-	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
+	import { t } from "#lib/i18n/index.ts";
+	import { doerNames } from "#lib/private-history/describe.ts";
 	import {
 		type Doer,
 		doers,
@@ -10,13 +11,12 @@
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 
-	let { did = $bindable() }: { did: Meeting["did"] } = $props();
+	let {
+		did = $bindable(),
+		several = false,
+	}: { did: Meeting["did"]; several?: boolean } = $props();
 
-	const NAMES = {
-		me: "added.private.did.me",
-		him: "added.private.did.him",
-		both: "added.private.did.both",
-	} as const satisfies Record<Doer, PlainMessageKey>;
+	const NAMES = $derived(doerNames(several));
 
 	let doer = $state<Doer>("me");
 
