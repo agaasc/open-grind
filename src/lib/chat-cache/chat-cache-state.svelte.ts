@@ -1,0 +1,638 @@
+import { ApiError, httpStatusOf } from "#lib/api/api-error.ts";
+import { getConversations } from "#lib/api/messaging/conversations.ts";
+import {
+	ConversationUnavailableError,
+	getConversationMessages,
+} from "#lib/api/messaging/messages.ts";
+import { now } from "#lib/util/clock.ts";
+import {
+	chatV1ConversationDeleteEventSchema,
+	chatV1MessageSentEventSchema,
+	stopListening,
+	ws,
+} from "#lib/ws.svelte.ts";
+import type { Conversation } from "#lib/model/messaging/conversations.ts";
+import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
+import { type ChatChange, onChatChange } from "./changes";
+import {
+	type CachedChat,
+	type CachedMessage,
+	isSynced,
+	mergeMessages,
+	newCachedChat,
+	toCachedMessage,
+} from "./model";
+import { Pacer } from "./pace";
+import type { ChatCacheStore } from "./store";
+
+const FULL_LISTING_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
+const PAGES_BETWEEN_SAVES = 5;
+const SAVE_DELAY_MS = 2000;
+const RELIST_DELAY_MS = 3000;
+const RETRY_FIRST_MS = 60 * 1000;
+const RETRY_MOST_MS = 60 * 60 * 1000;
+const FAILURES_BEFORE_WAITING = 5;
+
+export type ChatCachePhase =
+	| "opening"
+	| "finding"
+	| "caching"
+	| "waiting"
+	| "paused"
+	| "done";
+
+class Interrupted extends Error {}
+
+export class ChatCacheState {
+	phase: ChatCachePhase = $state("opening");
+	found = $state(0);
+	cached = $state(0);
+	messageCount = $state(0);
+	sizeBytes: number | null = $state(null);
+	oldestAt: number | null = $state(null);
+	updatedAt: number | null = $state(null);
+	listed = $state(false);
+	/** Moves whenever what can be searched has changed. */
+	revision = $state(0);
+
+	readonly ourProfileId: number;
+	#store: ChatCacheStore;
+	#pacer: Pacer;
+	#visible: () => boolean;
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- `revision` announces its changes
+	#chats = new Map<string, CachedChat>();
+	#listedAt: number | null = null;
+	#paused: boolean;
+	#destroyed = false;
+	#loaded: Promise<void>;
+	#run: Promise<void> | null = null;
+	#runAgain = false;
+	#generation = 0;
+	#retryMs = RETRY_FIRST_MS;
+	#timers = new Set<ReturnType<typeof setTimeout>>();
+	#unsaved = new Set<string>();
+	#saveScheduled = false;
+	#skipped = new Set<string>();
+	#stopNoting: () => void;
+	#wsPromises: Promise<() => void>[] = [];
+
+	constructor({
+		ourProfileId,
+		store,
+		paused = false,
+		pacer = new Pacer(),
+		visible = () => document.visibilityState !== "hidden",
+	}: {
+		ourProfileId: number;
+		store: ChatCacheStore;
+		paused?: boolean;
+		pacer?: Pacer;
+		visible?: () => boolean;
+	}) {
+		this.ourProfileId = ourProfileId;
+		this.#store = store;
+		this.#paused = paused;
+		this.#pacer = pacer;
+		this.#visible = visible;
+		this.#stopNoting = onChatChange((change) => this.#note(change));
+		this.#wsPromises.push(
+			ws.on(
+				"chat.v1.message_sent",
+				chatV1MessageSentEventSchema,
+				({ payload }) =>
+					this.#note({ type: "message", message: payload }),
+			),
+			ws.on(
+				"chat.v1.conversation.delete",
+				chatV1ConversationDeleteEventSchema,
+				({ payload }) => {
+					for (const conversationId of payload.conversationIds)
+						this.#note({ type: "chatDeleted", conversationId });
+				},
+			),
+		);
+		this.#loaded = this.#open();
+	}
+
+	get chats(): CachedChat[] {
+		void this.revision;
+		return [...this.#chats.values()];
+	}
+
+	chat(id: string): CachedChat | undefined {
+		return this.#chats.get(id);
+	}
+
+	get upToDate(): boolean {
+		return this.phase === "done";
+	}
+
+	async destroy(): Promise<void> {
+		if (this.#destroyed) return;
+		this.#destroyed = true;
+		this.#generation += 1;
+		this.#stopNoting();
+		for (const timer of this.#timers) clearTimeout(timer);
+		this.#timers.clear();
+		stopListening(this.#wsPromises);
+		this.#wsPromises = [];
+		await this.#run?.catch(() => {});
+	}
+
+	/** Brings the cache up to date, or carries on where it stopped. */
+	async sync(): Promise<void> {
+		if (this.#destroyed || this.#paused || !this.#visible()) return;
+		if (this.#run) {
+			this.#runAgain = true;
+			return this.#run;
+		}
+		const generation = this.#generation;
+		this.#run = this.#loaded
+			.then(() => this.#sync(generation))
+			.finally(() => {
+				this.#run = null;
+				if (!this.#runAgain) return;
+				this.#runAgain = false;
+				void this.sync();
+			});
+		return this.#run;
+	}
+
+	pause(): void {
+		if (this.#paused) return;
+		this.#paused = true;
+		this.#generation += 1;
+		this.phase = "paused";
+	}
+
+	resume(): void {
+		if (!this.#paused) return;
+		this.#paused = false;
+		void this.sync();
+	}
+
+	/** Stops until the next `sync()`, for when the app is being left. */
+	suspend(): void {
+		this.#generation += 1;
+	}
+
+	/** Deletes every cached chat. Pause first, or it starts over. */
+	async clear(): Promise<void> {
+		this.#generation += 1;
+		await this.#run?.catch(() => {});
+		await this.#loaded;
+		this.#chats.clear();
+		this.#unsaved.clear();
+		this.#skipped.clear();
+		this.#listedAt = null;
+		this.listed = false;
+		this.updatedAt = null;
+		await this.#store.clear();
+		this.#publish();
+		await this.#measure();
+	}
+
+	async #open(): Promise<void> {
+		try {
+			const { chats, state } = await this.#store.load();
+			if (this.#destroyed) return;
+			for (const chat of chats) {
+				if (!this.#chats.has(chat.id)) this.#chats.set(chat.id, chat);
+			}
+			this.#listedAt = state?.listedAt ?? null;
+			this.updatedAt = state?.updatedAt ?? null;
+			this.listed = this.#listedAt !== null;
+		} catch (error) {
+			console.error("Chat cache: could not open the saved chats", error);
+		}
+		this.#publish();
+		if (this.#paused) this.phase = "paused";
+		await this.#measure();
+	}
+
+	async #sync(generation: number): Promise<void> {
+		try {
+			await this.#findChats(generation);
+			await this.#cacheMessages(generation);
+			this.updatedAt = now();
+			await this.#saveState();
+			if (this.#skipped.size > 0) this.#waitAndRetry();
+			else this.#finish();
+		} catch (error) {
+			if (error instanceof Interrupted) return;
+			console.error(
+				"Chat cache: could not bring the chats up to date",
+				error,
+			);
+			this.#waitAndRetry();
+		} finally {
+			await this.#saveUnsaved();
+			await this.#measure();
+		}
+	}
+
+	#finish(): void {
+		this.#retryMs = RETRY_FIRST_MS;
+		this.phase = "done";
+	}
+
+	#waitAndRetry(): void {
+		if (this.#destroyed || this.#paused) return;
+		this.phase = "waiting";
+		this.#after(this.#retryMs, () => void this.sync());
+		this.#retryMs = Math.min(this.#retryMs * 2, RETRY_MOST_MS);
+	}
+
+	#check(generation: number): void {
+		if (
+			generation !== this.#generation ||
+			this.#destroyed ||
+			!this.#visible()
+		)
+			throw new Interrupted();
+	}
+
+	async #turn(generation: number): Promise<void> {
+		await this.#pacer.next();
+		this.#check(generation);
+	}
+
+	async #findChats(generation: number): Promise<void> {
+		this.phase = "finding";
+		const startedAt = now();
+		const needsAll =
+			this.#listedAt === null ||
+			startedAt - this.#listedAt >= FULL_LISTING_EVERY_MS;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local to this listing
+		const seen = new Set<string>();
+		let page: number | null = 1;
+		while (page !== null) {
+			await this.#turn(generation);
+			const result = await getConversations({ page });
+			this.#check(generation);
+			const changed = result.entries.map((entry) => {
+				seen.add(entry.data.conversationId);
+				return this.#noteListed(entry);
+			});
+			// Saved before their messages are, or closing the app now would lose
+			// them: a later start stops listing at chats it already knows.
+			await this.#saveUnsaved();
+			this.#publish();
+			const recent = result.entries.filter(({ data }) => !data.pinned);
+			const nothingNew =
+				recent.length > 0 && !changed.some((isNew) => isNew);
+			if (!needsAll && nothingNew) return;
+			page = result.nextPage;
+		}
+		await this.#dropUnlisted({ seen, startedAt });
+		this.#listedAt = startedAt;
+		this.listed = true;
+		await this.#saveState();
+	}
+
+	#noteListed(entry: Conversation): boolean {
+		const listed = newCachedChat(entry);
+		const chat = this.#chats.get(listed.id);
+		if (chat === undefined) {
+			this.#chats.set(listed.id, listed);
+			this.#unsaved.add(listed.id);
+			return true;
+		}
+		const isNew = listed.lastActivity > chat.lastActivity;
+		const renamed =
+			listed.name !== chat.name || listed.photo !== chat.photo;
+		chat.name = listed.name;
+		chat.photo = listed.photo;
+		chat.profileId = listed.profileId;
+		chat.lastActivity = Math.max(chat.lastActivity, listed.lastActivity);
+		if (renamed) this.#saveSoon(chat.id);
+		return isNew;
+	}
+
+	async #dropUnlisted({
+		seen,
+		startedAt,
+	}: {
+		seen: ReadonlySet<string>;
+		startedAt: number;
+	}): Promise<void> {
+		for (const chat of [...this.#chats.values()]) {
+			if (seen.has(chat.id) || newestAt(chat) >= startedAt) continue;
+			await this.#dropChat(chat.id);
+		}
+	}
+
+	async #cacheMessages(generation: number): Promise<void> {
+		this.phase = "caching";
+		this.#skipped.clear();
+		let failuresInARow = 0;
+		for (
+			let chat = this.#nextToCache();
+			chat !== undefined;
+			chat = this.#nextToCache()
+		) {
+			try {
+				await this.#cacheChat({ chat, generation });
+				failuresInARow = 0;
+			} catch (error) {
+				if (error instanceof Interrupted || stopsEverything(error))
+					throw error;
+				console.error("Chat cache: could not cache a chat", error);
+				this.#skipped.add(chat.id);
+				failuresInARow += 1;
+				if (failuresInARow >= FAILURES_BEFORE_WAITING) throw error;
+			}
+			await this.#save(chat);
+			this.#publish();
+			await this.#measure();
+		}
+	}
+
+	#nextToCache(): CachedChat | undefined {
+		let next: CachedChat | undefined;
+		for (const chat of this.#chats.values()) {
+			if (isSynced(chat) || this.#skipped.has(chat.id)) continue;
+			if (next === undefined || chat.lastActivity > next.lastActivity)
+				next = chat;
+		}
+		return next;
+	}
+
+	async #cacheChat({
+		chat,
+		generation,
+	}: {
+		chat: CachedChat;
+		generation: number;
+	}): Promise<void> {
+		const target = chat.lastActivity;
+		try {
+			await this.#cacheNewest({ chat, generation });
+			await this.#cacheOlder({ chat, generation });
+		} catch (error) {
+			if (!isGone(error)) throw error;
+			chat.complete = true;
+		}
+		chat.syncedTo = Math.max(chat.syncedTo, target);
+	}
+
+	/**
+	 * Reads back to what the last sync had. The pages join the cache together,
+	 * so a stop halfway never leaves a hole that looks filled.
+	 */
+	async #cacheNewest({
+		chat,
+		generation,
+	}: {
+		chat: CachedChat;
+		generation: number;
+	}): Promise<void> {
+		const fetched: CachedMessage[] = [];
+		let pageKey: string | undefined;
+		for (;;) {
+			const page = await this.#page({ chat, generation, pageKey });
+			fetched.push(...page);
+			const oldest = page.at(-1);
+			const { headAt } = chat;
+			if (oldest === undefined || headAt === null || oldest.at <= headAt)
+				break;
+			pageKey = oldest.id;
+		}
+		const firstTime = chat.headAt === null;
+		chat.messages = mergeMessages({
+			cached: chat.messages,
+			incoming: fetched,
+		});
+		chat.headAt = fetched.reduce(
+			(newest, { at }) => Math.max(newest, at),
+			chat.headAt ?? 0,
+		);
+		if (firstTime) {
+			chat.olderKey = fetched.at(-1)?.id ?? null;
+			chat.complete = chat.olderKey === null;
+		}
+		this.#publish();
+	}
+
+	async #cacheOlder({
+		chat,
+		generation,
+	}: {
+		chat: CachedChat;
+		generation: number;
+	}): Promise<void> {
+		for (let pages = 1; !chat.complete; pages++) {
+			const pageKey = chat.olderKey ?? undefined;
+			const page = await this.#page({ chat, generation, pageKey });
+			const oldest = page.at(-1);
+			if (oldest === undefined || oldest.id === pageKey) {
+				chat.complete = true;
+				return;
+			}
+			chat.messages = mergeMessages({
+				cached: chat.messages,
+				incoming: page,
+			});
+			chat.olderKey = oldest.id;
+			this.#publish();
+			if (pages % PAGES_BETWEEN_SAVES === 0) await this.#save(chat);
+			else this.#unsaved.add(chat.id);
+		}
+	}
+
+	async #page({
+		chat,
+		generation,
+		pageKey,
+	}: {
+		chat: CachedChat;
+		generation: number;
+		pageKey: string | undefined;
+	}): Promise<CachedMessage[]> {
+		await this.#turn(generation);
+		const { messages } = await getConversationMessages({
+			conversationId: chat.id,
+			pageKey,
+		});
+		this.#check(generation);
+		return messages.map((message) =>
+			toCachedMessage({ message, ourProfileId: this.ourProfileId }),
+		);
+	}
+
+	#note(change: ChatChange): void {
+		if (this.#destroyed) return;
+		switch (change.type) {
+			case "message":
+				this.#noteMessage(change.message);
+				break;
+			case "messageUnsent":
+				this.#editMessage(change, (message) => ({
+					...message,
+					text: null,
+				}));
+				break;
+			case "messageDeleted":
+				this.#editMessage(change, () => null);
+				break;
+			case "chatDeleted":
+				void this.#dropChat(change.conversationId).then(() =>
+					this.#publish(),
+				);
+				break;
+			case "readerBusy":
+				this.#pacer.hold();
+				break;
+		}
+	}
+
+	#noteMessage(message: ApiResponseMessage): void {
+		const { conversationId } = message;
+		if (message.type === "Retract") {
+			this.#editMessage(
+				{ conversationId, messageId: message.body.targetMessageId },
+				(retracted) => ({ ...retracted, text: null }),
+			);
+			return;
+		}
+		const chat = this.#chats.get(conversationId);
+		if (chat === undefined) {
+			this.#after(RELIST_DELAY_MS, () => void this.sync());
+			return;
+		}
+		chat.messages = mergeMessages({
+			cached: chat.messages,
+			incoming: [
+				toCachedMessage({ message, ourProfileId: this.ourProfileId }),
+			],
+		});
+		// `lastActivity` is left alone on purpose: the next listing then reads
+		// this chat back to `headAt`, which finds messages missed in between.
+		this.updatedAt = now();
+		this.#saveSoon(chat.id);
+		this.#publish();
+	}
+
+	#editMessage(
+		{
+			conversationId,
+			messageId,
+		}: { conversationId: string; messageId: string },
+		edit: (message: CachedMessage) => CachedMessage | null,
+	): void {
+		const chat = this.#chats.get(conversationId);
+		if (!chat?.messages.some(({ id }) => id === messageId)) return;
+		chat.messages = chat.messages.flatMap((message) => {
+			if (message.id !== messageId) return [message];
+			const edited = edit(message);
+			return edited === null ? [] : [edited];
+		});
+		this.#saveSoon(conversationId);
+		this.#publish();
+	}
+
+	async #dropChat(id: string): Promise<void> {
+		if (!this.#chats.delete(id)) return;
+		this.#unsaved.delete(id);
+		try {
+			await this.#store.removeChat(id);
+		} catch (error) {
+			console.error("Chat cache: could not remove a chat", error);
+		}
+	}
+
+	#saveSoon(id: string): void {
+		this.#unsaved.add(id);
+		if (this.#saveScheduled) return;
+		this.#saveScheduled = true;
+		this.#after(SAVE_DELAY_MS, () => {
+			this.#saveScheduled = false;
+			void this.#saveUnsaved().then(() => this.#measure());
+		});
+	}
+
+	async #saveUnsaved(): Promise<void> {
+		for (const id of [...this.#unsaved]) {
+			const chat = this.#chats.get(id);
+			if (chat) await this.#save(chat);
+			else this.#unsaved.delete(id);
+		}
+	}
+
+	async #save(chat: CachedChat): Promise<void> {
+		if (this.#chats.get(chat.id) !== chat) return;
+		this.#unsaved.delete(chat.id);
+		try {
+			await this.#store.saveChat(chat);
+		} catch (error) {
+			console.error("Chat cache: could not save a chat", error);
+		}
+	}
+
+	async #saveState(): Promise<void> {
+		try {
+			await this.#store.saveState({
+				kind: "state",
+				listedAt: this.#listedAt,
+				updatedAt: this.updatedAt,
+			});
+		} catch (error) {
+			console.error("Chat cache: could not save its state", error);
+		}
+	}
+
+	async #measure(): Promise<void> {
+		try {
+			this.sizeBytes = await this.#store.size();
+		} catch (error) {
+			console.error("Chat cache: could not measure its size", error);
+		}
+	}
+
+	#publish(): void {
+		let cached = 0;
+		let messages = 0;
+		let oldest = Number.POSITIVE_INFINITY;
+		for (const chat of this.#chats.values()) {
+			if (isSynced(chat)) cached += 1;
+			messages += chat.messages.length;
+			oldest = Math.min(oldest, chat.messages.at(-1)?.at ?? oldest);
+		}
+		this.found = this.#chats.size;
+		this.cached = cached;
+		this.messageCount = messages;
+		this.oldestAt = Number.isFinite(oldest) ? oldest : null;
+		this.revision += 1;
+	}
+
+	#after(ms: number, act: () => void): void {
+		if (this.#destroyed) return;
+		const timer = setTimeout(() => {
+			this.#timers.delete(timer);
+			act();
+		}, ms);
+		this.#timers.add(timer);
+	}
+}
+
+export function newestAt(chat: CachedChat): number {
+	return Math.max(chat.lastActivity, chat.messages[0]?.at ?? 0);
+}
+
+function isGone(error: unknown): boolean {
+	if (error instanceof ConversationUnavailableError) return true;
+	const status = httpStatusOf(error);
+	return status === 403 || status === 404;
+}
+
+/** Trouble with the connection or the account, not with one chat. */
+function stopsEverything(error: unknown): boolean {
+	return (
+		error instanceof ApiError &&
+		(error.retryable ||
+			error.kind === "RateLimited" ||
+			error.kind === "NotSignedIn" ||
+			error.kind === "SessionCleared" ||
+			error.kind === "Banned")
+	);
+}

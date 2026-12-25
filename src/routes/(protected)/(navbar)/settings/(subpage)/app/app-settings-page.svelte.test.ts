@@ -46,6 +46,7 @@ const SUBSCREENS = [
 	{ name: "Notifications", href: "/settings/app/notifications" },
 	{ name: "Privacy", href: "/settings/app/privacy" },
 	{ name: "Security", href: "/settings/app/security" },
+	{ name: "Chat Cache", href: "/settings/app/chat-cache" },
 ];
 const SUBSCREENS_WITHOUT_NOTIFICATIONS = SUBSCREENS.filter(
 	({ name }) => name !== "Notifications",
@@ -117,12 +118,10 @@ function rowName(link: Element): string {
 }
 
 function rows(): { name: string; href: string | null }[] {
-	return testing.screen
-		.getAllByRole("link")
-		.map((link) => ({
-			name: rowName(link),
-			href: link.getAttribute("href"),
-		}));
+	return testing.screen.getAllByRole("link").map((link) => ({
+		name: rowName(link),
+		href: link.getAttribute("href"),
+	}));
 }
 
 function groups(): string[][] {
@@ -299,7 +298,10 @@ describe("the app settings menu", () => {
 				Security: security,
 			};
 
-			expect(descriptions()).toEqual(expected);
+			expect(descriptions()).toEqual({
+				...expected,
+				"Chat Cache": "Off",
+			});
 			for (const [name, description] of Object.entries(expected)) {
 				expect(
 					screen.getByRole("link", { name, description }),
@@ -320,6 +322,7 @@ describe("the app settings menu", () => {
 			Display: "Units, blur level, haptics",
 			Privacy: "Message reads, profile views, GIPHY",
 			Security: "App icon, PIN",
+			"Chat Cache": "Off",
 		});
 		expect(
 			screen.getByRole("link", {
@@ -370,7 +373,7 @@ describe("the app settings menu", () => {
 		const described = document.querySelectorAll(
 			'[data-slot="item-description"]',
 		);
-		expect(described).toHaveLength(4);
+		expect(described).toHaveLength(5);
 		for (const description of described) {
 			expect(description.textContent.trim()).toMatch(PSEUDO_MESSAGE);
 		}

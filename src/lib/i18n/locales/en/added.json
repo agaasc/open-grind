@@ -1,0 +1,53 @@
+{
+	"chatCache": {
+		"title": "Chat Cache",
+		"phase": {
+			"opening": "Opening Saved Chats",
+			"finding": "Finding Your Chats",
+			"caching": "Caching Chats",
+			"waiting": "Waiting",
+			"paused": "Paused",
+			"done": "All Chats Cached",
+			"off": "Off"
+		},
+		"percent": "{{percent}}%",
+		"foundSoFar": "{{chats}} chats found so far",
+		"progress": "{{cached}} of {{total}} chats, {{messages}} messages",
+		"complete": "{{total}} chats, {{messages}} messages",
+		"row": "{{progress}} · {{size}}",
+		"note": {
+			"opening": "Reading the chats saved on this device.",
+			"finding": "The total appears once every chat is listed.",
+			"caching": "Newest chats first. Continues whenever the app is open.",
+			"waiting": "Grindr or the connection asked for a break. Caching goes on by itself.",
+			"paused": "Nothing is downloaded until you resume.",
+			"done": "New messages are added as they arrive.",
+			"off": "Turn it on to search all your messages."
+		},
+		"actions": {
+			"pause": "Pause",
+			"resume": "Resume",
+			"clear": "Clear cache"
+		},
+		"facts": {
+			"size": "Cache size",
+			"oldest": "Oldest message",
+			"updated": "Last updated",
+			"none": "None yet"
+		},
+		"enabled": {
+			"title": "Cache chats on this device",
+			"description": "Encrypted, text only. Deleted when you sign out."
+		},
+		"clearDialog": {
+			"title": "Clear cache?",
+			"description": "This deletes the saved copy of your chats from this device and pauses caching. Your chats on Grindr stay."
+		},
+		"errors": {
+			"clearFailed": "Couldn’t clear the cache"
+		},
+		"a11y": {
+			"progress": "Chats cached"
+		}
+	}
+}

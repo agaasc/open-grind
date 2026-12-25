@@ -10,6 +10,7 @@ import {
 	reactToMessage,
 } from "#lib/api/messaging/messages.ts";
 import { getPreferences } from "#lib/app-data/preferences.svelte.ts";
+import { noteChatChange } from "#lib/chat-cache/changes.ts";
 import { t } from "#lib/i18n/index.ts";
 import { previewFromMessage } from "#lib/model/messaging/message-preview.ts";
 import { reconciler } from "#lib/util/reconcile.ts";
@@ -102,6 +103,7 @@ export class ConversationState {
 		this.ourProfileId = ourProfileId;
 		this.#conversations = conversations;
 		this.#releaseActive = conversations.setActive(conversationId);
+		noteChatChange({ type: "readerBusy" });
 		void this.#initialLoad();
 
 		this.#unsubscribeReconcile = reconciler.subscribe(() => this.refresh());

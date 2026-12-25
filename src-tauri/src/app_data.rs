@@ -10,7 +10,9 @@ use tauri::{AppHandle, Manager};
 
 static APP_DATA_LOCK: Mutex<()> = Mutex::new(());
 
-pub(crate) fn data_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
+pub(crate) fn data_dir<R: tauri::Runtime>(
+	app: &AppHandle<R>,
+) -> tauri::Result<PathBuf> {
 	let dir = app.path().app_local_data_dir()?;
 	Ok(if cfg!(demo) { dir.join("demo") } else { dir })
 }

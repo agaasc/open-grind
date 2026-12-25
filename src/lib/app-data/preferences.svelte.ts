@@ -29,6 +29,8 @@ const preferencesSchema = z.object({
 		.nullable()
 		.default(null)
 		.catch(null),
+	chatCacheEnabled: z.boolean().default(true),
+	chatCachePaused: z.boolean().default(false),
 	geohash: geohashSchema.nullable().default(null),
 	giphyConsent: z.boolean().default(false),
 	hapticFeedback: z.boolean().default(true),
@@ -197,6 +199,7 @@ async function resetToDefaults(): Promise<void> {
 
 const accountPreferenceKeys = [
 	"autoUpdateLocation",
+	"chatCachePaused",
 	"geohash",
 	"gridSearchFilters",
 	"notificationsEnabled",

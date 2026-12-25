@@ -1,6 +1,7 @@
 pub(super) const DEVICE_INFO: &str = "device-info";
 pub(super) const SESSION: &str = "session";
 pub(super) const SIGNING_KEY: &str = "device-signing-key";
+pub(super) const CHAT_CACHE_KEY: &str = "chat-cache-key";
 
 use crate::error::AppError;
 
@@ -157,5 +158,45 @@ impl SigningKeyStorage {
 		}
 		tracing::warn!("[signing] stored key was refused, deleting it");
 		Self::delete();
+	}
+}
+
+/// The key of the encrypted chat cache. Losing it only means caching again.
+pub struct ChatCacheKeyStorage;
+
+impl ChatCacheKeyStorage {
+	fn entry() -> Result<super::Entry, AppError> {
+		super::entry(CHAT_CACHE_KEY)
+	}
+
+	pub fn load_or_create() -> Result<[u8; 32], AppError> {
+		let entry = Self::entry()?;
+		match entry.get_secret() {
+			Ok(bytes) => {
+				if let Ok(key) = bytes.try_into() {
+					return Ok(key);
+				}
+			}
+			Err(keyring_core::Error::NoEntry) => {}
+			Err(e) => return Err(AppError::Auth(e.to_string())),
+		}
+		let mut key = [0u8; 32];
+		getrandom::fill(&mut key).map_err(|e| AppError::Auth(e.to_string()))?;
+		entry
+			.set_secret(&key)
+			.map_err(|e| AppError::Auth(e.to_string()))?;
+		Ok(key)
+	}
+
+	pub fn delete() {
+		match Self::entry().map(|entry| entry.delete_credential()) {
+			Ok(Ok(()) | Err(keyring_core::Error::NoEntry)) => {}
+			Ok(Err(e)) => tracing::warn!(
+				"[chat-cache] failed to delete the cache key: {e}"
+			),
+			Err(e) => tracing::warn!(
+				"[chat-cache] failed to open the cache key: {e}"
+			),
+		}
 	}
 }

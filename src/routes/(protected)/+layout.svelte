@@ -1,6 +1,11 @@
 <script lang="ts">
-	import { onMount } from "svelte";
+	import { onMount, untrack } from "svelte";
 
+	import { preferencesLoaded } from "#lib/app-data/preferences.svelte.ts";
+	import {
+		chatCacheEnabled,
+		startChatCache,
+	} from "#lib/chat-cache/chat-cache.svelte.ts";
 	import CommandCenter from "#lib/components/command-center/CommandCenter.svelte";
 	import RefreshAnnouncements from "#lib/components/feedback/refresh/RefreshAnnouncements.svelte";
 	import { trackScreenSnapshots } from "#lib/components/navigation/stack/screen-snapshots.svelte.ts";
@@ -16,10 +21,24 @@
 	import { retryBrokenMediaWhenOnline } from "#lib/util/media-retry-signals.ts";
 	import { settingsTrail } from "./(navbar)/settings/(subpage)/subpage-routes";
 
-	let { children }: { children: import("svelte").Snippet } = $props();
+	let {
+		data,
+		children,
+	}: {
+		data?: { ourProfileId: number };
+		children: import("svelte").Snippet;
+	} = $props();
 
 	guardDeletedPages();
 	trackScreenSnapshots();
+
+	const ourProfileId = $derived(data?.ourProfileId ?? null);
+	$effect(() => {
+		const profileId = ourProfileId;
+		if (profileId === null) return;
+		if (!preferencesLoaded() || !chatCacheEnabled()) return;
+		return untrack(() => startChatCache(profileId));
+	});
 
 	$effect(() => startOnlineHeartbeat());
 	$effect(() => retryBrokenMediaWhenOnline());

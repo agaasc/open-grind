@@ -11,6 +11,7 @@ mod appimage;
 mod background_task;
 #[cfg(any(target_os = "ios", test))]
 mod backup_exclusion;
+mod chat_cache;
 #[cfg(target_os = "ios")]
 mod child_scroller;
 #[cfg(target_os = "windows")]
@@ -439,6 +440,11 @@ pub fn run() {
             app_data::read_app_data,
             app_data::write_app_data,
             app_data::remove_app_data,
+            chat_cache::chat_cache_load,
+            chat_cache::chat_cache_write,
+            chat_cache::chat_cache_remove,
+            chat_cache::chat_cache_size,
+            chat_cache::chat_cache_clear,
         ]))
         .setup(|app| {
             #[cfg(target_os = "ios")]

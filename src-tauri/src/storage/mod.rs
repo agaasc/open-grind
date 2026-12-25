@@ -30,7 +30,9 @@ mod private_file;
 #[cfg(any(target_os = "ios", test))]
 mod sealed;
 
-pub use entries::{AuthStorage, DeviceStorage, SigningKeyStorage};
+pub use entries::{
+	AuthStorage, ChatCacheKeyStorage, DeviceStorage, SigningKeyStorage,
+};
 pub use fallback::remember_sign_out;
 #[cfg(target_os = "ios")]
 pub use install_key::init_install_key;
@@ -64,10 +66,11 @@ const STARTUP_PROBE: &str = "startup-probe";
 	target_os = "ios",
 	all(target_os = "macos", feature = "keychain")
 ))]
-const ACCOUNTS: [&str; 4] = [
+const ACCOUNTS: [&str; 5] = [
 	entries::SESSION,
 	entries::DEVICE_INFO,
 	entries::SIGNING_KEY,
+	entries::CHAT_CACHE_KEY,
 	STARTUP_PROBE,
 ];
 
