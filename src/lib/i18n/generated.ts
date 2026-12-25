@@ -1,4 +1,10 @@
 export interface Messages {
+	"added.albumAccess.again": undefined;
+	"added.albumAccess.notShared": undefined;
+	"added.albumAccess.stop": undefined;
+	"added.albumAccess.stopFailed": undefined;
+	"added.albumAccess.stopped": { name: string };
+	"added.albumAccess.stoppedUnnamed": undefined;
 	"added.archive.backup.actions": { date: string };
 	"added.archive.backup.available": undefined;
 	"added.archive.backup.create": undefined;
@@ -1861,6 +1867,7 @@ export interface Messages {
 }
 
 export interface RichMessages {
+	"added.albumAccess.stopped": { name: "placeholder" };
 	"added.archive.backup.actions": { date: "placeholder" };
 	"added.archive.backup.otherDevice": { size: "placeholder" };
 	"added.archive.backup.size": { size: "placeholder" };

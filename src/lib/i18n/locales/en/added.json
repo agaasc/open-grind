@@ -522,5 +522,13 @@
 		"failedMedia_other": "{{count}} photos or videos could not be read",
 		"delete": "The backup file of Hookbook is not encrypted. Delete it from your Files app once everything is here.",
 		"show": "Show people"
+	},
+	"albumAccess": {
+		"stop": "Stop sharing",
+		"again": "Share again",
+		"stopped": "{{name}} can no longer open the album",
+		"stoppedUnnamed": "He can no longer open the album",
+		"notShared": "No longer shared",
+		"stopFailed": "Couldn’t stop sharing the album"
 	}
 }

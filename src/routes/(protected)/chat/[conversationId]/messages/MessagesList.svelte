@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from "svelte";
+	import { toast } from "svelte-sonner";
 
 	import { ProfileOutOfReachError } from "#lib/api/api-error.ts";
 	import { promptCopyError } from "#lib/api/error-copy.ts";
@@ -22,7 +23,9 @@
 		getConversationState,
 		type OptimisticMessage,
 	} from "../conversation-state.svelte";
+	import { AlbumShareActions } from "../message-composer/attachments/albums/album-share-actions.svelte";
 	import { processMessages } from "../messages";
+	import { albumAccessOf } from "./album-access";
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
 
@@ -127,6 +130,38 @@
 		}
 	}
 
+	const albumShareActions = new AlbumShareActions();
+
+	async function setAlbumShared({
+		albumId,
+		shared,
+	}: {
+		albumId: number;
+		shared: boolean;
+	}) {
+		const { profile } = conversationState;
+		if (!profile) return;
+		const { profileId, name } = profile;
+		try {
+			await albumShareActions.update({ albumId, profileId, shared });
+		} catch (error) {
+			console.error(error);
+			showErrorToast({
+				label: shared
+					? t("common.albumShare.errors.shareFailed")
+					: t("added.albumAccess.stopFailed"),
+				error,
+			});
+			return;
+		}
+		if (shared) return;
+		toast.success(
+			name
+				? t("added.albumAccess.stopped", { name })
+				: t("added.albumAccess.stoppedUnnamed"),
+		);
+	}
+
 	async function deleteForMe({
 		message,
 		fromKeyboard,
@@ -168,6 +203,13 @@
 			message.messageId === conversationState.messages[0]?.messageId
 				? conversationState.lastReadTimestamp === message.timestamp
 				: null}
+		{@const album = delivered
+			? albumAccessOf({
+					message,
+					ourProfileId: conversationState.ourProfileId,
+					peerProfileId: conversationState.profile?.profileId ?? null,
+				})
+			: null}
 		<Message
 			{message}
 			found={message.messageId === foundMessageId}
@@ -215,6 +257,20 @@
 			}}
 			onUnsend={isOut && delivered && !message.unsent
 				? () => void requestUnsend(message.messageId)
+				: undefined}
+			onStopSharing={album?.shared
+				? () =>
+						void setAlbumShared({
+							albumId: album.albumId,
+							shared: false,
+						})
+				: undefined}
+			onShareAgain={album && !album.shared
+				? () =>
+						void setAlbumShared({
+							albumId: album.albumId,
+							shared: true,
+						})
 				: undefined}
 			onRetry={conversationState.resendable(message.messageId)}
 			onCopyError={message.status === "error"

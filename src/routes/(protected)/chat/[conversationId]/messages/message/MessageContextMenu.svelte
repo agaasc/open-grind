@@ -3,6 +3,8 @@
 	import ArrowClockwiseIcon from "phosphor-svelte/lib/ArrowClockwiseIcon";
 	import ArrowUUpLeftIcon from "phosphor-svelte/lib/ArrowUUpLeftIcon";
 	import CopyIcon from "phosphor-svelte/lib/CopyIcon";
+	import EyeIcon from "phosphor-svelte/lib/EyeIcon";
+	import EyeSlashIcon from "phosphor-svelte/lib/EyeSlashIcon";
 	import FlagIcon from "phosphor-svelte/lib/FlagIcon";
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
 	import WarningCircleIcon from "phosphor-svelte/lib/WarningCircleIcon";
@@ -23,6 +25,8 @@
 		openedByKeyboard = false,
 		onDelete,
 		onUnsend,
+		onStopSharing,
+		onShareAgain,
 		onRetry,
 		onCopyError,
 		onReply,
@@ -35,6 +39,8 @@
 		openedByKeyboard?: boolean;
 		onDelete?: () => void;
 		onUnsend?: () => void;
+		onStopSharing?: () => void;
+		onShareAgain?: () => void;
 		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
@@ -152,6 +158,32 @@
 			>
 				<WarningCircleIcon />
 				{t("common.actions.copyError")}
+			</Button>
+		{/if}
+		{#if onStopSharing}
+			<Button
+				variant="ghost"
+				role="menuitem"
+				onclick={() => {
+					onStopSharing();
+					props.onClose();
+				}}
+			>
+				<EyeSlashIcon />
+				{t("added.albumAccess.stop")}
+			</Button>
+		{/if}
+		{#if onShareAgain}
+			<Button
+				variant="ghost"
+				role="menuitem"
+				onclick={() => {
+					onShareAgain();
+					props.onClose();
+				}}
+			>
+				<EyeIcon />
+				{t("added.albumAccess.again")}
 			</Button>
 		{/if}
 		{#if onDelete}
