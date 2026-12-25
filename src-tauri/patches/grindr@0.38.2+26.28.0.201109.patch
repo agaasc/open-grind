@@ -1,0 +1,25 @@
+diff --git a/src/client.rs b/src/client.rs
+index 18ebd7b..7f226df 100644
+--- a/src/client.rs
++++ b/src/client.rs
+@@ -617,6 +617,20 @@ impl GrindrClient {
+ 		self.inner.clear_signing().await;
+ 	}
+ 
++	/// Signs out and continues with saved [`Credentials`](crate::Credentials),
++	/// as [`new`](Self::new) does with a session without a token. Call
++	/// [`rotate_device`](Self::rotate_device) with the device of that account
++	/// first.
++	pub async fn resume(&self, credentials: crate::Credentials) -> bool {
++		self.sign_out().await;
++		let epoch = self.auth.epoch();
++		let session = Session {
++			credentials,
++			token: None,
++		};
++		self.auth.set_session_if_current(session, epoch).await
++	}
++
+ 	/// Starts a request to `path`, which must start with `/`.
+ 	pub fn request(&self, method: Method, path: &str) -> RequestBuilder {
+ 		RequestBuilder::new(

@@ -22,6 +22,34 @@ export interface Messages {
 	"added.accent.sampleReply": undefined;
 	"added.accent.strength": undefined;
 	"added.accent.title": undefined;
+	"added.accounts.about.history": undefined;
+	"added.accounts.about.keychain": undefined;
+	"added.accounts.about.push": undefined;
+	"added.accounts.about.separate": undefined;
+	"added.accounts.add": undefined;
+	"added.accounts.addDialog.description": { name: string };
+	"added.accounts.addDialog.title": undefined;
+	"added.accounts.addFailed": undefined;
+	"added.accounts.confirm": undefined;
+	"added.accounts.continue": undefined;
+	"added.accounts.continueAs": { name: string };
+	"added.accounts.failed": undefined;
+	"added.accounts.full": undefined;
+	"added.accounts.inUse": undefined;
+	"added.accounts.lastUsed": { date: string };
+	"added.accounts.listFailed": undefined;
+	"added.accounts.onDevice": undefined;
+	"added.accounts.remove": undefined;
+	"added.accounts.removeDialog.description": undefined;
+	"added.accounts.removeDialog.title": { name: string };
+	"added.accounts.removeOf": { name: string };
+	"added.accounts.row": undefined;
+	"added.accounts.rowAlone": undefined;
+	"added.accounts.rowOthers": { count: number };
+	"added.accounts.switch": undefined;
+	"added.accounts.switching": undefined;
+	"added.accounts.title": undefined;
+	"added.accounts.unnamed": { id: string };
 	"added.albumAccess.again": undefined;
 	"added.albumAccess.notShared": undefined;
 	"added.albumAccess.stop": undefined;
@@ -1946,6 +1974,12 @@ export interface Messages {
 }
 
 export interface RichMessages {
+	"added.accounts.addDialog.description": { name: "placeholder" };
+	"added.accounts.continueAs": { name: "placeholder" };
+	"added.accounts.lastUsed": { date: "placeholder" };
+	"added.accounts.removeDialog.title": { name: "placeholder" };
+	"added.accounts.removeOf": { name: "placeholder" };
+	"added.accounts.unnamed": { id: "placeholder" };
 	"added.albumAccess.stopped": { name: "placeholder" };
 	"added.archive.backup.actions": { date: "placeholder" };
 	"added.archive.backup.otherDevice": { size: "placeholder" };

@@ -353,6 +353,27 @@ pub fn private_history_lock() {
 	media::forget();
 }
 
+/// Whether Face ID is asked before switching to another account.
+#[tauri::command]
+pub async fn account_switch_guard(enabled: bool) -> Outcome<()> {
+	#[cfg(target_os = "ios")]
+	return blocking(move || ios::guard_switching(enabled)).await;
+	#[cfg(not(target_os = "ios"))]
+	if enabled {
+		Err(PrivateHistoryError::NoDeviceLock)
+	} else {
+		Ok(())
+	}
+}
+
+#[tauri::command]
+pub async fn account_switch_confirm() -> Outcome<()> {
+	#[cfg(target_os = "ios")]
+	return blocking(ios::confirm_switching).await;
+	#[cfg(not(target_os = "ios"))]
+	Ok(())
+}
+
 /// Face ID again, for coming back to the app.
 #[tauri::command]
 pub async fn private_history_confirm() -> Outcome<()> {

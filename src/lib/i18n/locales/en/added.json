@@ -524,6 +524,43 @@
 		"delete": "The backup file of Hookbook is not encrypted. Delete it from your Files app once everything is here.",
 		"show": "Show people"
 	},
+	"accounts": {
+		"title": "Accounts",
+		"row": "Switch account",
+		"rowAlone": "Add another account",
+		"rowOthers_one": "{{count}} more on this device",
+		"rowOthers_other": "{{count}} more on this device",
+		"inUse": "In use",
+		"lastUsed": "Last used {{date}}",
+		"unnamed": "Account {{id}}",
+		"switch": "Switch",
+		"switching": "Switching…",
+		"add": "Add account",
+		"full": "Three accounts are the most this app keeps. Remove one to add another.",
+		"about": {
+			"keychain": "Sign-ins are kept in the Keychain of this device. No password is stored.",
+			"separate": "Each account has its own chats, chat cache, and moods. Your color and filters are the same for all.",
+			"history": "Your private history is the same for all accounts.",
+			"push": "Notifications arrive only for the account in use."
+		},
+		"confirm": "Ask for Face ID before switching",
+		"addDialog": {
+			"title": "Add another account?",
+			"description": "{{name}} stays on this device. You sign in to the other account next, and can switch back without a password. Both use the same internet connection, so Grindr may see that they belong together."
+		},
+		"continue": "Continue",
+		"remove": "Remove from this device",
+		"removeOf": "Remove {{name}} from this device",
+		"removeDialog": {
+			"title": "Remove {{name}} from this device?",
+			"description": "Its sign-in and cached chats are deleted here. Its profile on Grindr stays as it is."
+		},
+		"continueAs": "Continue as {{name}}",
+		"onDevice": "Accounts on this device",
+		"failed": "Couldn’t switch the account",
+		"listFailed": "Couldn’t load your accounts",
+		"addFailed": "Couldn’t add an account"
+	},
 	"moods": {
 		"title": "Mood Board",
 		"edit": "Edit Mood",

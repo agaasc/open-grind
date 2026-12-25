@@ -36,8 +36,8 @@ export function nativeChatCacheStore(account: number): ChatCacheStore {
 		saveState: (state) => write({ record: STATE_RECORD, content: state }),
 		removeChat: (id) =>
 			invoke<void>("chat_cache_remove", { account, record: id }),
-		size: () => invoke<number>("chat_cache_size"),
-		clear: () => invoke<void>("chat_cache_clear"),
+		size: () => invoke<number>("chat_cache_size", { account }),
+		clear: () => invoke<void>("chat_cache_clear", { account }),
 	};
 }
 
