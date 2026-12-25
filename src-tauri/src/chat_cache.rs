@@ -66,6 +66,20 @@ impl ChatCache {
 		self.root.join(account.to_string())
 	}
 
+	/// Tidies up, unless it is unclear who else is on this device.
+	fn keep_known(
+		&self,
+		account: u64,
+		others: Option<Vec<u64>>,
+	) -> io::Result<()> {
+		let Some(mut kept) = others else {
+			tracing::warn!("[chat-cache] the other accounts are not readable");
+			return Ok(());
+		};
+		kept.push(account);
+		self.keep_only(&kept)
+	}
+
 	/// Drops the chats of every account but these.
 	fn keep_only(&self, accounts: &[u64]) -> io::Result<()> {
 		let kept: Vec<_> = accounts
@@ -244,9 +258,7 @@ pub async fn chat_cache_load(
 	let cache = ChatCache::of(&app)?;
 	off_the_runtime(move || {
 		let key = ChatCacheKeyStorage::load_or_create()?;
-		let mut kept = others();
-		kept.push(account);
-		cache.keep_only(&kept)?;
+		cache.keep_known(account, others().ok())?;
 		Ok(Response::new(cache.load(account, &key)?))
 	})
 	.await
@@ -416,6 +428,22 @@ mod tests {
 		.unwrap();
 
 		assert!(loaded(&cache, 1, &KEY).is_empty());
+	}
+
+	#[test]
+	fn nothing_is_deleted_while_the_other_accounts_are_not_readable() {
+		let scratch = ScratchDir::new();
+		let cache = cache(&scratch);
+		cache.write(1, &KEY, "1:2", b"{}").unwrap();
+		cache.write(9, &KEY, "9:2", b"{}").unwrap();
+
+		cache.keep_known(9, None).unwrap();
+		assert_eq!(loaded(&cache, 1, &KEY), ["{}"]);
+		cache.keep_known(9, Some(vec![1])).unwrap();
+		assert_eq!(loaded(&cache, 1, &KEY), ["{}"]);
+		cache.keep_known(9, Some(Vec::new())).unwrap();
+		assert!(!cache.account_dir(1).exists());
+		assert_eq!(loaded(&cache, 9, &KEY), ["{}"]);
 	}
 
 	#[test]
