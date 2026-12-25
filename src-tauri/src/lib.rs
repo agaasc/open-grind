@@ -470,6 +470,13 @@ pub fn run() {
             archive::archive_backup_restore,
             archive::archive_backup_import,
             archive::archive_backup_export,
+            archive::archive_folder_choose,
+            archive::archive_folder_join,
+            archive::archive_folder_forget,
+            archive::archive_folder_settings,
+            archive::archive_folder_save_settings,
+            archive::archive_folder_sync,
+            archive::archive_scan,
             private_history::private_history_cover,
         ]))
         .setup(|app| {

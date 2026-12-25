@@ -55,6 +55,9 @@ export class PrivateHistoryState {
 	gridFilter = $state.raw<HistoryFilter>(NO_HISTORY_FILTER);
 	inboxFilter = $state.raw<HistoryFilter>(NO_HISTORY_FILTER);
 
+	/** Counts what was written, for whoever copies it elsewhere. */
+	changes = $state(0);
+
 	readonly #people = new SvelteMap<string, Person>();
 	readonly #meetings = new SvelteMap<string, Meeting>();
 	readonly #byProfile = $derived(
@@ -243,6 +246,12 @@ export class PrivateHistoryState {
 		} catch {
 			this.hide();
 		}
+	}
+
+	/** After the key was replaced by that of another device. */
+	async keepProtection(): Promise<void> {
+		if (!this.open) return;
+		await this.#queue(() => this.#store.protect(this.#protection()));
 	}
 
 	recoveryCode(): Promise<string> {
@@ -498,6 +507,7 @@ export class PrivateHistoryState {
 	/** One after the other, so that an older version never lands last. */
 	#queue<T>(work: () => Promise<T>): Promise<T> {
 		const done = this.#writes.then(work, work);
+		void done.then(() => (this.changes += 1)).catch(() => undefined);
 		this.#writes = done.catch(() => undefined);
 		return done;
 	}

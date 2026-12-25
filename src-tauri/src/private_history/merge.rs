@@ -80,6 +80,17 @@ impl Files {
 		self.root.join(dir).join(name)
 	}
 
+	/// A copy that is already sealed with the same secret.
+	pub(crate) fn put_sealed(
+		&self,
+		dir: &str,
+		name: &str,
+		sealed: &[u8],
+	) -> io::Result<()> {
+		fs::create_dir_all(self.root.join(dir))?;
+		replace(&self.sealed_path(dir, name), sealed)
+	}
+
 	fn unsealed(&self, secret: &Secret, name: &str) -> Option<Vec<u8>> {
 		let sealed = fs::read(self.sealed_path(RECORDS, name)).ok()?;
 		open(&secret.key(), name, &sealed)

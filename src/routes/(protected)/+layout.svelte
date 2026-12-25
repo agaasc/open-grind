@@ -15,6 +15,7 @@
 	import MediaDropOverlay from "#lib/components/shared/MediaDropOverlay.svelte";
 	import { restoreStrandedLocation } from "#lib/entitlements/honduras-hold.ts";
 	import { reopenAfterDisguiseRestart } from "#lib/platform/disguise.svelte.ts";
+	import { keepInSync } from "#lib/archive/sync.svelte.ts";
 	import { listenForKeyboardMedia } from "#lib/platform/keyboard-media.svelte.ts";
 	import { listenForMedia } from "#lib/platform/media-intake.svelte.ts";
 	import { startOnlineHeartbeat } from "#lib/presence/online-heartbeat.ts";
@@ -43,6 +44,7 @@
 	});
 
 	$effect(() => guardPrivateHistory());
+	$effect(() => keepInSync());
 	$effect(() => startOnlineHeartbeat());
 	$effect(() => retryBrokenMediaWhenOnline());
 	$effect(() => listenForMedia());

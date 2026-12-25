@@ -6,6 +6,9 @@
 //! the private history stay sealed with their own key, as they lie on disk.
 
 mod bundle;
+mod folder;
+#[cfg(target_os = "ios")]
+mod scanner;
 #[cfg(target_os = "ios")]
 pub mod documents;
 
@@ -20,17 +23,19 @@ use crate::chat_cache::{entries, file_name, open, remove_any, seal, Key};
 use crate::private_history::merge::{MEDIA_DIR, RECORDS_DIR};
 use crate::private_history::secret::Secret;
 use crate::private_history::{
-	blocking, opened, stored_secret, take_over, Files, Outcome,
+	blocking, opened, change_secret, stored_secret, take_over, Files, Outcome,
 	PrivateHistoryError as Error,
 };
 use crate::storage::{ArchiveKeyStorage, ArchiveSeedStorage};
 use bundle::{Bundle, Writer};
+use folder::{Folder, Reach};
 
 const BACKUPS: &str = "backups";
 const EXTENSION: &str = "ogbackup";
 const PROOF: &str = "proof";
 const SETTINGS: &str = "settings";
 const INFO: &str = "info";
+const FOLDER: &str = "shared-folder.json";
 
 fn archive_key() -> Outcome<Option<Key>> {
 	Ok(ArchiveKeyStorage::load()?.and_then(|key| key.try_into().ok()))
@@ -76,6 +81,7 @@ pub(crate) fn private_history_has(secret: &Secret) -> Outcome<()> {
 
 /// The private history was erased together with its secret.
 pub(crate) fn forget() -> Outcome<()> {
+	folder::forget_seen();
 	ArchiveSeedStorage::delete()?;
 	Ok(ArchiveKeyStorage::delete()?)
 }
@@ -93,13 +99,17 @@ fn own_secret(files: &Files) -> Outcome<Secret> {
 #[serde(rename_all = "camelCase")]
 pub struct ArchiveState {
 	ready: bool,
+	/// The name of the shared folder.
+	folder: Option<String>,
 }
 
 #[tauri::command]
-pub async fn archive_state() -> Outcome<ArchiveState> {
+pub async fn archive_state(app: AppHandle) -> Outcome<ArchiveState> {
+	let known = KnownFolder::load(&app)?;
 	blocking(|| {
 		Ok(ArchiveState {
 			ready: archive_key()?.is_some(),
+			folder: known.map(|folder| folder.name),
 		})
 	})
 	.await
@@ -410,6 +420,193 @@ pub(crate) async fn export(
 	let exported = Ok(false);
 	remove_any(&dir)?;
 	exported
+}
+
+/// The shared folder as this device found it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct KnownFolder {
+	name: String,
+	/// What opens it again, from the system.
+	bookmark: Vec<u8>,
+}
+
+fn known_folder_file<R: Runtime>(app: &AppHandle<R>) -> Outcome<PathBuf> {
+	Ok(crate::app_data::data_dir(app)?.join(FOLDER))
+}
+
+impl KnownFolder {
+	fn load<R: Runtime>(app: &AppHandle<R>) -> Outcome<Option<Self>> {
+		let known = fs::read(known_folder_file(app)?).ok();
+		Ok(known.and_then(|known| serde_json::from_slice(&known).ok()))
+	}
+
+	fn save<R: Runtime>(&self, app: &AppHandle<R>) -> Outcome<()> {
+		let path = known_folder_file(app)?;
+		if let Some(dir) = path.parent() {
+			fs::create_dir_all(dir)?;
+		}
+		let known = serde_json::to_vec(self).map_err(|_| Error::Failed)?;
+		Ok(fs::write(path, known)?)
+	}
+
+	#[cfg(target_os = "ios")]
+	fn open(
+		&self,
+		app: &AppHandle,
+	) -> Outcome<Folder<documents::SharedFolder>> {
+		let shared =
+			documents::open_folder(&self.bookmark).ok_or(Error::NoFolder)?;
+		if let Some(bookmark) = &shared.renewed {
+			let renewed = Self {
+				name: self.name.clone(),
+				bookmark: bookmark.clone(),
+			};
+			renewed.save(app)?;
+		}
+		Ok(Folder {
+			root: shared.path.clone(),
+			reach: shared,
+		})
+	}
+
+	#[cfg(not(target_os = "ios"))]
+	fn open(&self, _app: &AppHandle) -> Outcome<Folder<folder::Direct>> {
+		Err(Error::NoFolder)
+	}
+}
+
+fn open_shared(app: &AppHandle) -> Outcome<Folder<impl Reach>> {
+	KnownFolder::load(app)?.ok_or(Error::NoFolder)?.open(app)
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChosenFolder {
+	name: String,
+	/// Another device of this person has to let this one in first.
+	needs_code: bool,
+}
+
+/// Asks for the folder. None when the person closed the sheet.
+#[tauri::command]
+pub async fn archive_folder_choose(
+	app: AppHandle,
+) -> Outcome<Option<ChosenFolder>> {
+	#[cfg(target_os = "ios")]
+	let picked = documents::pick_folder(&app).await?;
+	#[cfg(not(target_os = "ios"))]
+	let picked: Option<(Vec<u8>, String)> = None;
+	let Some((bookmark, name)) = picked else {
+		return Ok(None);
+	};
+	let files = Files::of(&app)?;
+	blocking(move || {
+		let known = KnownFolder { name, bookmark };
+		let shared = known.open(&app)?;
+		let key = archive_key()?;
+		let ours = match &key {
+			Some(key) => shared.belongs_to(key)?,
+			// Without a key of its own it is new, or this device is.
+			None => shared.belongs_to(&[0; 32])?,
+		};
+		if ours != Some(false) {
+			shared.claim(&ensure(&files)?)?;
+		}
+		folder::forget_seen();
+		known.save(&app)?;
+		Ok(Some(ChosenFolder {
+			name: known.name,
+			needs_code: ours == Some(false),
+		}))
+	})
+	.await
+}
+
+/// Lets this device in with the recovery code or the QR code of another one.
+#[tauri::command]
+pub async fn archive_folder_join(app: AppHandle, code: String) -> Outcome<()> {
+	let files = Files::of(&app)?;
+	blocking(move || {
+		let secret = Secret::from_code(&code).ok_or(Error::WrongCode)?;
+		let shared = open_shared(&app)?;
+		if shared.belongs_to(&secret.archive_key())? != Some(true) {
+			return Err(Error::WrongCode);
+		}
+		folder::forget_seen();
+		if files.set_up() {
+			let ours = opened().or_else(|_| stored_secret())?;
+			if ours.key() != secret.key() {
+				change_secret(&files, &ours, &secret)?;
+			}
+			return remember(&secret);
+		}
+		if shared.has_records()? {
+			return take_over(&files, &secret);
+		}
+		ArchiveSeedStorage::save(secret.as_bytes())?;
+		remember(&secret)
+	})
+	.await
+}
+
+#[tauri::command]
+pub async fn archive_folder_forget(app: AppHandle) -> Outcome<()> {
+	folder::forget_seen();
+	Ok(remove_any(&known_folder_file(&app)?)?)
+}
+
+/// The app settings another device left there.
+#[tauri::command]
+pub async fn archive_folder_settings(
+	app: AppHandle,
+) -> Outcome<Option<String>> {
+	blocking(move || {
+		let shared = open_shared(&app)?;
+		let key = archive_key()?.ok_or(Error::OtherKey)?;
+		shared.claim(&key)?;
+		Ok(shared.settings(&key)?)
+	})
+	.await
+}
+
+#[tauri::command]
+pub async fn archive_folder_save_settings(
+	app: AppHandle,
+	settings: String,
+) -> Outcome<()> {
+	blocking(move || {
+		let shared = open_shared(&app)?;
+		let key = archive_key()?.ok_or(Error::OtherKey)?;
+		shared.claim(&key)?;
+		Ok(shared.save_settings(&key, &settings)?)
+	})
+	.await
+}
+
+/// The private history, only while it is open. Answers whether this device
+/// has anything new.
+#[tauri::command]
+pub async fn archive_folder_sync(app: AppHandle, media: bool) -> Outcome<bool> {
+	let files = Files::of(&app)?;
+	blocking(move || {
+		let secret = opened()?;
+		let shared = open_shared(&app)?;
+		shared.claim(&secret.archive_key())?;
+		Ok(shared.sync(&files, &secret, media)?)
+	})
+	.await
+}
+
+/// What the QR code of another device says, or None when closed.
+#[tauri::command]
+pub async fn archive_scan(app: AppHandle) -> Outcome<Option<String>> {
+	#[cfg(target_os = "ios")]
+	return scanner::scan(&app).await;
+	#[cfg(not(target_os = "ios"))]
+	{
+		let _ = app;
+		Err(Error::NoCamera)
+	}
 }
 
 #[cfg(test)]

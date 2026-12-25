@@ -13,11 +13,7 @@ async function shot(page: Page, name: string) {
 	await page.screenshot({ path: `${dir}/${name}.png` });
 }
 
-test("makes a backup, restores it, and asks for another device's code", async ({
-	page,
-}) => {
-	const uncaught: string[] = [];
-	page.on("pageerror", (error) => uncaught.push(error.message));
+async function openBackup(page: Page) {
 	await installTauriShim(page, { platform: "ios" });
 	await installChatCacheShim(page);
 	await installPrivateHistoryShim(page);
@@ -25,9 +21,17 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 	await page.getByRole("link", { name: "Me", exact: true }).click();
 	await page.locator('a[href="/settings/app"]').click();
 	await page.locator('a[href="/settings/app/backup"]').click();
-	const main = page.locator("main:not([inert])");
 	await expect(page.getByText("No backups yet")).toBeVisible();
 	await page.waitForTimeout(700);
+}
+
+test("makes a backup, restores it, and asks for another device's code", async ({
+	page,
+}) => {
+	const uncaught: string[] = [];
+	page.on("pageerror", (error) => uncaught.push(error.message));
+	await openBackup(page);
+	const main = page.locator("main:not([inert])");
 	await expect(main).toHaveCount(1);
 	await expect(main).not.toContainText(/private/i);
 	await shot(page, "backup-1");
@@ -58,4 +62,33 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 	await dialog.getByRole("button", { name: "Restore" }).click();
 	await expect(dialog).toHaveCount(0);
 	expect(uncaught).toEqual([]);
+});
+
+test("joins the folder of another device with its QR code", async ({
+	page,
+}) => {
+	await openBackup(page);
+	const section = page.locator('[data-slot="shared-folder"]');
+	await section.getByRole("button", { name: "Choose a folder" }).click();
+	await expect(section).toContainText("already used by another device");
+	await shot(page, "sync-1-join");
+	await section.getByRole("textbox").fill("0000");
+	await section.getByRole("button", { name: "Join" }).click();
+	await expect(
+		page.getByText("This recovery code is not right"),
+	).toBeVisible();
+	await section.getByRole("button", { name: "Scan QR code" }).click();
+	await expect(section).toContainText("Synced");
+	await expect(section).not.toContainText(/private/i);
+	await shot(page, "sync-2-joined");
+	await section.getByRole("button", { name: "Add another device" }).click();
+	await expect(
+		page.getByRole("img", { name: "QR code with your recovery code" }),
+	).toBeVisible();
+	await shot(page, "sync-3-qr");
+	await page.keyboard.press("Escape");
+	await section.getByRole("button", { name: "Stop syncing" }).click();
+	await expect(
+		section.getByRole("button", { name: "Choose a folder" }),
+	).toBeVisible();
 });

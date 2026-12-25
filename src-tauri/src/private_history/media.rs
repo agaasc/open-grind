@@ -57,7 +57,7 @@ impl Files {
 		self.media(secret, id).0.is_file()
 	}
 
-	pub(super) fn read_media(&self, secret: &Secret, id: &str) -> Option<Bytes> {
+	pub(crate) fn read_media(&self, secret: &Secret, id: &str) -> Option<Bytes> {
 		let (path, name) = self.media(secret, id);
 		open(&secret.key(), &name, &fs::read(path).ok()?).map(Bytes::from)
 	}

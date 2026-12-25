@@ -24,6 +24,7 @@ const errorSchema = z.enum([
 	"notArchive",
 	"otherKey",
 	"noFolder",
+	"noCamera",
 	"failed",
 ]);
 export type PrivateHistoryErrorKind = z.infer<typeof errorSchema>;

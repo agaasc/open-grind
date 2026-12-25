@@ -11,6 +11,11 @@ const backupSchema = z.object({
 });
 export type Backup = z.infer<typeof backupSchema>;
 
+const stateSchema = z.object({
+	ready: z.boolean(),
+	folder: z.string().nullable(),
+});
+
 const restoredSchema = z.object({
 	settings: z.string().nullable(),
 	records: z.boolean(),
@@ -18,9 +23,7 @@ const restoredSchema = z.object({
 
 /** Everything here is sealed and opened outside the page. */
 export const nativeArchive = {
-	ready: async () =>
-		z.object({ ready: z.boolean() }).parse(await call("archive_state"))
-			.ready,
+	state: async () => stateSchema.parse(await call("archive_state")),
 	code: async () => z.string().parse(await call("archive_code")),
 	backups: async () =>
 		z.array(backupSchema).parse(await call("archive_backups")),
@@ -35,6 +38,30 @@ export const nativeArchive = {
 	/** Null when the person closed the sheet. */
 	import: async () =>
 		backupSchema.nullable().parse(await call("archive_backup_import")),
+	/** Null when the person closed the sheet. */
+	chooseFolder: async () =>
+		z
+			.object({ name: z.string(), needsCode: z.boolean() })
+			.nullable()
+			.parse(await call("archive_folder_choose")),
+	joinFolder: (code: string) => call<null>("archive_folder_join", { code }),
+	forgetFolder: () => call<null>("archive_folder_forget"),
+	folderSettings: async () =>
+		z
+			.string()
+			.nullable()
+			.parse(await call("archive_folder_settings")),
+	saveFolderSettings: (settings: string) =>
+		call<null>("archive_folder_save_settings", { settings }),
+	/** Answers whether this device has anything new. */
+	syncFolder: async (media: boolean) =>
+		z.boolean().parse(await call("archive_folder_sync", { media })),
+	/** Null when the person closed the camera. */
+	scan: async () =>
+		z
+			.string()
+			.nullable()
+			.parse(await call("archive_scan")),
 	export: async (options: { id: string; name: string }) =>
 		z.boolean().parse(await call("archive_backup_export", options)),
 };

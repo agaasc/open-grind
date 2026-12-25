@@ -1,19 +1,29 @@
 //! The Files sheets of iOS: open a file, put a copy somewhere, pick a folder.
 
 use std::cell::{Cell, RefCell};
+use std::io;
 use std::path::{Path, PathBuf};
+use std::ptr::NonNull;
 
+use block2::{DynBlock, StackBlock};
 use objc2::rc::{Allocated, Retained};
-use objc2::runtime::{AnyClass, AnyObject, NSObject, NSObjectProtocol};
+use objc2::runtime::{
+	AnyClass, AnyObject, Bool, NSObject, NSObjectProtocol,
+};
 use objc2::{
 	define_class, extern_class, extern_methods, msg_send, DefinedClass, Message,
 	MainThreadMarker, MainThreadOnly,
 };
-use objc2_foundation::{NSArray, NSData, NSString, NSURL};
+use objc2_foundation::{
+	NSArray, NSData, NSError, NSFileCoordinator,
+	NSFileCoordinatorReadingOptions, NSFileCoordinatorWritingOptions, NSString,
+	NSURL,
+};
 use objc2_ui_kit::{UIResponder, UIViewController};
 use tauri::{AppHandle, Manager};
 use tokio::sync::oneshot;
 
+use super::folder::Reach;
 use crate::presenting::{present_on_top, Presentation};
 use crate::private_history::{Outcome, PrivateHistoryError};
 use crate::MAIN_WINDOW_LABEL;
@@ -269,4 +279,121 @@ pub async fn pick_file(app: &AppHandle) -> Outcome<Option<PathBuf>> {
 
 pub async fn export_file(app: &AppHandle, path: PathBuf) -> Outcome<bool> {
 	Ok(ask(app, Sheet::Export(path)).await?.is_some())
+}
+
+pub async fn pick_folder(
+	app: &AppHandle,
+) -> Outcome<Option<(Vec<u8>, String)>> {
+	Ok(match ask(app, Sheet::Folder).await? {
+		Some(Choice::Folder { bookmark, name }) => Some((bookmark, name)),
+		_ => None,
+	})
+}
+
+pub struct SharedFolder {
+	pub path: PathBuf,
+	/// Made anew when the folder was moved or renamed.
+	pub renewed: Option<Vec<u8>>,
+	_access: Access,
+}
+
+/// None when the folder is gone or may no longer be opened.
+pub fn open_folder(bookmark: &[u8]) -> Option<SharedFolder> {
+	let data = NSData::with_bytes(bookmark);
+	let class = AnyClass::get(c"NSURL")?;
+	let mut stale = Bool::NO;
+	let url: Option<Retained<NSURL>> = unsafe {
+		msg_send![
+			class,
+			URLByResolvingBookmarkData: &*data,
+			options: 0usize,
+			relativeToURL: std::ptr::null::<AnyObject>(),
+			bookmarkDataIsStale: &mut stale,
+			error: std::ptr::null_mut::<*mut AnyObject>()
+		]
+	};
+	let url = url?;
+	let access = Access::start(&url);
+	let renewed = if stale.as_bool() {
+		match remember_folder(&url) {
+			Ok(Choice::Folder { bookmark, .. }) => Some(bookmark),
+			_ => None,
+		}
+	} else {
+		None
+	};
+	Some(SharedFolder {
+		path: url.to_file_path()?,
+		renewed,
+		_access: access,
+	})
+}
+
+/// Through the coordinator, which downloads from iCloud and keeps apart what
+/// several apps do with one file.
+impl Reach for SharedFolder {
+	fn reading<T>(
+		&self,
+		path: &Path,
+		read: impl FnOnce(&Path) -> io::Result<T>,
+	) -> io::Result<T> {
+		coordinated(path, read, |coordinator, url, error, block| {
+			coordinator.coordinateReadingItemAtURL_options_error_byAccessor(
+				url,
+				NSFileCoordinatorReadingOptions(0),
+				Some(error),
+				block,
+			);
+		})
+	}
+
+	fn writing<T>(
+		&self,
+		path: &Path,
+		write: impl FnOnce(&Path) -> io::Result<T>,
+	) -> io::Result<T> {
+		coordinated(path, write, |coordinator, url, error, block| {
+			coordinator.coordinateWritingItemAtURL_options_error_byAccessor(
+				url,
+				NSFileCoordinatorWritingOptions::ForReplacing,
+				Some(error),
+				block,
+			);
+		})
+	}
+}
+
+type Accessor<'a> = DynBlock<dyn Fn(NonNull<NSURL>) + 'a>;
+
+fn coordinated<T>(
+	path: &Path,
+	work: impl FnOnce(&Path) -> io::Result<T>,
+	coordinate: impl FnOnce(
+		&NSFileCoordinator,
+		&NSURL,
+		&mut Option<Retained<NSError>>,
+		&Accessor<'_>,
+	),
+) -> io::Result<T> {
+	let url = NSURL::from_file_path(path)
+		.ok_or_else(|| io::Error::other(NO_PATH))?;
+	let work = Cell::new(Some(work));
+	let done = Cell::new(None);
+	let mut error = None;
+	{
+		let block = StackBlock::new(|url: NonNull<NSURL>| {
+			let path = unsafe { url.as_ref() }.to_file_path();
+			if let (Some(work), Some(path)) = (work.take(), path) {
+				done.set(Some(work(&path)));
+			}
+		});
+		let coordinator = NSFileCoordinator::new();
+		coordinate(&coordinator, &url, &mut error, &block);
+	}
+	done.take().unwrap_or_else(|| {
+		if let Some(error) = error {
+			tracing::warn!("[archive] shared folder: {}", error.code());
+		}
+		Err(io::Error::other("the shared file could not be reached"))
+	})
 }
