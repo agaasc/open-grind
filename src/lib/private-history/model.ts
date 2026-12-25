@@ -20,6 +20,16 @@ export const statusReasons = [
 export const statusReasonSchema = z.enum(statusReasons);
 export type StatusReason = z.infer<typeof statusReasonSchema>;
 
+/** The photo or video itself lies in a file of its own, under the same id. */
+export const personMediaSchema = z.object({
+	id: z.string(),
+	type: z.enum(["photo", "video"]),
+	width: z.number().nullable().default(null),
+	height: z.number().nullable().default(null),
+	addedAt: z.number(),
+});
+export type PersonMedia = z.infer<typeof personMediaSchema>;
+
 export const personSchema = z.object({
 	kind: z.literal("person"),
 	id: z.string(),
@@ -34,6 +44,7 @@ export const personSchema = z.object({
 	phone: z.string().default(""),
 	address: z.string().default(""),
 	archived: z.boolean().default(false),
+	media: z.array(personMediaSchema).default([]),
 	createdAt: z.number(),
 	updatedAt: z.number(),
 });

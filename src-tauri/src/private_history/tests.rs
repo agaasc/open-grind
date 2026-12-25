@@ -1,7 +1,7 @@
 use super::*;
 use crate::scratch_dir::ScratchDir;
 
-fn files() -> (ScratchDir, Files) {
+pub(super) fn files() -> (ScratchDir, Files) {
 	let dir = ScratchDir::new();
 	let files = Files {
 		root: dir.join(DIR),
@@ -9,7 +9,7 @@ fn files() -> (ScratchDir, Files) {
 	(dir, files)
 }
 
-fn secret(byte: u8) -> Secret {
+pub(super) fn secret(byte: u8) -> Secret {
 	Secret::from_bytes(&[byte; 15]).unwrap()
 }
 

@@ -3,6 +3,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::PrivateHistoryError;
 use crate::chat_cache::Key;
+use crate::hex::hex;
 
 const LEN: usize = 15;
 const GROUP: usize = 4;
@@ -34,6 +35,14 @@ impl Secret {
 		digest.update(b"open-grind private history 1");
 		digest.update(self.0);
 		digest.finalize().into()
+	}
+
+	/// A keyed file name, so that the files do not tell what they are.
+	pub fn name_of(&self, id: &str) -> String {
+		let mut digest = Sha256::new();
+		digest.update(self.key());
+		digest.update(id.as_bytes());
+		hex(&digest.finalize())
 	}
 
 	pub fn code(&self) -> String {

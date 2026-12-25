@@ -123,7 +123,11 @@
 						)}
 						class="flex items-center gap-3 py-3"
 					>
-						<PersonPhoto name={person.name} photo={person.photo} />
+						<PersonPhoto
+							name={person.name}
+							photo={person.photo}
+							own={person}
+						/>
 						<span class="flex min-w-0 flex-1 flex-col">
 							<span class="flex items-center gap-1.5 font-medium">
 								<span class="truncate" translate="no">

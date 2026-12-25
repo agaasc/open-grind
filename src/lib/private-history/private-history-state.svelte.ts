@@ -10,6 +10,7 @@ import {
 	type PrivateSettings,
 	type StatusReason,
 } from "./model";
+import type { PickedMedia } from "#lib/platform/media-picker.ts";
 import {
 	type HistoryFacts,
 	type HistoryFilter,
@@ -277,8 +278,49 @@ export class PrivateHistoryState {
 			await this.#write(kept);
 			if (this.open) this.#meetings.set(kept.id, kept);
 		}
+		for (const { id } of person.media) await this.#dropMedia(id);
 		await this.#queue(() => this.#store.remove(person));
 		this.#people.delete(person.id);
+	}
+
+	async addMedia({
+		personId,
+		media,
+	}: {
+		personId: string;
+		media: PickedMedia;
+	}): Promise<void> {
+		const id = crypto.randomUUID();
+		const added = await this.#queue(() =>
+			this.#store.addMedia({ id, media }),
+		);
+		const person = this.#people.get(personId);
+		// Hidden or deleted while it was copied.
+		if (person === undefined) return this.#dropMedia(id);
+		await this.#savePerson({
+			...person,
+			media: [...person.media, { id, ...added, addedAt: this.#now() }],
+		});
+	}
+
+	async removeMedia({
+		personId,
+		mediaId,
+	}: {
+		personId: string;
+		mediaId: string;
+	}): Promise<void> {
+		const person = this.#people.get(personId);
+		if (person === undefined) return;
+		await this.#savePerson({
+			...person,
+			media: person.media.filter(({ id }) => id !== mediaId),
+		});
+		await this.#dropMedia(mediaId);
+	}
+
+	#dropMedia(id: string): Promise<void> {
+		return this.#queue(() => this.#store.removeMedia(id));
 	}
 
 	async saveMeeting({

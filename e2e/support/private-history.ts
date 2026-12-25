@@ -12,10 +12,12 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 		const internals = (
 			window as unknown as {
 				__TAURI_INTERNALS__: {
+					convertFileSrc: (path: string) => string;
 					invoke: (cmd: string, args?: unknown) => Promise<unknown>;
 				};
 			}
 		).__TAURI_INTERNALS__;
+		internals.convertFileSrc = (path) => `http://ogmedia.localhost/${path}`;
 		const others = internals.invoke;
 		const refuse = (kind: string) => Promise.reject(kind);
 		const all = () =>
@@ -59,6 +61,12 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 				case "remove":
 					records.delete(given.record!);
 					return Promise.resolve(null);
+				case "media_add":
+					return Promise.resolve({
+						kind: "photo",
+						width: 96,
+						height: 96,
+					});
 				case "erase":
 					records.clear();
 					setUp = false;

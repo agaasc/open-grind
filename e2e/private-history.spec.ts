@@ -87,6 +87,10 @@ test.beforeEach(async ({ page }) => {
 	await installTauriShim(page, { platform: "ios" });
 	await installChatCacheShim(page);
 	await installPrivateHistoryShim(page);
+	const picture = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#456"/><circle cx="48" cy="40" r="20" fill="#cde"/></svg>`;
+	await page.route(/ogmedia/, (route) =>
+		route.fulfill({ contentType: "image/svg+xml", body: picture }),
+	);
 	await openGrid(page);
 });
 
@@ -235,6 +239,37 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	const details = page.locator("main:not([inert])");
 	await expect(details).toContainText("with 2 more people");
 	await shot(page, "people-3-person");
+
+	const album = details.locator('[data-slot="private-album"]');
+	await album.scrollIntoViewIfNeeded();
+	const chooser = page.waitForEvent("filechooser");
+	await album.getByRole("button", { name: "Add" }).click();
+	await (
+		await chooser
+	).setFiles(
+		["a.png", "b.png"].map((name) => ({
+			name,
+			mimeType: "image/png",
+			buffer: Buffer.from(name),
+		})),
+	);
+	const open = album.getByRole("button", { name: /^Open item/ });
+	await expect(open).toHaveCount(2);
+	await shot(page, "album-1");
+	await open.last().click();
+	await expect(page.locator(".pswp--open")).toBeVisible();
+	await page.waitForTimeout(500);
+	await shot(page, "album-2-open");
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".pswp")).toHaveCount(0);
+	await album.getByRole("button", { name: "Delete" }).click();
+	const remove = album.getByRole("button", { name: /^Delete item/ });
+	await remove.first().click();
+	await page
+		.getByRole("alertdialog")
+		.getByRole("button", { name: "Delete" })
+		.click();
+	await expect(remove).toHaveCount(1);
 
 	await page.goBack();
 	await expectTitle(page, "People I Met");

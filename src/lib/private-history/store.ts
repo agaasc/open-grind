@@ -1,7 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import z from "zod";
 
+import { mediaFileDescriptor } from "#lib/platform/media-file.ts";
+import type { PickedMedia } from "#lib/platform/media-picker.ts";
 import {
+	type PersonMedia,
 	type PrivateRecord,
 	type PrivateRecords,
 	readPrivateRecords,
@@ -16,6 +19,8 @@ const errorSchema = z.enum([
 	"alreadySetUp",
 	"notSetUp",
 	"locked",
+	"notMedia",
+	"tooLarge",
 	"failed",
 ]);
 export type PrivateHistoryErrorKind = z.infer<typeof errorSchema>;
@@ -45,6 +50,11 @@ export type PrivateHistoryStore = {
 	protect(protection: KeyProtection): Promise<void>;
 	write(record: PrivateRecord): Promise<void>;
 	remove(record: PrivateRecord): Promise<void>;
+	addMedia(options: {
+		id: string;
+		media: PickedMedia;
+	}): Promise<Omit<PersonMedia, "id" | "addedAt">>;
+	removeMedia(id: string): Promise<void>;
 	erase(): Promise<void>;
 	cover(enabled: boolean): Promise<void>;
 };
@@ -59,6 +69,12 @@ async function call<T>(
 		throw new PrivateHistoryError(errorSchema.catch("failed").parse(error));
 	}
 }
+
+const addedMediaSchema = z.object({
+	kind: z.enum(["photo", "video"]),
+	width: z.number().nullable(),
+	height: z.number().nullable(),
+});
 
 const decoded = (bytes: ArrayBuffer | number[]) =>
 	readPrivateRecords(
@@ -80,6 +96,17 @@ export const nativePrivateHistoryStore: PrivateHistoryStore = {
 			content: JSON.stringify(record),
 		}),
 	remove: (record) => call("remove", { record: recordKey(record) }),
+	addMedia: async ({ id, media }) => {
+		const file =
+			media.source === "demo"
+				? { source: "staged", id: media.key }
+				: mediaFileDescriptor(media);
+		const { kind, width, height } = addedMediaSchema.parse(
+			await call("media_add", { id, file }),
+		);
+		return { type: kind, width, height };
+	},
+	removeMedia: (id) => call("media_remove", { id }),
 	erase: () => call("erase"),
 	cover: (enabled) => call("cover", { enabled }),
 };

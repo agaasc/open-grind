@@ -42,6 +42,10 @@ export function describePrivateError(error: unknown): string {
 			return t("added.private.errors.keyLost");
 		case "wrongCode":
 			return t("added.private.errors.wrongCode");
+		case "notMedia":
+			return t("added.private.errors.notMedia");
+		case "tooLarge":
+			return t("added.private.errors.tooLarge");
 		case "alreadySetUp":
 		case "notSetUp":
 		case "locked":

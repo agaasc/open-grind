@@ -6,6 +6,7 @@
 
 #[cfg(target_os = "ios")]
 pub mod ios;
+pub(crate) mod media;
 mod secret;
 
 #[cfg(target_os = "ios")]
@@ -21,12 +22,11 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use tauri::ipc::Response;
 use tauri::{AppHandle, Runtime};
 
 use crate::chat_cache::{entries, file_name, open, remove_any, seal};
-use crate::hex::hex;
+use crate::error::AppError;
 use secret::Secret;
 
 const DIR: &str = "private-history";
@@ -50,6 +50,8 @@ pub enum PrivateHistoryError {
 	AlreadySetUp,
 	NotSetUp,
 	Locked,
+	NotMedia,
+	TooLarge,
 	Failed,
 }
 
@@ -58,6 +60,12 @@ type Outcome<T> = Result<T, PrivateHistoryError>;
 impl From<io::Error> for PrivateHistoryError {
 	fn from(error: io::Error) -> Self {
 		tracing::warn!("[private-history] files: {:?}", error.kind());
+		Self::Failed
+	}
+}
+
+impl From<AppError> for PrivateHistoryError {
+	fn from(_: AppError) -> Self {
 		Self::Failed
 	}
 }
@@ -137,10 +145,7 @@ impl Files {
 	}
 
 	fn record(&self, secret: &Secret, id: &str) -> (PathBuf, String) {
-		let mut digest = Sha256::new();
-		digest.update(secret.key());
-		digest.update(id.as_bytes());
-		let name = hex(&digest.finalize());
+		let name = secret.name_of(id);
 		(self.root.join(RECORDS).join(&name), name)
 	}
 
@@ -291,6 +296,7 @@ pub async fn private_history_recover(
 #[tauri::command]
 pub fn private_history_lock() {
 	*unlocked() = None;
+	media::forget();
 }
 
 /// Face ID again, for coming back to the app.
@@ -347,6 +353,7 @@ pub async fn private_history_erase(app: AppHandle) -> Outcome<()> {
 		opened()?;
 		files.erase()?;
 		*unlocked() = None;
+		media::forget();
 		vault::delete()
 	})
 	.await

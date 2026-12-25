@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import type { PickedMedia } from "#lib/platform/media-picker.ts";
+
 import {
 	averageStars,
 	defaultSettings,
@@ -30,6 +32,13 @@ const draft: MeetingDraft = {
 	place: "Hotel",
 	address: "",
 	note: "",
+};
+
+const picked: PickedMedia = {
+	source: "staged",
+	id: "1",
+	key: "1",
+	mimeType: null,
 };
 
 class FakeStore implements PrivateHistoryStore {
@@ -87,6 +96,18 @@ class FakeStore implements PrivateHistoryStore {
 	remove = async (record: PrivateRecord) => {
 		this.#gate(true);
 		this.saved.delete(recordKey(record));
+		return Promise.resolve();
+	};
+	media = new Set<string>();
+	addMedia = async ({ id }: { id: string }) => {
+		await Promise.resolve();
+		this.#gate(true);
+		this.media.add(id);
+		return { type: "photo" as const, width: 3, height: 4 };
+	};
+	removeMedia = async (id: string) => {
+		this.#gate(true);
+		this.media.delete(id);
 		return Promise.resolve();
 	};
 	erase = async () => {
@@ -316,6 +337,29 @@ describe("statuses and meetings", () => {
 		await settled();
 		await history.show();
 		expect(history.meetings).toHaveLength(1);
+	});
+
+	it("adds photos to someone and deletes them with him", async () => {
+		await history.setUp();
+		const personId = await history.addPerson("Dan");
+		await history.addMedia({ personId, media: picked });
+		await history.addMedia({ personId, media: picked });
+		const [first, second] = history.personById(personId)!.media;
+		expect(first).toMatchObject({ type: "photo", width: 3, height: 4 });
+		await history.removeMedia({ personId, mediaId: first!.id });
+		expect(history.personById(personId)!.media).toEqual([second]);
+		expect([...store.media]).toEqual([second!.id]);
+		await history.removePerson(history.personById(personId)!);
+		expect(store.media.size).toBe(0);
+	});
+
+	it("keeps no photo of someone deleted while it was copied", async () => {
+		await history.setUp();
+		const personId = await history.addPerson("Dan");
+		const removed = history.removePerson(history.personById(personId)!);
+		await history.addMedia({ personId, media: picked });
+		await removed;
+		expect(store.media.size).toBe(0);
 	});
 
 	it("keeps a name he typed when the profile name changes", async () => {
