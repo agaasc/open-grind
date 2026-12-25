@@ -1,5 +1,5 @@
 import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
-import type { Doer, MeetingProtection, PersonStatus } from "./model";
+import type { Body, Doer, MeetingProtection, PersonStatus } from "./model";
 import { PrivateHistoryError } from "./store";
 
 export const statusNames = {
@@ -8,6 +8,44 @@ export const statusNames = {
 	notForMe: "added.private.status.notForMe",
 	notIntoMe: "added.private.status.notIntoMe",
 } as const satisfies Record<PersonStatus, PlainMessageKey>;
+
+export const bodyNames = {
+	size: {
+		s: "added.private.body.sizes.s",
+		m: "added.private.body.sizes.m",
+		l: "added.private.body.sizes.l",
+		xl: "added.private.body.sizes.xl",
+		xxl: "added.private.body.sizes.xxl",
+	},
+	shape: {
+		straight: "added.private.body.shapes.straight",
+		curved: "added.private.body.shapes.curved",
+	},
+	thickness: {
+		thin: "added.private.body.thicknesses.thin",
+		average: "added.private.body.thicknesses.average",
+		thick: "added.private.body.thicknesses.thick",
+	},
+	looks: {
+		good: "added.private.body.look.good",
+		ugly: "added.private.body.look.ugly",
+	},
+} as const satisfies {
+	[Part in keyof Body]: Record<NonNullable<Body[Part]>, PlainMessageKey>;
+};
+
+/** What is known, in a few words, such as “XL, Curved, Good looking”. */
+export function describeBody(body: Body): string {
+	const { size, shape, thickness, looks } = body;
+	return [
+		size && t(bodyNames.size[size]),
+		shape && t(bodyNames.shape[shape]),
+		thickness && t(bodyNames.thickness[thickness]),
+		looks && t(bodyNames.looks[looks]),
+	]
+		.filter((part) => part !== null)
+		.join(", ");
+}
 
 export const protectionNames = {
 	condom: "added.private.protection.condom",

@@ -342,6 +342,33 @@
 				"title": "Delete this from the album?",
 				"description": "The encrypted copy is deleted. This can’t be undone."
 			}
+		},
+		"body": {
+			"title": "About him",
+			"size": "Cock size",
+			"sizes": {
+				"s": "S",
+				"m": "M",
+				"l": "L",
+				"xl": "XL",
+				"xxl": "XXL"
+			},
+			"shape": "Shape",
+			"shapes": {
+				"straight": "Straight",
+				"curved": "Curved"
+			},
+			"thickness": "Thickness",
+			"thicknesses": {
+				"thin": "Thin",
+				"average": "Average",
+				"thick": "Thick"
+			},
+			"looks": "Looks",
+			"look": {
+				"good": "Good looking",
+				"ugly": "Ugly"
+			}
 		}
 	}
 }

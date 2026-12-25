@@ -30,6 +30,19 @@ export const personMediaSchema = z.object({
 });
 export type PersonMedia = z.infer<typeof personMediaSchema>;
 
+export const cockSizes = ["s", "m", "l", "xl", "xxl"] as const;
+export const cockShapes = ["straight", "curved"] as const;
+export const cockThicknesses = ["thin", "average", "thick"] as const;
+export const looks = ["good", "ugly"] as const;
+
+export const bodySchema = z.object({
+	size: z.enum(cockSizes).nullable().default(null),
+	shape: z.enum(cockShapes).nullable().default(null),
+	thickness: z.enum(cockThicknesses).nullable().default(null),
+	looks: z.enum(looks).nullable().default(null),
+});
+export type Body = z.infer<typeof bodySchema>;
+
 export const personSchema = z.object({
 	kind: z.literal("person"),
 	id: z.string(),
@@ -44,6 +57,7 @@ export const personSchema = z.object({
 	phone: z.string().default(""),
 	address: z.string().default(""),
 	archived: z.boolean().default(false),
+	body: bodySchema.prefault({}),
 	media: z.array(personMediaSchema).default([]),
 	createdAt: z.number(),
 	updatedAt: z.number(),

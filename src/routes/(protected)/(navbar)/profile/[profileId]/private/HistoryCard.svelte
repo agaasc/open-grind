@@ -8,7 +8,10 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { statusNames } from "#lib/private-history/describe.ts";
+	import {
+		describeBody,
+		statusNames,
+	} from "#lib/private-history/describe.ts";
 	import { averageStars, type Meeting } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
@@ -74,6 +77,9 @@
 					</p>
 				{/if}
 			</div>
+		{/if}
+		{#if describeBody(person.body) !== ""}
+			<p class="text-sm">{describeBody(person.body)}</p>
 		{/if}
 		<div class="flex items-center gap-3">
 			{#if average !== null}
