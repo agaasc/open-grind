@@ -90,7 +90,10 @@ test("searches names in Browse and returns there", async ({ page }) => {
 	await expect(results(page)).toContainText("Type at least 2 characters");
 	await searchField(page).fill("ja");
 	await expect(results(page).locator("mark").first()).toHaveText(/ja/i);
+	await page.getByRole("button", { name: /more About Me texts/ }).click();
+	await expect(results(page)).toContainText("Reading About Me texts");
 	await shot(page, "search-4-profiles");
+	await page.getByRole("button", { name: "Stop" }).click();
 
 	await page.getByRole("button", { name: "Back" }).click();
 	await expect(page).toHaveURL(/\/$/);

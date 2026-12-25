@@ -6,6 +6,7 @@ import {
 	previewIsUserText,
 	previewLabel,
 } from "#lib/model/messaging/message-preview.ts";
+import { aboutTexts } from "#lib/search/about-texts.svelte.ts";
 import type { ConversationsState } from "#lib/chat/conversations-state.svelte.ts";
 import type { Person, SearchedChat } from "#lib/search/find.ts";
 
@@ -57,7 +58,7 @@ export function searchedPeople({
 			photo: person.photo ?? known?.photo ?? null,
 			age: person.age ?? known?.age ?? null,
 			distance: person.distance ?? known?.distance ?? null,
-			about: null,
+			about: aboutTexts.get(person.id),
 		});
 	};
 	for (const { profileId, name, photo } of chatCache()?.chats ?? []) {
