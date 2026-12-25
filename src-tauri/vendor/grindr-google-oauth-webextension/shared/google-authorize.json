@@ -1,0 +1,17 @@
+{
+	"endpoint": "https://accounts.google.com/o/oauth2/v2/auth",
+	"redirectUri": "storagerelay://https/web.grindr.com?id=auth",
+	"requestIdDigits": 6,
+	"params": {
+		"client_id": "1036042917246-htcnf9mm3qnis86l47ngp0a9ncqsll7j.apps.googleusercontent.com",
+		"response_type": "token",
+		"scope": "email profile",
+		"prompt": "select_account",
+		"include_granted_scopes": "true",
+		"enable_granular_consent": "true",
+		"gsiwebsdk": "3",
+		"service": "lso",
+		"o2v": "2",
+		"flowName": "GeneralOAuthFlow"
+	}
+}
