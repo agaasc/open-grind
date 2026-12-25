@@ -83,13 +83,13 @@ fn without(accounts: &mut Vec<OtherAccount>, profile_id: Option<u64>) {
 	accounts.retain(|account| account.profile_id() != profile_id);
 }
 
-/// Whose chats stay on the device, beside those of the account in use.
-pub(crate) fn others() -> Vec<u64> {
-	OtherAccountsStorage::load()
-		.unwrap_or_default()
+/// Whose chats stay on the device, beside those of the account in use. An error
+/// is not an empty list: nobody's chats may be deleted because of it.
+pub(crate) fn others() -> Result<Vec<u64>, AppError> {
+	Ok(OtherAccountsStorage::load()?
 		.iter()
 		.filter_map(OtherAccount::profile_id)
-		.collect()
+		.collect())
 }
 
 fn in_use(client: &grindr::GrindrClient) -> Option<u64> {
@@ -303,7 +303,7 @@ mod tests {
 			keep_in_use(&client, named("One"), 2).await.unwrap();
 			sign_out_here(&client).await;
 			assert_eq!(in_use(&client), None);
-			assert_eq!(others(), [1]);
+			assert_eq!(others().unwrap(), [1]);
 			assert_ne!(client.current_device().await.device_id, first_device);
 
 			assert!(client.resume(session("2").credentials).await);
@@ -313,7 +313,7 @@ mod tests {
 			take_up(&client, 1).await.unwrap();
 
 			assert_eq!(in_use(&client), Some(1));
-			assert_eq!(others(), [2]);
+			assert_eq!(others().unwrap(), [2]);
 			assert_eq!(client.current_device().await.device_id, first_device);
 			let stored = AuthStorage::get_credentials().unwrap().unwrap();
 			assert_eq!(stored.auth_token, "token-1");
@@ -323,7 +323,7 @@ mod tests {
 			sign_out_here(&client).await;
 			take_up(&client, 2).await.unwrap();
 			assert_eq!(client.current_device().await.device_id, second_device);
-			assert!(others().is_empty());
+			assert!(others().unwrap().is_empty());
 		});
 	}
 
@@ -341,7 +341,7 @@ mod tests {
 						.await;
 				assert_eq!(kept.is_ok(), profile_id != "3");
 			}
-			assert_eq!(others(), [1, 2]);
+			assert_eq!(others().unwrap(), [1, 2]);
 		});
 	}
 
