@@ -172,7 +172,10 @@
 					: t("added.favorites.again")}
 			</Button>
 		{:else if transfer.into !== data.ourProfileId}
-			<p class="text-sm">{t("added.favorites.explain")}</p>
+			<p class="text-sm">
+				{t("added.favorites.explain")}
+				{t("added.favorites.onlyAdds")}
+			</p>
 			<Button
 				size="lg"
 				disabled={busy}

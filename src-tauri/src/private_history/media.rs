@@ -14,18 +14,51 @@ use crate::upload::picked::PickedFile;
 
 const MEDIA: &str = "media";
 /// Opening one takes its size in memory twice for a moment.
-const MAX_BYTES: u64 = 100 * 1024 * 1024;
+pub(crate) const MAX_BYTES: u64 = 100 * 1024 * 1024;
 pub(super) const SMALL: &str = ".small";
 
-/// A player asks for one video in many parts.
-static LAST_VIDEO: Mutex<Option<(String, Bytes)>> = Mutex::new(None);
+/// The last opened video: a player asks for one video in many parts.
+pub(crate) struct LastVideo(Mutex<Option<(String, Bytes)>>);
 
-fn last_video() -> MutexGuard<'static, Option<(String, Bytes)>> {
-	LAST_VIDEO.lock().unwrap_or_else(PoisonError::into_inner)
+static LAST_VIDEO: LastVideo = LastVideo::new();
+
+impl LastVideo {
+	pub(crate) const fn new() -> Self {
+		Self(Mutex::new(None))
+	}
+
+	fn held(&self) -> MutexGuard<'_, Option<(String, Bytes)>> {
+		self.0.lock().unwrap_or_else(PoisonError::into_inner)
+	}
+
+	pub(crate) fn forget(&self) {
+		*self.held() = None;
+	}
+
+	/// Opens one item, unless everything was locked in the meantime.
+	pub(crate) fn read(
+		&self,
+		files: &Files,
+		id: String,
+		opened: fn() -> Outcome<Secret>,
+	) -> Option<(&'static str, Bytes)> {
+		let secret = opened().ok()?;
+		if let Some((last, bytes)) = &*self.held() {
+			if *last == id {
+				return Some((content_type(bytes), bytes.clone()));
+			}
+		}
+		let bytes = files.read_media(&secret, &id)?;
+		let content_type = content_type(&bytes);
+		if content_type.starts_with("video/") && opened().is_ok() {
+			*self.held() = Some((id, bytes.clone()));
+		}
+		Some((content_type, bytes))
+	}
 }
 
 pub(super) fn forget() {
-	*last_video() = None;
+	LAST_VIDEO.forget();
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -34,6 +67,38 @@ pub struct AddedMedia {
 	kind: MediaKind,
 	width: Option<u32>,
 	height: Option<u32>,
+}
+
+/// A photo or video that was looked at and can be sealed.
+pub(crate) struct Ready {
+	bytes: Vec<u8>,
+	small: Option<Vec<u8>>,
+	about: AddedMedia,
+}
+
+/// Looks at it and makes the small copy of a photo for lists.
+pub(crate) async fn ready(app: &AppHandle, bytes: Vec<u8>) -> Outcome<Ready> {
+	let inspection = inspect_bytes(&bytes)?;
+	if inspection.kind == MediaKind::Unsupported {
+		return Err(PrivateHistoryError::NotMedia);
+	}
+	let small = if inspection.kind == MediaKind::Photo {
+		crate::photo::thumbnail(app, bytes.clone())
+			.await
+			.map_err(|_| PrivateHistoryError::NotMedia)?
+	} else {
+		None
+	};
+	let shown = small.as_ref().map(|small| (small.width, small.height));
+	Ok(Ready {
+		bytes,
+		about: AddedMedia {
+			kind: inspection.kind,
+			width: inspection.width.or(shown.map(|(width, _)| width)),
+			height: inspection.height.or(shown.map(|(_, height)| height)),
+		},
+		small: small.map(|small| small.jpeg),
+	})
 }
 
 impl Files {
@@ -53,7 +118,20 @@ impl Files {
 		replace(&path, &seal(&secret.key(), &name, content)?)
 	}
 
-	pub(super) fn has_media(&self, secret: &Secret, id: &str) -> bool {
+	pub(crate) fn keep(
+		&self,
+		secret: &Secret,
+		id: &str,
+		ready: &Ready,
+	) -> io::Result<AddedMedia> {
+		if let Some(small) = &ready.small {
+			self.write_media(secret, &format!("{id}{SMALL}"), small)?;
+		}
+		self.write_media(secret, id, &ready.bytes)?;
+		Ok(ready.about)
+	}
+
+	pub(crate) fn has_media(&self, secret: &Secret, id: &str) -> bool {
 		self.media(secret, id).0.is_file()
 	}
 
@@ -62,7 +140,7 @@ impl Files {
 		open(&secret.key(), &name, &fs::read(path).ok()?).map(Bytes::from)
 	}
 
-	fn remove_media(&self, secret: &Secret, id: &str) -> io::Result<()> {
+	pub(crate) fn remove_media(&self, secret: &Secret, id: &str) -> io::Result<()> {
 		remove_any(&self.media(secret, &format!("{id}{SMALL}")).0)?;
 		remove_any(&self.media(secret, id).0)
 	}
@@ -93,39 +171,16 @@ pub async fn private_history_media_add(
 	add_media(&app, id, bytes).await
 }
 
-/// Seals a photo or video, with a small copy of a photo for lists.
+/// Seals a photo or video.
 pub(crate) async fn add_media(
 	app: &AppHandle,
 	id: String,
 	bytes: Vec<u8>,
 ) -> Outcome<AddedMedia> {
 	let files = Files::of(app)?;
-	let inspection = inspect_bytes(&bytes)?;
-	if inspection.kind == MediaKind::Unsupported {
-		return Err(PrivateHistoryError::NotMedia);
-	}
-	let small = if inspection.kind == MediaKind::Photo {
-		crate::photo::thumbnail(app, bytes.clone())
-			.await
-			.map_err(|_| PrivateHistoryError::NotMedia)?
-	} else {
-		None
-	};
-	blocking(move || {
-		// Hidden in the meantime: then nothing of it may stay either.
-		let secret = opened()?;
-		if let Some(small) = &small {
-			files.write_media(&secret, &format!("{id}{SMALL}"), &small.jpeg)?;
-		}
-		files.write_media(&secret, &id, &bytes)?;
-		let shown = small.map(|small| (small.width, small.height));
-		Ok(AddedMedia {
-			kind: inspection.kind,
-			width: inspection.width.or(shown.map(|(width, _)| width)),
-			height: inspection.height.or(shown.map(|(_, height)| height)),
-		})
-	})
-	.await
+	let ready = ready(app, bytes).await?;
+	// Hidden in the meantime: then nothing of it may stay either.
+	blocking(move || Ok(files.keep(&opened()?, &id, &ready)?)).await
 }
 
 #[tauri::command]
@@ -145,24 +200,13 @@ pub(crate) async fn read<R: Runtime>(
 ) -> Option<(&'static str, Bytes)> {
 	let files = Files::of(app).ok()?;
 	tauri::async_runtime::spawn_blocking(move || {
-		let secret = opened().ok()?;
-		if let Some((last, bytes)) = &*last_video() {
-			if *last == id {
-				return Some((content_type(bytes), bytes.clone()));
-			}
-		}
-		let bytes = files.read_media(&secret, &id)?;
-		let content_type = content_type(&bytes);
-		if content_type.starts_with("video/") && is_unlocked() {
-			*last_video() = Some((id, bytes.clone()));
-		}
-		Some((content_type, bytes))
+		LAST_VIDEO.read(&files, id, opened)
 	})
 	.await
 	.ok()?
 }
 
-fn content_type(bytes: &[u8]) -> &'static str {
+pub(crate) fn content_type(bytes: &[u8]) -> &'static str {
 	const HEIF: [&[u8]; 6] =
 		[b"heic", b"heix", b"hevc", b"heif", b"mif1", b"msf1"];
 	match bytes {

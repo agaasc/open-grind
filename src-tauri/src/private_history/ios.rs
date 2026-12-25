@@ -80,12 +80,12 @@ pub fn confirm_switching() -> Outcome<()> {
 	load_of(SWITCH_SERVICE).map(drop)
 }
 
-fn load_of(service: &str) -> Outcome<Vec<u8>> {
+pub(crate) fn load_of(service: &str) -> Outcome<Vec<u8>> {
 	generic_password(PasswordOptions::new_generic_password(service, ACCOUNT))
 		.map_err(refused)
 }
 
-fn save_of(
+pub(crate) fn save_of(
 	service: &str,
 	secret: &[u8],
 	protection: Protection,
@@ -137,7 +137,8 @@ fn uncover() {
 
 fn cover(mtm: MainThreadMarker, webview: &UIView) {
 	uncover();
-	if !COVERS.load(Ordering::Relaxed) || !is_unlocked() {
+	let history = COVERS.load(Ordering::Relaxed) && is_unlocked();
+	if !history && !crate::photo_vault::covers() {
 		return;
 	}
 	let Some(window) = webview.window() else {

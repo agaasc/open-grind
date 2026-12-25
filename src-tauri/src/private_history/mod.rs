@@ -61,6 +61,8 @@ pub enum PrivateHistoryError {
 	Locked,
 	NotMedia,
 	TooLarge,
+	/// The Photos app may not be written to.
+	NoPhotos,
 	Failed,
 }
 
@@ -113,6 +115,11 @@ impl Files {
 		})
 	}
 
+	/// Another set of sealed files, with a secret of its own.
+	pub(crate) fn at(root: PathBuf) -> Self {
+		Self { root }
+	}
+
 	fn proof(&self) -> PathBuf {
 		self.root.join(PROOF)
 	}
@@ -127,7 +134,7 @@ impl Files {
 		replace(&self.proof(), &sealed)
 	}
 
-	fn opens_with(&self, secret: &Secret) -> io::Result<bool> {
+	pub(crate) fn opens_with(&self, secret: &Secret) -> io::Result<bool> {
 		let sealed = fs::read(self.proof())?;
 		Ok(open(&secret.key(), PROOF, &sealed).is_some())
 	}

@@ -43,6 +43,7 @@ mod plugin_rejection;
 mod predecessor;
 #[cfg(target_os = "ios")]
 mod presenting;
+mod photo_vault;
 mod private_history;
 #[cfg(any(target_os = "android", test))]
 mod push_poll;
@@ -492,11 +493,22 @@ pub fn run() {
             archive::archive_folder_settings,
             archive::archive_folder_save_settings,
             archive::archive_folder_sync,
+            archive::archive_folder_sync_vault,
             archive::archive_scan,
             private_history::private_history_cover,
+            photo_vault::photo_vault_state,
+            photo_vault::photo_vault_open,
+            photo_vault::photo_vault_lock,
+            photo_vault::photo_vault_cover,
+            photo_vault::photo_vault_keep,
+            photo_vault::photo_vault_write,
+            photo_vault::photo_vault_remove,
+            photo_vault::photo_vault_start_over,
+            photo_vault::photo_vault_let_out,
         ]))
         .setup(|app| {
             archive::drop_incoming(app.handle());
+            photo_vault::drop_leaving(app.handle());
             #[cfg(target_os = "ios")]
             backup_exclusion::exclude_from_backups(app.handle());
             #[cfg(target_os = "ios")]

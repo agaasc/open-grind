@@ -115,6 +115,18 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.accounts.title",
 		back: "/settings",
 	},
+	[`${base}/vault`]: {
+		title: "added.vault.title",
+		back: "/settings",
+	},
+	[`${base}/vault/settings`]: {
+		title: "added.vault.settings",
+		back: "/settings/vault",
+	},
+	[`${base}/vault/[groupId]`]: {
+		title: "added.vault.title",
+		back: "/settings/vault",
+	},
 	[`${base}/moods`]: {
 		title: "added.moods.title",
 		back: "/settings",

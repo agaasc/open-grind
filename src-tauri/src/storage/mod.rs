@@ -31,7 +31,7 @@ mod private_file;
 mod sealed;
 
 #[cfg(not(target_os = "ios"))]
-pub use entries::PrivateHistoryKeyStorage;
+pub use entries::{PhotoVaultKeyStorage, PrivateHistoryKeyStorage};
 pub use entries::{
 	ArchiveKeyStorage, ArchiveSeedStorage, AuthStorage, ChatCacheKeyStorage,
 	DeviceStorage, LocalListKeyStorage, OtherAccountsStorage,

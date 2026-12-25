@@ -57,6 +57,7 @@
 		onUnsend,
 		onStopSharing,
 		onShareAgain,
+		onKeep,
 		onRetry,
 		onCopyError,
 		onReply,
@@ -79,6 +80,7 @@
 		onUnsend?: () => void;
 		onStopSharing?: () => void;
 		onShareAgain?: () => void;
+		onKeep?: () => void;
 		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
@@ -110,7 +112,7 @@
 		textContent !== undefined ||
 			[
 				...[onReply, onDelete, onUnsend, onRetry, onCopyError],
-				...[onReport, onStopSharing, onShareAgain],
+				...[onReport, onStopSharing, onShareAgain, onKeep],
 			].some((action) => action !== undefined),
 	);
 	const firstInStack = $derived(indexInStack === 0);
@@ -552,6 +554,7 @@
 		{onUnsend}
 		{onStopSharing}
 		{onShareAgain}
+		{onKeep}
 		{onRetry}
 		{onCopyError}
 		{onReply}

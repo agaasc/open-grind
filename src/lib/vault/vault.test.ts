@@ -1,0 +1,144 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
+import {
+	groupItems,
+	readVaultItems,
+	type VaultGroup,
+	type VaultItem,
+} from "./model";
+import { keepableAlbum } from "./sources";
+import type { VaultStore } from "./store";
+import { VaultState } from "./vault-state.svelte";
+
+const group: VaultGroup = {
+	id: "received-7",
+	source: "received",
+	title: "Summer",
+	profilePhotos: false,
+	person: "Marco",
+	profileId: 5,
+};
+const source = (origin: string) => ({
+	origin,
+	url: `https://example.invalid/${origin}`,
+	video: false,
+});
+
+let written: VaultItem[];
+let store: VaultStore;
+
+beforeEach(() => {
+	vi.spyOn(console, "error").mockImplementation(() => {});
+	written = [];
+	store = {
+		state: vi.fn(),
+		open: vi.fn(() => Promise.resolve([...written])),
+		lock: vi.fn(() => Promise.resolve()),
+		cover: vi.fn(),
+		keep: vi.fn(() =>
+			Promise.resolve({
+				...{ type: "photo" as const, width: 3, height: 4 },
+				size: 100,
+			}),
+		),
+		write: vi.fn((item: VaultItem) => {
+			written.push(item);
+			return Promise.resolve();
+		}),
+		remove: vi.fn(() => Promise.resolve()),
+		startOver: vi.fn(),
+		letOut: vi.fn(),
+	};
+});
+
+const vault = (wait = () => Promise.resolve()) =>
+	new VaultState({ store, wait });
+
+describe("the photo vault", () => {
+	it("opens for saving, and saves nothing twice", async () => {
+		const state = vault();
+		const sources = [source("a"), source("b")];
+		expect(await state.keep(group, sources)).toEqual({
+			...{ saved: 2, failed: 0 },
+		});
+		expect(store.open).toHaveBeenCalledOnce();
+		expect(readVaultItems(written)).toHaveLength(2);
+		expect(await state.keep(group, [...sources, source("c")])).toEqual({
+			...{ saved: 1, failed: 0 },
+		});
+		expect(state.groups.map(({ items }) => items.length)).toEqual([3]);
+		expect(state.progress).toBeNull();
+	});
+
+	it("goes on after one that fails", async () => {
+		vi.mocked(store.keep).mockRejectedValueOnce(new Error("gone"));
+		expect(await vault().keep(group, [source("a"), source("b")])).toEqual({
+			...{ saved: 1, failed: 1 },
+		});
+	});
+
+	it("stops once it is locked", async () => {
+		const state: VaultState = vault(() => {
+			state.lock();
+			return Promise.resolve();
+		});
+		const sources = [source("a"), source("b"), source("c")];
+		expect(await state.keep(group, sources)).toEqual({
+			...{ saved: 1, failed: 2 },
+		});
+		expect(state.items).toEqual([]);
+	});
+
+	it("saves nothing when Face ID says no", async () => {
+		vi.mocked(store.open).mockRejectedValue(new Error("no"));
+		await expect(vault().keep(group, [source("a")])).rejects.toThrow();
+		expect(store.keep).not.toHaveBeenCalled();
+	});
+
+	it("shows the latest name of a group, and its items in order", () => {
+		const item = (id: string, order: number, savedAt: number) => ({
+			...{ kind: "photo" as const, id, media: [{ id }], order, savedAt },
+			...{ updatedAt: savedAt, type: "photo" as const, size: 1 },
+			...{ width: null, height: null, origin: id },
+			group: { ...group, person: `at ${savedAt}` },
+		});
+		const [only] = groupItems([item("b", 1, 1), item("a", 0, 2)]);
+		expect(only?.person).toBe("at 2");
+		expect(only?.items.map(({ id }) => id)).toEqual(["a", "b"]);
+	});
+});
+
+describe("keeping an album from a chat", () => {
+	const peer = { profileId: 5, name: "Marco" };
+	const album = (body = {}, type = "Album") =>
+		({
+			...{ type, senderId: 5, unsent: false },
+			body: {
+				...{ albumId: 7, ownerProfileId: 5, isViewable: true },
+				...{ expiresAt: null, viewableUntil: null },
+				expirationType: "INDEFINITE",
+				...body,
+			},
+		}) as unknown as ApiResponseMessage;
+
+	it("offers it for one that is shared without a limit", () => {
+		expect(keepableAlbum({ message: album(), peer })).toEqual({
+			...{ albumId: 7, ownerProfileId: 5, person: "Marco" },
+		});
+	});
+
+	it.each([
+		["to be seen once", album({ expirationType: "ONCE" })],
+		["for a day", album({ expirationType: "ONE_DAY" })],
+		["until a time", album({ expiresAt: 5 })],
+		[
+			"with an unknown limit",
+			album({ expirationType: null }, "ExpiringAlbumV2"),
+		],
+		["no longer", album({ isViewable: false })],
+		["by us", { ...album(), senderId: 1 } as ApiResponseMessage],
+	])("does not offer it when shared %s", (_, message) => {
+		expect(keepableAlbum({ message, peer })).toBeNull();
+	});
+});

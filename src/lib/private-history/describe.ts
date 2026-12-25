@@ -89,6 +89,7 @@ export function describePrivateError(error: unknown): string {
 			return t("added.private.errors.notMedia");
 		case "tooLarge":
 			return t("added.private.errors.tooLarge");
+		case "noPhotos":
 		case "notArchive":
 		case "otherKey":
 		case "noFolder":

@@ -25,6 +25,8 @@
 	} from "../conversation-state.svelte";
 	import { AlbumShareActions } from "../message-composer/attachments/albums/album-share-actions.svelte";
 	import { processMessages } from "../messages";
+	import { keepReceivedAlbum } from "#lib/vault/keep-album.ts";
+	import { keepableAlbum } from "#lib/vault/sources.ts";
 	import { albumAccessOf } from "./album-access";
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
@@ -210,6 +212,9 @@
 					peerProfileId: conversationState.profile?.profileId ?? null,
 				})
 			: null}
+		{@const keepable = delivered
+			? keepableAlbum({ message, peer: conversationState.profile })
+			: null}
 		<Message
 			{message}
 			found={message.messageId === foundMessageId}
@@ -271,6 +276,9 @@
 							albumId: album.albumId,
 							shared: true,
 						})
+				: undefined}
+			onKeep={keepable
+				? () => void keepReceivedAlbum(keepable)
 				: undefined}
 			onRetry={conversationState.resendable(message.messageId)}
 			onCopyError={message.status === "error"

@@ -15,6 +15,7 @@ mod zip;
 pub mod documents;
 
 use std::fs;
+use std::io;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -24,7 +25,8 @@ use tauri::{AppHandle, Emitter, Runtime};
 
 use crate::chat_cache::{entries, file_name, open, remove_any, seal, Key};
 use crate::private_history::media::{add_media, AddedMedia};
-use crate::private_history::merge::{MEDIA_DIR, RECORDS_DIR};
+use crate::photo_vault;
+use crate::private_history::merge::{Source, MEDIA_DIR, RECORDS_DIR};
 use crate::private_history::secret::Secret;
 use crate::private_history::{
 	blocking, opened, change_secret, stored_secret, take_over, Files, Outcome,
@@ -42,6 +44,9 @@ const INFO: &str = "info";
 const FAVORITES: &str = "favorites";
 const HOOKBOOK_SCRATCH: &str = "reading";
 const FOLDER: &str = "shared-folder.json";
+/// The secret of the photo vault, sealed for the person's other devices.
+const VAULT_KEY: &str = "vault-key";
+const VAULT: &str = "vault-";
 
 fn archive_key() -> Outcome<Option<Key>> {
 	Ok(ArchiveKeyStorage::load()?.and_then(|key| key.try_into().ok()))
@@ -234,6 +239,7 @@ fn write_backup(
 	key: &Key,
 	settings: Option<&str>,
 	media: bool,
+	vault: Option<&Vault>,
 ) -> Outcome<()> {
 	let mut writer = Writer::create(path)?;
 	add_head(&mut writer, key)?;
@@ -251,7 +257,82 @@ fn write_backup(
 			writer.add_file(&format!("{dir}/{name}"), &path)?;
 		}
 	}
+	if let Some(vault) = vault {
+		vault.add_to(&mut writer, key)?;
+	}
 	Ok(writer.finish()?)
+}
+
+/// The photo vault, which has files and a secret of its own.
+struct Vault {
+	files: Files,
+	secret: Secret,
+}
+
+impl Vault {
+	/// Shows Face ID unless it is open. None while there is no vault.
+	fn of(files: Files) -> Outcome<Option<Self>> {
+		if !files.set_up() {
+			return Ok(None);
+		}
+		let secret = photo_vault::own_secret(&files)?;
+		Ok(Some(Self { files, secret }))
+	}
+
+	fn add_to(&self, writer: &mut Writer, key: &Key) -> Outcome<()> {
+		writer.add(
+			VAULT_KEY,
+			&seal(key, VAULT_KEY, self.secret.as_bytes())?,
+		)?;
+		for dir in [RECORDS_DIR, MEDIA_DIR] {
+			for name in self.files.sealed_names(dir)? {
+				let path = self.files.sealed_path(dir, &name);
+				writer.add_file(&format!("{VAULT}{dir}/{name}"), &path)?;
+			}
+		}
+		Ok(())
+	}
+}
+
+fn vault_secret(sealed: &[u8], key: &Key) -> Outcome<Secret> {
+	open(key, VAULT_KEY, sealed)
+		.and_then(|secret| Secret::from_bytes(&secret))
+		.ok_or(Error::OtherKey)
+}
+
+struct VaultParts<'a>(&'a mut Bundle);
+
+impl Source for VaultParts<'_> {
+	fn names(&mut self, dir: &str) -> io::Result<Vec<String>> {
+		self.0.names(&format!("{VAULT}{dir}"))
+	}
+
+	fn read(&mut self, dir: &str, name: &str) -> io::Result<Option<Vec<u8>>> {
+		self.0.read(&format!("{VAULT}{dir}"), name)
+	}
+}
+
+/// Adds the photos and videos in the backup. Shows Face ID when there is a
+/// vault here already. Answers whether anything was new.
+fn restore_vault(
+	files: Files,
+	bundle: &mut Bundle,
+	key: &Key,
+) -> Outcome<bool> {
+	let Some(sealed) = bundle.part(VAULT_KEY)? else {
+		return Ok(false);
+	};
+	let theirs = vault_secret(&sealed, key)?;
+	let vault = match Vault::of(files)? {
+		Some(vault) => vault,
+		None => return Err(Error::NotSetUp),
+	};
+	Ok(vault.files.merge_from(
+		&vault.secret,
+		&mut VaultParts(bundle),
+		&theirs,
+		true,
+	)?)
 }
 
 #[tauri::command]
@@ -265,17 +346,31 @@ pub async fn archive_backup_create(
 	app: AppHandle,
 	settings: Option<String>,
 	media: bool,
+	vault: bool,
 ) -> Outcome<Backup> {
 	let files = Files::of(&app)?;
+	let vault_files = photo_vault::files_of(&app)?;
 	let backups = Backups::of(&app)?;
 	blocking(move || {
 		let key = ensure(&files)?;
 		let id = uuid::Uuid::new_v4().to_string();
 		let path = backups.path(&id)?;
 		let temp = backups.root.join(".writing");
-		let written =
-			write_backup(&temp, &files, &key, settings.as_deref(), media)
-				.and_then(|()| Ok(fs::rename(&temp, &path)?));
+		let vault = if vault {
+			Vault::of(vault_files)?
+		} else {
+			None
+		};
+		let settings = settings.as_deref();
+		let written = write_backup(
+			&temp,
+			&files,
+			&key,
+			settings,
+			media,
+			vault.as_ref(),
+		)
+		.and_then(|()| Ok(fs::rename(&temp, &path)?));
 		if written.is_err() {
 			fs::remove_file(&temp).ok();
 		}
@@ -298,6 +393,8 @@ pub struct Restored {
 	settings: Option<String>,
 	/// Whether the private history has anything new.
 	records: bool,
+	/// Whether the photo vault has anything new.
+	vault: bool,
 }
 
 /// Adds what is in the backup. Without a code it must be of this device.
@@ -325,6 +422,7 @@ fn restore(
 				return Ok(Restored {
 					settings: settings_in(bundle, &key)?,
 					records: false,
+					vault: false,
 				});
 			}
 			own_secret(files)?
@@ -350,7 +448,11 @@ fn restore(
 	};
 	let records =
 		has_records && files.merge_from(&ours, bundle, &theirs, media)?;
-	Ok(Restored { settings, records })
+	Ok(Restored {
+		settings,
+		records,
+		vault: false,
+	})
 }
 
 fn settings_in(bundle: &mut Bundle, key: &Key) -> Outcome<Option<String>> {
@@ -368,10 +470,21 @@ pub async fn archive_backup_restore(
 	media: bool,
 ) -> Outcome<Restored> {
 	let files = Files::of(&app)?;
+	let vault_files = photo_vault::files_of(&app)?;
 	let backups = Backups::of(&app)?;
 	blocking(move || {
 		let mut bundle = open_bundle(&backups.path(&id)?)?;
-		restore(&files, &mut bundle, code.as_deref(), media)
+		let code = code.as_deref();
+		let restored = restore(&files, &mut bundle, code, media)?;
+		let key = match code.and_then(Secret::from_code) {
+			Some(secret) => secret.archive_key(),
+			None => archive_key()?.ok_or(Error::OtherKey)?,
+		};
+		if bundle.part(VAULT_KEY)?.is_some() && !vault_files.set_up() {
+			photo_vault::start(&vault_files, &Secret::generate()?)?;
+		}
+		let vault = restore_vault(vault_files, &mut bundle, &key)?;
+		Ok(Restored { vault, ..restored })
 	})
 	.await
 }
@@ -831,6 +944,33 @@ pub async fn archive_folder_sync(app: AppHandle, media: bool) -> Outcome<bool> {
 		let shared = open_shared(&app)?;
 		shared.claim(&secret.archive_key())?;
 		Ok(shared.sync(&files, &secret, media)?)
+	})
+	.await
+}
+
+/// The photo vault, only while it is open. Both devices end up with the
+/// secret that was in the folder first. Answers whether anything was new.
+#[tauri::command]
+pub async fn archive_folder_sync_vault(app: AppHandle) -> Outcome<bool> {
+	let files = photo_vault::files_of(&app)?;
+	blocking(move || {
+		let ours = photo_vault::opened()?;
+		let shared = open_shared(&app)?;
+		let key = archive_key()?.ok_or(Error::OtherKey)?;
+		shared.claim(&key)?;
+		let shared = shared.vault();
+		let secret = match shared.vault_key()? {
+			Some(sealed) => vault_secret(&sealed, &key)?,
+			None => {
+				let sealed = seal(&key, VAULT_KEY, ours.as_bytes())?;
+				shared.save_vault_key(&sealed)?;
+				ours.clone()
+			}
+		};
+		if secret.key() != ours.key() {
+			photo_vault::change_secret(&files, &ours, &secret)?;
+		}
+		Ok(shared.sync(&files, &secret, true)?)
 	})
 	.await
 }

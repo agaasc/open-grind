@@ -501,7 +501,8 @@
 		},
 		"checking": "Checking who is there already… {{total}}",
 		"fileDescription": "The favorites in this file are loaded. Nobody is added until you start it.",
-		"fileReplaces": "The favorites in this file replace the list you have here now. Nobody is added until you start it."
+		"fileReplaces": "Your favorites on Grindr stay as they are. The app keeps one list to move at a time, so this file takes the place of the list you loaded before. Nobody is added until you start it.",
+		"onlyAdds": "Only adds people. Your current favorites stay."
 	},
 	"hookbook": {
 		"title": "Import from Hookbook",
@@ -667,5 +668,97 @@
 		"stoppedUnnamed": "He can no longer open the album",
 		"notShared": "No longer shared",
 		"stopFailed": "Couldn’t stop sharing the album"
+	},
+	"vault": {
+		"title": "Photo Vault",
+		"row": "Saved photos and albums",
+		"settings": "Vault Settings",
+		"locked": "Vault is locked",
+		"lockedNote": "Face ID opens it. If that fails, your passcode does.",
+		"unlock": "Unlock",
+		"filter": "Show",
+		"all": "All",
+		"mine": "Mine",
+		"received": "Received",
+		"profilePhotos": "Profile photos",
+		"someone": "Someone",
+		"items_one": "{{count}} item",
+		"items_other": "{{count}} items",
+		"about": "{{title}}, {{items}}",
+		"total": "{{items}}, {{size}}, encrypted on this device",
+		"empty": "Nothing saved yet",
+		"emptyNote": "Save your own albums in Me, My Albums, and your photos in Edit Profile. Keep an album someone sent you by holding it in the chat.",
+		"select": "Select",
+		"selectAll": "Select all",
+		"done": "Done",
+		"selected": "{{number}} selected",
+		"photo": "Photo {{number}}",
+		"video": "Video {{number}}",
+		"inVault": "In the vault",
+		"savedOn": "Saved {{date}}",
+		"toPhotos": "Save to Photos",
+		"share": "Share",
+		"delete": "Delete",
+		"photosSaved": "Saved to Photos",
+		"photosDialog": {
+			"title": "Save to Photos?",
+			"description": "The copy in the Photos app is not locked or encrypted. With iCloud Photos it also appears on your other devices."
+		},
+		"deleteDialog": {
+			"title": "Delete from the vault?",
+			"description": "This can’t be undone. Copies you saved elsewhere stay.",
+			"empty": "Empty the vault?",
+			"emptyDescription": "All photos and videos in it are deleted. This can’t be undone. Copies you saved elsewhere stay."
+		},
+		"save": {
+			"action": "Save to vault",
+			"album": "Save the whole album",
+			"some_one": "Save {{count}} to vault",
+			"some_other": "Save {{count}} to vault",
+			"note": "What has the vault sign is already saved.",
+			"running": "Saving {{done}} of {{total}}",
+			"open": "Open vault",
+			"nothing": "There is nothing to save"
+		},
+		"keep": {
+			"action": "Keep in vault",
+			"photo": "Save this one to the vault"
+		},
+		"saved_one": "{{count}} saved to the vault",
+		"saved_other": "{{count}} saved to the vault",
+		"allThere": "Already in the vault",
+		"someFailed_one": "{{count}} could not be saved",
+		"someFailed_other": "{{count}} could not be saved",
+		"lock": {
+			"title": "Lock when I leave the app",
+			"description": "Asks for Face ID again"
+		},
+		"cover": {
+			"title": "Hide in the app switcher",
+			"description": "Shows a black screen while the vault is open"
+		},
+		"backup": {
+			"title": "Include in backups",
+			"description": "Adds {{size}} to each backup file"
+		},
+		"sync": {
+			"title": "Sync through iCloud Drive",
+			"description": "Encrypted, uses your iCloud space. Syncs while the vault is open.",
+			"noFolder": "Choose a folder in Backup and Sync first"
+		},
+		"space": "Space",
+		"emptyAction": "Empty the vault",
+		"startOver": {
+			"title": "This vault can’t be opened any more",
+			"description": "iOS deletes its key when the passcode of the device is turned off. If you have a backup with the vault in it, start over and restore that backup.",
+			"action": "Start over"
+		},
+		"errors": {
+			"cancelled": "Face ID did not confirm it was you",
+			"noDeviceLock": "Set a passcode on this device first",
+			"keyLost": "The key of the vault is gone",
+			"noPhotos": "Allow adding photos in the Settings app",
+			"failed": "That didn’t work, please try again"
+		}
 	}
 }

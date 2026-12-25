@@ -21,6 +21,7 @@
 	import { listenForKeyboardMedia } from "#lib/platform/keyboard-media.svelte.ts";
 	import { listenForMedia } from "#lib/platform/media-intake.svelte.ts";
 	import { startOnlineHeartbeat } from "#lib/presence/online-heartbeat.ts";
+	import { guardVault } from "#lib/vault/vault.svelte.ts";
 	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { guardDeletedPages } from "#lib/util/deleted-pages.ts";
 	import { retryBrokenMediaWhenOnline } from "#lib/util/media-retry-signals.ts";
@@ -52,6 +53,7 @@
 	});
 
 	$effect(() => guardPrivateHistory());
+	$effect(() => guardVault());
 	$effect(() => keepInSync());
 	$effect(() => untrack(() => watchArrivedFiles()));
 	$effect(() => startOnlineHeartbeat());

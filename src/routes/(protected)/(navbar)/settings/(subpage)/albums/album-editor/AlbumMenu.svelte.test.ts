@@ -10,7 +10,10 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { api, errorToast, sonner } = vi.hoisted(() => ({
-	api: { deleteAlbum: vi.fn<() => Promise<void>>() },
+	api: {
+		deleteAlbum: vi.fn<() => Promise<void>>(),
+		getAlbumContent: vi.fn(),
+	},
 	errorToast: { showErrorToast: vi.fn() },
 	sonner: { toast: { success: vi.fn() } },
 }));
@@ -34,9 +37,8 @@ function renderMenu(): HTMLElement {
 
 async function openMenu(trigger: HTMLElement): Promise<HTMLElement> {
 	await fireEvent.keyDown(trigger, { key: "Enter" });
-	const [deleteItem] = await screen.findAllByRole("menuitem", {
-		hidden: true,
-	});
+	const items = await screen.findAllByRole("menuitem", { hidden: true });
+	const deleteItem = items.at(-1);
 	if (deleteItem === undefined) throw new Error("no menu item");
 	return deleteItem;
 }

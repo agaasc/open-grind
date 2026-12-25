@@ -1,4 +1,5 @@
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+import { vault, vaultSettings } from "#lib/vault/vault.svelte.ts";
 import { type Backup, nativeArchive } from "./native";
 import { adoptSettings, ownSettings, readStamped } from "./settings";
 
@@ -18,6 +19,7 @@ class ArchiveState {
 		await nativeArchive.create({
 			settings: JSON.stringify(ownSettings()),
 			media,
+			vault: vaultSettings().backup,
 		});
 		await this.load();
 		return first;
@@ -35,11 +37,16 @@ class ArchiveState {
 		id: string;
 		code: string | null;
 	}): Promise<void> {
-		const { settings, records } = await nativeArchive.restore({
+		const {
+			settings,
+			records,
+			vault: photos,
+		} = await nativeArchive.restore({
 			...{ id, code, media: true },
 		});
 		if (settings !== null) await adoptSettings(readStamped(settings));
 		await privateHistory.renew({ changed: records });
+		if (photos) await vault.renew();
 		await this.load();
 	}
 

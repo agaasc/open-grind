@@ -21,6 +21,7 @@ const errorSchema = z.enum([
 	"locked",
 	"notMedia",
 	"tooLarge",
+	"noPhotos",
 	"notArchive",
 	"otherKey",
 	"noFolder",

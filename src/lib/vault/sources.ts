@@ -1,0 +1,148 @@
+import { getAlbumContent } from "#lib/api/messaging/albums.ts";
+import { hasNoPlaysLeft, isVideoContent } from "#lib/components/album/album.ts";
+import { demoMediaUrl } from "#lib/demo/index.ts";
+import type { AlbumContent } from "#lib/model/messaging/albums.ts";
+import type {
+	AlbumMessage,
+	ApiResponseMessage,
+} from "#lib/model/messaging/messages.ts";
+import type { VaultGroup, VaultSource } from "./model";
+
+export function myAlbumGroup(album: {
+	albumId: number;
+	albumName: string | null;
+}): VaultGroup {
+	return {
+		id: `mine-${album.albumId}`,
+		source: "mine",
+		title: album.albumName || null,
+		profilePhotos: false,
+		person: null,
+		profileId: null,
+	};
+}
+
+export function profilePhotosGroup(ourProfileId: number): VaultGroup {
+	return {
+		id: `profile-${ourProfileId}`,
+		source: "mine",
+		title: null,
+		profilePhotos: true,
+		person: null,
+		profileId: null,
+	};
+}
+
+export type ReceivedAlbum = {
+	albumId: number;
+	ownerProfileId: number;
+	person: string | null;
+};
+
+function receivedGroup({
+	album: { albumId, ownerProfileId, person },
+	title,
+}: {
+	album: ReceivedAlbum;
+	title: string | null;
+}): VaultGroup {
+	return {
+		id: `received-${albumId}`,
+		source: "received",
+		title: title || null,
+		profilePhotos: false,
+		person: person || null,
+		profileId: ownerProfileId,
+	};
+}
+
+export function albumSources(content: readonly AlbumContent[]): VaultSource[] {
+	return content
+		.filter((item) => !item.processing && !hasNoPlaysLeft(item))
+		.map((item) => ({
+			origin: String(item.contentId),
+			url: item.url,
+			video: isVideoContent(item.contentType),
+		}));
+}
+
+export function profilePhotoSource(mediaHash: string): VaultSource {
+	return {
+		origin: mediaHash,
+		url: __DEMO__
+			? demoMediaUrl(mediaHash)
+			: `https://cdns.grindr.com/images/profile/1024x1024/${mediaHash}`,
+		video: false,
+	};
+}
+
+/** What can be kept of an album that someone shared, with fresh links. */
+export async function loadReceivedAlbum(
+	album: ReceivedAlbum,
+): Promise<{ group: VaultGroup; sources: VaultSource[] }> {
+	const { albumName, content } = await getAlbumContent(album.albumId);
+	return {
+		group: receivedGroup({ album, title: albumName }),
+		sources: albumSources(content),
+	};
+}
+
+/**
+ * Whoever shares an album once or for a limited time set that limit on
+ * purpose, so those are never kept.
+ */
+export function sharedWithoutLimit({
+	expiresAt,
+	viewableUntil = null,
+	expirationType,
+}: Pick<
+	AlbumMessage["body"],
+	"expiresAt" | "viewableUntil" | "expirationType"
+>): boolean {
+	return (
+		expiresAt === null &&
+		viewableUntil === null &&
+		expirationType === "INDEFINITE"
+	);
+}
+
+/** The album in a message, if it may be kept. */
+export function keepableAlbum({
+	message,
+	peer,
+}: {
+	message: ApiResponseMessage;
+	peer: { profileId: number; name: string | null } | null;
+}): ReceivedAlbum | null {
+	switch (message.type) {
+		case "Album":
+		case "ExpiringAlbum":
+		case "ExpiringAlbumV2":
+			break;
+		default:
+			return null;
+	}
+	const { body } = message;
+	if (
+		peer === null ||
+		message.unsent ||
+		message.senderId !== peer.profileId ||
+		body.ownerProfileId !== peer.profileId ||
+		!body.isViewable
+	)
+		return null;
+	const unlimited =
+		sharedWithoutLimit(body) ||
+		(message.type === "Album" &&
+			sharedWithoutLimit({
+				...body,
+				expirationType: body.expirationType ?? "INDEFINITE",
+			}));
+	return unlimited
+		? {
+				albumId: body.albumId,
+				ownerProfileId: peer.profileId,
+				person: peer.name,
+			}
+		: null;
+}

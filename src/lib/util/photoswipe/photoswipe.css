@@ -83,3 +83,16 @@
 	font-size: calc(14px * var(--text-scale, 1));
 	line-height: calc(30px * var(--text-scale, 1));
 }
+
+.pswp .pswp__vault-actions {
+	position: absolute;
+	bottom: var(--safe-area-bottom);
+	left: var(--safe-area-left);
+	right: var(--safe-area-right);
+	padding: 0 12px;
+	pointer-events: none;
+}
+
+.pswp--ui-visible .pswp__vault-actions button {
+	pointer-events: auto;
+}
