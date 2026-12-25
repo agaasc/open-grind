@@ -8,6 +8,9 @@ use serde::Serialize;
 #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
 pub const BUILT_BUNDLE_IDENTIFIER: &str = env!("OPEN_GRIND_BUNDLE_ID");
 
+#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+const SERVICE_EXTENSION: &str = "PlugIns/NotificationService.appex";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum IosDelivery {
@@ -15,9 +18,15 @@ pub enum IosDelivery {
 	Helper,
 }
 
+/// Only a build signed by the project gets pushes itself, and only that one
+/// carries the notification service extension. A copy that someone signs
+/// themselves may well keep the bundle identifier, but it has no extension.
 #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
-pub fn ios_delivery(bundle_identifier: Option<&str>) -> Option<IosDelivery> {
-	if bundle_identifier? == BUILT_BUNDLE_IDENTIFIER {
+pub fn ios_delivery(
+	bundle_identifier: Option<&str>,
+	carries_extension: bool,
+) -> Option<IosDelivery> {
+	if bundle_identifier? == BUILT_BUNDLE_IDENTIFIER && carries_extension {
 		Some(IosDelivery::Direct)
 	} else {
 		Some(IosDelivery::Helper)
@@ -31,10 +40,15 @@ pub fn this_build() -> Option<IosDelivery> {
 		if cfg!(demo) {
 			return None;
 		}
-		let bundle_identifier = NSBundle::mainBundle()
+		let bundle = NSBundle::mainBundle();
+		let bundle_identifier = bundle
 			.bundleIdentifier()
 			.map(|identifier| identifier.to_string());
-		ios_delivery(bundle_identifier.as_deref())
+		let app = std::path::PathBuf::from(bundle.bundlePath().to_string());
+		ios_delivery(
+			bundle_identifier.as_deref(),
+			app.join(SERVICE_EXTENSION).is_dir(),
+		)
 	})
 }
 
@@ -55,14 +69,32 @@ mod tests {
 	fn the_built_bundle_delivers_directly_and_a_resigned_one_through_the_helper(
 	) {
 		assert_eq!(
-			ios_delivery(Some(BUILT_BUNDLE_IDENTIFIER)),
+			ios_delivery(Some(BUILT_BUNDLE_IDENTIFIER), true),
 			Some(IosDelivery::Direct)
+		);
+		assert_eq!(
+			ios_delivery(Some(BUILT_BUNDLE_IDENTIFIER), false),
+			Some(IosDelivery::Helper)
 		);
 		let resigned = format!("{BUILT_BUNDLE_IDENTIFIER}.ABCDE12345");
 		for other in ["com.example.opengrind", resigned.as_str()] {
-			assert_eq!(ios_delivery(Some(other)), Some(IosDelivery::Helper));
+			for carries_extension in [true, false] {
+				assert_eq!(
+					ios_delivery(Some(other), carries_extension),
+					Some(IosDelivery::Helper)
+				);
+			}
 		}
-		assert_eq!(ios_delivery(None), None);
+		assert_eq!(ios_delivery(None, true), None);
+	}
+
+	#[test]
+	fn the_extension_is_named_as_the_project_builds_it() {
+		let project = include_str!(
+			"../../../gen/apple/open-grind.xcodeproj/project.pbxproj"
+		);
+		let name = SERVICE_EXTENSION.rsplit('/').next().unwrap();
+		assert!(project.contains(name));
 	}
 
 	#[test]
