@@ -1,4 +1,37 @@
 export interface Messages {
+	"added.chatCache.a11y.progress": undefined;
+	"added.chatCache.actions.clear": undefined;
+	"added.chatCache.actions.pause": undefined;
+	"added.chatCache.actions.resume": undefined;
+	"added.chatCache.clearDialog.description": undefined;
+	"added.chatCache.clearDialog.title": undefined;
+	"added.chatCache.complete": { messages: string; total: string };
+	"added.chatCache.enabled.description": undefined;
+	"added.chatCache.enabled.title": undefined;
+	"added.chatCache.errors.clearFailed": undefined;
+	"added.chatCache.facts.none": undefined;
+	"added.chatCache.facts.oldest": undefined;
+	"added.chatCache.facts.size": undefined;
+	"added.chatCache.facts.updated": undefined;
+	"added.chatCache.foundSoFar": { chats: string };
+	"added.chatCache.note.caching": undefined;
+	"added.chatCache.note.done": undefined;
+	"added.chatCache.note.finding": undefined;
+	"added.chatCache.note.off": undefined;
+	"added.chatCache.note.opening": undefined;
+	"added.chatCache.note.paused": undefined;
+	"added.chatCache.note.waiting": undefined;
+	"added.chatCache.percent": { percent: string };
+	"added.chatCache.phase.caching": undefined;
+	"added.chatCache.phase.done": undefined;
+	"added.chatCache.phase.finding": undefined;
+	"added.chatCache.phase.off": undefined;
+	"added.chatCache.phase.opening": undefined;
+	"added.chatCache.phase.paused": undefined;
+	"added.chatCache.phase.waiting": undefined;
+	"added.chatCache.progress": { cached: string; messages: string; total: string };
+	"added.chatCache.row": { progress: string; size: string };
+	"added.chatCache.title": undefined;
 	"auth.googleHandoff.errors.expired": undefined;
 	"auth.googleHandoff.switchAccount.description": undefined;
 	"auth.googleHandoff.switchAccount.title": undefined;
@@ -1471,6 +1504,11 @@ export interface Messages {
 }
 
 export interface RichMessages {
+	"added.chatCache.complete": { messages: "placeholder"; total: "placeholder" };
+	"added.chatCache.foundSoFar": { chats: "placeholder" };
+	"added.chatCache.percent": { percent: "placeholder" };
+	"added.chatCache.progress": { cached: "placeholder"; messages: "placeholder"; total: "placeholder" };
+	"added.chatCache.row": { progress: "placeholder"; size: "placeholder" };
 	"auth.passwordReset.unimplemented": { issueLink: "placeholder" };
 	"auth.signIn.errors.inProgress": { provider: "placeholder" };
 	"auth.signIn.errors.providerFailed": { provider: "placeholder" };

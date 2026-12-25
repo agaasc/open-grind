@@ -2,6 +2,7 @@ import z from "zod";
 
 import { errorUrnFromBody } from "#lib/api/error-urn.ts";
 import { fetchRest } from "#lib/api/transport.ts";
+import { noteChatChange } from "#lib/chat-cache/changes.ts";
 import {
 	type ApiResponseMessage,
 	apiResponseMessageSchema,
@@ -89,17 +90,28 @@ export async function refreshMessagesById({
 	);
 }
 
-export async function sendMessage({
-	toUserId,
-	message: outbound,
-	replyToMessageId,
-	ref = crypto.randomUUID(),
-}: {
+export async function sendMessage(
+	outgoing: OutgoingMessage,
+): Promise<ApiResponseMessage> {
+	noteChatChange({ type: "readerBusy" });
+	const message = await deliverMessage(outgoing);
+	noteChatChange({ type: "message", message });
+	return message;
+}
+
+type OutgoingMessage = {
 	toUserId: number;
 	message: MessageDraft["outbound"];
 	replyToMessageId?: string;
 	ref?: string;
-}) {
+};
+
+async function deliverMessage({
+	toUserId,
+	message: outbound,
+	replyToMessageId,
+	ref = crypto.randomUUID(),
+}: OutgoingMessage): Promise<ApiResponseMessage> {
 	const message =
 		typeof outbound === "function" ? await outbound() : outbound;
 	const body = {
@@ -147,10 +159,12 @@ export async function deleteMessageForMe({
 	conversationId: Conversation["data"]["conversationId"];
 	messageId: ApiResponseMessage["messageId"];
 }) {
-	return await fetchRest(`/v4/chat/message/delete`, {
+	const answer = await fetchRest(`/v4/chat/message/delete`, {
 		method: "POST",
 		body: { conversationId, messageId },
 	}).then((res) => res.assertOk());
+	noteChatChange({ type: "messageDeleted", conversationId, messageId });
+	return answer;
 }
 
 export async function unsendMessage({
@@ -160,8 +174,10 @@ export async function unsendMessage({
 	conversationId: Conversation["data"]["conversationId"];
 	messageId: ApiResponseMessage["messageId"];
 }) {
-	return await fetchRest(`/v4/chat/message/unsend`, {
+	const answer = await fetchRest(`/v4/chat/message/unsend`, {
 		method: "POST",
 		body: { conversationId, messageId },
 	}).then((res) => res.assertOk());
+	noteChatChange({ type: "messageUnsent", conversationId, messageId });
+	return answer;
 }

@@ -1,0 +1,54 @@
+import { invoke } from "@tauri-apps/api/core";
+
+import { type CachedChat, cacheRecordSchema, type CacheState } from "./model";
+
+const STATE_RECORD = "state";
+
+export type LoadedCache = { chats: CachedChat[]; state: CacheState | null };
+
+export type ChatCacheStore = {
+	load(): Promise<LoadedCache>;
+	saveChat(chat: CachedChat): Promise<void>;
+	saveState(state: CacheState): Promise<void>;
+	removeChat(id: string): Promise<void>;
+	size(): Promise<number>;
+	clear(): Promise<void>;
+};
+
+export function nativeChatCacheStore(account: number): ChatCacheStore {
+	const write = ({ record, content }: { record: string; content: unknown }) =>
+		invoke<void>("chat_cache_write", {
+			account,
+			record,
+			content: JSON.stringify(content),
+		});
+	return {
+		async load() {
+			const bytes = await invoke<ArrayBuffer | number[]>(
+				"chat_cache_load",
+				{ account },
+			);
+			return readRecords(
+				JSON.parse(new TextDecoder().decode(new Uint8Array(bytes))),
+			);
+		},
+		saveChat: (chat) => write({ record: chat.id, content: chat }),
+		saveState: (state) => write({ record: STATE_RECORD, content: state }),
+		removeChat: (id) =>
+			invoke<void>("chat_cache_remove", { account, record: id }),
+		size: () => invoke<number>("chat_cache_size"),
+		clear: () => invoke<void>("chat_cache_clear"),
+	};
+}
+
+export function readRecords(records: unknown): LoadedCache {
+	const loaded: LoadedCache = { chats: [], state: null };
+	if (!Array.isArray(records)) return loaded;
+	for (const record of records) {
+		const parsed = cacheRecordSchema.safeParse(record);
+		if (!parsed.success) continue;
+		if (parsed.data.kind === "chat") loaded.chats.push(parsed.data);
+		else loaded.state = parsed.data;
+	}
+	return loaded;
+}

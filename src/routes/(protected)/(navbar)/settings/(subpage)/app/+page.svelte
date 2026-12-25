@@ -4,8 +4,14 @@
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import type { IconComponentProps } from "phosphor-svelte";
 
+	import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
+	import {
+		describeCacheProgress,
+		describeCacheSize,
+	} from "#lib/chat-cache/describe.ts";
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import Link from "#lib/components/ui/link/Link.svelte";
+	import { Progress } from "#lib/components/ui/progress/index.ts";
 	import { hapticsAvailable } from "#lib/haptics.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
@@ -72,6 +78,19 @@
 	const PRIVACY_POLICY = "https://opengrind.org/privacy";
 	const CREDITS = "/settings/app/credits";
 
+	const CHAT_CACHE = "/settings/app/chat-cache";
+	const cache = $derived(chatCache());
+	const cacheDescription = $derived.by(() => {
+		if (cache === null) return t("added.chatCache.phase.off");
+		const progress = describeCacheProgress(cache);
+		return cache.sizeBytes === null
+			? progress
+			: t("added.chatCache.row", {
+					progress,
+					size: describeCacheSize(cache.sizeBytes),
+				});
+	});
+
 	const subscreens = $derived([
 		{
 			title: t("settings.app.sections.display"),
@@ -98,6 +117,11 @@
 			title: t("settings.app.sections.security"),
 			description: t(securityDescription),
 			href: "/settings/app/security",
+		},
+		{
+			title: t("added.chatCache.title"),
+			description: cacheDescription,
+			href: CHAT_CACHE,
 		},
 		...(updateSettingsOffered()
 			? [
@@ -170,6 +194,14 @@
 				{@attach links.item(href)}
 			>
 				{@render rowContent({ title, description, id })}
+				{#if href === CHAT_CACHE && cache?.listed && cache.phase !== "done"}
+					<Progress
+						value={cache.cached}
+						max={cache.found}
+						class="h-1.5 basis-full"
+						aria-hidden="true"
+					/>
+				{/if}
 			</a>
 		{/snippet}
 	</Item.Root>

@@ -63,6 +63,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		back: "/settings/app/security",
 		wide: true,
 	},
+	[`${base}/app/chat-cache`]: {
+		title: "added.chatCache.title",
+		back: "/settings/app",
+	},
 	[`${base}/app/updates`]: {
 		title: "settings.app.sections.updates",
 		back: "/settings/app",

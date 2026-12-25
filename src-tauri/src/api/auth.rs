@@ -311,6 +311,9 @@ async fn forget_session<R: tauri::Runtime>(
 	super::facebook_oauth::forget_sign_in_profile(app).await;
 	super::apple_oauth::forget_sign_in_profile(app).await;
 	crate::upload::staged::discard_all(app);
+	if crate::chat_cache::forget_chats(app).await.is_err() {
+		tracing::warn!("[chat-cache] could not delete the cached chats");
+	}
 	Ok(())
 }
 
