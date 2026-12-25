@@ -7,11 +7,16 @@
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { disguiseAvailable } from "#lib/platform/disguise.svelte.ts";
+	import { homeScreenIconAvailable } from "#lib/platform/home-screen.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import type { UnimplementedMessageKey } from "#lib/components/feedback/unimplemented.ts";
 
 	const rows = new RovingFocusState({
-		keys: () => (disguiseAvailable() ? ["discreetIcon", "pin"] : ["pin"]),
+		keys: () => [
+			...(homeScreenIconAvailable() ? ["homeScreen"] : []),
+			...(disguiseAvailable() ? ["discreetIcon"] : []),
+			"pin",
+		],
 		orientation: "both",
 		openerScope: page.url.pathname,
 	});
@@ -55,6 +60,19 @@
 	</Item.Root>
 {/snippet}
 <div class="contents" {@attach rows.container}>
+	{#if homeScreenIconAvailable()}
+		<Item.Root variant="outline">
+			{#snippet child({ props })}
+				<a
+					href="/settings/app/home-screen"
+					{...props}
+					{@attach rows.item("homeScreen")}
+				>
+					{@render rowContent({ title: t("added.homeScreen.title") })}
+				</a>
+			{/snippet}
+		</Item.Root>
+	{/if}
 	{#if disguiseAvailable()}
 		<Item.Root variant="outline">
 			{#snippet child({ props })}
