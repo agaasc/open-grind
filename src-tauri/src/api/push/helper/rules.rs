@@ -201,7 +201,7 @@ mod tests {
 			);
 			assert_eq!(
 				plist_strings(plist, "UIBackgroundModes"),
-				["fetch", "remote-notification"]
+				["fetch", "location", "remote-notification"]
 			);
 		}
 	}

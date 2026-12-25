@@ -22,6 +22,7 @@
 	import { listenForMedia } from "#lib/platform/media-intake.svelte.ts";
 	import { startOnlineHeartbeat } from "#lib/presence/online-heartbeat.ts";
 	import { locationFollower } from "#lib/location/follow-location.ts";
+	import { keepAppAlive } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { guardVault } from "#lib/vault/vault.svelte.ts";
 	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { guardDeletedPages } from "#lib/util/deleted-pages.ts";
@@ -55,6 +56,7 @@
 
 	$effect(() => guardPrivateHistory());
 	$effect(() => guardVault());
+	$effect(() => keepAppAlive());
 	$effect(() => locationFollower.start());
 	$effect(() => keepInSync());
 	$effect(() => untrack(() => watchArrivedFiles()));

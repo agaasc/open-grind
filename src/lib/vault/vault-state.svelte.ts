@@ -30,6 +30,8 @@ export class VaultState {
 	readonly #store: VaultStore;
 	readonly #wait: () => Promise<void>;
 	#busy = false;
+	/** Locked for the eyes, but still saving what was started. */
+	#finishing = false;
 
 	constructor({
 		store,
@@ -48,6 +50,7 @@ export class VaultState {
 		try {
 			this.items = await this.#store.open();
 			this.open = true;
+			this.#finishing = false;
 		} finally {
 			this.opening = false;
 		}
@@ -58,10 +61,20 @@ export class VaultState {
 		if (this.open) this.items = await this.#store.open();
 	}
 
-	lock(): void {
+	/** With `finish` a save that runs goes on, and the key goes after it. */
+	lock({ finish = false }: { finish?: boolean } = {}): void {
 		if (!this.open) return;
 		this.open = false;
 		this.items = [];
+		if (finish && this.#busy) {
+			this.#finishing = true;
+			return;
+		}
+		this.#forgetKey();
+	}
+
+	#forgetKey(): void {
+		this.#finishing = false;
 		this.#store.lock().catch((error: unknown) => console.error(error));
 	}
 
@@ -94,7 +107,7 @@ export class VaultState {
 					...{ done, total: missing.length, bytes },
 				};
 				if (done > 0) await this.#wait();
-				if (!this.open) {
+				if (!this.open && !this.#finishing) {
 					result.failed += missing.length - done;
 					break;
 				}
@@ -110,6 +123,7 @@ export class VaultState {
 		} finally {
 			this.#busy = false;
 			this.progress = null;
+			if (this.#finishing) this.#forgetKey();
 		}
 		return result;
 	}

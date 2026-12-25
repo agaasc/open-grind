@@ -744,5 +744,28 @@
 			"noPhotos": "Allow adding photos in the Settings app",
 			"failed": "That didn’t work, please try again"
 		}
+	},
+	"keepAlive": {
+		"title": "Background",
+		"row": "Keep the app running for long work",
+		"switch": "Keep the app running",
+		"when": "When you leave it or lock the screen",
+		"howLong": "How long",
+		"work": {
+			"title": "Until the work is done",
+			"description": "Stops by itself, saves battery"
+		},
+		"always": {
+			"title": "Always",
+			"description": "Until you close the app"
+		},
+		"running": "Running now",
+		"nothing": "Nothing at the moment",
+		"progress": "{{done}} of {{total}}",
+		"note": "iOS lets an app run on only while it uses your location. The app asks for the roughest location and does not use, save, or send it. iOS shows the location sign, and the battery drains faster. Closing the app in the app switcher stops everything.",
+		"offNote": "While this is off, chat cache, backups, sync, and moving favorites pause when you leave the app and go on when you come back.",
+		"noLocation": "Allow location for Open Grind in the Settings app first",
+		"backup": "Making a backup",
+		"restore": "Restoring a backup"
 	}
 }

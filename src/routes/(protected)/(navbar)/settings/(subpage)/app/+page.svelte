@@ -14,6 +14,7 @@
 	import { Progress } from "#lib/components/ui/progress/index.ts";
 	import { hapticsAvailable } from "#lib/haptics.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
+	import { keepAliveOffered } from "#lib/keep-alive/allowed.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { helperState } from "#lib/push/helper.ts";
 	import { deliversDirectlyOnIos } from "#lib/push/ios-delivery.svelte.ts";
@@ -128,6 +129,15 @@
 			description: t("added.archive.row"),
 			href: "/settings/app/backup",
 		},
+		...(keepAliveOffered()
+			? [
+					{
+						title: t("added.keepAlive.title"),
+						description: t("added.keepAlive.row"),
+						href: "/settings/app/background",
+					},
+				]
+			: []),
 		...(updateSettingsOffered()
 			? [
 					{
