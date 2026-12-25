@@ -371,7 +371,12 @@
 			},
 			"looks": "Looks",
 			"look": {
-				"good": "Good looking",
+				"gorgeous": "Gorgeous",
+				"veryHandsome": "Very handsome",
+				"handsome": "Handsome",
+				"cute": "Cute",
+				"average": "Average",
+				"belowAverage": "Below average",
 				"ugly": "Ugly"
 			}
 		}

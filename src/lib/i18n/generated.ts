@@ -158,8 +158,13 @@ export interface Messages {
 	"added.private.banner.notForMe": undefined;
 	"added.private.banner.notIntoMe": undefined;
 	"added.private.banner.since": { date: string };
-	"added.private.body.look.good": undefined;
+	"added.private.body.look.average": undefined;
+	"added.private.body.look.belowAverage": undefined;
+	"added.private.body.look.cute": undefined;
+	"added.private.body.look.gorgeous": undefined;
+	"added.private.body.look.handsome": undefined;
 	"added.private.body.look.ugly": undefined;
+	"added.private.body.look.veryHandsome": undefined;
 	"added.private.body.looks": undefined;
 	"added.private.body.shape": undefined;
 	"added.private.body.shapes.curved": undefined;
