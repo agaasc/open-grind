@@ -617,22 +617,6 @@
 			"back": "Go back to how it was"
 		}
 	},
-	"homeScreen": {
-		"title": "Name and Icon",
-		"description": "Adds an icon with its own name to your Home Screen. It opens this app. A new one replaces the one before.",
-		"own": "Your own",
-		"name": "Name under the icon",
-		"photo": "Choose a photo",
-		"add": "Add to Home Screen",
-		"steps": {
-			"allow": "Safari opens and asks to download a profile. Tap Allow.",
-			"install": "Open the Settings app, tap Profile Downloaded, then Install. iOS says it is not signed, because it was made on this device.",
-			"hide": "Touch and hold the original icon and remove it from the Home Screen. The app stays in the App Library."
-		},
-		"limits": "The App Library, notifications, and the Settings app still show the installed name. To remove the icon, delete the profile in Settings, General, VPN & Device Management.",
-		"failed": "Couldn’t make the icon",
-		"pictureFailed": "This photo can’t be used"
-	},
 	"accent": {
 		"title": "Color",
 		"row": "Buttons, stars, and your messages",
