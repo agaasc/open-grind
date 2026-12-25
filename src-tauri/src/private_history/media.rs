@@ -15,7 +15,7 @@ use crate::upload::picked::PickedFile;
 const MEDIA: &str = "media";
 /// Opening one takes its size in memory twice for a moment.
 const MAX_BYTES: u64 = 100 * 1024 * 1024;
-const SMALL: &str = ".small";
+pub(super) const SMALL: &str = ".small";
 
 /// A player asks for one video in many parts.
 static LAST_VIDEO: Mutex<Option<(String, Bytes)>> = Mutex::new(None);
@@ -42,7 +42,7 @@ impl Files {
 		(self.root.join(MEDIA).join(&name), name)
 	}
 
-	fn write_media(
+	pub(crate) fn write_media(
 		&self,
 		secret: &Secret,
 		id: &str,
@@ -53,7 +53,11 @@ impl Files {
 		replace(&path, &seal(&secret.key(), &name, content)?)
 	}
 
-	fn read_media(&self, secret: &Secret, id: &str) -> Option<Bytes> {
+	pub(super) fn has_media(&self, secret: &Secret, id: &str) -> bool {
+		self.media(secret, id).0.is_file()
+	}
+
+	pub(super) fn read_media(&self, secret: &Secret, id: &str) -> Option<Bytes> {
 		let (path, name) = self.media(secret, id);
 		open(&secret.key(), &name, &fs::read(path).ok()?).map(Bytes::from)
 	}

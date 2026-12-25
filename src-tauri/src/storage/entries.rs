@@ -3,6 +3,8 @@ pub(super) const SESSION: &str = "session";
 pub(super) const SIGNING_KEY: &str = "device-signing-key";
 pub(super) const CHAT_CACHE_KEY: &str = "chat-cache-key";
 pub(super) const PRIVATE_HISTORY_KEY: &str = "private-history-key";
+pub(super) const ARCHIVE_KEY: &str = "archive-key";
+pub(super) const ARCHIVE_SEED: &str = "archive-seed";
 
 use crate::error::AppError;
 
@@ -232,5 +234,61 @@ impl PrivateHistoryKeyStorage {
 			Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
 			Err(e) => Err(AppError::Auth(e.to_string())),
 		}
+	}
+}
+
+/// Opens and seals what is shared between devices, without Face ID. The secret
+/// behind it cannot be worked out from this key.
+pub struct ArchiveKeyStorage;
+
+/// The secret itself, only until the private history takes it behind Face ID.
+pub struct ArchiveSeedStorage;
+
+fn load_secret(name: &str) -> Result<Option<Vec<u8>>, AppError> {
+	match super::entry(name)?.get_secret() {
+		Ok(secret) => Ok(Some(secret)),
+		Err(keyring_core::Error::NoEntry) => Ok(None),
+		Err(e) => Err(AppError::Auth(e.to_string())),
+	}
+}
+
+fn save_secret(name: &str, secret: &[u8]) -> Result<(), AppError> {
+	super::entry(name)?
+		.set_secret(secret)
+		.map_err(|e| AppError::Auth(e.to_string()))
+}
+
+fn delete_secret(name: &str) -> Result<(), AppError> {
+	match super::entry(name)?.delete_credential() {
+		Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
+		Err(e) => Err(AppError::Auth(e.to_string())),
+	}
+}
+
+impl ArchiveKeyStorage {
+	pub fn load() -> Result<Option<Vec<u8>>, AppError> {
+		load_secret(ARCHIVE_KEY)
+	}
+
+	pub fn save(key: &[u8]) -> Result<(), AppError> {
+		save_secret(ARCHIVE_KEY, key)
+	}
+
+	pub fn delete() -> Result<(), AppError> {
+		delete_secret(ARCHIVE_KEY)
+	}
+}
+
+impl ArchiveSeedStorage {
+	pub fn load() -> Result<Option<Vec<u8>>, AppError> {
+		load_secret(ARCHIVE_SEED)
+	}
+
+	pub fn save(seed: &[u8]) -> Result<(), AppError> {
+		save_secret(ARCHIVE_SEED, seed)
+	}
+
+	pub fn delete() -> Result<(), AppError> {
+		delete_secret(ARCHIVE_SEED)
 	}
 }

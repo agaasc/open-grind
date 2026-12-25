@@ -4,9 +4,16 @@
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 
-	let { code = $bindable() }: { code: string | null } = $props();
+	let {
+		code = $bindable(),
+		description,
+		onsaved,
+	}: {
+		code: string | null;
+		description: string;
+		onsaved: () => void;
+	} = $props();
 
 	async function copy() {
 		if (code === null) return;
@@ -21,13 +28,11 @@
 
 	function saved() {
 		code = null;
-		privateHistory
-			.updateSettings({ codeSavedAt: Date.now() })
-			.catch((error: unknown) => console.error(error));
+		onsaved();
 	}
 </script>
 
-<AlertDialog.Root open={code !== null && privateHistory.open}>
+<AlertDialog.Root open={code !== null}>
 	<AlertDialog.Content
 		escapeKeydownBehavior="ignore"
 		data-slot="recovery-code"
@@ -37,7 +42,7 @@
 				{t("added.private.code.title")}
 			</AlertDialog.Title>
 			<AlertDialog.Description>
-				{t("added.private.code.description")}
+				{description}
 			</AlertDialog.Description>
 		</AlertDialog.Header>
 		<p

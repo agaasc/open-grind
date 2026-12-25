@@ -144,6 +144,7 @@ export const settingsSchema = z.object({
 		.array(z.object({ name: z.string(), tags: z.array(z.string()) }))
 		.default(DEFAULT_TAG_GROUPS),
 	places: z.array(z.string()).default(DEFAULT_PLACES),
+	updatedAt: z.number().default(0),
 });
 export type PrivateSettings = z.infer<typeof settingsSchema>;
 

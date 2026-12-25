@@ -1,0 +1,266 @@
+<script lang="ts">
+	import ArchiveIcon from "phosphor-svelte/lib/ArchiveIcon";
+	import DotsThreeIcon from "phosphor-svelte/lib/DotsThreeIcon";
+	import { onMount } from "svelte";
+	import { toast } from "svelte-sonner";
+
+	import { archive } from "#lib/archive/archive.svelte.ts";
+	import { describeArchiveError } from "#lib/archive/describe.ts";
+	import { type Backup, nativeArchive } from "#lib/archive/native.ts";
+	import { describeCacheSize } from "#lib/chat-cache/describe.ts";
+	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
+	import { Input } from "#lib/components/ui/input/index.ts";
+	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
+	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
+	import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
+	import { t } from "#lib/i18n/index.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import RecoveryCodeDialog from "./RecoveryCodeDialog.svelte";
+
+	let busy = $state(false);
+	let media = $state(true);
+	let code = $state<string | null>(null);
+	let restoring = $state.raw<Backup | null>(null);
+	let deleting = $state.raw<Backup | null>(null);
+	let typedCode = $state("");
+
+	async function run(work: () => Promise<void>) {
+		if (busy) return;
+		busy = true;
+		try {
+			await work();
+		} catch (error) {
+			console.error(error);
+			toast.error(describeArchiveError(error));
+		} finally {
+			busy = false;
+		}
+	}
+
+	onMount(() => void run(() => archive.load()));
+
+	const dateOf = ({ createdAt }: Backup) =>
+		`${formatDate({ date: createdAt, preset: "dayMonthYear" })}, ${formatClockTime(createdAt)}`;
+
+	const create = () =>
+		run(async () => {
+			const first = await archive.create({ media });
+			toast.success(t("added.archive.backup.created"));
+			if (first) code = await nativeArchive.code();
+		});
+
+	function askToRestore(backup: Backup) {
+		typedCode = "";
+		restoring = backup;
+	}
+
+	const restore = () =>
+		run(async () => {
+			const backup = restoring;
+			if (backup === null) return;
+			await archive.restore({
+				id: backup.id,
+				code: backup.own ? null : typedCode,
+			});
+			restoring = null;
+			toast.success(t("added.archive.restore.done"));
+		});
+</script>
+
+<section class="flex flex-col gap-4 rounded-2xl border p-5">
+	<div class="flex items-center gap-3">
+		<ArchiveIcon class="size-7 text-primary" />
+		<h2 class="text-lg font-semibold">
+			{t("added.archive.backup.title")}
+		</h2>
+	</div>
+	<p class="text-sm text-muted-foreground">
+		{t("added.archive.backup.description")}
+	</p>
+	<!-- While it is hidden nothing may hint at it, and all is included. -->
+	{#if privateHistory.open}
+		<SwitchField
+			title={t("added.archive.backup.media")}
+			bind:checked={media}
+		/>
+	{/if}
+	<Button size="lg" aria-busy={busy} disabled={busy} onclick={create}>
+		{#if busy}<Spinner />{/if}
+		{t("added.archive.backup.create")}
+	</Button>
+	<Button
+		size="lg"
+		variant="secondary"
+		disabled={busy}
+		onclick={() =>
+			run(async () => {
+				const backup = await archive.import();
+				if (backup !== null) askToRestore(backup);
+			})}
+	>
+		{t("added.archive.backup.import")}
+	</Button>
+	{#if archive.ready}
+		<Button
+			variant="ghost"
+			disabled={busy}
+			onclick={() =>
+				run(async () => {
+					code = await nativeArchive.code();
+				})}
+		>
+			{t("added.archive.backup.showCode")}
+		</Button>
+	{/if}
+</section>
+
+<section class="flex flex-col gap-2" data-slot="backups">
+	<h2 class="px-1 text-sm font-medium text-muted-foreground">
+		{t("added.archive.backup.available")}
+	</h2>
+	{#each archive.backups as backup (backup.id)}
+		<div class="flex items-center gap-3 rounded-2xl border p-4">
+			<div class="flex min-w-0 flex-1 flex-col">
+				<span class="font-medium">{dateOf(backup)}</span>
+				<span class="text-sm text-muted-foreground">
+					{t(
+						backup.own
+							? "added.archive.backup.size"
+							: "added.archive.backup.otherDevice",
+						{ size: describeCacheSize(backup.size) },
+					)}
+				</span>
+			</div>
+			<Button
+				variant="secondary"
+				disabled={busy}
+				onclick={() => askToRestore(backup)}
+			>
+				{t("added.archive.backup.restore")}
+			</Button>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							variant="ghost"
+							size="icon-lg"
+							aria-label={t("added.archive.backup.actions", {
+								date: dateOf(backup),
+							})}
+						>
+							<DotsThreeIcon weight="bold" class="size-5" />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end">
+					<DropdownMenu.Item
+						onSelect={() =>
+							void run(async () => {
+								if (await archive.export(backup))
+									toast.success(
+										t("added.archive.backup.exported"),
+									);
+							})}
+					>
+						{t("added.archive.backup.export")}
+					</DropdownMenu.Item>
+					<DropdownMenu.Item
+						variant="destructive"
+						onSelect={() => (deleting = backup)}
+					>
+						{t("added.archive.backup.delete")}
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		</div>
+	{:else}
+		<p class="px-1 text-sm">{t("added.archive.backup.none")}</p>
+	{/each}
+</section>
+
+<RecoveryCodeDialog
+	bind:code
+	description={t("added.archive.code.description")}
+	onsaved={() => undefined}
+/>
+
+<AlertDialog.Root
+	bind:open={() => restoring !== null, (open) => !open && (restoring = null)}
+>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>
+				{t("added.archive.restore.title")}
+			</AlertDialog.Title>
+			<AlertDialog.Description>
+				{#if restoring}
+					{t("added.archive.restore.description", {
+						date: dateOf(restoring),
+					})}
+					{#if !restoring.own}
+						{t("added.archive.restore.codeNeeded")}
+					{/if}
+				{/if}
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		{#if restoring && !restoring.own}
+			<Input
+				bind:value={typedCode}
+				aria-label={t("added.archive.restore.code")}
+				placeholder={t("added.archive.restore.code")}
+				autocapitalize="characters"
+				autocomplete="off"
+				spellcheck={false}
+			/>
+		{/if}
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel disabled={busy}>
+				{t("common.actions.cancel")}
+			</AlertDialog.Cancel>
+			<Button
+				aria-busy={busy}
+				disabled={busy ||
+					(restoring?.own === false && typedCode.trim() === "")}
+				onclick={restore}
+			>
+				{t("added.archive.backup.restore")}
+			</Button>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>
+
+<AlertDialog.Root
+	bind:open={() => deleting !== null, (open) => !open && (deleting = null)}
+>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>
+				{t("added.archive.deleteDialog.title")}
+			</AlertDialog.Title>
+			<AlertDialog.Description>
+				{#if deleting}
+					{t("added.archive.deleteDialog.description", {
+						date: dateOf(deleting),
+					})}
+				{/if}
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>{t("common.actions.cancel")}</AlertDialog.Cancel
+			>
+			<AlertDialog.Action
+				variant="destructive"
+				onclick={() => {
+					const id = deleting?.id;
+					deleting = null;
+					if (id !== undefined) void run(() => archive.remove(id));
+				}}
+			>
+				{t("common.actions.delete")}
+			</AlertDialog.Action>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>

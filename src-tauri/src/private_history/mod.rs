@@ -7,7 +7,8 @@
 #[cfg(target_os = "ios")]
 pub mod ios;
 pub(crate) mod media;
-mod secret;
+pub(crate) mod merge;
+pub(crate) mod secret;
 
 #[cfg(target_os = "ios")]
 use ios as vault;
@@ -44,6 +45,12 @@ pub enum PrivateHistoryError {
 	Cancelled,
 	/// This device has no passcode or no Face ID that could guard the key.
 	NoDeviceLock,
+	/// This is no backup, or it is damaged.
+	NotArchive,
+	/// The backup or the folder belongs to another recovery code.
+	OtherKey,
+	/// The shared folder is gone or this device may no longer open it.
+	NoFolder,
 	/// The key is gone, only the recovery code helps.
 	KeyLost,
 	WrongCode,
@@ -55,7 +62,7 @@ pub enum PrivateHistoryError {
 	Failed,
 }
 
-type Outcome<T> = Result<T, PrivateHistoryError>;
+pub(crate) type Outcome<T> = Result<T, PrivateHistoryError>;
 
 impl From<io::Error> for PrivateHistoryError {
 	fn from(error: io::Error) -> Self {
@@ -93,12 +100,12 @@ pub struct PrivateHistoryState {
 	unlocked: bool,
 }
 
-struct Files {
+pub(crate) struct Files {
 	root: PathBuf,
 }
 
 impl Files {
-	fn of<R: Runtime>(app: &AppHandle<R>) -> Outcome<Self> {
+	pub(crate) fn of<R: Runtime>(app: &AppHandle<R>) -> Outcome<Self> {
 		Ok(Self {
 			root: crate::app_data::data_dir(app)?.join(DIR),
 		})
@@ -108,11 +115,11 @@ impl Files {
 		self.root.join(PROOF)
 	}
 
-	fn set_up(&self) -> bool {
+	pub(crate) fn set_up(&self) -> bool {
 		self.proof().is_file()
 	}
 
-	fn start(&self, secret: &Secret) -> io::Result<()> {
+	pub(crate) fn start(&self, secret: &Secret) -> io::Result<()> {
 		fs::create_dir_all(&self.root)?;
 		let sealed = seal(&secret.key(), PROOF, PROOF.as_bytes())?;
 		replace(&self.proof(), &sealed)
@@ -124,7 +131,7 @@ impl Files {
 	}
 
 	/// Leaves a file that does not open where it is: it may be the only copy.
-	fn load(&self, secret: &Secret) -> io::Result<Vec<u8>> {
+	pub(crate) fn load(&self, secret: &Secret) -> io::Result<Vec<u8>> {
 		let key = secret.key();
 		let mut json = vec![b'['];
 		for path in entries(&self.root.join(RECORDS))? {
@@ -135,6 +142,9 @@ impl Files {
 				tracing::warn!("[private-history] a record does not open");
 				continue;
 			};
+			if merge::is_deleted(&record) {
+				continue;
+			}
 			if json.len() > 1 {
 				json.push(b',');
 			}
@@ -149,7 +159,7 @@ impl Files {
 		(self.root.join(RECORDS).join(&name), name)
 	}
 
-	fn write(
+	pub(crate) fn write(
 		&self,
 		secret: &Secret,
 		id: &str,
@@ -161,7 +171,7 @@ impl Files {
 	}
 
 	fn remove(&self, secret: &Secret, id: &str) -> io::Result<()> {
-		remove_any(&self.record(secret, id).0)
+		self.write(secret, id, &merge::deleted(id))
 	}
 
 	fn erase(&self) -> io::Result<()> {
@@ -192,7 +202,7 @@ pub(crate) fn is_unlocked() -> bool {
 	unlocked().is_some()
 }
 
-fn opened() -> Outcome<Secret> {
+pub(crate) fn opened() -> Outcome<Secret> {
 	unlocked().clone().ok_or(PrivateHistoryError::Locked)
 }
 
@@ -200,12 +210,12 @@ fn available() -> bool {
 	cfg!(any(target_os = "ios", demo, debug_assertions))
 }
 
-fn stored_secret() -> Outcome<Secret> {
+pub(crate) fn stored_secret() -> Outcome<Secret> {
 	Secret::from_bytes(&vault::load()?).ok_or(PrivateHistoryError::KeyLost)
 }
 
 /// Face ID and the file system both block, so neither runs on the runtime.
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
 	work: impl FnOnce() -> Outcome<T> + Send + 'static,
 ) -> Outcome<T> {
 	static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
@@ -237,11 +247,12 @@ pub async fn private_history_set_up(
 		if files.set_up() {
 			return Err(PrivateHistoryError::AlreadySetUp);
 		}
-		let secret = Secret::generate()?;
+		let secret = crate::archive::secret_for_private_history()?;
 		vault::save(secret.as_bytes(), protection)?;
 		// Proves right away that this person can open it again.
 		stored_secret()?;
 		files.start(&secret)?;
+		crate::archive::private_history_has(&secret)?;
 		let code = secret.code();
 		*unlocked() = Some(secret);
 		Ok(code)
@@ -291,6 +302,26 @@ pub async fn private_history_recover(
 		Ok(Response::new(records))
 	})
 	.await
+}
+
+/// Sets the history up with a secret that came from another device.
+pub(crate) fn take_over(files: &Files, secret: &Secret) -> Outcome<()> {
+	vault::save(
+		secret.as_bytes(),
+		Protection {
+			passcode: true,
+			current_biometrics_only: true,
+		},
+	)?;
+	files.start(secret)?;
+	crate::archive::private_history_has(secret)
+}
+
+/// Every record again, after a restore or a sync added some.
+#[tauri::command]
+pub async fn private_history_reload(app: AppHandle) -> Outcome<Response> {
+	let files = Files::of(&app)?;
+	blocking(move || Ok(Response::new(files.load(&opened()?)?))).await
 }
 
 #[tauri::command]
@@ -354,7 +385,8 @@ pub async fn private_history_erase(app: AppHandle) -> Outcome<()> {
 		files.erase()?;
 		*unlocked() = None;
 		media::forget();
-		vault::delete()
+		vault::delete()?;
+		crate::archive::forget()
 	})
 	.await
 }
@@ -369,4 +401,4 @@ pub fn private_history_cover(enabled: bool) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

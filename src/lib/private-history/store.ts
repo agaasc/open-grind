@@ -21,6 +21,9 @@ const errorSchema = z.enum([
 	"locked",
 	"notMedia",
 	"tooLarge",
+	"notArchive",
+	"otherKey",
+	"noFolder",
 	"failed",
 ]);
 export type PrivateHistoryErrorKind = z.infer<typeof errorSchema>;
@@ -40,6 +43,8 @@ export type PrivateHistoryStore = {
 	state(): Promise<{ available: boolean; setUp: boolean }>;
 	setUp(protection: KeyProtection): Promise<string>;
 	unlock(): Promise<PrivateRecords>;
+	/** Every record again, after others were added. */
+	reload(): Promise<PrivateRecords>;
 	recover(options: {
 		code: string;
 		protection: KeyProtection;
@@ -59,12 +64,12 @@ export type PrivateHistoryStore = {
 	cover(enabled: boolean): Promise<void>;
 };
 
-async function call<T>(
+export async function call<T>(
 	command: string,
 	args?: Record<string, unknown>,
 ): Promise<T> {
 	try {
-		return await invoke<T>(`private_history_${command}`, args);
+		return await invoke<T>(command, args);
 	} catch (error) {
 		throw new PrivateHistoryError(errorSchema.catch("failed").parse(error));
 	}
@@ -82,31 +87,34 @@ const decoded = (bytes: ArrayBuffer | number[]) =>
 	);
 
 export const nativePrivateHistoryStore: PrivateHistoryStore = {
-	state: () => call("state"),
-	setUp: (protection) => call("set_up", { protection }),
-	unlock: async () => decoded(await call("unlock")),
-	recover: async (options) => decoded(await call("recover", options)),
-	lock: () => call("lock"),
-	confirm: () => call("confirm"),
-	code: () => call("code"),
-	protect: (protection) => call("protect", { protection }),
+	state: () => call("private_history_state"),
+	setUp: (protection) => call("private_history_set_up", { protection }),
+	unlock: async () => decoded(await call("private_history_unlock")),
+	reload: async () => decoded(await call("private_history_reload")),
+	recover: async (options) =>
+		decoded(await call("private_history_recover", options)),
+	lock: () => call("private_history_lock"),
+	confirm: () => call("private_history_confirm"),
+	code: () => call("private_history_code"),
+	protect: (protection) => call("private_history_protect", { protection }),
 	write: (record) =>
-		call("write", {
+		call("private_history_write", {
 			record: recordKey(record),
 			content: JSON.stringify(record),
 		}),
-	remove: (record) => call("remove", { record: recordKey(record) }),
+	remove: (record) =>
+		call("private_history_remove", { record: recordKey(record) }),
 	addMedia: async ({ id, media }) => {
 		const file =
 			media.source === "demo"
 				? { source: "staged", id: media.key }
 				: mediaFileDescriptor(media);
 		const { kind, width, height } = addedMediaSchema.parse(
-			await call("media_add", { id, file }),
+			await call("private_history_media_add", { id, file }),
 		);
 		return { type: kind, width, height };
 	},
-	removeMedia: (id) => call("media_remove", { id }),
-	erase: () => call("erase"),
-	cover: (enabled) => call("cover", { enabled }),
+	removeMedia: (id) => call("private_history_media_remove", { id }),
+	erase: () => call("private_history_erase"),
+	cover: (enabled) => call("private_history_cover", { enabled }),
 };

@@ -5,6 +5,7 @@ mod app_origin;
 #[cfg(any(mobile, target_os = "macos"))]
 mod app_settings;
 mod appearance;
+mod archive;
 #[cfg(target_os = "linux")]
 mod appimage;
 #[cfg(any(target_os = "ios", test))]
@@ -460,6 +461,15 @@ pub fn run() {
             private_history::media::private_history_media_add,
             private_history::media::private_history_media_remove,
             private_history::private_history_erase,
+            private_history::private_history_reload,
+            archive::archive_state,
+            archive::archive_code,
+            archive::archive_backups,
+            archive::archive_backup_create,
+            archive::archive_backup_delete,
+            archive::archive_backup_restore,
+            archive::archive_backup_import,
+            archive::archive_backup_export,
             private_history::private_history_cover,
         ]))
         .setup(|app| {

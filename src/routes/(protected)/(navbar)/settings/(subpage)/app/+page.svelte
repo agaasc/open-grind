@@ -123,6 +123,11 @@
 			description: cacheDescription,
 			href: CHAT_CACHE,
 		},
+		{
+			title: t("added.archive.title"),
+			description: t("added.archive.row"),
+			href: "/settings/app/backup",
+		},
 		...(updateSettingsOffered()
 			? [
 					{

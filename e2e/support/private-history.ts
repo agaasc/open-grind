@@ -19,12 +19,75 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 		).__TAURI_INTERNALS__;
 		internals.convertFileSrc = (path) => `http://ogmedia.localhost/${path}`;
 		const others = internals.invoke;
+		type Backup = {
+			id: string;
+			createdAt: number;
+			size: number;
+			own: boolean;
+			hasMedia: boolean;
+			held: { settings: string; records: [string, string][] };
+		};
+		let archiveReady = false;
+		const backups: Backup[] = [];
+		const answer = (value: unknown) => Promise.resolve(value);
+		const archive = (cmd: string, given: Record<string, string>) => {
+			switch (cmd) {
+				case "archive_state":
+					return answer({ ready: archiveReady });
+				case "archive_code":
+					return answer(code);
+				case "archive_backups":
+					return answer(backups);
+				case "archive_backup_create": {
+					archiveReady = true;
+					const backup = {
+						...{ id: String(backups.length + 1), own: true },
+						...{ createdAt: Date.now(), size: 3_200_000 },
+						hasMedia: false,
+						held: {
+							settings: given.settings!,
+							records: [...records],
+						},
+					};
+					backups.unshift(backup);
+					return answer(backup);
+				}
+				case "archive_backup_import": {
+					const other = {
+						...{ id: "other", own: false, hasMedia: true },
+						...{ createdAt: 1766650000000, size: 124_000_000 },
+						held: { settings: "{}", records: [] },
+					};
+					backups.push(other);
+					return answer(other);
+				}
+				case "archive_backup_restore": {
+					const { held, own } = backups.find(
+						({ id }) => id === given.id,
+					)!;
+					if (!own && given.code !== code) return refuse("wrongCode");
+					for (const [key, value] of held.records)
+						records.set(key, value);
+					return answer({ settings: held.settings, records: true });
+				}
+				case "archive_backup_delete":
+					backups.splice(
+						backups.findIndex(({ id }) => id === given.id),
+						1,
+					);
+					return answer(null);
+				default:
+					return undefined;
+			}
+		};
 		const refuse = (kind: string) => Promise.reject(kind);
 		const all = () =>
 			new TextEncoder().encode(`[${[...records.values()].join(",")}]`)
 				.buffer;
 		internals.invoke = (cmd, args) => {
 			const given = (args ?? {}) as Record<string, string>;
+			const archived = archive(cmd, given);
+			if (archived !== undefined) return archived;
 			if (!cmd.startsWith("private_history_")) return others(cmd, args);
 			const asksFace = ["set_up", "unlock", "confirm", "code"].some(
 				(name) => cmd === `private_history_${name}`,
@@ -41,6 +104,7 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					setUp = true;
 					unlocked = true;
 					return Promise.resolve(code);
+				case "reload":
 				case "unlock":
 					unlocked = true;
 					return Promise.resolve(all());

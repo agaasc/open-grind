@@ -1,4 +1,38 @@
 export interface Messages {
+	"added.archive.backup.actions": { date: string };
+	"added.archive.backup.available": undefined;
+	"added.archive.backup.create": undefined;
+	"added.archive.backup.created": undefined;
+	"added.archive.backup.delete": undefined;
+	"added.archive.backup.description": undefined;
+	"added.archive.backup.export": undefined;
+	"added.archive.backup.exported": undefined;
+	"added.archive.backup.import": undefined;
+	"added.archive.backup.media": undefined;
+	"added.archive.backup.none": undefined;
+	"added.archive.backup.otherDevice": { size: string };
+	"added.archive.backup.restore": undefined;
+	"added.archive.backup.showCode": undefined;
+	"added.archive.backup.size": { size: string };
+	"added.archive.backup.title": undefined;
+	"added.archive.code.description": undefined;
+	"added.archive.deleteDialog.description": { date: string };
+	"added.archive.deleteDialog.title": undefined;
+	"added.archive.errors.cancelled": undefined;
+	"added.archive.errors.failed": undefined;
+	"added.archive.errors.keyLost": undefined;
+	"added.archive.errors.noDeviceLock": undefined;
+	"added.archive.errors.noFolder": undefined;
+	"added.archive.errors.notArchive": undefined;
+	"added.archive.errors.otherKey": undefined;
+	"added.archive.errors.wrongCode": undefined;
+	"added.archive.restore.code": undefined;
+	"added.archive.restore.codeNeeded": undefined;
+	"added.archive.restore.description": { date: string };
+	"added.archive.restore.done": undefined;
+	"added.archive.restore.title": undefined;
+	"added.archive.row": undefined;
+	"added.archive.title": undefined;
 	"added.chatCache.a11y.progress": undefined;
 	"added.chatCache.actions.clear": undefined;
 	"added.chatCache.actions.pause": undefined;
@@ -1736,6 +1770,11 @@ export interface Messages {
 }
 
 export interface RichMessages {
+	"added.archive.backup.actions": { date: "placeholder" };
+	"added.archive.backup.otherDevice": { size: "placeholder" };
+	"added.archive.backup.size": { size: "placeholder" };
+	"added.archive.deleteDialog.description": { date: "placeholder" };
+	"added.archive.restore.description": { date: "placeholder" };
 	"added.chatCache.complete": { messages: "placeholder"; total: "placeholder" };
 	"added.chatCache.foundSoFar": { chats: "placeholder" };
 	"added.chatCache.percent": { percent: "placeholder" };
