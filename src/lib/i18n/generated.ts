@@ -50,9 +50,12 @@ export interface Messages {
 	"added.search.none.title": undefined;
 	"added.search.placeholder": undefined;
 	"added.search.profiles.failed": undefined;
+	"added.search.profiles.loadAbouts": { number: string };
 	"added.search.profiles.loadProfiles": undefined;
+	"added.search.profiles.loadingAbouts": { loaded: string; number: string };
 	"added.search.profiles.openBrowse": undefined;
-	"added.search.profiles.searched": { names: string };
+	"added.search.profiles.searched": { abouts: string; names: string };
+	"added.search.profiles.stop": undefined;
 	"added.search.tabs.chats": undefined;
 	"added.search.tabs.messages": undefined;
 	"added.search.tabs.profiles": undefined;
@@ -1538,7 +1541,9 @@ export interface RichMessages {
 	"added.chatCache.row": { progress: "placeholder"; size: "placeholder" };
 	"added.search.cache.progress": { cached: "placeholder"; total: "placeholder" };
 	"added.search.mostShown": { shown: "placeholder"; total: "placeholder" };
-	"added.search.profiles.searched": { names: "placeholder" };
+	"added.search.profiles.loadAbouts": { number: "placeholder" };
+	"added.search.profiles.loadingAbouts": { loaded: "placeholder"; number: "placeholder" };
+	"added.search.profiles.searched": { abouts: "placeholder"; names: "placeholder" };
 	"auth.passwordReset.unimplemented": { issueLink: "placeholder" };
 	"auth.signIn.errors.inProgress": { provider: "placeholder" };
 	"auth.signIn.errors.providerFailed": { provider: "placeholder" };

@@ -13,7 +13,7 @@
 			"messages": "Messages",
 			"profiles": "Profiles"
 		},
-		"tooShort": "Type at least 2 characters to search names and messages.",
+		"tooShort": "Type at least 2 characters to search names, messages, and About Me texts.",
 		"none": {
 			"title": "Nothing Found",
 			"description": "Try another word, or look in the other tabs."
@@ -30,7 +30,10 @@
 			"progress": "{{cached}} of {{total}}"
 		},
 		"profiles": {
-			"searched": "Searched {{names}} loaded names.",
+			"searched": "Searched {{names}} loaded names. About Me texts read: {{abouts}}.",
+			"loadAbouts": "Search {{number}} more About Me texts",
+			"loadingAbouts": "Reading About Me texts, {{loaded}} of {{number}}",
+			"stop": "Stop",
 			"loadProfiles": "Load more profiles nearby",
 			"openBrowse": "Open Browse first to load profiles nearby.",
 			"failed": "Couldn’t load more. Try again later."
