@@ -48,18 +48,5 @@
 	{"tapIfPresent": "Pink"},
 	{"wait": 3, "screenshot": "SHOTS/05-color.png", "tree": "SHOTS/05-color.txt"},
 	{"tapIfPresent": "Browse"},
-	{"wait": 4, "screenshot": "SHOTS/06-grid-pink.png", "tree": "SHOTS/06-grid-pink.txt"},
-	{"tapIfPresent": "Me"},
-	{"wait": 2},
-	{"tapIfPresent": "Me"},
-	{"wait": 2},
-	{"tapIfPresent": "App Settings"},
-	{"wait": 3},
-	{"tapIfPresent": "Security"},
-	{"wait": 3},
-	{"tapIfPresent": "Name and Icon"},
-	{"wait": 3, "screenshot": "SHOTS/07-name-icon.png", "tree": "SHOTS/07-name-icon.txt"},
-	{"tapIfPresent": "Add to Home Screen"},
-	{"wait": 15, "screenshot": "SHOTS/08-safari.png"},
-	{"wait": 10, "screenshot": "SHOTS/09-safari-later.png"}
+	{"wait": 4, "screenshot": "SHOTS/06-grid-pink.png", "tree": "SHOTS/06-grid-pink.txt"}
 ]

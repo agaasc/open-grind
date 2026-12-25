@@ -103,10 +103,6 @@ jobs:
           app="sim-app/Open Grind.app"
           test -d "$app"
           xcrun simctl install "$OG_SIMULATOR" "$app"
-          # Safari needs very long for its first start on these machines.
-          xcrun simctl launch "$OG_SIMULATOR" com.apple.mobilesafari || true
-          sleep 20
-          xcrun simctl terminate "$OG_SIMULATOR" com.apple.mobilesafari || true
           xcrun simctl status_bar "$OG_SIMULATOR" override --time 9:41 --batteryState charged --batteryLevel 100
           # Somewhere to be, so that the demo grid has people. Not a real place of anyone's.
           xcrun simctl location "$OG_SIMULATOR" set 52.5200,13.4050
