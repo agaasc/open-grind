@@ -30,6 +30,8 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 		let archiveReady = false;
 		let folder: string | null = null;
 		let joined = false;
+		let favorites =
+			(window as unknown as { __favorites?: string }).__favorites ?? null;
 		let shared: string | null = null;
 		const backups: Backup[] = [];
 		const answer = (value: unknown) => Promise.resolve(value);
@@ -55,6 +57,11 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					return answer(null);
 				case "archive_folder_sync":
 					return answer(false);
+				case "archive_favorites_load":
+					return answer(favorites);
+				case "archive_favorites_save":
+					favorites = given.content!;
+					return answer(null);
 				case "archive_scan":
 					return answer(code);
 				case "archive_code":
@@ -75,14 +82,14 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					backups.unshift(backup);
 					return answer(backup);
 				}
-				case "archive_backup_import": {
+				case "archive_file_import": {
 					const other = {
 						...{ id: "other", own: false, hasMedia: true },
 						...{ createdAt: 1766650000000, size: 124_000_000 },
 						held: { settings: "{}", records: [] },
 					};
 					backups.push(other);
-					return answer(other);
+					return answer({ id: "other", kind: "backup", own: false });
 				}
 				case "archive_backup_restore": {
 					const { held, own } = backups.find(

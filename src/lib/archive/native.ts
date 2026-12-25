@@ -11,6 +11,14 @@ const backupSchema = z.object({
 });
 export type Backup = z.infer<typeof backupSchema>;
 
+const incomingSchema = z.object({
+	id: z.string(),
+	kind: z.enum(["backup", "favorites"]),
+	own: z.boolean(),
+});
+/** A file from outside that is copied in and not used yet. */
+export type Incoming = z.infer<typeof incomingSchema>;
+
 const stateSchema = z.object({
 	ready: z.boolean(),
 	folder: z.string().nullable(),
@@ -35,9 +43,20 @@ export const nativeArchive = {
 		code: string | null;
 		media: boolean;
 	}) => restoredSchema.parse(await call("archive_backup_restore", options)),
-	/** Null when the person closed the sheet. */
-	import: async () =>
-		backupSchema.nullable().parse(await call("archive_backup_import")),
+	/** Any file of this app. Null when the person closed the sheet. */
+	importFile: async () =>
+		incomingSchema.nullable().parse(await call("archive_file_import")),
+	openFavorites: async (options: { id: string; code: string | null }) =>
+		z.string().parse(await call("archive_favorites_open", options)),
+	exportFavorites: async (options: { content: string; name: string }) =>
+		z.boolean().parse(await call("archive_favorites_export", options)),
+	loadFavorites: async () =>
+		z
+			.string()
+			.nullable()
+			.parse(await call("archive_favorites_load")),
+	saveFavorites: (content: string) =>
+		call<null>("archive_favorites_save", { content }),
 	/** Null when the person closed the sheet. */
 	chooseFolder: async () =>
 		z

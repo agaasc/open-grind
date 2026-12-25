@@ -15,6 +15,7 @@
 	import MediaDropOverlay from "#lib/components/shared/MediaDropOverlay.svelte";
 	import { restoreStrandedLocation } from "#lib/entitlements/honduras-hold.ts";
 	import { reopenAfterDisguiseRestart } from "#lib/platform/disguise.svelte.ts";
+	import { continueFavoritesTransfer } from "#lib/favorites-transfer/favorites-transfer.svelte.ts";
 	import { keepInSync } from "#lib/archive/sync.svelte.ts";
 	import { listenForKeyboardMedia } from "#lib/platform/keyboard-media.svelte.ts";
 	import { listenForMedia } from "#lib/platform/media-intake.svelte.ts";
@@ -41,6 +42,12 @@
 		if (profileId === null) return;
 		if (!preferencesLoaded() || !chatCacheEnabled()) return;
 		return untrack(() => startChatCache(profileId));
+	});
+
+	$effect(() => {
+		const profileId = ourProfileId;
+		if (profileId === null) return;
+		return untrack(() => continueFavoritesTransfer(profileId));
 	});
 
 	$effect(() => guardPrivateHistory());

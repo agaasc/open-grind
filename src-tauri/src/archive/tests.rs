@@ -73,3 +73,21 @@ fn a_backup_id_never_leaves_its_folder() {
 	assert!(backups.path("").is_err());
 	assert!(backups.path("ab-12").is_ok());
 }
+
+#[test]
+fn a_file_of_favorites_is_told_from_a_backup() {
+	let dir = ScratchDir::new();
+	let path = dir.join("favorites");
+	let key = secret(1).archive_key();
+	let mut writer = Writer::create(&path).unwrap();
+	add_head(&mut writer, &key).unwrap();
+	let sealed = seal(&key, FAVORITES, b"[7]").unwrap();
+	writer.add(FAVORITES, &sealed).unwrap();
+	writer.finish().unwrap();
+	let mut bundle = open_bundle(&path).unwrap();
+	assert!(bundle.part(FAVORITES).unwrap().is_some());
+	assert!(!fs::read(&path).unwrap().windows(3).any(|part| part == b"[7]"));
+	let (_a, there) = files();
+	let mut other = open_bundle(&backup(&dir, &there, 1)).unwrap();
+	assert!(other.part(FAVORITES).unwrap().is_none());
+}

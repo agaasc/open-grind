@@ -92,3 +92,39 @@ test("joins the folder of another device with its QR code", async ({
 		section.getByRole("button", { name: "Choose a folder" }),
 	).toBeVisible();
 });
+
+const favorites = (page: Page) =>
+	page.locator('a[href="/settings/app/backup/favorites"]');
+
+test("lists the favorites of the old account", async ({ page }) => {
+	await openBackup(page);
+	await favorites(page).click();
+	await shot(page, "favorites-1-intro");
+	await page.getByRole("button", { name: "List my favorites" }).click();
+	await expect(page.getByText(/^\d+ favorites$/)).toBeVisible({
+		timeout: 60_000,
+	});
+	await expect(page.getByText("sign out, sign in")).toBeVisible();
+	await shot(page, "favorites-2-listed");
+});
+
+test("adds them to the new account, five at first", async ({ page }) => {
+	await page.addInitScript(() => {
+		const people = Array.from({ length: 12 }, (_, index) => ({
+			...{ id: 9_000_001 + index, name: `Person ${index + 1}` },
+			...{ note: index === 0 ? "Met at the beach" : "", phone: "" },
+			photo: null,
+		}));
+		const list = { kind: "favorites", from: 1, at: 1766650000000, people };
+		Object.assign(window, { __favorites: JSON.stringify({ list }) });
+	});
+	await openBackup(page);
+	await favorites(page).click();
+	await page.getByRole("button", { name: "Start with 5 people" }).click();
+	await expect(page.getByText(/Adding slowly/)).toBeVisible({
+		timeout: 60_000,
+	});
+	await shot(page, "favorites-3-running");
+	await page.getByRole("button", { name: "Pause" }).click();
+	await expect(page.getByText("Paused")).toBeVisible();
+});

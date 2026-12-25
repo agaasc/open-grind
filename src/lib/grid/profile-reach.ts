@@ -14,7 +14,7 @@ import { loadCascade } from "./grid.ts";
 const RETRY_LOCKED_AFTER_MS = 5 * 60_000;
 
 // Favorites over HTTP are refused with an empty body, messages over the websocket with an unauthorized action
-function isOutOfReachRefusal(error: unknown): error is ApiError {
+export function isOutOfReachRefusal(error: unknown): error is ApiError {
 	if (!(error instanceof ApiError) || httpStatusOf(error) !== 403)
 		return false;
 	const body = error.response?.body.trim() ?? "";

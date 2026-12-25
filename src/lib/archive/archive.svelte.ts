@@ -43,13 +43,6 @@ class ArchiveState {
 		await this.load();
 	}
 
-	/** Answers the copied file, or null when the person closed the sheet. */
-	async import(): Promise<Backup | null> {
-		const backup = await nativeArchive.import();
-		await this.load();
-		return backup;
-	}
-
 	export(backup: Backup): Promise<boolean> {
 		return nativeArchive.export({
 			id: backup.id,
