@@ -22,6 +22,7 @@
 	import { averageStars, type Meeting } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
+	import LinkProfile from "./LinkProfile.svelte";
 
 	const MAX_NAME = 100;
 	const MAX_LINE = 200;
@@ -127,9 +128,7 @@
 			</div>
 		</div>
 		{#if person.profileId === null}
-			<p class="text-sm text-muted-foreground">
-				{t("added.private.people.notOnGrindr")}
-			</p>
+			<LinkProfile {personId} />
 		{:else}
 			<Button
 				variant="secondary"
@@ -141,6 +140,12 @@
 			>
 				{t("added.private.person.openProfile")}
 				<CaretRightIcon />
+			</Button>
+			<Button
+				variant="ghost"
+				onclick={() => run(() => privateHistory.unlink(personId))}
+			>
+				{t("added.private.person.unlink")}
 			</Button>
 		{/if}
 		<section

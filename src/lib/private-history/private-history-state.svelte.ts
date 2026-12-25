@@ -4,6 +4,7 @@ import {
 	defaultSettings,
 	type Meeting,
 	type Person,
+	type PersonMedia,
 	personSchema,
 	type PersonStatus,
 	type PrivateRecords,
@@ -152,11 +153,11 @@ export class PrivateHistoryState {
 		const records = await this.#queue(() => this.#store.reload());
 		if (!this.open) return;
 		this.#show(records);
-		await this.#joinDoubles();
+		await this.joinDoubles();
 	}
 
 	/** Two devices may both have added the same person from Grindr. */
-	async #joinDoubles(): Promise<void> {
+	async joinDoubles(): Promise<void> {
 		const byProfile = Map.groupBy(
 			[...this.#people.values()].filter(
 				({ profileId }) => profileId !== null,
@@ -362,7 +363,7 @@ export class PrivateHistoryState {
 		this.#people.delete(person.id);
 	}
 
-	async addMedia({
+	addMedia({
 		personId,
 		media,
 	}: {
@@ -370,9 +371,23 @@ export class PrivateHistoryState {
 		media: PickedMedia;
 	}): Promise<void> {
 		const id = crypto.randomUUID();
-		const added = await this.#queue(() =>
-			this.#store.addMedia({ id, media }),
-		);
+		return this.keepMedia({
+			...{ personId, id },
+			seal: () => this.#store.addMedia({ id, media }),
+		});
+	}
+
+	/** Puts into his album what `seal` stores under this id. */
+	async keepMedia({
+		personId,
+		id,
+		seal,
+	}: {
+		personId: string;
+		id: string;
+		seal: () => Promise<Omit<PersonMedia, "id" | "addedAt">>;
+	}): Promise<void> {
+		const added = await this.#queue(seal);
 		const person = this.#people.get(personId);
 		// Hidden or deleted while it was copied.
 		if (person === undefined) return this.#dropMedia(id);
@@ -380,6 +395,49 @@ export class PrivateHistoryState {
 			...person,
 			media: [...person.media, { id, ...added, addedAt: this.#now() }],
 		});
+	}
+
+	/** Adds records of another app. Those already here stay as they are. */
+	async addRecords({
+		people,
+		meetings,
+	}: {
+		people: readonly Person[];
+		meetings: readonly Meeting[];
+	}): Promise<void> {
+		for (const person of people) {
+			if (!this.#people.has(person.id)) await this.#savePerson(person);
+		}
+		for (const meeting of meetings) {
+			if (this.#meetings.has(meeting.id)) continue;
+			await this.#write(meeting);
+			if (this.open) this.#meetings.set(meeting.id, meeting);
+		}
+	}
+
+	/** Someone who was added by hand turns out to have a profile. */
+	async link({
+		personId,
+		profile,
+	}: {
+		personId: string;
+		profile: ProfileOfPerson;
+	}): Promise<void> {
+		const person = this.#people.get(personId);
+		if (person === undefined) return;
+		await this.#savePerson({
+			...person,
+			profileId: profile.profileId,
+			name: person.name || (profile.name ?? ""),
+			photo: profile.photo ?? person.photo,
+		});
+		await this.joinDoubles();
+	}
+
+	async unlink(personId: string): Promise<void> {
+		const person = this.#people.get(personId);
+		if (person === undefined) return;
+		await this.#savePerson({ ...person, profileId: null, photo: null });
 	}
 
 	async removeMedia({

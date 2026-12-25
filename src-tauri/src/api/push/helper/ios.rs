@@ -355,7 +355,9 @@ pub fn install(app: &AppHandle) {
 		let device = IosDevice {
 			app: opened.clone(),
 		};
-		if is_helper_answer(url) {
+		if url.starts_with("file:") {
+			crate::archive::file_arrived(&opened, url);
+		} else if is_helper_answer(url) {
 			let url = url.to_owned();
 			tauri::async_runtime::spawn(async move {
 				flow::receive(&device, &url).await;

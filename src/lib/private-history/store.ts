@@ -76,11 +76,13 @@ export async function call<T>(
 	}
 }
 
-const addedMediaSchema = z.object({
-	kind: z.enum(["photo", "video"]),
-	width: z.number().nullable(),
-	height: z.number().nullable(),
-});
+export const addedMediaSchema = z
+	.object({
+		kind: z.enum(["photo", "video"]),
+		width: z.number().nullable(),
+		height: z.number().nullable(),
+	})
+	.transform(({ kind, width, height }) => ({ type: kind, width, height }));
 
 const decoded = (bytes: ArrayBuffer | number[]) =>
 	readPrivateRecords(
@@ -110,10 +112,9 @@ export const nativePrivateHistoryStore: PrivateHistoryStore = {
 			media.source === "demo"
 				? { source: "staged", id: media.key }
 				: mediaFileDescriptor(media);
-		const { kind, width, height } = addedMediaSchema.parse(
+		return addedMediaSchema.parse(
 			await call("private_history_media_add", { id, file }),
 		);
-		return { type: kind, width, height };
 	},
 	removeMedia: (id) => call("private_history_media_remove", { id }),
 	erase: () => call("private_history_erase"),

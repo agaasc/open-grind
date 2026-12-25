@@ -70,14 +70,9 @@
 		void run(async () => {
 			await moving.load();
 			const file = incomingFile.take("favorites");
-			if (file !== null) await receive(file);
+			if (file !== null) opening = file;
 		});
 	});
-
-	async function receive(file: Incoming) {
-		if (file.own) await open(file, null);
-		else opening = file;
-	}
 
 	async function open(file: Incoming, typed: string | null) {
 		const text = await nativeArchive.openFavorites({
@@ -113,7 +108,7 @@
 			if (file === null) return;
 			if (file.kind !== "favorites")
 				throw new PrivateHistoryError("notArchive");
-			await receive(file);
+			opening = file;
 		});
 </script>
 
@@ -298,27 +293,37 @@
 	<AlertDialog.Content>
 		<AlertDialog.Header>
 			<AlertDialog.Title>
-				{t("added.archive.restore.code")}
+				{t("added.favorites.fromFile")}
 			</AlertDialog.Title>
 			<AlertDialog.Description>
-				{t("added.favorites.codeNeeded")}
+				{list === null
+					? t("added.favorites.fileDescription")
+					: t("added.favorites.fileReplaces")}
+				{#if opening?.own === false}
+					{t("added.favorites.codeNeeded")}
+				{/if}
 			</AlertDialog.Description>
 		</AlertDialog.Header>
-		<Input
-			bind:value={typedCode}
-			aria-label={t("added.archive.restore.code")}
-			autocapitalize="characters"
-			autocomplete="off"
-			spellcheck={false}
-		/>
+		{#if opening?.own === false}
+			<Input
+				bind:value={typedCode}
+				aria-label={t("added.archive.restore.code")}
+				placeholder={t("added.archive.restore.code")}
+				autocapitalize="characters"
+				autocomplete="off"
+				spellcheck={false}
+			/>
+		{/if}
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>{t("common.actions.cancel")}</AlertDialog.Cancel
 			>
 			<Button
-				disabled={busy || typedCode.trim() === ""}
+				disabled={busy ||
+					(opening?.own === false && typedCode.trim() === "")}
 				onclick={() =>
 					run(async () => {
-						if (opening !== null) await open(opening, typedCode);
+						if (opening !== null)
+							await open(opening, opening.own ? null : typedCode);
 					})}
 			>
 				{t("added.favorites.open")}

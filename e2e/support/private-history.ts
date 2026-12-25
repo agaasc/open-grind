@@ -82,7 +82,21 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					backups.unshift(backup);
 					return answer(backup);
 				}
+				case "archive_arrived_take":
+				case "archive_incoming_discard":
+					return answer(null);
+				case "archive_hookbook_read":
+					return answer(
+						(window as unknown as { __hookbook: unknown })
+							.__hookbook,
+					);
+				case "archive_hookbook_media":
+					return answer({ kind: "photo", width: 96, height: 96 });
 				case "archive_file_import": {
+					const kind = (window as unknown as { __incoming?: string })
+						.__incoming;
+					if (kind !== undefined)
+						return answer({ id: "file", kind, own: true });
 					const other = {
 						...{ id: "other", own: false, hasMedia: true },
 						...{ createdAt: 1766650000000, size: 124_000_000 },

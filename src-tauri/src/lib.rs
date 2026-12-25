@@ -470,6 +470,10 @@ pub fn run() {
             archive::archive_backup_restore,
             archive::archive_file_import,
             archive::archive_favorites_open,
+            archive::archive_incoming_discard,
+            archive::archive_arrived_take,
+            archive::archive_hookbook_read,
+            archive::archive_hookbook_media,
             archive::archive_favorites_export,
             archive::archive_favorites_load,
             archive::archive_favorites_save,
@@ -484,6 +488,7 @@ pub fn run() {
             private_history::private_history_cover,
         ]))
         .setup(|app| {
+            archive::drop_incoming(app.handle());
             #[cfg(target_os = "ios")]
             backup_exclusion::exclude_from_backups(app.handle());
             #[cfg(target_os = "ios")]

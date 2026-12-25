@@ -306,7 +306,12 @@
 			"deleteDialog": {
 				"title": "Delete him from your history?",
 				"description": "His details are deleted. Meetings with others stay, without him. This can’t be undone."
-			}
+			},
+			"link": "Link to a Grindr profile",
+			"linkDescription": "Search among the people from your chats and the grid.",
+			"linkNone": "Nobody found. People show up once the app has loaded them.",
+			"linked": "Linked",
+			"unlink": "Remove the link"
 		},
 		"calendar": {
 			"title": "Calendar",
@@ -383,7 +388,7 @@
 			"create": "Create backup",
 			"created": "Backup created",
 			"media": "Include private photos and videos",
-			"import": "Import a backup file",
+			"import": "Import a file",
 			"showCode": "Show recovery code",
 			"available": "Available backups",
 			"none": "No backups yet",
@@ -393,7 +398,9 @@
 			"export": "Save a copy",
 			"delete": "Delete backup",
 			"actions": "Backup of {{date}}, options",
-			"exported": "Copy saved"
+			"exported": "Copy saved",
+			"importHint": "Backups and favorites of Open Grind. You can also share such a file from another app and choose Open Grind.",
+			"importHookbook": "Backups of Hookbook work too."
 		},
 		"restore": {
 			"title": "Restore this backup?",
@@ -486,6 +493,29 @@
 			"title": "Delete this list?",
 			"description": "The list and its progress are deleted from this device. Your favorites on Grindr stay as they are."
 		},
-		"checking": "Checking who is there already… {{total}}"
+		"checking": "Checking who is there already… {{total}}",
+		"fileDescription": "The favorites in this file are loaded. Nobody is added until you start it.",
+		"fileReplaces": "The favorites in this file replace the list you have here now. Nobody is added until you start it."
+	},
+	"hookbook": {
+		"title": "Import from Hookbook",
+		"locked": "The import goes into your private history, so it has to be open.",
+		"open": "Continue with Face ID",
+		"read": "Reading the file…",
+		"found": "{{meetings}} meetings and {{people}} people found, with {{media}} photos and videos.",
+		"missing": "{{total}} photos were still in iCloud when this backup was made, so they are not in it. Open Hookbook, wait until it has loaded them, and make a new backup. You can import again, nothing is added twice.",
+		"new": "{{people}} people and {{meetings}} meetings are new.",
+		"nothingNew": "All of it is here already.",
+		"linked_one": "{{count}} person is linked to a Grindr profile with the same phone number.",
+		"linked_other": "{{count}} people are linked to a Grindr profile with the same phone number.",
+		"later": "You can link everyone else later, on his own page.",
+		"together": "Hookbook does not say who did what, so tags go to “Together”.",
+		"import": "Import all",
+		"importing": "Importing… {{done}} of {{total}} photos and videos",
+		"done": "Imported",
+		"failedMedia_one": "{{count}} photo or video could not be read",
+		"failedMedia_other": "{{count}} photos or videos could not be read",
+		"delete": "The backup file of Hookbook is not encrypted. Delete it from your Files app once everything is here.",
+		"show": "Show people"
 	}
 }
