@@ -38,7 +38,7 @@ export type ProfileOfPerson = {
 
 export type PersonDetails = Pick<
 	Person,
-	"name" | "phone" | "address" | "note" | "archived"
+	"name" | "phone" | "address" | "note" | "archived" | "body"
 >;
 
 export type MeetingDraft = Omit<

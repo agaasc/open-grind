@@ -7,6 +7,7 @@
 
 	import MultilineField from "#lib/components/fields/MultilineField.svelte";
 	import TextField from "#lib/components/fields/TextField.svelte";
+	import BodyDetails from "#lib/components/private-history/BodyDetails.svelte";
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
 	import PersonPhoto from "#lib/components/private-history/PersonPhoto.svelte";
@@ -167,6 +168,16 @@
 			</Button>
 		</section>
 		<PrivateAlbum {person} />
+		<BodyDetails
+			body={person.body}
+			onChange={(body) =>
+				run(() =>
+					privateHistory.updatePerson({
+						id: personId,
+						details: { body },
+					}),
+				)}
+		/>
 		<TextField
 			label={t("added.private.people.name")}
 			maxLength={MAX_NAME}
