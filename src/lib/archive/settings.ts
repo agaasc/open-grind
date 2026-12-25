@@ -14,6 +14,7 @@ const SHARED = [
 	"chatCacheEnabled",
 	"giphyConsent",
 	"hapticFeedback",
+	"moods",
 	"revealMessageRead",
 	"revealProfileViews",
 	"showMatureContent",

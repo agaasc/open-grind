@@ -8,6 +8,7 @@ const current = {
 	chatCacheEnabled: true,
 	giphyConsent: false,
 	hapticFeedback: true,
+	moods: {},
 	revealMessageRead: false,
 	revealProfileViews: false,
 	showMatureContent: false,

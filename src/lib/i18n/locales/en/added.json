@@ -524,6 +524,62 @@
 		"delete": "The backup file of Hookbook is not encrypted. Delete it from your Files app once everything is here.",
 		"show": "Show people"
 	},
+	"moods": {
+		"title": "Mood Board",
+		"edit": "Edit Mood",
+		"change": "Edit",
+		"row": "Change your profile to your mood",
+		"now": "Now: {{name}}",
+		"preview": "Preview of your profile",
+		"photos_one": "{{count}} photo",
+		"photos_other": "{{count}} photos",
+		"photosAsNow": "Photos stay as they are",
+		"yours": "Your moods",
+		"new": "New",
+		"use": "Use {{name}} now",
+		"changing": "Changing your profile…",
+		"active": "On your profile now",
+		"onlyYou": "Only you see the mood names.",
+		"loadFailed": "Couldn’t load your profile",
+		"empty": {
+			"title": "One tap to show another side",
+			"description": "A mood holds your photos, name, about me, position, tags, and what you look for. Prepare each mood once, then tap the one you feel like.",
+			"start": "Start with Bottom, Vers, and Top",
+			"startHint": "All three begin as your profile is now, each with its position. Then edit them."
+		},
+		"starter": {
+			"bottom": "Bottom",
+			"vers": "Vers",
+			"top": "Top"
+		},
+		"name": "Mood name, only you see it",
+		"namePlaceholder": "For example Flip mood",
+		"photosTitle": "Photos, the first one is your main photo",
+		"photosHint": "Without photos here, the ones on your profile stay.",
+		"save": "Save mood",
+		"saved": "Mood saved",
+		"saveFailed": "Couldn’t save the mood",
+		"fromProfile": "Take over my profile as it is now",
+		"delete": "Delete mood",
+		"deleteDialog": {
+			"title": "Delete “{{name}}”?",
+			"description": "Your profile on Grindr stays as it is."
+		},
+		"done": "{{name}} is on your profile",
+		"result": {
+			"partly": "{{name}} is on, but not all of it",
+			"refused": "{{name}} is not on",
+			"textsFailed": "Grindr did not take the texts. They are as before.",
+			"textsRefused": "Grindr does not allow some words. The texts are as before.",
+			"photosFailed": "The photos could not be changed. They are as before.",
+			"gone_one": "{{count}} photo is no longer on Grindr. Add it to the mood again.",
+			"gone_other": "{{count}} photos are no longer on Grindr. Add them to the mood again.",
+			"inReview_one": "{{count}} photo is still in review. Others see it once Grindr approves it.",
+			"inReview_other": "{{count}} photos are still in review. Others see them once Grindr approves them.",
+			"keep": "Keep it like this",
+			"back": "Go back to how it was"
+		}
+	},
 	"homeScreen": {
 		"title": "Name and Icon",
 		"description": "Adds an icon with its own name to your Home Screen. It opens this app. A new one replaces the one before.",
