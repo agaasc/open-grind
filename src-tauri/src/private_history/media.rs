@@ -3,13 +3,13 @@
 //! They never reach the photo library, and the page gets them over the media
 //! scheme only while the history is open.
 
-use std::io::{Read, Seek, SeekFrom};
+use std::io::Read;
 use std::path::PathBuf;
 
 use grindr::Bytes;
 
 use super::*;
-use crate::upload::inspect::{inspect, MediaKind};
+use crate::upload::inspect::{inspect_bytes, MediaKind};
 use crate::upload::picked::PickedFile;
 
 const MEDIA: &str = "media";
@@ -75,29 +75,37 @@ pub async fn private_history_media_add(
 	file: PickedFile,
 ) -> Outcome<AddedMedia> {
 	let _single_use = file.single_use(&app);
-	let files = Files::of(&app)?;
 	opened()?;
-	let picked = {
+	let bytes = {
 		let app = app.clone();
 		tauri::async_runtime::spawn_blocking(move || {
-			let mut file = file.open(&app)?;
-			let inspection = inspect(&mut file)?;
-			if inspection.kind == MediaKind::Unsupported {
-				return Err(PrivateHistoryError::NotMedia);
-			}
-			if inspection.size > MAX_BYTES {
+			let file = file.open(&app)?;
+			let size = file.metadata()?.len();
+			if size > MAX_BYTES {
 				return Err(PrivateHistoryError::TooLarge);
 			}
-			file.seek(SeekFrom::Start(0))?;
-			let mut bytes = Vec::with_capacity(inspection.size as usize);
+			let mut bytes = Vec::with_capacity(size as usize);
 			file.take(MAX_BYTES).read_to_end(&mut bytes)?;
-			Ok((inspection, bytes))
+			Ok(bytes)
 		})
 		.await??
 	};
-	let (inspection, bytes) = picked;
+	add_media(&app, id, bytes).await
+}
+
+/// Seals a photo or video, with a small copy of a photo for lists.
+pub(crate) async fn add_media(
+	app: &AppHandle,
+	id: String,
+	bytes: Vec<u8>,
+) -> Outcome<AddedMedia> {
+	let files = Files::of(app)?;
+	let inspection = inspect_bytes(&bytes)?;
+	if inspection.kind == MediaKind::Unsupported {
+		return Err(PrivateHistoryError::NotMedia);
+	}
 	let small = if inspection.kind == MediaKind::Photo {
-		crate::photo::thumbnail(&app, bytes.clone())
+		crate::photo::thumbnail(app, bytes.clone())
 			.await
 			.map_err(|_| PrivateHistoryError::NotMedia)?
 	} else {

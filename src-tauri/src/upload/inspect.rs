@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{self, BufReader, Seek, SeekFrom};
+use std::io::{self, BufReader, Read, Seek, SeekFrom};
 
 use serde::Serialize;
 
@@ -44,6 +44,17 @@ pub struct Inspection {
 
 pub fn inspect(file: &mut File) -> io::Result<Inspection> {
 	let size = file.metadata()?.len();
+	inspect_from(file, size)
+}
+
+pub fn inspect_bytes(bytes: &[u8]) -> io::Result<Inspection> {
+	inspect_from(&mut io::Cursor::new(bytes), bytes.len() as u64)
+}
+
+fn inspect_from<R: Read + Seek>(
+	file: &mut R,
+	size: u64,
+) -> io::Result<Inspection> {
 	let mut head = [0u8; SNIFF_LEN];
 	let filled = boxes::read_up_to(file, &mut head)?;
 	let head = &head[..filled];

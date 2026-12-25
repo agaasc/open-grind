@@ -1,6 +1,7 @@
 import z from "zod";
 
-import { call } from "#lib/private-history/store.ts";
+import { hookbookSchema } from "#lib/hookbook/model.ts";
+import { addedMediaSchema, call } from "#lib/private-history/store.ts";
 
 const backupSchema = z.object({
 	id: z.string(),
@@ -13,7 +14,7 @@ export type Backup = z.infer<typeof backupSchema>;
 
 const incomingSchema = z.object({
 	id: z.string(),
-	kind: z.enum(["backup", "favorites"]),
+	kind: z.enum(["backup", "favorites", "hookbook"]),
 	own: z.boolean(),
 });
 /** A file from outside that is copied in and not used yet. */
@@ -50,6 +51,17 @@ export const nativeArchive = {
 		z.string().parse(await call("archive_favorites_open", options)),
 	exportFavorites: async (options: { content: string; name: string }) =>
 		z.boolean().parse(await call("archive_favorites_export", options)),
+	/** A file that another app shared, once. */
+	arrived: async () =>
+		incomingSchema.nullable().parse(await call("archive_arrived_take")),
+	discard: (id: string) => call<null>("archive_incoming_discard", { id }),
+	readHookbook: async (id: string) =>
+		hookbookSchema.parse(await call("archive_hookbook_read", { id })),
+	addHookbookMedia: async (options: {
+		id: string;
+		asset: string;
+		media: string;
+	}) => addedMediaSchema.parse(await call("archive_hookbook_media", options)),
 	loadFavorites: async () =>
 		z
 			.string()

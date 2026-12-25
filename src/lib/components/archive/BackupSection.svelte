@@ -130,6 +130,12 @@
 	>
 		{t("added.archive.backup.import")}
 	</Button>
+	<p class="text-sm text-muted-foreground">
+		{t("added.archive.backup.importHint")}
+		{#if privateHistory.open}
+			{t("added.archive.backup.importHookbook")}
+		{/if}
+	</p>
 	{#if archive.ready}
 		<Button
 			variant="ghost"

@@ -33,7 +33,7 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 	await openBackup(page);
 	const main = page.locator("main:not([inert])");
 	await expect(main).toHaveCount(1);
-	await expect(main).not.toContainText(/private/i);
+	await expect(main).not.toContainText(/private|hookbook/i);
 	await shot(page, "backup-1");
 
 	await page.getByRole("button", { name: "Create backup" }).click();
@@ -51,7 +51,7 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 	await dialog.getByRole("button", { name: "Restore" }).click();
 	await expect(dialog).toHaveCount(0);
 
-	await page.getByRole("button", { name: "Import a backup file" }).click();
+	await page.getByRole("button", { name: "Import a file" }).click();
 	await dialog.getByRole("textbox").fill("WRONG");
 	await dialog.getByRole("button", { name: "Restore" }).click();
 	await expect(
@@ -127,4 +127,51 @@ test("adds them to the new account, five at first", async ({ page }) => {
 	await shot(page, "favorites-3-running");
 	await page.getByRole("button", { name: "Pause" }).click();
 	await expect(page.getByText("Paused")).toBeVisible();
+});
+
+test("imports a Hookbook backup into the private history", async ({ page }) => {
+	await page.addInitScript(() => {
+		const partner = (id: string, assets: string[] = []) => ({
+			...{ id, name: `Partner ${id}`, phone: "", address: "" },
+			...{ note: "", archived: false, addedAt: 1766650000000, assets },
+		});
+		const activity = (id: string, partners: string[]) => ({
+			...{ id, at: Date.now() - 86_400_000, partners, note: "" },
+			...{ unknownPartners: 0, protection: "condom", stars: 5 },
+			...{ tags: ["Kiss"], place: "Boat", address: "" },
+		});
+		Object.assign(window, {
+			__incoming: "hookbook",
+			__hookbook: {
+				partners: [partner("1", ["Avatars/a"]), partner("2")],
+				activities: [activity("7", ["1", "2"]), activity("8", ["1"])],
+				tagGroups: [{ name: "Intimacy", tags: ["Kiss"] }],
+				missingMedia: 3,
+			},
+		});
+	});
+	await openBackup(page);
+	await page.getByRole("button", { name: "Import a file" }).click();
+	await page.getByRole("button", { name: "Continue with Face ID" }).click();
+	await page
+		.locator('[data-slot="recovery-code"]')
+		.getByRole("button", { name: "I saved it" })
+		.click();
+	await expect(
+		page.getByText("2 people and 2 meetings are new."),
+	).toBeVisible();
+	await shot(page, "hookbook-1");
+	await page.getByRole("button", { name: "Import all" }).click();
+	await page.getByRole("link", { name: "Show people" }).click();
+	const people = page.locator('[data-slot="private-people"] a');
+	await expect(people).toHaveCount(2);
+	await shot(page, "hookbook-2-people");
+	await people.first().click();
+	const link = page.getByRole("button", { name: "Link to a Grindr profile" });
+	await link.click();
+	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("list").getByRole("button").first().click();
+	await expect(link).toHaveCount(0);
+	await page.waitForTimeout(500);
+	await shot(page, "hookbook-3-linked");
 });

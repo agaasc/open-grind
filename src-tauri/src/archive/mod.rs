@@ -7,19 +7,23 @@
 
 mod bundle;
 mod folder;
+mod hookbook;
 #[cfg(target_os = "ios")]
 mod scanner;
+mod zip;
 #[cfg(target_os = "ios")]
 pub mod documents;
 
 use std::fs;
 use std::path::PathBuf;
+use std::sync::{Mutex, PoisonError};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Emitter, Runtime};
 
 use crate::chat_cache::{entries, file_name, open, remove_any, seal, Key};
+use crate::private_history::media::{add_media, AddedMedia};
 use crate::private_history::merge::{MEDIA_DIR, RECORDS_DIR};
 use crate::private_history::secret::Secret;
 use crate::private_history::{
@@ -36,6 +40,7 @@ const PROOF: &str = "proof";
 const SETTINGS: &str = "settings";
 const INFO: &str = "info";
 const FAVORITES: &str = "favorites";
+const HOOKBOOK_SCRATCH: &str = "reading";
 const FOLDER: &str = "shared-folder.json";
 
 fn archive_key() -> Outcome<Option<Key>> {
@@ -376,6 +381,7 @@ pub async fn archive_backup_restore(
 pub enum IncomingKind {
 	Backup,
 	Favorites,
+	Hookbook,
 }
 
 /// A file from outside, copied in and not used yet.
@@ -390,6 +396,15 @@ pub struct Incoming {
 
 /// Finds out what a file is and keeps a copy of it.
 fn adopt(backups: &Backups, source: &std::path::Path) -> Outcome<Incoming> {
+	if hookbook::is_hookbook(source) {
+		let id = uuid::Uuid::new_v4().to_string();
+		fs::copy(source, backups.incoming(&id)?)?;
+		return Ok(Incoming {
+			id,
+			kind: IncomingKind::Hookbook,
+			own: true,
+		});
+	}
 	let mut bundle = open_bundle(source)?;
 	let kind = if bundle.part(FAVORITES)?.is_some() {
 		IncomingKind::Favorites
@@ -403,10 +418,97 @@ fn adopt(backups: &Backups, source: &std::path::Path) -> Outcome<Incoming> {
 	let id = uuid::Uuid::new_v4().to_string();
 	let target = match kind {
 		IncomingKind::Backup => backups.path(&id)?,
-		IncomingKind::Favorites => backups.incoming(&id)?,
+		IncomingKind::Favorites | IncomingKind::Hookbook => {
+			backups.incoming(&id)?
+		}
 	};
 	fs::copy(source, target)?;
 	Ok(Incoming { id, kind, own })
+}
+
+/// What came of the file that was last shared with this app.
+static ARRIVED: Mutex<Option<Outcome<Incoming>>> = Mutex::new(None);
+const ARRIVED_EVENT: &str = "archive-file-arrived";
+
+/// Another app shared a file. The page takes it as soon as it is ready.
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+pub(crate) fn file_arrived(app: &AppHandle, url: &str) {
+	let path = tauri::Url::parse(url)
+		.ok()
+		.and_then(|url| url.to_file_path().ok());
+	let (Some(path), Ok(backups)) = (path, Backups::of(app)) else {
+		return;
+	};
+	let app = app.clone();
+	tauri::async_runtime::spawn(async move {
+		let adopted = blocking(move || {
+			let adopted = adopt(&backups, &path);
+			// The system made this copy for the app.
+			fs::remove_file(&path).ok();
+			adopted
+		})
+		.await;
+		*ARRIVED.lock().unwrap_or_else(PoisonError::into_inner) =
+			Some(adopted);
+		app.emit(ARRIVED_EVENT, ()).ok();
+	});
+}
+
+/// Once per file.
+#[tauri::command]
+pub fn archive_arrived_take() -> Outcome<Option<Incoming>> {
+	ARRIVED
+		.lock()
+		.unwrap_or_else(PoisonError::into_inner)
+		.take()
+		.transpose()
+}
+
+/// Files that were copied in but never used, some of them unencrypted.
+pub(crate) fn drop_incoming<R: Runtime>(app: &AppHandle<R>) {
+	let Ok(backups) = Backups::of(app) else {
+		return;
+	};
+	for path in entries(&backups.root).unwrap_or_default() {
+		let name = file_name(&path);
+		if name.ends_with(".incoming") || name == HOOKBOOK_SCRATCH {
+			remove_any(&path).ok();
+		}
+	}
+}
+
+#[tauri::command]
+pub async fn archive_incoming_discard(
+	app: AppHandle,
+	id: String,
+) -> Outcome<()> {
+	Ok(remove_any(&Backups::of(&app)?.incoming(&id)?)?)
+}
+
+#[tauri::command]
+pub async fn archive_hookbook_read(
+	app: AppHandle,
+	id: String,
+) -> Outcome<hookbook::Hookbook> {
+	let backups = Backups::of(&app)?;
+	blocking(move || {
+		let scratch = backups.root.join(HOOKBOOK_SCRATCH);
+		hookbook::read(&backups.incoming(&id)?, &scratch)
+	})
+	.await
+}
+
+/// Puts one photo or video of the export into a private album.
+#[tauri::command]
+pub async fn archive_hookbook_media(
+	app: AppHandle,
+	id: String,
+	asset: String,
+	media: String,
+) -> Outcome<AddedMedia> {
+	let path = Backups::of(&app)?.incoming(&id)?;
+	let bytes = blocking(move || hookbook::asset(&path, &asset)).await?;
+	add_media(&app, media, bytes).await
 }
 
 /// Asks for a file of this app. None when the person closed the sheet.
