@@ -457,6 +457,8 @@ pub fn run() {
             private_history::private_history_protect,
             private_history::private_history_write,
             private_history::private_history_remove,
+            private_history::media::private_history_media_add,
+            private_history::media::private_history_media_remove,
             private_history::private_history_erase,
             private_history::private_history_cover,
         ]))

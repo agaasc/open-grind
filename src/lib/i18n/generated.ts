@@ -32,6 +32,13 @@ export interface Messages {
 	"added.chatCache.progress": { cached: string; messages: string; total: string };
 	"added.chatCache.row": { progress: string; size: string };
 	"added.chatCache.title": undefined;
+	"added.private.album.add": undefined;
+	"added.private.album.deleteDialog.description": undefined;
+	"added.private.album.deleteDialog.title": undefined;
+	"added.private.album.deleteItem": { number: string };
+	"added.private.album.note": undefined;
+	"added.private.album.openItem": { number: string };
+	"added.private.album.title": undefined;
 	"added.private.banner.change": undefined;
 	"added.private.banner.notForMe": undefined;
 	"added.private.banner.notIntoMe": undefined;
@@ -60,7 +67,9 @@ export interface Messages {
 	"added.private.errors.failed": undefined;
 	"added.private.errors.keyLost": undefined;
 	"added.private.errors.noDeviceLock": undefined;
+	"added.private.errors.notMedia": undefined;
 	"added.private.errors.saveFailed": undefined;
+	"added.private.errors.tooLarge": undefined;
 	"added.private.errors.wrongCode": undefined;
 	"added.private.filter.chatsMissing": undefined;
 	"added.private.filter.clear": undefined;
@@ -1715,6 +1724,8 @@ export interface RichMessages {
 	"added.chatCache.percent": { percent: "placeholder" };
 	"added.chatCache.progress": { cached: "placeholder"; messages: "placeholder"; total: "placeholder" };
 	"added.chatCache.row": { progress: "placeholder"; size: "placeholder" };
+	"added.private.album.deleteItem": { number: "placeholder" };
+	"added.private.album.openItem": { number: "placeholder" };
 	"added.private.banner.since": { date: "placeholder" };
 	"added.private.filter.shown": { checked: "placeholder"; shown: "placeholder" };
 	"added.private.history.edit": { date: "placeholder" };

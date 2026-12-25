@@ -10,6 +10,7 @@
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
 	import PersonPhoto from "#lib/components/private-history/PersonPhoto.svelte";
+	import PrivateAlbum from "#lib/components/private-history/PrivateAlbum.svelte";
 	import Stars from "#lib/components/private-history/Stars.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
@@ -98,6 +99,7 @@
 			<PersonPhoto
 				name={person.name}
 				photo={person.photo}
+				own={person}
 				class="size-20"
 			/>
 			<div class="flex min-w-0 flex-col gap-1">
@@ -164,6 +166,7 @@
 				{t("added.private.history.add")}
 			</Button>
 		</section>
+		<PrivateAlbum {person} />
 		<TextField
 			label={t("added.private.people.name")}
 			maxLength={MAX_NAME}

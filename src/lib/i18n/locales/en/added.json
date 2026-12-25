@@ -255,7 +255,9 @@
 			"keyLost": "The key is gone, use your recovery code",
 			"wrongCode": "This recovery code is not right",
 			"failed": "That didn’t work. Try again.",
-			"saveFailed": "Couldn’t save"
+			"saveFailed": "Couldn’t save",
+			"notMedia": "This file is not a photo or video that can be added",
+			"tooLarge": "This one is larger than 100 MB, so it can’t be added"
 		},
 		"with": {
 			"title": "With",
@@ -329,6 +331,17 @@
 			"shown": "{{shown}} of {{checked}} loaded people",
 			"more": "Check more people",
 			"clear": "Clear history filter"
+		},
+		"album": {
+			"title": "Private album",
+			"add": "Add",
+			"note": "Stored encrypted. The originals stay in your Photos app until you delete them there.",
+			"openItem": "Open item {{number}}",
+			"deleteItem": "Delete item {{number}}",
+			"deleteDialog": {
+				"title": "Delete this from the album?",
+				"description": "The encrypted copy is deleted. This can’t be undone."
+			}
 		}
 	}
 }
