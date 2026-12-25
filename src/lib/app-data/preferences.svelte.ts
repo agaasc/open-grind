@@ -42,6 +42,7 @@ const preferencesSchema = z.object({
 	geohash: geohashSchema.nullable().default(null),
 	giphyConsent: z.boolean().default(false),
 	hapticFeedback: z.boolean().default(true),
+	keepAlive: z.enum(["off", "work", "always"]).default("off").catch("off"),
 	language: languageTagSchema.nullable().default(null).catch(null),
 	languageSync: languageSyncSchema.nullable().default(null).catch(null),
 	onboardingComplete: z.boolean().default(false),

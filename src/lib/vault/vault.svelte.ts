@@ -1,5 +1,6 @@
 import z from "zod";
 
+import { keepAliveOn } from "#lib/keep-alive/allowed.ts";
 import { nativeVaultStore } from "./store";
 import { VaultState } from "./vault-state.svelte";
 
@@ -52,7 +53,7 @@ export function guardVault(): () => void {
 	applyCover();
 	const watch = () => {
 		if (document.visibilityState === "hidden" && settings.lockOnLeave)
-			vault.lock();
+			vault.lock({ finish: keepAliveOn() });
 	};
 	document.addEventListener("visibilitychange", watch);
 	return () => document.removeEventListener("visibilitychange", watch);

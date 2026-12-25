@@ -90,6 +90,20 @@ describe("the photo vault", () => {
 		expect(state.items).toEqual([]);
 	});
 
+	it("finishes a save behind a locked screen, then forgets the key", async () => {
+		const state: VaultState = vault(() => {
+			state.lock({ finish: true });
+			expect(store.lock).not.toHaveBeenCalled();
+			return Promise.resolve();
+		});
+		expect(await state.keep(group, [source("a"), source("b")])).toEqual({
+			...{ saved: 2, failed: 0 },
+		});
+		expect(state.open).toBe(false);
+		expect(state.items).toEqual([]);
+		expect(store.lock).toHaveBeenCalledOnce();
+	});
+
 	it("saves nothing when Face ID says no", async () => {
 		vi.mocked(store.open).mockRejectedValue(new Error("no"));
 		await expect(vault().keep(group, [source("a")])).rejects.toThrow();

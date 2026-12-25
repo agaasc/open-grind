@@ -1,3 +1,4 @@
+import { mayWork } from "#lib/keep-alive/allowed.ts";
 import { ApiError, httpStatusOf } from "#lib/api/api-error.ts";
 import { getConversations } from "#lib/api/messaging/conversations.ts";
 import {
@@ -81,7 +82,7 @@ export class ChatCacheState {
 		store,
 		paused = false,
 		pacer = new Pacer(),
-		visible = () => document.visibilityState !== "hidden",
+		visible = mayWork,
 	}: {
 		ourProfileId: number;
 		store: ChatCacheStore;

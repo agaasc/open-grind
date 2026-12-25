@@ -42,6 +42,7 @@ mod plugin_rejection;
 mod predecessor;
 #[cfg(target_os = "ios")]
 mod presenting;
+mod keep_alive;
 mod photo_vault;
 mod private_history;
 #[cfg(any(target_os = "android", test))]
@@ -494,6 +495,7 @@ pub fn run() {
             archive::archive_folder_sync_vault,
             archive::archive_scan,
             private_history::private_history_cover,
+            keep_alive::keep_alive,
             photo_vault::photo_vault_state,
             photo_vault::photo_vault_open,
             photo_vault::photo_vault_lock,
