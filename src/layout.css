@@ -1242,3 +1242,14 @@ textarea,
 		background-color: rgba(0, 0, 0, 0.62);
 	}
 }
+
+/* The message a search result opens its chat at */
+[data-slot="message"][data-found] [data-slot="message-bubble"] {
+	outline: 2px solid var(--foreground);
+	outline-offset: 2px;
+}
+
+::highlight(found-message) {
+	text-decoration: underline 2px;
+	text-underline-offset: 3px;
+}

@@ -34,6 +34,10 @@
 			"loadProfiles": "Load more profiles nearby",
 			"openBrowse": "Open Browse first to load profiles nearby.",
 			"failed": "Couldn’t load more. Try again later."
+		},
+		"jump": {
+			"finding": "Finding the message…",
+			"tooFar": "Couldn’t find the message in this chat"
 		}
 	},
 	"chatCache": {

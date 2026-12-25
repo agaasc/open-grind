@@ -40,7 +40,9 @@ test.beforeEach(async ({ page }) => {
 	await installChatCacheShim(page);
 });
 
-test("caches every chat, then finds an old message", async ({ page }) => {
+test("caches every chat, then finds an old message and opens it there", async ({
+	page,
+}) => {
 	test.setTimeout(180_000);
 	const uncaught: string[] = [];
 	page.on("pageerror", (error) => uncaught.push(error.message));
@@ -65,7 +67,9 @@ test("caches every chat, then finds an old message", async ({ page }) => {
 	await shot(page, "search-1-messages");
 
 	await hit.last().click();
-	await expect(page.locator('[data-slot="message"]').first()).toBeVisible();
+	const found = page.locator('[data-slot="message"][data-found]');
+	await expect(found).toContainText("Backlog message 3", { timeout: 30_000 });
+	await expect(found).toBeInViewport();
 	await shot(page, "search-2-opened");
 
 	await page.goBack();
