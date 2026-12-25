@@ -26,7 +26,11 @@
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
 
-	let { seenMessageIds }: { seenMessageIds: Set<string> } = $props();
+	let {
+		seenMessageIds,
+		foundMessageId = null,
+	}: { seenMessageIds: Set<string>; foundMessageId?: string | null } =
+		$props();
 
 	const MESSAGE_CELL =
 		'a[href], button, [role="slider"]:not([aria-disabled="true"])';
@@ -166,6 +170,7 @@
 				: null}
 		<Message
 			{message}
+			found={message.messageId === foundMessageId}
 			senderName={conversationState.profile?.name ?? null}
 			rovingItem={roving.item(message.messageId)}
 			{isOut}

@@ -43,6 +43,8 @@ export interface Messages {
 	"added.search.cache.paused": undefined;
 	"added.search.cache.progress": { cached: string; total: string };
 	"added.search.cache.waiting": undefined;
+	"added.search.jump.finding": undefined;
+	"added.search.jump.tooFar": undefined;
 	"added.search.mostShown": { shown: string; total: string };
 	"added.search.none.description": undefined;
 	"added.search.none.title": undefined;

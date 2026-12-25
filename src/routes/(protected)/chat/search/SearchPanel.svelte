@@ -21,6 +21,7 @@
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { findChats, findMessages, findPeople } from "#lib/search/find.ts";
 	import { searchNeedle } from "#lib/search/match.ts";
+	import { messageJump } from "#lib/search/message-jump.svelte.ts";
 	import {
 		type SearchTab,
 		searchState,
@@ -28,6 +29,7 @@
 	} from "#lib/search/search-state.svelte.ts";
 	import { returnTo } from "#lib/util/history.ts";
 	import { formatDistance } from "#lib/util/units.ts";
+	import type { MessageHit } from "#lib/search/find.ts";
 	import CacheNotice from "./CacheNotice.svelte";
 	import MatchedText from "./MatchedText.svelte";
 	import ProfileSearchTools from "./ProfileSearchTools.svelte";
@@ -101,6 +103,14 @@
 			return;
 		event.preventDefault();
 		close();
+	}
+
+	function openMessage({ chat, message, match }: MessageHit) {
+		messageJump.to({
+			conversationId: chat.id,
+			messageId: message.id,
+			text: match.hit,
+		});
 	}
 </script>
 
@@ -237,6 +247,7 @@
 				<a
 					href="/chat/{hit.chat.id}"
 					data-slot="message-hit"
+					onclick={() => openMessage(hit)}
 					class="flex shrink-0 items-start gap-3 rounded-lg border-b px-1 pt-3 pb-3.5"
 				>
 					<UserAvatar

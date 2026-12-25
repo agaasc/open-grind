@@ -41,6 +41,7 @@
 
 	let {
 		message,
+		found = false,
 		senderName = null,
 		rovingItem,
 		isOut,
@@ -60,6 +61,7 @@
 		onReport,
 	}: {
 		message: ApiResponseMessage;
+		found?: boolean;
 		senderName?: string | null;
 		rovingItem?: Attachment<HTMLElement>;
 		isOut: boolean;
@@ -402,6 +404,8 @@
 	     that box and would report itself seen without ever being scrolled to. -->
 	<div
 		data-slot="message"
+		data-message-id={message.messageId}
+		data-found={found || undefined}
 		class={["relative flex flex-col", { "touch-pan-y": swipe !== null }]}
 		use:observeIntersection={{ handle: onVisible, once: true }}
 		{...swipe?.handlers}

@@ -7,8 +7,10 @@
 	import { edgeGap } from "#lib/components/feedback/refresh/scroll-geometry.ts";
 	import { holdScreenLanding } from "#lib/components/navigation/stack/screen-root.ts";
 	import { Spinner } from "#lib/components/ui/spinner/index.ts";
+	import { t } from "#lib/i18n/index.ts";
 	import { keyboardDragDismiss } from "#lib/platform/keyboard-drag-dismiss.ts";
 	import { answerStatusBarTaps } from "#lib/platform/status-bar-tap.ts";
+	import { messageJump } from "#lib/search/message-jump.svelte.ts";
 	import { preferredScrollBehavior } from "#lib/util/reduced-motion.ts";
 	import {
 		followInsertionsAbove,
@@ -20,6 +22,7 @@
 	import MessageAnnouncements from "./MessageAnnouncements.svelte";
 	import MessagesList from "./MessagesList.svelte";
 	import MessagesListSkeleton from "./MessagesListSkeleton.svelte";
+	import { OpenAtMessage } from "./open-at-message.svelte";
 	import ScrollToBottomButton from "./ScrollToBottomButton.svelte";
 
 	let {
@@ -152,9 +155,14 @@
 		el.addEventListener("touchstart", endScrollingToRest, {
 			passive: true,
 		});
+		const cancelOpenAt = () => openAt.cancel();
+		el.addEventListener("wheel", cancelOpenAt, { passive: true });
+		el.addEventListener("touchmove", cancelOpenAt, { passive: true });
 		return () => {
 			el.removeEventListener("wheel", endScrollingToRest);
 			el.removeEventListener("touchstart", endScrollingToRest);
+			el.removeEventListener("wheel", cancelOpenAt);
+			el.removeEventListener("touchmove", cancelOpenAt);
 		};
 	}
 
@@ -182,8 +190,29 @@
 	function scrollToRestWhenLoaded(): void {
 		if (!conversationState.loading && !scrollDone && container) {
 			scrollDone = true;
-			void scrollToRest("instant").finally(releaseLanding);
+			void scrollToRest("instant")
+				.finally(releaseLanding)
+				.then(() => openAtFoundMessage());
 		}
+	}
+
+	const openAt = new OpenAtMessage();
+	onDestroy(() => openAt.destroy());
+
+	$effect(() => {
+		// A result picked while its chat is already open.
+		if (messageJump.target && untrack(() => scrollDone))
+			void untrack(openAtFoundMessage);
+	});
+
+	async function openAtFoundMessage(): Promise<void> {
+		const opened = await openAt.start({
+			state: conversationState,
+			scroller: () => container,
+		});
+		if (!opened) return;
+		endScrollingToRest();
+		recordRestingPlace();
 	}
 
 	$effect(followNewMessages);
@@ -323,11 +352,24 @@
 				</div>
 				<ConversationPaginationSentinel {container} />
 				{#key conversationState.conversationId}
-					<MessagesList {seenMessageIds} />
+					<MessagesList
+						{seenMessageIds}
+						foundMessageId={openAt.shownId}
+					/>
 				{/key}
 			</div>
 		{/if}
 	</div>
+	{#if openAt.searching}
+		<div
+			role="status"
+			data-slot="finding-message"
+			class="absolute inset-x-0 top-[calc(var(--chat-header-height)+--spacing(2))] z-10 mx-auto flex w-fit items-center gap-2 rounded-full bg-muted px-4 py-2 text-sm"
+		>
+			<Spinner aria-hidden="true" />
+			{t("added.search.jump.finding")}
+		</div>
+	{/if}
 	{#if !conversationState.loading && (conversationState.messages.length > 0 || !conversationState.error)}
 		<DataRefreshControl
 			bind:this={refreshControl}
