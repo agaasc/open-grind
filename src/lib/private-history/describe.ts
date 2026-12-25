@@ -27,14 +27,19 @@ export const bodyNames = {
 		thick: "added.private.body.thicknesses.thick",
 	},
 	looks: {
-		good: "added.private.body.look.good",
+		gorgeous: "added.private.body.look.gorgeous",
+		veryHandsome: "added.private.body.look.veryHandsome",
+		handsome: "added.private.body.look.handsome",
+		cute: "added.private.body.look.cute",
+		average: "added.private.body.look.average",
+		belowAverage: "added.private.body.look.belowAverage",
 		ugly: "added.private.body.look.ugly",
 	},
 } as const satisfies {
 	[Part in keyof Body]: Record<NonNullable<Body[Part]>, PlainMessageKey>;
 };
 
-/** What is known, in a few words, such as “XL, Curved, Good looking”. */
+/** What is known, in a few words, such as “XL, Curved, Handsome”. */
 export function describeBody(body: Body): string {
 	const { size, shape, thickness, looks } = body;
 	return [

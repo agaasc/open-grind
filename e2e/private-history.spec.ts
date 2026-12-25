@@ -217,6 +217,13 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await page.getByRole("textbox", { name: "Name" }).fill("Dan");
 	await page.getByRole("button", { name: "Save" }).click();
 	await expectTitle(page, "Details");
+	const looks = page.getByRole("group", { name: "Looks" });
+	await expect(looks.getByRole("button")).toHaveCount(7);
+	await looks.getByRole("button", { name: "Very handsome" }).click();
+	await expect(
+		looks.getByRole("button", { name: "Very handsome" }),
+	).toHaveAttribute("aria-pressed", "true");
+	await shot(page, "people-looks");
 	await page
 		.locator('main:not([inert]) [data-slot="private-meetings"]')
 		.getByRole("button", { name: "Add meeting" })
