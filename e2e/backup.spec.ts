@@ -41,6 +41,11 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 	await expect(rows).toHaveCount(1);
 	await shot(page, "backup-3-list");
 
+	await page.getByRole("button", { name: "Show recovery code" }).click();
+	await expect(recovery).toContainText("ABCD");
+	await recovery.getByRole("button", { name: "I saved it" }).click();
+	await expect(recovery).toHaveCount(0);
+
 	await rows.getByRole("button", { name: "Restore" }).click();
 	const dialog = page.getByRole("alertdialog");
 	await expect(dialog.getByRole("textbox")).toHaveCount(0);
