@@ -124,7 +124,16 @@ jobs:
           video=$!
           result=0
           bun e2e/ios/drive.ts "$PWD/steps.json" || result=$?
-          kill -INT $video; kill $face; sleep 5
+          kill -INT $video || true
+          # Now and then the simulator never answers its first picture request.
+          # Nothing was walked through yet then, so start over, without filming.
+          for try in 1 2; do
+            if [ "$result" = 0 ] || ls shots/*.png >/dev/null 2>&1; then break; fi
+            sleep 10
+            result=0
+            bun e2e/ios/drive.ts "$PWD/steps.json" || result=$?
+          done
+          kill $face; sleep 5
           xcrun simctl io "$OG_SIMULATOR" screenshot shots/zz-end.png || true
           xcrun simctl spawn "$OG_SIMULATOR" log show --last 15m --style compact \
             --predicate 'process == "Open Grind"' 2>/dev/null | grep -iE "private-history|panic|fault|keychain" | tail -80 > shots/log.txt || true
