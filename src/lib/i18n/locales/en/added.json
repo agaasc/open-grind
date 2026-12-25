@@ -1,4 +1,41 @@
 {
+	"search": {
+		"title": "Search",
+		"placeholder": "Search",
+		"a11y": {
+			"open": "Search",
+			"clear": "Clear search",
+			"tabs": "What to search",
+			"results": "Search results"
+		},
+		"tabs": {
+			"chats": "Chats",
+			"messages": "Messages",
+			"profiles": "Profiles"
+		},
+		"tooShort": "Type at least 2 characters to search names and messages.",
+		"none": {
+			"title": "Nothing Found",
+			"description": "Try another word, or look in the other tabs."
+		},
+		"you": "You:",
+		"mostShown": "Showing the newest {{shown}} of {{total}}.",
+		"cache": {
+			"opening": "Opening saved chats…",
+			"finding": "Finding your chats, results may be incomplete",
+			"caching": "Still caching, results may be incomplete",
+			"waiting": "Caching will go on soon, results may be incomplete",
+			"paused": "Caching is paused, results may be incomplete",
+			"off": "Chat Cache is off, so only the chats loaded now are searched",
+			"progress": "{{cached}} of {{total}}"
+		},
+		"profiles": {
+			"searched": "Searched {{names}} loaded names.",
+			"loadProfiles": "Load more profiles nearby",
+			"openBrowse": "Open Browse first to load profiles nearby.",
+			"failed": "Couldn’t load more. Try again later."
+		}
+	},
 	"chatCache": {
 		"title": "Chat Cache",
 		"phase": {

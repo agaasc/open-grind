@@ -12,6 +12,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
+	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import { below } from "#lib/util/breakpoints.svelte.ts";
 	import { leaveDeletedPages } from "#lib/util/deleted-pages.ts";
 	import {
@@ -286,6 +287,7 @@
 		<ConversationsFilters
 			filters={conversations.filters}
 			onchange={(values) => conversations.setFilters(values)}
+			onsearch={() => searchState.show("inbox")}
 			hidden={selecting}
 			locked={filtersLocked}
 		/>

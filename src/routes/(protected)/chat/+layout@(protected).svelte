@@ -15,6 +15,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { defaultConversationFilters } from "#lib/model/messaging/conversation-filters.ts";
 	import { keepOutOfSequentialFocus } from "#lib/platform/sequential-focus.ts";
+	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import { below } from "#lib/util/breakpoints.svelte.ts";
 	import ConversationScreen from "./[conversationId]/ConversationScreen.svelte";
 	import {
@@ -29,6 +30,7 @@
 		VoiceRecordingKeeper,
 	} from "./[conversationId]/message-composer/voice-message/voice-recording-keeper.svelte";
 	import ConversationsList from "./ConversationsList.svelte";
+	import SearchPanel from "./search/SearchPanel.svelte";
 	import LiveStack from "./live-stack/LiveStack.svelte";
 
 	let { data }: import("./$types").LayoutProps = $props();
@@ -157,9 +159,21 @@
 			{#snippet base({ covered, uncovering })}
 				<main class="flex min-h-0 flex-1 flex-col">
 					<h1 class="sr-only">{t("shell.navBar.tabs.inbox")}</h1>
-					<ConversationsList {covered} filtersLocked={uncovering} />
+					{#if searchState.open}
+						<SearchPanel
+							{covered}
+							ourProfileId={data.ourProfileId}
+						/>
+					{:else}
+						<ConversationsList
+							{covered}
+							filtersLocked={uncovering}
+						/>
+					{/if}
 				</main>
-				<NavBar ourProfileId={data.ourProfileId} />
+				{#if !searchState.open}
+					<NavBar ourProfileId={data.ourProfileId} />
+				{/if}
 			{/snippet}
 			{#snippet sheet(id, { leaving })}
 				<main class="flex min-h-0 flex-1 flex-col">
@@ -189,7 +203,11 @@
 				collapsible
 				class="min-w-list-rail"
 			>
-				<ConversationsList class="pe-0.75" />
+				{#if searchState.open}
+					<SearchPanel ourProfileId={data.ourProfileId} />
+				{:else}
+					<ConversationsList class="pe-0.75" />
+				{/if}
 			</Resizable.Pane>
 			<Resizable.Handle
 				class="cursor-col-resize! rounded-full bg-transparent px-2 -outline-offset-2"

@@ -9,22 +9,26 @@
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import type { ConversationFilters } from "#lib/chat/conversation-filters.svelte.ts";
 	import type { ConversationFilterValues } from "#lib/model/messaging/conversation-filters.ts";
+	import SearchButton from "../search/SearchButton.svelte";
 	import DistanceQuickFilter from "./DistanceQuickFilter.svelte";
 	import PositionQuickFilter from "./PositionQuickFilter.svelte";
 
 	let {
 		filters,
 		onchange,
+		onsearch,
 		hidden = false,
 		locked = false,
 	}: {
 		filters: ConversationFilters;
 		onchange: (values: Partial<ConversationFilterValues>) => void;
+		onsearch: () => void;
 		hidden?: boolean;
 		locked?: boolean;
 	} = $props();
 
 	const CHIPS = [
+		"search",
 		"favorites",
 		"unread",
 		"online",
@@ -61,6 +65,7 @@
 		inert={locked}
 		{@attach chips.container}
 	>
+		<SearchButton onclick={onsearch} {@attach chips.item("search")} />
 		<div class="flex w-fit items-center">
 			<QuickFilterToggle
 				aria-label={t("chat.filters.a11y.favoritesOnly")}

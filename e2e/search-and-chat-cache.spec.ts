@@ -1,9 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { installTauriShim } from "./support/app";
+import { installTauriShim, openGrid } from "./support/app";
 import { installChatCacheShim } from "./support/chat-cache";
 
 const CACHED_MS = 90_000;
+
+const searchButton = (page: Page) =>
+	page.getByRole("button", { name: "Search", exact: true });
+const searchField = (page: Page) =>
+	page.getByRole("textbox", { name: "Search" });
+const results = (page: Page) => page.locator('[data-slot="search-results"]');
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -34,7 +40,7 @@ test.beforeEach(async ({ page }) => {
 	await installChatCacheShim(page);
 });
 
-test("caches every chat", async ({ page }) => {
+test("caches every chat, then finds an old message", async ({ page }) => {
 	test.setTimeout(180_000);
 	const uncaught: string[] = [];
 	page.on("pageerror", (error) => uncaught.push(error.message));
@@ -50,7 +56,40 @@ test("caches every chat", async ({ page }) => {
 	await expect(page.getByText("Cache size")).toBeVisible();
 	await shot(page, "cache-2-done");
 
+	await page.goto("/chat");
+	await searchButton(page).click();
+	await searchField(page).fill("BACKLOG méssage 3");
+	await page.getByRole("tab", { name: /Messages/ }).click();
+	const hit = page.locator('[data-slot="message-hit"]');
+	await expect(hit).toHaveCount(11, { timeout: CACHED_MS });
+	await shot(page, "search-1-messages");
+
+	await hit.last().click();
+	await expect(page.locator('[data-slot="message"]').first()).toBeVisible();
+	await shot(page, "search-2-opened");
+
+	await page.goBack();
+	await expect(searchField(page)).toHaveValue("BACKLOG méssage 3");
+	await expect(hit).toHaveCount(11);
 	expect(uncaught).toEqual([]);
+});
+
+test("searches names in Browse and returns there", async ({ page }) => {
+	await openGrid(page);
+	await shot(page, "search-3-browse");
+	await searchButton(page).click();
+	await expect(page.getByRole("tab", { name: /Profiles/ })).toHaveAttribute(
+		"aria-selected",
+		"true",
+	);
+	await searchField(page).fill("j");
+	await expect(results(page)).toContainText("Type at least 2 characters");
+	await searchField(page).fill("ja");
+	await expect(results(page).locator("mark").first()).toHaveText(/ja/i);
+	await shot(page, "search-4-profiles");
+
+	await page.getByRole("button", { name: "Back" }).click();
+	await expect(page).toHaveURL(/\/$/);
 });
 
 test("pauses, clears, and switches off", async ({ page }) => {
@@ -83,4 +122,21 @@ test("shows the cache in the app settings", async ({ page }) => {
 		page.locator('a[href="/settings/app/chat-cache"]'),
 	).toContainText(/chats/, { timeout: 30_000 });
 	await shot(page, "cache-3-settings");
+});
+
+test.describe("on a tablet", () => {
+	test.use({ viewport: { width: 1180, height: 820 } });
+
+	test("keeps the results beside the chat", async ({ page }) => {
+		await openInbox(page);
+		await searchButton(page).click();
+		await searchField(page).fill("theo");
+		await results(page).getByRole("link", { name: /theo/ }).last().click();
+		await expect(searchField(page)).toHaveValue("theo");
+		await expect(page).toHaveURL(/\/chat\/.+/);
+		await expect(
+			page.locator('[data-slot="message"]').first(),
+		).toBeVisible();
+		await shot(page, "search-5-tablet");
+	});
 });

@@ -31,6 +31,7 @@
 			value: string | null;
 			fallback?: string;
 			badge?: import("svelte").Snippet;
+			match?: import("#lib/search/match.ts").TextMatch | null;
 		};
 		onlineUntil?: number | null;
 		active?: boolean;
@@ -80,6 +81,7 @@
 			<DisplayName
 				name={title.value}
 				fallback={title.fallback}
+				match={title.match}
 				class="truncate"
 			/>
 		</Item.Title>
