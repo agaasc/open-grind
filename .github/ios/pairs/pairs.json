@@ -1,0 +1,34 @@
+[
+	{
+		"id": "planner",
+		"name": "Planner"
+	},
+	{
+		"id": "checklist",
+		"name": "Checklist"
+	},
+	{
+		"id": "notebook",
+		"name": "Notebook"
+	},
+	{
+		"id": "converter",
+		"name": "Converter"
+	},
+	{
+		"id": "budget",
+		"name": "Budget"
+	},
+	{
+		"id": "timer",
+		"name": "Timer"
+	},
+	{
+		"id": "forecast",
+		"name": "Forecast"
+	},
+	{
+		"id": "scanner",
+		"name": "Scanner"
+	}
+]
