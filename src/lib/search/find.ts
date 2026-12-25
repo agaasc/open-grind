@@ -1,4 +1,5 @@
 import type { CachedChat, CachedMessage } from "#lib/chat-cache/model.ts";
+import { isWithin, type Period } from "./period";
 import { fold, matchText, snippet, type TextMatch } from "./match";
 
 export type SearchedChat = {
@@ -68,26 +69,35 @@ export function findChats({
 		);
 }
 
-/** Newest first. Only the first `limit` are cut up for showing. */
+const NO_MATCH: TextMatch = { before: "", hit: "", after: "" };
+
+/** Newest first. Only the first `limit` are cut up for showing. Without a
+ * needle it is everything from the period, also what has no words. */
 export function findMessages({
 	chats,
 	needle,
+	period = null,
 	limit,
 }: {
 	chats: readonly CachedChat[];
-	needle: string;
+	needle: string | null;
+	period?: Period | null;
 	limit: number;
 }): { hits: MessageHit[]; total: number } {
 	const found: { chat: CachedChat; message: CachedMessage }[] = [];
 	for (const chat of chats) {
 		for (const message of chat.messages) {
-			if (foldedText(message)?.includes(needle))
+			if (period !== null && !isWithin(message.at, period)) continue;
+			if (needle === null || foldedText(message)?.includes(needle))
 				found.push({ chat, message });
 		}
 	}
 	found.sort((a, b) => b.message.at - a.message.at);
 	const hits = found.slice(0, limit).flatMap(({ chat, message }) => {
-		const match = matchText(message.text ?? "", needle);
+		const match =
+			needle === null
+				? { ...NO_MATCH, after: message.text ?? "" }
+				: matchText(message.text ?? "", needle);
 		if (match === null) return [];
 		const { id, name, photo } = chat;
 		return [{ chat: { id, name, photo }, message, match: snippet(match) }];

@@ -32,6 +32,7 @@
 	import type { MessageHit } from "#lib/search/find.ts";
 	import CacheNotice from "./CacheNotice.svelte";
 	import MatchedText from "./MatchedText.svelte";
+	import PeriodPicker from "./PeriodPicker.svelte";
 	import ProfileSearchTools from "./ProfileSearchTools.svelte";
 	import { searchedChats, searchedPeople } from "./search-sources.svelte";
 
@@ -61,17 +62,19 @@
 		if (searchState.query === "") input?.focus({ preventScroll: true });
 	});
 
+	const period = $derived(searchState.period);
 	const chats = $derived(
 		needle === null
 			? []
 			: findChats({ chats: searchedChats(conversations), needle }),
 	);
 	const messages = $derived(
-		needle === null
+		needle === null && period === null
 			? { hits: [], total: 0 }
 			: findMessages({
 					chats: chatCache()?.chats ?? [],
 					needle,
+					period,
 					limit: MESSAGES_SHOWN,
 				}),
 	);
@@ -85,6 +88,9 @@
 		profiles: people.length,
 	});
 	const tab = $derived(searchState.tab);
+	const asked = $derived(
+		needle !== null || (tab === "messages" && period !== null),
+	);
 
 	function close() {
 		const { origin } = searchState;
@@ -182,7 +188,7 @@
 				{#each searchTabs as name (name)}
 					<Tabs.Trigger value={name} class="gap-1.5 text-sm">
 						{t(`added.search.tabs.${name}`)}
-						{#if needle !== null}
+						{#if needle !== null || (name === "messages" && period !== null)}
 							<span class="text-xs font-semibold">
 								{formatInteger(counts[name])}
 							</span>
@@ -191,6 +197,9 @@
 				{/each}
 			</Tabs.List>
 		</Tabs.Root>
+		{#if tab === "messages"}
+			<PeriodPicker bind:period={searchState.period} />
+		{/if}
 		{#if tab !== "profiles"}
 			<CacheNotice />
 		{/if}
@@ -203,9 +212,13 @@
 		class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-4 pb-[calc(var(--safe-area-bottom)+--spacing(6))]"
 		onscroll={() => (searchState.scrollTop = scroller?.scrollTop ?? 0)}
 	>
-		{#if needle === null}
+		{#if !asked}
 			<p class="mx-6 my-16 text-center text-muted-foreground">
-				{t("added.search.tooShort")}
+				{t(
+					tab === "messages"
+						? "added.search.tooShortOrDate"
+						: "added.search.tooShort",
+				)}
 			</p>
 		{:else if counts[tab] === 0}
 			<Empty.Root class="flex-none">
@@ -276,7 +289,13 @@
 									{t("added.search.you")}
 								</span>
 							{/if}
-							<MatchedText text="" match={hit.match} />
+							{#if hit.message.text === null}
+								<span class="text-muted-foreground italic">
+									{t("added.search.date.noText")}
+								</span>
+							{:else}
+								<MatchedText text="" match={hit.match} />
+							{/if}
 						</span>
 					</span>
 				</a>
