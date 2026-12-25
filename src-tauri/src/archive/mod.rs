@@ -26,7 +26,7 @@ use crate::private_history::{
 	blocking, opened, change_secret, stored_secret, take_over, Files, Outcome,
 	PrivateHistoryError as Error,
 };
-use crate::storage::{ArchiveKeyStorage, ArchiveSeedStorage};
+use crate::storage::{ArchiveKeyStorage, ArchiveSeedStorage, LocalListKeyStorage};
 use bundle::{Bundle, Writer};
 use folder::{Folder, Reach};
 
@@ -35,6 +35,7 @@ const EXTENSION: &str = "ogbackup";
 const PROOF: &str = "proof";
 const SETTINGS: &str = "settings";
 const INFO: &str = "info";
+const FAVORITES: &str = "favorites";
 const FOLDER: &str = "shared-folder.json";
 
 fn archive_key() -> Outcome<Option<Key>> {
@@ -150,6 +151,11 @@ impl Backups {
 		Ok(Self { root })
 	}
 
+	/// Beside the backups, but never listed with them.
+	fn incoming(&self, id: &str) -> Outcome<PathBuf> {
+		Ok(self.path(id)?.with_extension("incoming"))
+	}
+
 	fn path(&self, id: &str) -> Outcome<PathBuf> {
 		if id.is_empty()
 			|| !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
@@ -210,6 +216,13 @@ fn now() -> u64 {
 		.map_or(0, |since| since.as_millis() as u64)
 }
 
+fn add_head(writer: &mut Writer, key: &Key) -> Outcome<()> {
+	let info = Info { created_at: now() };
+	let info = serde_json::to_vec(&info).map_err(|_| Error::Failed)?;
+	writer.add(INFO, &info)?;
+	Ok(writer.add(PROOF, &seal(key, PROOF, PROOF.as_bytes())?)?)
+}
+
 fn write_backup(
 	path: &std::path::Path,
 	files: &Files,
@@ -218,10 +231,7 @@ fn write_backup(
 	media: bool,
 ) -> Outcome<()> {
 	let mut writer = Writer::create(path)?;
-	let info = Info { created_at: now() };
-	let info = serde_json::to_vec(&info).map_err(|_| Error::Failed)?;
-	writer.add(INFO, &info)?;
-	writer.add(PROOF, &seal(key, PROOF, PROOF.as_bytes())?)?;
+	add_head(&mut writer, key)?;
 	if let Some(settings) = settings {
 		writer.add(SETTINGS, &seal(key, SETTINGS, settings.as_bytes())?)?;
 	}
@@ -274,14 +284,6 @@ pub async fn archive_backup_create(
 pub async fn archive_backup_delete(app: AppHandle, id: String) -> Outcome<()> {
 	let backups = Backups::of(&app)?;
 	blocking(move || Ok(remove_any(&backups.path(&id)?)?)).await
-}
-
-/// Copies a file in, if it is a backup.
-fn adopt(backups: &Backups, source: &std::path::Path) -> Outcome<Backup> {
-	open_bundle(source)?;
-	let id = uuid::Uuid::new_v4().to_string();
-	fs::copy(source, backups.path(&id)?)?;
-	backups.describe(&id, archive_key()?.as_ref())
 }
 
 #[derive(Debug, Serialize)]
@@ -369,9 +371,47 @@ pub async fn archive_backup_restore(
 	.await
 }
 
-/// Asks for a file and keeps it among the backups. None when closed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum IncomingKind {
+	Backup,
+	Favorites,
+}
+
+/// A file from outside, copied in and not used yet.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Incoming {
+	id: String,
+	kind: IncomingKind,
+	/// Opens without typing the recovery code.
+	own: bool,
+}
+
+/// Finds out what a file is and keeps a copy of it.
+fn adopt(backups: &Backups, source: &std::path::Path) -> Outcome<Incoming> {
+	let mut bundle = open_bundle(source)?;
+	let kind = if bundle.part(FAVORITES)?.is_some() {
+		IncomingKind::Favorites
+	} else {
+		IncomingKind::Backup
+	};
+	let own = match archive_key()? {
+		Some(key) => proves(&mut bundle, &key)?,
+		None => false,
+	};
+	let id = uuid::Uuid::new_v4().to_string();
+	let target = match kind {
+		IncomingKind::Backup => backups.path(&id)?,
+		IncomingKind::Favorites => backups.incoming(&id)?,
+	};
+	fs::copy(source, target)?;
+	Ok(Incoming { id, kind, own })
+}
+
+/// Asks for a file of this app. None when the person closed the sheet.
 #[tauri::command]
-pub async fn archive_backup_import(app: AppHandle) -> Outcome<Option<Backup>> {
+pub async fn archive_file_import(app: AppHandle) -> Outcome<Option<Incoming>> {
 	let backups = Backups::of(&app)?;
 	#[cfg(target_os = "ios")]
 	let picked = documents::pick_file(&app).await?;
@@ -384,6 +424,102 @@ pub async fn archive_backup_import(app: AppHandle) -> Outcome<Option<Backup>> {
 		let adopted = adopt(&backups, &picked);
 		fs::remove_file(&picked).ok();
 		adopted.map(Some)
+	})
+	.await
+}
+
+/// The favorites in a file. The copy goes once it was read.
+#[tauri::command]
+pub async fn archive_favorites_open(
+	app: AppHandle,
+	id: String,
+	code: Option<String>,
+) -> Outcome<String> {
+	let backups = Backups::of(&app)?;
+	blocking(move || {
+		let path = backups.incoming(&id)?;
+		let mut bundle = open_bundle(&path)?;
+		let key = match code {
+			Some(code) => Secret::from_code(&code)
+				.ok_or(Error::WrongCode)?
+				.archive_key(),
+			None => archive_key()?.ok_or(Error::OtherKey)?,
+		};
+		if !proves(&mut bundle, &key)? {
+			return Err(Error::WrongCode);
+		}
+		let favorites = bundle
+			.part(FAVORITES)?
+			.and_then(|sealed| open(&key, FAVORITES, &sealed))
+			.and_then(|favorites| String::from_utf8(favorites).ok())
+			.ok_or(Error::NotArchive)?;
+		fs::remove_file(path).ok();
+		Ok(favorites)
+	})
+	.await
+}
+
+/// Saves the favorites to a file of their own. False when closed.
+#[tauri::command]
+pub async fn archive_favorites_export(
+	app: AppHandle,
+	content: String,
+	name: String,
+) -> Outcome<bool> {
+	let files = Files::of(&app)?;
+	let backups = Backups::of(&app)?;
+	let path = blocking(move || {
+		let key = ensure(&files)?;
+		let path = backups.incoming(&uuid::Uuid::new_v4().to_string())?;
+		let mut writer = Writer::create(&path)?;
+		add_head(&mut writer, &key)?;
+		writer.add(FAVORITES, &seal(&key, FAVORITES, content.as_bytes())?)?;
+		writer.finish()?;
+		Ok(path)
+	})
+	.await?;
+	let exported = export(&app, path.clone(), &name).await;
+	fs::remove_file(path).ok();
+	exported
+}
+
+fn local_list_key() -> Outcome<Key> {
+	let known = LocalListKeyStorage::load()?;
+	if let Some(key) = known.and_then(|key| key.try_into().ok()) {
+		return Ok(key);
+	}
+	let mut key = [0u8; 32];
+	getrandom::fill(&mut key).map_err(|_| Error::Failed)?;
+	LocalListKeyStorage::save(&key)?;
+	Ok(key)
+}
+
+/// The favorites on the move, sealed, and there for every account.
+#[tauri::command]
+pub async fn archive_favorites_load(app: AppHandle) -> Outcome<Option<String>> {
+	let path = crate::app_data::data_dir(&app)?.join(FAVORITES);
+	blocking(move || {
+		let Ok(sealed) = fs::read(path) else {
+			return Ok(None);
+		};
+		Ok(open(&local_list_key()?, FAVORITES, &sealed)
+			.and_then(|list| String::from_utf8(list).ok()))
+	})
+	.await
+}
+
+#[tauri::command]
+pub async fn archive_favorites_save(
+	app: AppHandle,
+	content: String,
+) -> Outcome<()> {
+	let dir = crate::app_data::data_dir(&app)?;
+	blocking(move || {
+		fs::create_dir_all(&dir)?;
+		let sealed = seal(&local_list_key()?, FAVORITES, content.as_bytes())?;
+		let temp = dir.join(".favorites");
+		fs::write(&temp, sealed)?;
+		Ok(fs::rename(temp, dir.join(FAVORITES))?)
 	})
 	.await
 }

@@ -439,5 +439,53 @@
 			"change": "Change folder",
 			"stop": "Stop syncing"
 		}
+	},
+	"favorites": {
+		"title": "Move Favorites",
+		"row": "From one Grindr account to another",
+		"failed": "That didn’t work",
+		"intro": {
+			"title": "Move favorites to another account",
+			"step1": "Signed in to the old account, list its favorites.",
+			"step2": "Sign out, and sign in to the new account.",
+			"step3": "Come back to this screen and start adding them."
+		},
+		"list": "List my favorites",
+		"listing": "Listing… {{total}} so far",
+		"fromFile": "Import from a file",
+		"count_one": "{{count}} favorite",
+		"count_other": "{{count}} favorites",
+		"about": "Listed on {{date}}. {{noted}} have a phone number or note.",
+		"next": "Compare the number with your list. If it is right, sign out, sign in to your new account, and come back to this screen. The list stays on this device.",
+		"again": "List again",
+		"explain": "They are added to the account you are signed in to now. It starts with a test of 5 people, then goes on slowly, about one a minute and 40 a day, while the app is open.",
+		"start": "Start with 5 people",
+		"progress": "Favorites done",
+		"running": "Adding slowly, about one a minute, while the app is open",
+		"dayFull": "{{most}} asked for today, it goes on tomorrow",
+		"finished": "All done",
+		"added": "Added",
+		"already": "Already favorites",
+		"waiting": "Waiting until they are nearby",
+		"gone": "Profile deleted or blocked",
+		"left": "Still to add",
+		"waitingExplain": "Grindr only lets you add people it shows you. They are added when they appear in your grid. Phone and note stay here until then.",
+		"pause": "Pause",
+		"continue": "Continue",
+		"save": "Save to a file",
+		"clear": "Delete this list",
+		"open": "Open",
+		"codeNeeded": "This file was made on another device. Type the recovery code of that device.",
+		"stopped": {
+			"tested": "The test is done. Look at the result, then continue.",
+			"paused": "Paused",
+			"refused": "Grindr refused several times in a row, so it stopped. Wait a day before you continue.",
+			"offline": "No connection, so it stopped"
+		},
+		"clearDialog": {
+			"title": "Delete this list?",
+			"description": "The list and its progress are deleted from this device. Your favorites on Grindr stay as they are."
+		},
+		"checking": "Checking who is there already… {{total}}"
 	}
 }

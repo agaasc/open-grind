@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from "$app/navigation";
 	import ArchiveIcon from "phosphor-svelte/lib/ArchiveIcon";
 	import DotsThreeIcon from "phosphor-svelte/lib/DotsThreeIcon";
 	import { onMount } from "svelte";
@@ -6,7 +7,15 @@
 
 	import { archive } from "#lib/archive/archive.svelte.ts";
 	import { describeArchiveError } from "#lib/archive/describe.ts";
-	import { type Backup, nativeArchive } from "#lib/archive/native.ts";
+	import {
+		INCOMING_PAGES,
+		incomingFile,
+	} from "#lib/archive/incoming.svelte.ts";
+	import {
+		type Backup,
+		type Incoming,
+		nativeArchive,
+	} from "#lib/archive/native.ts";
 	import { describeCacheSize } from "#lib/chat-cache/describe.ts";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -39,7 +48,20 @@
 		}
 	}
 
-	onMount(() => void run(() => archive.load()));
+	onMount(
+		() =>
+			void run(async () => {
+				await archive.load();
+				const file = incomingFile.take("backup");
+				if (file !== null) await receive(file);
+			}),
+	);
+
+	async function receive({ id }: Incoming) {
+		await archive.load();
+		const backup = archive.backups.find((one) => one.id === id);
+		if (backup) askToRestore(backup);
+	}
 
 	const dateOf = ({ createdAt }: Backup) =>
 		`${formatDate({ date: createdAt, preset: "dayMonthYear" })}, ${formatClockTime(createdAt)}`;
@@ -96,8 +118,14 @@
 		disabled={busy}
 		onclick={() =>
 			run(async () => {
-				const backup = await archive.import();
-				if (backup !== null) askToRestore(backup);
+				const file = await nativeArchive.importFile();
+				if (file === null) return;
+				if (file.kind === "backup") {
+					await receive(file);
+					return;
+				}
+				incomingFile.current = file;
+				await goto(INCOMING_PAGES[file.kind]);
 			})}
 	>
 		{t("added.archive.backup.import")}

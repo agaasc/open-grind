@@ -5,6 +5,7 @@ pub(super) const CHAT_CACHE_KEY: &str = "chat-cache-key";
 pub(super) const PRIVATE_HISTORY_KEY: &str = "private-history-key";
 pub(super) const ARCHIVE_KEY: &str = "archive-key";
 pub(super) const ARCHIVE_SEED: &str = "archive-seed";
+pub(super) const LOCAL_LIST_KEY: &str = "local-list-key";
 
 use crate::error::AppError;
 
@@ -290,5 +291,18 @@ impl ArchiveSeedStorage {
 
 	pub fn delete() -> Result<(), AppError> {
 		delete_secret(ARCHIVE_SEED)
+	}
+}
+
+/// For lists that only this device needs, such as favorites on the move.
+pub struct LocalListKeyStorage;
+
+impl LocalListKeyStorage {
+	pub fn load() -> Result<Option<Vec<u8>>, AppError> {
+		load_secret(LOCAL_LIST_KEY)
+	}
+
+	pub fn save(key: &[u8]) -> Result<(), AppError> {
+		save_secret(LOCAL_LIST_KEY, key)
 	}
 }
