@@ -9,6 +9,7 @@ import { deepEqual } from "#lib/util/deep-equal.ts";
 
 /** Only what means the same on another device: no location, no push, no language. */
 const SHARED = [
+	"accentColor",
 	"backdropBlurQuality",
 	"chatCacheEnabled",
 	"giphyConsent",

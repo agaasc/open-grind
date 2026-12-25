@@ -1,8 +1,11 @@
 <script lang="ts">
+	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
+
 	import {
 		MATURE_CONTENT_SETTING_ID,
 		matureContentCovered,
 	} from "#lib/components/mature-content/mature-content.ts";
+	import * as Item from "#lib/components/ui/item/index.ts";
 	import { hapticsAvailable } from "#lib/haptics.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { desktopEntryAvailable } from "#lib/platform/desktop-entry.svelte.ts";
@@ -20,6 +23,20 @@
 		description={t("settings.app.showMatureContent.description")}
 	/>
 {/if}
+<Item.Root variant="outline">
+	{#snippet child({ props })}
+		<a href="/settings/app/color" {...props}>
+			<Item.Content>
+				<Item.Title>{t("added.accent.title")}</Item.Title>
+				<Item.Description>{t("added.accent.row")}</Item.Description>
+			</Item.Content>
+			<Item.Actions>
+				<span class="size-6 rounded-full bg-primary"></span>
+				<CaretRightIcon class="size-4" />
+			</Item.Actions>
+		</a>
+	{/snippet}
+</Item.Root>
 <UnitsSetting />
 <BackdropBlurSetting />
 {#if hapticsAvailable()}

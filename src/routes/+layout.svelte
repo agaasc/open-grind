@@ -16,6 +16,7 @@
 		preferencesLoaded,
 		preferencesSnapshot,
 	} from "#lib/app-data/preferences.svelte.ts";
+	import { applyAccent } from "#lib/appearance/accent.ts";
 	import { abortBackdropBlurTrialGesture } from "#lib/blur/calibration/trial.svelte.ts";
 	import { hydrateBackdropCompositing } from "#lib/blur/compositing.svelte.ts";
 	import { applyBackdropBlurQuality } from "#lib/blur/quality.svelte.ts";
@@ -120,6 +121,10 @@
 	recordHistory();
 
 	beforeNavigate(() => abortBackdropBlurTrialGesture());
+
+	$effect(() => {
+		applyAccent(preferencesSnapshot().accentColor);
+	});
 
 	$effect(() => {
 		applyBackdropBlurQuality();

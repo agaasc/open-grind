@@ -20,6 +20,12 @@ import { unitSystemFor, unitSystemSchema } from "#lib/util/units.ts";
 import { existsAppDataFile, readAppDataFile, writeAppDataFileAtomic } from ".";
 
 const preferencesSchema = z.object({
+	accentColor: z
+		.string()
+		.regex(/^#[0-9a-f]{6}$/)
+		.nullable()
+		.default(null)
+		.catch(null),
 	autoUpdateLocation: z.boolean().default(false),
 	backdropBlurCalibration: backdropBlurCalibrationSchema
 		.nullable()
