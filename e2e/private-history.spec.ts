@@ -327,7 +327,10 @@ test("filters the grid by the history", async ({ page }) => {
 		.getByRole("toolbar", { name: /onversation|nbox|hat/ })
 		.getByRole("button", { name: "History", exact: true })
 		.click();
-	await expect(sheet.getByText("Texts")).toHaveCount(0);
+	await expect(sheet.getByText("Have texted before")).toHaveCount(0);
+	await expect(
+		sheet.getByRole("button", { name: "He replied" }),
+	).toBeVisible();
 	await sheet.getByRole("button", { name: "Dating" }).click();
 	await sheet.getByRole("button", { name: "Apply" }).click();
 	await expect(

@@ -17,7 +17,10 @@
 		passesHistoryFilter,
 	} from "#lib/private-history/history-filter.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
-	import { textedProfiles } from "#lib/private-history/texted.svelte.ts";
+	import {
+		repliesByProfile,
+		textedProfiles,
+	} from "#lib/private-history/texted.svelte.ts";
 	import {
 		gridColumns,
 		RovingFocusState,
@@ -49,11 +52,14 @@
 	const profiles = $derived.by(() => {
 		if (!filtering) return gridState.profiles;
 		const texted = historyFilter.texted === null ? null : textedProfiles();
+		const replies =
+			historyFilter.replied === null ? null : repliesByProfile();
 		return gridState.profiles.filter((profile) =>
 			passesHistoryFilter({
 				filter: historyFilter,
 				facts: {
 					...privateHistory.factsOf(profile.id),
+					replied: replies?.get(profile.id) ?? null,
 					texted:
 						(texted?.has(profile.id) ?? false) ||
 						(profile.type === "rendered" &&

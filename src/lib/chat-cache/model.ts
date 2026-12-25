@@ -9,6 +9,8 @@ const cachedMessageSchema = z.object({
 	mine: z.boolean(),
 	/** Null for a photo, a voice message or anything else without words. */
 	text: z.string().nullable(),
+	/** Only a reaction to a photo, which older caches do not tell. */
+	reaction: z.boolean().optional(),
 });
 
 export type CachedMessage = z.infer<typeof cachedMessageSchema>;
@@ -71,6 +73,7 @@ export function toCachedMessage({
 		at: message.timestamp,
 		mine: message.senderId === ourProfileId,
 		text: messageText(message),
+		...(message.type === "AlbumContentReaction" && { reaction: true }),
 	};
 }
 

@@ -26,7 +26,41 @@
 		onapply: (filter: HistoryFilter) => void;
 	} = $props();
 
+	/** Only one of them makes sense at a time. */
+	const TEXTS = {
+		texted: {
+			name: "added.private.filter.texted",
+			texted: true,
+			replied: null,
+		},
+		notTexted: {
+			name: "added.private.filter.notTexted",
+			texted: false,
+			replied: null,
+		},
+		replied: {
+			name: "added.private.filter.replied",
+			texted: null,
+			replied: true,
+		},
+		noReply: {
+			name: "added.private.filter.noReply",
+			texted: null,
+			replied: false,
+		},
+	} as const;
+	type TextChoice = keyof typeof TEXTS;
+	const ALL_IN_INBOX = { texted: true, notTexted: true };
+
 	let draft = $state.raw(NO_HISTORY_FILTER);
+	const chosenText = $derived(
+		(Object.keys(TEXTS) as TextChoice[]).find(
+			(value) =>
+				(draft.texted !== null || draft.replied !== null) &&
+				TEXTS[value].texted === draft.texted &&
+				TEXTS[value].replied === draft.replied,
+		) ?? null,
+	);
 	$effect(() => {
 		if (open) draft = filter;
 	});
@@ -72,39 +106,31 @@
 						(draft = { ...draft, hookedUp: !draft.hookedUp })}
 				/>
 			</section>
-			{#if !inbox}
-				<section class="flex flex-col gap-2">
-					{@render title(t("added.private.filter.texts"))}
-					<ChoiceChips
-						label={t("added.private.filter.texts")}
-						options={[
-							{
-								value: "yes",
-								name: t("added.private.filter.texted"),
-							},
-							{
-								value: "no",
-								name: t("added.private.filter.notTexted"),
-							},
-						]}
-						selected={draft.texted === null
-							? []
-							: [draft.texted ? "yes" : "no"]}
-						onToggle={(value) => {
-							const texted = value === "yes";
-							draft = {
-								...draft,
-								texted: draft.texted === texted ? null : texted,
-							};
-						}}
-					/>
-					{#if draft.texted !== null && !knowsEveryChat()}
-						<p class="px-1 text-sm text-destructive" role="status">
-							{t("added.private.filter.chatsMissing")}
-						</p>
-					{/if}
-				</section>
-			{/if}
+			<section class="flex flex-col gap-2">
+				{@render title(t("added.private.filter.texts"))}
+				<ChoiceChips
+					label={t("added.private.filter.texts")}
+					options={(Object.keys(TEXTS) as TextChoice[])
+						.filter((value) => !inbox || !(value in ALL_IN_INBOX))
+						.map((value) => ({
+							value,
+							name: t(TEXTS[value].name),
+						}))}
+					selected={chosenText === null ? [] : [chosenText]}
+					onToggle={(value) => {
+						const { texted, replied } =
+							chosenText === value
+								? NO_HISTORY_FILTER
+								: TEXTS[value];
+						draft = { ...draft, texted, replied };
+					}}
+				/>
+				{#if chosenText !== null && !knowsEveryChat()}
+					<p class="px-1 text-sm text-destructive" role="status">
+						{t("added.private.filter.chatsMissing")}
+					</p>
+				{/if}
+			</section>
 			<section class="flex flex-col gap-2">
 				{@render title(t("added.private.filter.status"))}
 				<ChoiceChips

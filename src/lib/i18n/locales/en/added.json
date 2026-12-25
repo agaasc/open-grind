@@ -330,6 +330,8 @@
 			"texts": "Texts",
 			"texted": "Have texted before",
 			"notTexted": "Have not texted before",
+			"replied": "He replied",
+			"noReply": "I texted, no reply",
 			"status": "Status",
 			"note": "Grindr can’t filter by these, so the app checks the people it has loaded.",
 			"chatsMissing": "Older chats are still loading, so someone you texted long ago may be missing here.",

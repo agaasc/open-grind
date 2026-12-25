@@ -332,8 +332,10 @@ export interface Messages {
 	"added.private.filter.hookedUp": undefined;
 	"added.private.filter.hookups": undefined;
 	"added.private.filter.more": undefined;
+	"added.private.filter.noReply": undefined;
 	"added.private.filter.notTexted": undefined;
 	"added.private.filter.note": undefined;
+	"added.private.filter.replied": undefined;
 	"added.private.filter.shown": { checked: string; shown: string };
 	"added.private.filter.status": undefined;
 	"added.private.filter.texted": undefined;
