@@ -92,7 +92,7 @@ async function releaseHiddenAccount({
 	);
 }
 
-async function releaseAccount({
+export async function releaseAccount({
 	until = Number.POSITIVE_INFINITY,
 }: { until?: number } = {}): Promise<void> {
 	for (const release of releases) {

@@ -28,6 +28,7 @@ use crate::uikit::{observe, with_webview, Observer};
 
 const SERVICE: &str = "org.opengrind.private-history";
 const ACCOUNT: &str = if cfg!(demo) { "demo" } else { "secret" };
+const SWITCH_SERVICE: &str = "org.opengrind.account-switch";
 const SHAKEN: &str = "private-history-shaken";
 
 const ITEM_NOT_FOUND: i32 = -25300;
@@ -52,11 +53,43 @@ fn refused(error: security_framework::base::Error) -> PrivateHistoryError {
 
 /// Shows Face ID, so it must not run on the main thread.
 pub fn load() -> Outcome<Vec<u8>> {
-	generic_password(PasswordOptions::new_generic_password(SERVICE, ACCOUNT))
-		.map_err(refused)
+	load_of(SERVICE)
 }
 
 pub fn save(secret: &[u8], protection: Protection) -> Outcome<()> {
+	save_of(SERVICE, secret, protection)
+}
+
+pub fn delete() -> Outcome<()> {
+	delete_of(SERVICE)
+}
+
+/// Asks before switching to another account. Nothing in it is a secret.
+pub fn guard_switching(enabled: bool) -> Outcome<()> {
+	if !enabled {
+		return delete_of(SWITCH_SERVICE);
+	}
+	let protection = Protection {
+		current_biometrics_only: false,
+		passcode: true,
+	};
+	save_of(SWITCH_SERVICE, b"asked", protection)
+}
+
+pub fn confirm_switching() -> Outcome<()> {
+	load_of(SWITCH_SERVICE).map(drop)
+}
+
+fn load_of(service: &str) -> Outcome<Vec<u8>> {
+	generic_password(PasswordOptions::new_generic_password(service, ACCOUNT))
+		.map_err(refused)
+}
+
+fn save_of(
+	service: &str,
+	secret: &[u8],
+	protection: Protection,
+) -> Outcome<()> {
 	let mut guard = if protection.current_biometrics_only {
 		AccessControlOptions::BIOMETRY_CURRENT_SET
 	} else {
@@ -72,14 +105,14 @@ pub fn save(secret: &[u8], protection: Protection) -> Outcome<()> {
 	)
 	.map_err(|_| PrivateHistoryError::NoDeviceLock)?;
 	// An item keeps the guard it was made with, so it is made anew.
-	delete()?;
-	let mut options = PasswordOptions::new_generic_password(SERVICE, ACCOUNT);
+	delete_of(service)?;
+	let mut options = PasswordOptions::new_generic_password(service, ACCOUNT);
 	options.set_access_control(guard);
 	set_generic_password_options(secret, options).map_err(refused)
 }
 
-pub fn delete() -> Outcome<()> {
-	match delete_generic_password(SERVICE, ACCOUNT) {
+fn delete_of(service: &str) -> Outcome<()> {
+	match delete_generic_password(service, ACCOUNT) {
 		Err(error) if error.code() != ITEM_NOT_FOUND => Err(refused(error)),
 		_ => Ok(()),
 	}
