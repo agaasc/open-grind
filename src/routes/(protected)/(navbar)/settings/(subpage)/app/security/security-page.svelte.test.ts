@@ -4,11 +4,17 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
-const disguise = vi.hoisted(() => ({ available: false }));
+const disguise = vi.hoisted(() => ({
+	available: false,
+	homeScreen: false,
+}));
 
 vi.mock("svelte-sonner", () => ({ toast }));
 vi.mock("#lib/platform/disguise.svelte.ts", () => ({
 	disguiseAvailable: () => disguise.available,
+}));
+vi.mock("#lib/platform/home-screen.ts", () => ({
+	homeScreenIconAvailable: () => disguise.homeScreen,
 }));
 
 import ToastUnimplemented from "#lib/components/feedback/ToastUnimplemented.svelte";
@@ -18,6 +24,7 @@ afterEach(() => {
 	cleanup();
 	toast.mockReset();
 	disguise.available = false;
+	disguise.homeScreen = false;
 });
 
 describe("the Security settings", () => {
@@ -29,6 +36,15 @@ describe("the Security settings", () => {
 			screen.getAllByRole("link").map((link) => link.textContent.trim()),
 		).toEqual(["Discreet App Icon", "PIN"]);
 		expect(screen.queryAllByRole("heading")).toEqual([]);
+	});
+
+	it("list the name and icon for the Home Screen on iOS", () => {
+		disguise.homeScreen = true;
+		render(SecurityPage);
+
+		expect(
+			screen.getAllByRole("link").map((link) => link.textContent.trim()),
+		).toEqual(["Name and Icon", "PIN"]);
 	});
 
 	it("leave out the discreet app icon where the system can’t change the icon", () => {

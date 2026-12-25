@@ -160,6 +160,18 @@ export interface Messages {
 	"added.favorites.title": undefined;
 	"added.favorites.waiting": undefined;
 	"added.favorites.waitingExplain": undefined;
+	"added.homeScreen.add": undefined;
+	"added.homeScreen.description": undefined;
+	"added.homeScreen.failed": undefined;
+	"added.homeScreen.limits": undefined;
+	"added.homeScreen.name": undefined;
+	"added.homeScreen.own": undefined;
+	"added.homeScreen.photo": undefined;
+	"added.homeScreen.pictureFailed": undefined;
+	"added.homeScreen.steps.allow": undefined;
+	"added.homeScreen.steps.hide": undefined;
+	"added.homeScreen.steps.install": undefined;
+	"added.homeScreen.title": undefined;
 	"added.hookbook.delete": undefined;
 	"added.hookbook.done": undefined;
 	"added.hookbook.failedMedia": { count: number };

@@ -23,6 +23,7 @@ mod disguise;
 mod error;
 mod haptics;
 mod hex;
+mod home_screen;
 #[cfg(target_os = "android")]
 mod keyboard_media;
 pub mod media;
@@ -386,6 +387,7 @@ pub fn run() {
             disguise::disguise_select,
             disguise::disguise_take_resume,
             disguise::disguise_previews,
+            home_screen::home_screen_icon_add,
             #[cfg(any(target_os = "android", desktop))]
             api::update::commands::updater_capability,
             #[cfg(any(target_os = "android", desktop))]
