@@ -6,6 +6,8 @@ pub(super) const PRIVATE_HISTORY_KEY: &str = "private-history-key";
 pub(super) const ARCHIVE_KEY: &str = "archive-key";
 pub(super) const ARCHIVE_SEED: &str = "archive-seed";
 pub(super) const OTHER_ACCOUNTS: &str = "other-accounts";
+#[cfg(not(target_os = "ios"))]
+pub(super) const PHOTO_VAULT_KEY: &str = "photo-vault-key";
 pub(super) const LOCAL_LIST_KEY: &str = "local-list-key";
 
 use crate::api::auth::accounts::OtherAccount;
@@ -329,6 +331,21 @@ impl ArchiveSeedStorage {
 
 	pub fn delete() -> Result<(), AppError> {
 		delete_secret(ARCHIVE_SEED)
+	}
+}
+
+/// The secret of the photo vault where the platform has no biometric lock.
+#[cfg(not(target_os = "ios"))]
+pub struct PhotoVaultKeyStorage;
+
+#[cfg(not(target_os = "ios"))]
+impl PhotoVaultKeyStorage {
+	pub fn load() -> Result<Option<Vec<u8>>, AppError> {
+		load_secret(PHOTO_VAULT_KEY)
+	}
+
+	pub fn save(secret: &[u8]) -> Result<(), AppError> {
+		save_secret(PHOTO_VAULT_KEY, secret)
 	}
 }
 

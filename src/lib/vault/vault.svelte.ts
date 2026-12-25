@@ -1,0 +1,59 @@
+import z from "zod";
+
+import { nativeVaultStore } from "./store";
+import { VaultState } from "./vault-state.svelte";
+
+export const vault = new VaultState({ store: nativeVaultStore });
+
+const MEMORY = "photo-vault";
+const settingsSchema = z.object({
+	lockOnLeave: z.boolean().catch(true),
+	cover: z.boolean().catch(true),
+	backup: z.boolean().catch(false),
+	sync: z.boolean().catch(false),
+	/** Knows that a copy in the Photos app is not protected. */
+	warned: z.boolean().catch(false),
+});
+type VaultSettings = z.infer<typeof settingsSchema>;
+
+function remembered(): VaultSettings {
+	try {
+		return settingsSchema.parse(
+			JSON.parse(localStorage.getItem(MEMORY) ?? "{}"),
+		);
+	} catch {
+		return settingsSchema.parse({});
+	}
+}
+
+let settings = $state.raw(remembered());
+
+/** These belong to this device only. */
+export const vaultSettings = (): VaultSettings => settings;
+
+export function setVaultSettings(changed: Partial<VaultSettings>): void {
+	settings = { ...settings, ...changed };
+	try {
+		localStorage.setItem(MEMORY, JSON.stringify(settings));
+	} catch (error) {
+		console.error(error);
+	}
+	if (changed.cover !== undefined) applyCover();
+}
+
+function applyCover(): void {
+	nativeVaultStore
+		.cover(settings.cover)
+		.catch((error: unknown) => console.error(error));
+}
+
+/** Locks when the app is left. */
+export function guardVault(): () => void {
+	applyCover();
+	const watch = () => {
+		if (document.visibilityState === "hidden" && settings.lockOnLeave)
+			vault.lock();
+	};
+	document.addEventListener("visibilitychange", watch);
+	return () => document.removeEventListener("visibilitychange", watch);
+}

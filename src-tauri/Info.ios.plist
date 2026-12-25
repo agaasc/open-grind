@@ -302,6 +302,8 @@
 	<string>Open Grind uses your location to show nearby profiles on the Grid and, when you choose, to share it in a chat.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Open Grind uses your camera to scan the QR code of another device of yours.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Open Grind adds photos you choose to your photo library.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Open Grind uses your microphone to record voice messages you send in a chat.</string>
 	<key>UIApplicationSceneManifest</key>

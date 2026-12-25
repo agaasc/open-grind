@@ -1,0 +1,71 @@
+import { convertFileSrc } from "@tauri-apps/api/core";
+import z from "zod";
+
+import { addedMediaSchema, call } from "#lib/private-history/store.ts";
+import {
+	readVaultItems,
+	recordOf,
+	type VaultItem,
+	type VaultSource,
+} from "./model";
+
+const keptSchema = z.intersection(
+	addedMediaSchema,
+	z.object({ size: z.number() }),
+);
+export type KeptFile = z.infer<typeof keptSchema>;
+
+export type VaultStore = {
+	state(): Promise<{ available: boolean; setUp: boolean }>;
+	/** Asks for Face ID, and makes the vault the first time. */
+	open(): Promise<VaultItem[]>;
+	lock(): Promise<void>;
+	cover(enabled: boolean): Promise<void>;
+	/** Fetches one from Grindr and seals it. */
+	keep(options: { id: string; source: VaultSource }): Promise<KeptFile>;
+	write(item: VaultItem): Promise<void>;
+	remove(ids: string[]): Promise<void>;
+	startOver(): Promise<void>;
+	/** False when the person closed the sheet. */
+	letOut(options: {
+		ids: string[];
+		way: "photos" | "share";
+	}): Promise<boolean>;
+};
+
+export const nativeVaultStore: VaultStore = {
+	state: () => call("photo_vault_state"),
+	open: async () => {
+		const bytes = await call<ArrayBuffer | number[]>("photo_vault_open");
+		return readVaultItems(
+			JSON.parse(new TextDecoder().decode(new Uint8Array(bytes))),
+		);
+	},
+	lock: () => call("photo_vault_lock"),
+	cover: (enabled) => call("photo_vault_cover", { enabled }),
+	keep: async ({ id, source: { url, video } }) =>
+		keptSchema.parse(await call("photo_vault_keep", { id, url, video })),
+	write: (item) =>
+		call("photo_vault_write", {
+			record: recordOf(item.id),
+			content: JSON.stringify(item),
+		}),
+	remove: (ids) =>
+		call("photo_vault_remove", {
+			items: ids.map((id) => ({ record: recordOf(id), media: id })),
+		}),
+	startOver: () => call("photo_vault_start_over"),
+	letOut: async (options) =>
+		z.boolean().parse(await call("photo_vault_let_out", options)),
+};
+
+/** Answers only while the vault is open. */
+export function vaultMediaUrl({
+	id,
+	small = false,
+}: {
+	id: string;
+	small?: boolean;
+}): string {
+	return convertFileSrc(`k${id}${small ? ".small" : ""}`, "ogmedia");
+}

@@ -7,7 +7,7 @@ const RECORD: &str = "{\"kind\":\"person\",\"id\":\"x\",\"updatedAt\":5}";
 fn backup(dir: &ScratchDir, files: &Files, by: u8) -> PathBuf {
 	let path = dir.join("backup");
 	let key = secret(by).archive_key();
-	write_backup(&path, files, &key, Some("{\"units\":1}"), true).unwrap();
+	write_backup(&path, files, &key, Some("{\"units\":1}"), true, None).unwrap();
 	path
 }
 
@@ -90,4 +90,40 @@ fn a_file_of_favorites_is_told_from_a_backup() {
 	let (_a, there) = files();
 	let mut other = open_bundle(&backup(&dir, &there, 1)).unwrap();
 	assert!(other.part(FAVORITES).unwrap().is_none());
+}
+
+#[test]
+fn the_photo_vault_travels_with_a_backup_under_its_own_secret() {
+	let (_a, history) = files();
+	history.start(&secret(1)).unwrap();
+	let (_b, theirs) = files();
+	theirs.start(&secret(3)).unwrap();
+	let photo = "{\"kind\":\"photo\",\"id\":\"p\",\"updatedAt\":5,\"media\":[{\"id\":\"p\"}]}";
+	theirs.write(&secret(3), "photo:p", photo.as_bytes()).unwrap();
+	theirs.write_media(&secret(3), "p", b"\xFF\xD8photo").unwrap();
+	let vault = Vault {
+		files: theirs,
+		secret: secret(3),
+	};
+	let dir = ScratchDir::new();
+	let path = dir.join("backup");
+	let key = secret(1).archive_key();
+	write_backup(&path, &history, &key, None, true, Some(&vault)).unwrap();
+
+	let mut bundle = open_bundle(&path).unwrap();
+	assert_eq!(bundle.size_of(RECORDS_DIR), 0);
+	let sealed = bundle.part(VAULT_KEY).unwrap().unwrap();
+	assert!(vault_secret(&sealed, &secret(2).archive_key()).is_err());
+	let found = vault_secret(&sealed, &key).unwrap();
+	let (_c, here) = files();
+	here.start(&secret(4)).unwrap();
+	assert!(here
+		.merge_from(&secret(4), &mut VaultParts(&mut bundle), &found, true)
+		.unwrap());
+	assert_eq!(
+		here.load(&secret(4)).unwrap(),
+		format!("[{photo}]").as_bytes()
+	);
+	let photo = here.read_media(&secret(4), "p").unwrap();
+	assert_eq!(photo.as_ref(), b"\xFF\xD8photo");
 }

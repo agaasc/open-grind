@@ -40,13 +40,14 @@ use stream::serve_streamed;
 use target::{decode_target, Target};
 
 use buffered::read_media;
-pub use buffered::read_photo;
+pub use buffered::{download, read_photo};
 #[cfg(target_os = "linux")]
 pub use element::{serve_element_opens, WEBKIT_EXTENSIONS};
 
 pub const SCHEME: &str = "ogmedia";
 
 const PRIVATE: &str = "/p";
+const VAULT: &str = "/k";
 const MAX_MEDIA_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SHOWN_IMAGE_BYTES: usize = match HOST {
 	Host::AndroidWebView => MAX_MEDIA_BYTES,
@@ -206,12 +207,15 @@ async fn answer<R: Runtime>(
 			.get(header::RANGE)
 			.and_then(|value| value.to_str().ok())
 			.map(str::to_owned);
-		match request.uri().path().strip_prefix(PRIVATE) {
-			Some(id) => serve_private(app, id, range, is_head).await,
-			None => {
-				let target = decode_target(request.uri().path());
-				serve(app, target, range, is_head).await
-			}
+		let path = request.uri().path();
+		if let Some(id) = path.strip_prefix(PRIVATE) {
+			let read = crate::private_history::media::read(app, id.to_owned());
+			serve_private(read.await, range, is_head)
+		} else if let Some(id) = path.strip_prefix(VAULT) {
+			let read = crate::photo_vault::read(app, id.to_owned());
+			serve_private(read.await, range, is_head)
+		} else {
+			serve(app, decode_target(path), range, is_head).await
 		}
 	} else {
 		refused(StatusCode::METHOD_NOT_ALLOWED)
@@ -223,14 +227,12 @@ async fn answer<R: Runtime>(
 	response
 }
 
-/// From the private history, which answers only while it is open.
-async fn serve_private<R: Runtime>(
-	app: &AppHandle<R>,
-	id: &str,
+/// What is sealed on this device, which answers only while it is open.
+fn serve_private(
+	read: Option<(&'static str, grindr::Bytes)>,
 	range: Option<String>,
 	is_head: bool,
 ) -> Response<Vec<u8>> {
-	let read = crate::private_history::media::read(app, id.to_owned()).await;
 	let Some((content_type, body)) = read else {
 		return refused(StatusCode::NOT_FOUND);
 	};

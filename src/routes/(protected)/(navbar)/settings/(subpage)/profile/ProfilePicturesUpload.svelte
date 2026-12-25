@@ -1,4 +1,5 @@
 <script lang="ts">
+	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
 	import { toast } from "svelte-sonner";
 
 	import { httpStatusOf } from "#lib/api/api-error.ts";
@@ -9,6 +10,10 @@
 	} from "#lib/api/users/profiles.ts";
 	import PreviousUploadsSheet from "#lib/components/media-sheet/PreviousUploadsSheet.svelte";
 	import MediaSlotGrid from "#lib/components/shared/MediaSlotGrid.svelte";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import SaveToVaultDialog, {
+		type Savable,
+	} from "#lib/components/vault/SaveToVaultDialog.svelte";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { PROFILE_PHOTO_AWAITING_REVIEW } from "#lib/model/users/profiles.ts";
@@ -23,6 +28,10 @@
 	} from "#lib/platform/media-picker.ts";
 	import { profileMediaUrl } from "#lib/util/media.ts";
 	import { moveItem } from "#lib/util/reorder.ts";
+	import {
+		profilePhotoSource,
+		profilePhotosGroup,
+	} from "#lib/vault/sources.ts";
 	import { maxProfilePhotos } from "./options";
 
 	type PreviousUpload = { mediaHash: string; state: number };
@@ -42,6 +51,23 @@
 	let uploading = $state<string[]>([]);
 	let adding = $state(false);
 	let sheetOpen = $state(false);
+	let savingToVault = $state(false);
+
+	async function savable(): Promise<Savable> {
+		const { medias: uploaded } = await getProfileUploadedPhotos({
+			selected: false,
+		});
+		const hashes = new Set(
+			[...medias, ...uploaded].map(({ mediaHash }) => mediaHash),
+		);
+		return {
+			group: profilePhotosGroup(ourProfileId),
+			items: [...hashes].map((mediaHash) => ({
+				...profilePhotoSource(mediaHash),
+				thumb: profileMediaUrl({ mediaHash, size: "thumb" }),
+			})),
+		};
+	}
 	let mounted = true;
 
 	$effect(() => () => {
@@ -222,6 +248,12 @@
 	onReorder={({ from, to }) =>
 		(medias = moveItem({ items: medias, from, to }))}
 />
+
+<Button variant="ghost" onclick={() => (savingToVault = true)}>
+	<VaultIcon class="size-5" />
+	{t("added.vault.save.action")}
+</Button>
+<SaveToVaultDialog bind:open={savingToVault} load={savable} />
 
 <PreviousUploadsSheet
 	bind:open={sheetOpen}

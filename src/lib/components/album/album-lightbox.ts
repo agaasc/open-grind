@@ -23,6 +23,7 @@ import {
 } from "#lib/util/photoswipe/index.ts";
 import { applyPhotoSwipeReply } from "#lib/util/photoswipe/reply.ts";
 import type { AlbumReplyTarget } from "#lib/model/messaging/messages.ts";
+import { applyKeepButtons } from "#lib/vault/keep-buttons.ts";
 import { hasNoPlaysLeft, isVideoContent } from "./album";
 import NoPlaysLeftSlide from "./NoPlaysLeftSlide.svelte";
 
@@ -142,6 +143,7 @@ export function openAlbumLightbox({
 	slides,
 	onreply,
 	onreact,
+	onkeep,
 	signal,
 	onClosed,
 }: {
@@ -150,6 +152,7 @@ export function openAlbumLightbox({
 	slides: AlbumSlide[];
 	onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 	onreact?: (slide: AlbumSlide) => void;
+	onkeep?: (slide?: AlbumSlide) => void;
 	signal: AbortSignal;
 	onClosed: () => void;
 }): Promise<void> {
@@ -182,6 +185,11 @@ export function openAlbumLightbox({
 			return { src: slide.url, poster: slide.coverUrl };
 		},
 		configure: (lightbox) => {
+			if (onkeep)
+				applyKeepButtons(lightbox, {
+					all: () => onkeep(),
+					one: (index) => onkeep(slides[index]),
+				});
 			if (onreply || onreact)
 				applyPhotoSwipeReply(lightbox, {
 					label: "media.lightbox.reply.a11y.albumItem",

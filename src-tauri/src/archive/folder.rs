@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, SystemTime};
 
-use super::{Key, PROOF, SETTINGS};
+use super::{Key, PROOF, SETTINGS, VAULT_KEY};
 use crate::chat_cache::{entries, file_name, open, remove_any, seal};
 use crate::private_history::merge::{MEDIA_DIR, RECORDS_DIR};
 use crate::private_history::secret::Secret;
@@ -153,6 +153,22 @@ impl<R: Reach> Folder<R> {
 				Ok(self.write("", PROOF, &proof)?)
 			}
 		}
+	}
+
+	/// The part of it that belongs to the photo vault.
+	pub fn vault(self) -> Self {
+		Self {
+			root: self.root.join("vault"),
+			..self
+		}
+	}
+
+	pub fn vault_key(&self) -> io::Result<Option<Vec<u8>>> {
+		self.read("", VAULT_KEY)
+	}
+
+	pub fn save_vault_key(&self, sealed: &[u8]) -> io::Result<()> {
+		self.write("", VAULT_KEY, sealed)
 	}
 
 	pub fn has_records(&self) -> io::Result<bool> {

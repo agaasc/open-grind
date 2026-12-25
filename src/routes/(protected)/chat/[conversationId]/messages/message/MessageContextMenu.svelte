@@ -7,6 +7,7 @@
 	import EyeSlashIcon from "phosphor-svelte/lib/EyeSlashIcon";
 	import FlagIcon from "phosphor-svelte/lib/FlagIcon";
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
+	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
 	import WarningCircleIcon from "phosphor-svelte/lib/WarningCircleIcon";
 	import type { ComponentProps } from "svelte";
 
@@ -27,6 +28,7 @@
 		onUnsend,
 		onStopSharing,
 		onShareAgain,
+		onKeep,
 		onRetry,
 		onCopyError,
 		onReply,
@@ -41,6 +43,7 @@
 		onUnsend?: () => void;
 		onStopSharing?: () => void;
 		onShareAgain?: () => void;
+		onKeep?: () => void;
 		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
@@ -184,6 +187,19 @@
 			>
 				<EyeIcon />
 				{t("added.albumAccess.again")}
+			</Button>
+		{/if}
+		{#if onKeep}
+			<Button
+				variant="ghost"
+				role="menuitem"
+				onclick={() => {
+					onKeep();
+					props.onClose();
+				}}
+			>
+				<VaultIcon />
+				{t("added.vault.keep.action")}
 			</Button>
 		{/if}
 		{#if onDelete}

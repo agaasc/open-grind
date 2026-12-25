@@ -1,0 +1,79 @@
+import type { Page } from "@playwright/test";
+
+/** Answers the photo vault's native commands from memory. */
+export async function installPhotoVaultShim(page: Page): Promise<void> {
+	await page.addInitScript(() => {
+		const records = new Map<string, string>();
+		const log = {
+			refuse: null as string | null,
+			letOut: [] as unknown[],
+			kept: [] as string[],
+		};
+		Object.assign(window, { __vault: log });
+		let unlocked = false;
+		const internals = (
+			window as unknown as {
+				__TAURI_INTERNALS__: {
+					convertFileSrc: (path: string) => string;
+					invoke: (cmd: string, args?: unknown) => Promise<unknown>;
+				};
+			}
+		).__TAURI_INTERNALS__;
+		internals.convertFileSrc = (path) => `http://ogmedia.localhost/${path}`;
+		const others = internals.invoke;
+		internals.invoke = (cmd, args) => {
+			const given = (args ?? {}) as {
+				record: string;
+				content: string;
+				url: string;
+				video: boolean;
+				items: { record: string }[];
+			};
+			if (!cmd.startsWith("photo_vault_")) return others(cmd, args);
+			switch (cmd.slice("photo_vault_".length)) {
+				case "open":
+					if (log.refuse) return Promise.reject(log.refuse);
+					unlocked = true;
+					return Promise.resolve(
+						new TextEncoder().encode(
+							`[${[...records.values()].join(",")}]`,
+						).buffer,
+					);
+				case "lock":
+					unlocked = false;
+					return Promise.resolve(null);
+				case "keep":
+					if (!unlocked) return Promise.reject("locked");
+					log.kept.push(given.url);
+					return new Promise((resolve) =>
+						setTimeout(
+							() =>
+								resolve({
+									...{
+										kind: given.video ? "video" : "photo",
+									},
+									...{
+										width: 96,
+										height: 96,
+										size: 2_400_000,
+									},
+								}),
+							60,
+						),
+					);
+				case "write":
+					records.set(given.record, given.content);
+					return Promise.resolve(null);
+				case "remove":
+					for (const { record } of given.items)
+						records.delete(record);
+					return Promise.resolve(null);
+				case "let_out":
+					log.letOut.push(args);
+					return Promise.resolve(true);
+				default:
+					return Promise.resolve(null);
+			}
+		};
+	});
+}

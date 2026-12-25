@@ -32,6 +32,7 @@
 		onexpired,
 		onreply,
 		onreact,
+		onkeep,
 		children,
 	}: {
 		albumId: number;
@@ -46,6 +47,8 @@
 		attach?: Attachment<HTMLElement>;
 		onexpired?: () => Promise<void>;
 		onreact?: (slide: AlbumSlide) => void;
+		/** Without a slide it is the whole album. */
+		onkeep?: (slide?: AlbumSlide) => void;
 		onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 		children?: Snippet;
 	} = $props();
@@ -106,6 +109,7 @@
 			slides,
 			onreply,
 			onreact,
+			onkeep,
 			signal: controller.signal,
 			onClosed: () => (preview = { status: "idle" }),
 		}).catch((error: unknown) => {

@@ -10,6 +10,8 @@ import {
 	draftFromAlbumContent,
 	draftFromAlbumReaction,
 } from "#lib/model/messaging/messages.ts";
+import { keepReceivedAlbum } from "#lib/vault/keep-album.ts";
+import { sharedWithoutLimit } from "#lib/vault/sources.ts";
 import { getConversationState } from "../../conversation-state.svelte";
 
 type AlbumBody =
@@ -54,6 +56,30 @@ export class AlbumMessageState {
 			}) ?? viewable
 		);
 	}
+
+	/** Only what was shared without a limit. */
+	get canKeep() {
+		const message = this.#message();
+		return (
+			this.canReply &&
+			"expirationType" in message &&
+			sharedWithoutLimit(message)
+		);
+	}
+
+	/** The whole album, or one item of it. */
+	readonly keep = (slide?: AlbumSlide) => {
+		const { profile } = this.#conversation;
+		if (profile === null) return;
+		void keepReceivedAlbum(
+			{
+				albumId: this.#message().albumId,
+				ownerProfileId: profile.profileId,
+				person: profile.name,
+			},
+			slide === undefined ? undefined : String(slide.contentId),
+		);
+	};
 
 	readonly reply = ({ slide, text }: { slide: AlbumSlide; text: string }) => {
 		this.#conversation.send(
