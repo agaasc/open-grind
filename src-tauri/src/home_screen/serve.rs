@@ -1,12 +1,17 @@
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-const OFFERED_FOR: Duration = Duration::from_secs(25);
+/// iOS gives an app behind another one about 30 seconds.
+const OFFERED_FOR: Duration = Duration::from_secs(28);
 /// Safari asks once to look and once more to load.
 const AFTER_TAKEN: Duration = Duration::from_secs(8);
 const LONGEST_REQUEST: usize = 8 * 1024;
-const PATIENCE: Duration = Duration::from_secs(2);
+const PATIENCE: Duration = Duration::from_secs(5);
+/// How a TLS connection begins. Safari tries that first, and only once it is
+/// refused, asks again without it.
+const TLS_HANDSHAKE: u8 = 0x16;
 
 /// One file, for a short time, on this device only, at an address nobody can guess.
 pub struct Offer {
@@ -40,20 +45,30 @@ impl Offer {
 
 	#[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
 	pub fn until_taken(&self) {
+		let taken = AtomicBool::new(false);
 		let mut until = Instant::now() + OFFERED_FOR;
-		while Instant::now() < until {
-			match self.listener.accept() {
-				Ok((stream, _)) => {
-					if self.answer(stream).unwrap_or(false) {
-						until = until.min(Instant::now() + AFTER_TAKEN);
+		// Safari also opens connections that it never uses, so none may hold
+		// up another one.
+		std::thread::scope(|scope| {
+			while Instant::now() < until {
+				match self.listener.accept() {
+					Ok((stream, _)) => {
+						scope.spawn(|| {
+							if self.answer(stream).unwrap_or(false) {
+								taken.store(true, Ordering::SeqCst);
+							}
+						});
 					}
+					Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
+						std::thread::sleep(Duration::from_millis(50));
+					}
+					Err(_) => return,
 				}
-				Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
-					std::thread::sleep(Duration::from_millis(50));
+				if taken.swap(false, Ordering::SeqCst) {
+					until = until.min(Instant::now() + AFTER_TAKEN);
 				}
-				Err(_) => return,
 			}
-		}
+		});
 	}
 
 	fn answer(&self, mut stream: TcpStream) -> io::Result<bool> {
@@ -67,6 +82,9 @@ impl Offer {
 		{
 			match stream.read(&mut part)? {
 				0 => break,
+				_ if request.is_empty() && part[0] == TLS_HANDSHAKE => {
+					return Ok(false);
+				}
 				read => request.extend_from_slice(&part[..read]),
 			}
 		}
@@ -118,7 +136,15 @@ mod tests {
 		assert!(address.starts_with("http://127.0.0.1:"));
 		let path = address.splitn(4, '/').nth(3).unwrap().to_owned();
 		std::thread::spawn(move || offer.until_taken());
+		// Neither an idle connection nor an attempt at TLS holds it up.
+		let host = address.split('/').nth(2).unwrap();
+		let _idle = TcpStream::connect(host).unwrap();
+		let mut secure = TcpStream::connect(host).unwrap();
+		secure.write_all(&[TLS_HANDSHAKE, 3, 1, 2, 0]).unwrap();
+		let asked = Instant::now();
+		assert_eq!(secure.read(&mut [0; 8]).unwrap_or(0), 0);
 		assert!(ask(&address, "/").starts_with("HTTP/1.1 404"));
+		assert!(asked.elapsed() < PATIENCE);
 		let answer = ask(&address, &format!("/{path}"));
 		assert!(answer.contains("application/x-apple-aspen-config"));
 		assert!(answer.ends_with("the profile"));
