@@ -1,0 +1,307 @@
+<script lang="ts">
+	import CheckIcon from "phosphor-svelte/lib/CheckIcon";
+	import PlusIcon from "phosphor-svelte/lib/PlusIcon";
+	import { toast } from "svelte-sonner";
+
+	import { showErrorToast } from "#lib/api/error-toast.ts";
+	import { getProfile, onProfileEdit } from "#lib/api/users/profiles.ts";
+	import { getTags } from "#lib/api/users/tags.ts";
+	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
+	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
+	import { t } from "#lib/i18n/index.ts";
+	import {
+		type Profile,
+		SexualPosition,
+		sexualPositionSchema,
+		sexualPositions,
+	} from "#lib/model/users/profiles.ts";
+	import {
+		isWorn,
+		type Looks,
+		looksOf,
+		type Mood,
+	} from "#lib/moods/model.ts";
+	import { moodsOf, saveMood } from "#lib/moods/moods.svelte.ts";
+	import {
+		wear,
+		type WearResult,
+		wornWithoutTrouble,
+	} from "#lib/moods/wear.ts";
+	import { profileMediaUrl } from "#lib/util/media.ts";
+	import { buildTagOptions } from "../profile/options";
+	import MoodResult from "./MoodResult.svelte";
+
+	const { data }: import("./$types").PageProps = $props();
+
+	const profileId = $derived(data.ourProfileId);
+	const moods = $derived(moodsOf(profileId));
+
+	let profile = $state.raw<Profile | null>(null);
+	let failed = $state(false);
+	let tagLabel = $state.raw<(key: string) => string | undefined>(
+		() => undefined,
+	);
+	let seenId = $state<string | null>(null);
+	let busy = $state(false);
+	let result = $state.raw<{ mood: string; outcome: WearResult } | null>(null);
+
+	async function load(id: number) {
+		try {
+			profile = await getProfile(id);
+		} catch (error) {
+			console.error(error);
+			failed = true;
+		}
+	}
+
+	$effect(() => {
+		void load(profileId);
+		return onProfileEdit((edit) => {
+			if (edit.profileId === profileId) void load(profileId);
+		});
+	});
+
+	void getTags()
+		.then((tags) => {
+			({ resolveLabel: tagLabel } = buildTagOptions({
+				tags,
+				isOffered: () => true,
+			}));
+		})
+		.catch(console.error);
+
+	const worn = $derived(
+		moods.find((looks) => profile !== null && isWorn({ looks, profile })) ??
+			null,
+	);
+	const seen = $derived(
+		moods.find(({ id }) => id === seenId) ?? worn ?? moods[0] ?? null,
+	);
+	const photos = $derived(
+		seen === null || seen.photos.length > 0
+			? (seen?.photos ?? [])
+			: (profile?.medias ?? []).map(({ mediaHash }) => mediaHash),
+	);
+	const position = $derived(
+		sexualPositionSchema.safeParse(seen?.sexualPosition).data ?? null,
+	);
+
+	async function use(name: string, looks: Looks) {
+		busy = true;
+		try {
+			const outcome = await wear({ profileId, looks });
+			if (wornWithoutTrouble(outcome)) {
+				result = null;
+				toast.success(t("added.moods.done", { name }));
+			} else result = { mood: name, outcome };
+		} catch (error) {
+			console.error(error);
+			showErrorToast({ label: t("added.moods.loadFailed"), error });
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function goBack(before: Looks) {
+		result = null;
+		busy = true;
+		try {
+			await wear({ profileId, looks: before });
+		} catch (error) {
+			console.error(error);
+			showErrorToast({ label: t("added.moods.loadFailed"), error });
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function start(from: Profile) {
+		const looks = looksOf(from);
+		const starters: Pick<Mood, "name" | "sexualPosition">[] = [
+			{
+				name: t("added.moods.starter.bottom"),
+				sexualPosition: SexualPosition.Bottom,
+			},
+			{
+				name: t("added.moods.starter.vers"),
+				sexualPosition: SexualPosition.Versatile,
+			},
+			{
+				name: t("added.moods.starter.top"),
+				sexualPosition: SexualPosition.Top,
+			},
+		];
+		try {
+			for (const starter of starters)
+				await saveMood({
+					profileId,
+					mood: { ...looks, ...starter, id: crypto.randomUUID() },
+				});
+		} catch (error) {
+			console.error(error);
+			showErrorToast({ label: t("added.moods.saveFailed"), error });
+		}
+	}
+</script>
+
+{#if failed}
+	<p class="px-1 py-8 text-center text-destructive">
+		{t("added.moods.loadFailed")}
+	</p>
+{:else if profile === null}
+	<Skeleton class="h-120 w-full rounded-2xl" />
+{:else if seen === null}
+	{@const current = profile}
+	<section class="flex flex-col gap-4 rounded-2xl border p-5">
+		<h2 class="text-lg font-semibold">{t("added.moods.empty.title")}</h2>
+		<p class="text-sm text-muted-foreground">
+			{t("added.moods.empty.description")}
+		</p>
+		<Button size="lg" onclick={() => void start(current)}>
+			{t("added.moods.empty.start")}
+		</Button>
+		<p class="text-sm text-muted-foreground">
+			{t("added.moods.empty.startHint")}
+		</p>
+		<Button size="lg" variant="secondary" href="/settings/moods/new">
+			{t("added.moods.new")}
+		</Button>
+	</section>
+{:else}
+	<section
+		aria-label={t("added.moods.preview")}
+		data-slot="mood-preview"
+		class="flex flex-col overflow-hidden rounded-2xl bg-card"
+	>
+		<div
+			class="relative flex aspect-6/5 snap-x snap-mandatory overflow-x-auto bg-muted"
+		>
+			{#each photos as mediaHash (mediaHash)}
+				<img
+					src={profileMediaUrl({ mediaHash, size: "full" })}
+					alt=""
+					class="size-full shrink-0 snap-center object-cover"
+				/>
+			{:else}
+				<UserAvatar mediaHash={null} own class="size-full" size="lg" />
+			{/each}
+		</div>
+		<div class="flex flex-col gap-3 p-4">
+			<div class="flex flex-col gap-0.5">
+				<div class="flex items-start justify-between gap-2">
+					<h2
+						class="min-w-0 text-xl font-semibold wrap-anywhere"
+						translate="no"
+					>
+						{seen.displayName}
+					</h2>
+					<Button
+						variant="secondary"
+						size="sm"
+						href="/settings/moods/{seen.id}"
+					>
+						{t("added.moods.change")}
+					</Button>
+				</div>
+				{#if position !== null}
+					<span class="font-medium text-primary">
+						{sexualPositions[position]}
+					</span>
+				{/if}
+				<span class="text-sm text-muted-foreground">
+					{seen.photos.length === 0
+						? t("added.moods.photosAsNow")
+						: t("added.moods.photos", {
+								count: seen.photos.length,
+							})}
+				</span>
+			</div>
+			{#if seen.aboutMe !== ""}
+				<p class="whitespace-pre-wrap wrap-anywhere" translate="no">
+					{seen.aboutMe}
+				</p>
+			{/if}
+			{#if seen.profileTags.length > 0}
+				<div class="flex flex-wrap gap-1.5">
+					{#each seen.profileTags as tag (tag)}
+						<span class="rounded-full bg-muted px-3 py-1 text-sm">
+							{tagLabel(tag) ?? tag}
+						</span>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	</section>
+	<div
+		role="group"
+		aria-label={t("added.moods.yours")}
+		class="grid grid-cols-4 gap-2"
+	>
+		{#each moods as mood (mood.id)}
+			{@const photo = mood.photos[0] ?? profile.medias[0]?.mediaHash}
+			<button
+				type="button"
+				aria-pressed={mood.id === seen.id}
+				disabled={busy}
+				onclick={() => (seenId = mood.id)}
+				class="relative flex flex-col gap-1 overflow-hidden rounded-xl border-2 border-transparent bg-card pb-2 text-sm font-medium aria-pressed:border-primary"
+			>
+				<UserAvatar
+					mediaHash={photo ?? null}
+					own
+					class="aspect-square w-full *:rounded-none"
+					size="lg"
+				/>
+				{#if mood.id === worn?.id}
+					<span
+						class="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground"
+					>
+						<CheckIcon weight="bold" class="size-3.5" />
+					</span>
+				{/if}
+				<span class="w-full truncate px-1 text-center" translate="no">
+					{mood.name}
+				</span>
+			</button>
+		{/each}
+		<a
+			href="/settings/moods/new"
+			class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed text-sm font-medium"
+		>
+			<PlusIcon class="size-5" />
+			{t("added.moods.new")}
+		</a>
+	</div>
+	{#if seen.id === worn?.id}
+		<div
+			role="status"
+			class="flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary/50 font-medium text-primary"
+		>
+			<CheckIcon weight="bold" />
+			{t("added.moods.active")}
+		</div>
+	{:else}
+		<Button
+			size="lg"
+			aria-busy={busy}
+			disabled={busy}
+			onclick={() => void use(seen.name, seen)}
+		>
+			{#if busy}<Spinner />{/if}
+			{busy
+				? t("added.moods.changing")
+				: t("added.moods.use", { name: seen.name })}
+		</Button>
+	{/if}
+	<p class="text-center text-sm text-muted-foreground">
+		{t("added.moods.onlyYou")}
+	</p>
+{/if}
+
+<MoodResult
+	{result}
+	onKeep={() => (result = null)}
+	onBack={(before) => void goBack(before)}
+/>

@@ -10,6 +10,7 @@
 	import AccountSettingsLink from "./AccountSettingsLink.svelte";
 	import AlbumsLink from "./AlbumsLink.svelte";
 	import AppSettingsLink from "./AppSettingsLink.svelte";
+	import MoodsLink from "./MoodsLink.svelte";
 	import PrivateHistoryLink from "./PrivateHistoryLink.svelte";
 	import ProfileLink from "./ProfileLink.svelte";
 	import SignOutButton from "./SignOutButton.svelte";
@@ -19,6 +20,7 @@
 
 	const LINK_KEYS = $derived([
 		"profile",
+		"moods",
 		...(privateHistory.open ? ["history"] : []),
 		"albums",
 		"account",
@@ -55,6 +57,7 @@
 					id={data.ourProfileId}
 					{@attach links.item("profile")}
 				/>
+				<MoodsLink {@attach links.item("moods")} />
 				{#if privateHistory.open}
 					<PrivateHistoryLink {@attach links.item("history")} />
 				{/if}
