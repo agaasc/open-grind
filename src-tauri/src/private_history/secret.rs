@@ -37,6 +37,14 @@ impl Secret {
 		digest.finalize().into()
 	}
 
+	/// For what is sealed without Face ID. It does not lead back to the secret.
+	pub fn archive_key(&self) -> Key {
+		let mut digest = Sha256::new();
+		digest.update(b"open-grind archive 1");
+		digest.update(self.0);
+		digest.finalize().into()
+	}
+
 	/// A keyed file name, so that the files do not tell what they are.
 	pub fn name_of(&self, id: &str) -> String {
 		let mut digest = Sha256::new();

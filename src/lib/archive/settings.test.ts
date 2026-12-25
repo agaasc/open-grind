@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+
+import { mergeStamped, readStamped, stampChanges } from "./settings";
+
+const current = {
+	backdropBlurQuality: null,
+	chatCacheEnabled: true,
+	giphyConsent: false,
+	hapticFeedback: true,
+	revealMessageRead: false,
+	revealProfileViews: false,
+	showMatureContent: false,
+	stayOnline: true,
+	units: "metric" as const,
+};
+
+describe("shared settings", () => {
+	it("dates only what was changed since the last look", () => {
+		const first = stampChanges({ current, seen: {}, now: 10 });
+		expect(first.units).toEqual({ value: "metric", at: 0 });
+		const next = stampChanges({
+			current: { ...current, stayOnline: false },
+			seen: first,
+			now: 20,
+		});
+		expect(next.stayOnline).toEqual({ value: false, at: 20 });
+		expect(next.units?.at).toBe(0);
+	});
+
+	it("lets the later change win, setting by setting", () => {
+		const ours = {
+			units: { value: "metric", at: 5 },
+			stayOnline: { value: true, at: 9 },
+		};
+		const theirs = {
+			units: { value: "imperial", at: 7 },
+			stayOnline: { value: false, at: 8 },
+		};
+		expect(mergeStamped(ours, theirs)).toEqual({
+			units: { value: "imperial", at: 7 },
+			stayOnline: { value: true, at: 9 },
+		});
+		expect(mergeStamped(theirs, ours)).toEqual(mergeStamped(ours, theirs));
+	});
+
+	it("keeps a new device from overwriting an old one", () => {
+		const fresh = stampChanges({ current, seen: {}, now: 100 });
+		const old = { units: { value: "imperial", at: 3 } };
+		expect(mergeStamped(old, fresh).units?.value).toBe("imperial");
+		expect(mergeStamped(fresh, old).units?.value).toBe("imperial");
+	});
+
+	it("survives nonsense", () => {
+		expect(readStamped("{")).toEqual({});
+		expect(readStamped('{"units":1}')).toEqual({});
+		expect(readStamped('{"geohash":{"value":"x","at":1}}')).toEqual({});
+		expect(readStamped(null)).toEqual({});
+	});
+});

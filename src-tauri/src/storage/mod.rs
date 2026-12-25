@@ -33,6 +33,7 @@ mod sealed;
 #[cfg(not(target_os = "ios"))]
 pub use entries::PrivateHistoryKeyStorage;
 pub use entries::{
+	ArchiveKeyStorage, ArchiveSeedStorage,
 	AuthStorage, ChatCacheKeyStorage, DeviceStorage, SigningKeyStorage,
 };
 pub use fallback::remember_sign_out;
@@ -68,12 +69,14 @@ const STARTUP_PROBE: &str = "startup-probe";
 	target_os = "ios",
 	all(target_os = "macos", feature = "keychain")
 ))]
-const ACCOUNTS: [&str; 6] = [
+const ACCOUNTS: [&str; 8] = [
 	entries::SESSION,
 	entries::DEVICE_INFO,
 	entries::SIGNING_KEY,
 	entries::CHAT_CACHE_KEY,
 	entries::PRIVATE_HISTORY_KEY,
+	entries::ARCHIVE_KEY,
+	entries::ARCHIVE_SEED,
 	STARTUP_PROBE,
 ];
 

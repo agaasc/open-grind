@@ -69,6 +69,10 @@ class FakeStore implements PrivateHistoryStore {
 		this.locked = false;
 		return Promise.resolve(this.#records());
 	};
+	reload = async () => {
+		this.#gate(true);
+		return Promise.resolve(this.#records());
+	};
 	recover = async ({ code }: { code: string }) => {
 		if (code !== "CODE") throw new PrivateHistoryError("wrongCode");
 		this.refuse = null;
@@ -360,6 +364,32 @@ describe("statuses and meetings", () => {
 		await history.addMedia({ personId, media: picked });
 		await removed;
 		expect(store.media.size).toBe(0);
+	});
+
+	it("joins the same person added on two devices", async () => {
+		await history.setUp();
+		await meet();
+		const id = history.person(7)!.id;
+		const other = {
+			...history.person(7)!,
+			...{ id: "zz", note: "Other phone", statusAt: 500 },
+			...{ createdAt: 900, status: "dating" },
+		};
+		const meeting = {
+			...history.meetings[0]!,
+			...{ id: "m2", people: ["zz"], at: 9000 },
+		};
+		store.saved.set("person:zz", JSON.stringify(other));
+		store.saved.set("meeting:m2", JSON.stringify(meeting));
+		await history.renew({ changed: true });
+		expect(history.personCount).toBe(1);
+		expect(history.person(7)).toMatchObject({
+			id,
+			note: "Other phone",
+			status: "dating",
+		});
+		expect(history.meetingsWith(id)).toHaveLength(2);
+		expect(store.saved.has("person:zz")).toBe(false);
 	});
 
 	it("keeps a name he typed when the profile name changes", async () => {

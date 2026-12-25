@@ -47,6 +47,7 @@ const SUBSCREENS = [
 	{ name: "Privacy", href: "/settings/app/privacy" },
 	{ name: "Security", href: "/settings/app/security" },
 	{ name: "Chat Cache", href: "/settings/app/chat-cache" },
+	{ name: "Backup and Sync", href: "/settings/app/backup" },
 ];
 const SUBSCREENS_WITHOUT_NOTIFICATIONS = SUBSCREENS.filter(
 	({ name }) => name !== "Notifications",
@@ -301,6 +302,7 @@ describe("the app settings menu", () => {
 			expect(descriptions()).toEqual({
 				...expected,
 				"Chat Cache": "Off",
+				"Backup and Sync": "iCloud Drive, backup files",
 			});
 			for (const [name, description] of Object.entries(expected)) {
 				expect(
@@ -323,6 +325,7 @@ describe("the app settings menu", () => {
 			Privacy: "Message reads, profile views, GIPHY",
 			Security: "App icon, PIN",
 			"Chat Cache": "Off",
+			"Backup and Sync": "iCloud Drive, backup files",
 		});
 		expect(
 			screen.getByRole("link", {
@@ -373,7 +376,7 @@ describe("the app settings menu", () => {
 		const described = document.querySelectorAll(
 			'[data-slot="item-description"]',
 		);
-		expect(described).toHaveLength(5);
+		expect(described).toHaveLength(6);
 		for (const description of described) {
 			expect(description.textContent.trim()).toMatch(PSEUDO_MESSAGE);
 		}

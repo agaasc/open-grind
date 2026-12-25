@@ -138,6 +138,76 @@ export class PrivateHistoryState {
 		}
 	}
 
+	/** After a backup or another device may have added something. */
+	async renew({ changed }: { changed: boolean }): Promise<void> {
+		if (!this.open) {
+			// It may only now be set up, by the backup.
+			this.phase = "checking";
+			return this.check();
+		}
+		if (!changed) return;
+		const records = await this.#queue(() => this.#store.reload());
+		if (!this.open) return;
+		this.#show(records);
+		await this.#joinDoubles();
+	}
+
+	/** Two devices may both have added the same person from Grindr. */
+	async #joinDoubles(): Promise<void> {
+		const byProfile = Map.groupBy(
+			[...this.#people.values()].filter(
+				({ profileId }) => profileId !== null,
+			),
+			({ profileId }) => profileId,
+		);
+		for (const doubles of byProfile.values()) {
+			if (doubles.length < 2) continue;
+			// The same choice on every device.
+			const [kept, ...others] = doubles.sort(
+				(a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id),
+			);
+			for (const other of others) {
+				await this.#join({ kept: kept!.id, other });
+			}
+		}
+	}
+
+	async #join({
+		kept,
+		other,
+	}: {
+		kept: string;
+		other: Person;
+	}): Promise<void> {
+		const person = this.#people.get(kept);
+		if (person === undefined) return;
+		const latest = (other.statusAt ?? 0) > (person.statusAt ?? 0);
+		const { status, statusAt, reason } = latest ? other : person;
+		await this.#savePerson({
+			...person,
+			...{ status, statusAt, reason },
+			name: person.name || other.name,
+			phone: person.phone || other.phone,
+			address: person.address || other.address,
+			note: [...new Set([person.note, other.note])]
+				.filter((note) => note !== "")
+				.join("\n"),
+			media: [...person.media, ...other.media],
+		});
+		for (const meeting of this.meetingsWith(other.id)) {
+			const people = [
+				...new Set(
+					meeting.people.map((id) => (id === other.id ? kept : id)),
+				),
+			];
+			const moved = { ...meeting, people, updatedAt: this.#now() };
+			await this.#write(moved);
+			if (this.open) this.#meetings.set(moved.id, moved);
+		}
+		await this.#queue(() => this.#store.remove(other));
+		this.#people.delete(other.id);
+	}
+
 	async recover(code: string): Promise<void> {
 		this.#show(
 			await this.#store.recover({ code, protection: this.#protection() }),
@@ -356,7 +426,11 @@ export class PrivateHistoryState {
 	}
 
 	async updateSettings(change: Partial<PrivateSettings>): Promise<void> {
-		const settings = { ...this.settings, ...change };
+		const settings = {
+			...this.settings,
+			...change,
+			updatedAt: this.#now(),
+		};
 		if (
 			settings.allowPasscode !== this.settings.allowPasscode ||
 			settings.currentBiometricsOnly !==

@@ -1,0 +1,416 @@
+//! Backups, and what this device shares with the others of the same person.
+//!
+//! One secret stands behind all of it: written down it is the recovery code,
+//! shown as a QR code it adds another device. App settings are sealed with a
+//! key made from it, which this device keeps without Face ID. The records of
+//! the private history stay sealed with their own key, as they lie on disk.
+
+mod bundle;
+#[cfg(target_os = "ios")]
+pub mod documents;
+
+use std::fs;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Runtime};
+
+use crate::chat_cache::{entries, file_name, open, remove_any, seal, Key};
+use crate::private_history::merge::{MEDIA_DIR, RECORDS_DIR};
+use crate::private_history::secret::Secret;
+use crate::private_history::{
+	blocking, opened, stored_secret, take_over, Files, Outcome,
+	PrivateHistoryError as Error,
+};
+use crate::storage::{ArchiveKeyStorage, ArchiveSeedStorage};
+use bundle::{Bundle, Writer};
+
+const BACKUPS: &str = "backups";
+const EXTENSION: &str = "ogbackup";
+const PROOF: &str = "proof";
+const SETTINGS: &str = "settings";
+const INFO: &str = "info";
+
+fn archive_key() -> Outcome<Option<Key>> {
+	Ok(ArchiveKeyStorage::load()?.and_then(|key| key.try_into().ok()))
+}
+
+fn seed() -> Outcome<Option<Secret>> {
+	Ok(ArchiveSeedStorage::load()?
+		.and_then(|seed| Secret::from_bytes(&seed)))
+}
+
+/// Makes a secret unless there is one, for the first use on this device.
+fn ensure(files: &Files) -> Outcome<Key> {
+	if let Some(key) = archive_key()? {
+		return Ok(key);
+	}
+	let secret = if files.set_up() {
+		opened().or_else(|_| stored_secret())?
+	} else {
+		let secret = Secret::generate()?;
+		ArchiveSeedStorage::save(secret.as_bytes())?;
+		secret
+	};
+	remember(&secret)?;
+	Ok(secret.archive_key())
+}
+
+fn remember(secret: &Secret) -> Outcome<()> {
+	Ok(ArchiveKeyStorage::save(&secret.archive_key())?)
+}
+
+/// For the private history, which takes the secret behind Face ID.
+pub(crate) fn secret_for_private_history() -> Outcome<Secret> {
+	match seed()? {
+		Some(secret) => Ok(secret),
+		None => Secret::generate(),
+	}
+}
+
+pub(crate) fn private_history_has(secret: &Secret) -> Outcome<()> {
+	remember(secret)?;
+	Ok(ArchiveSeedStorage::delete()?)
+}
+
+/// The private history was erased together with its secret.
+pub(crate) fn forget() -> Outcome<()> {
+	ArchiveSeedStorage::delete()?;
+	Ok(ArchiveKeyStorage::delete()?)
+}
+
+/// The secret of this device. Shows Face ID when it lies behind it.
+fn own_secret(files: &Files) -> Outcome<Secret> {
+	ensure(files)?;
+	match seed()? {
+		Some(secret) => Ok(secret),
+		None => stored_secret(),
+	}
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveState {
+	ready: bool,
+}
+
+#[tauri::command]
+pub async fn archive_state() -> Outcome<ArchiveState> {
+	blocking(|| {
+		Ok(ArchiveState {
+			ready: archive_key()?.is_some(),
+		})
+	})
+	.await
+}
+
+/// The recovery code, also what the QR code holds.
+#[tauri::command]
+pub async fn archive_code(app: AppHandle) -> Outcome<String> {
+	let files = Files::of(&app)?;
+	blocking(move || Ok(own_secret(&files)?.code())).await
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Info {
+	created_at: u64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Backup {
+	id: String,
+	created_at: u64,
+	size: u64,
+	/// Opens without typing the recovery code.
+	own: bool,
+	has_media: bool,
+}
+
+struct Backups {
+	root: PathBuf,
+}
+
+impl Backups {
+	fn of<R: Runtime>(app: &AppHandle<R>) -> Outcome<Self> {
+		let root = crate::app_data::data_dir(app)?.join(BACKUPS);
+		fs::create_dir_all(&root)?;
+		Ok(Self { root })
+	}
+
+	fn path(&self, id: &str) -> Outcome<PathBuf> {
+		if id.is_empty()
+			|| !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+		{
+			return Err(Error::Failed);
+		}
+		Ok(self.root.join(format!("{id}.{EXTENSION}")))
+	}
+
+	fn describe(&self, id: &str, key: Option<&Key>) -> Outcome<Backup> {
+		let path = self.path(id)?;
+		let mut bundle = open_bundle(&path)?;
+		let info: Info = bundle
+			.part(INFO)?
+			.and_then(|info| serde_json::from_slice(&info).ok())
+			.ok_or(Error::NotArchive)?;
+		Ok(Backup {
+			id: id.to_owned(),
+			created_at: info.created_at,
+			size: fs::metadata(&path)?.len(),
+			own: match key {
+				Some(key) => proves(&mut bundle, key)?,
+				None => false,
+			},
+			has_media: bundle.size_of(MEDIA_DIR) > 0,
+		})
+	}
+
+	fn all(&self, key: Option<&Key>) -> Outcome<Vec<Backup>> {
+		let mut backups: Vec<_> = entries(&self.root)?
+			.iter()
+			.filter_map(|path| {
+				let name = file_name(path);
+				let id = name.strip_suffix(&format!(".{EXTENSION}"))?;
+				self.describe(id, key).ok()
+			})
+			.collect();
+		backups.sort_by_key(|backup| std::cmp::Reverse(backup.created_at));
+		Ok(backups)
+	}
+}
+
+fn open_bundle(path: &std::path::Path) -> Outcome<Bundle> {
+	Bundle::open(path).map_err(|error| {
+		tracing::warn!("[archive] no backup: {:?}", error.kind());
+		Error::NotArchive
+	})
+}
+
+fn proves(bundle: &mut Bundle, key: &Key) -> Outcome<bool> {
+	let proof = bundle.part(PROOF)?.ok_or(Error::NotArchive)?;
+	Ok(open(key, PROOF, &proof).is_some())
+}
+
+fn now() -> u64 {
+	SystemTime::now()
+		.duration_since(UNIX_EPOCH)
+		.map_or(0, |since| since.as_millis() as u64)
+}
+
+fn write_backup(
+	path: &std::path::Path,
+	files: &Files,
+	key: &Key,
+	settings: Option<&str>,
+	media: bool,
+) -> Outcome<()> {
+	let mut writer = Writer::create(path)?;
+	let info = Info { created_at: now() };
+	let info = serde_json::to_vec(&info).map_err(|_| Error::Failed)?;
+	writer.add(INFO, &info)?;
+	writer.add(PROOF, &seal(key, PROOF, PROOF.as_bytes())?)?;
+	if let Some(settings) = settings {
+		writer.add(SETTINGS, &seal(key, SETTINGS, settings.as_bytes())?)?;
+	}
+	let dirs: &[&str] = if media {
+		&[RECORDS_DIR, MEDIA_DIR]
+	} else {
+		&[RECORDS_DIR]
+	};
+	for dir in dirs {
+		for name in files.sealed_names(dir)? {
+			let path = files.sealed_path(dir, &name);
+			writer.add_file(&format!("{dir}/{name}"), &path)?;
+		}
+	}
+	Ok(writer.finish()?)
+}
+
+#[tauri::command]
+pub async fn archive_backups(app: AppHandle) -> Outcome<Vec<Backup>> {
+	let backups = Backups::of(&app)?;
+	blocking(move || backups.all(archive_key()?.as_ref())).await
+}
+
+#[tauri::command]
+pub async fn archive_backup_create(
+	app: AppHandle,
+	settings: Option<String>,
+	media: bool,
+) -> Outcome<Backup> {
+	let files = Files::of(&app)?;
+	let backups = Backups::of(&app)?;
+	blocking(move || {
+		let key = ensure(&files)?;
+		let id = uuid::Uuid::new_v4().to_string();
+		let path = backups.path(&id)?;
+		let temp = backups.root.join(".writing");
+		let written =
+			write_backup(&temp, &files, &key, settings.as_deref(), media)
+				.and_then(|()| Ok(fs::rename(&temp, &path)?));
+		if written.is_err() {
+			fs::remove_file(&temp).ok();
+		}
+		written?;
+		backups.describe(&id, Some(&key))
+	})
+	.await
+}
+
+#[tauri::command]
+pub async fn archive_backup_delete(app: AppHandle, id: String) -> Outcome<()> {
+	let backups = Backups::of(&app)?;
+	blocking(move || Ok(remove_any(&backups.path(&id)?)?)).await
+}
+
+/// Copies a file in, if it is a backup.
+fn adopt(backups: &Backups, source: &std::path::Path) -> Outcome<Backup> {
+	open_bundle(source)?;
+	let id = uuid::Uuid::new_v4().to_string();
+	fs::copy(source, backups.path(&id)?)?;
+	backups.describe(&id, archive_key()?.as_ref())
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Restored {
+	/// The app settings in it, for the page to apply.
+	settings: Option<String>,
+	/// Whether the private history has anything new.
+	records: bool,
+}
+
+/// Adds what is in the backup. Without a code it must be of this device.
+fn restore(
+	files: &Files,
+	bundle: &mut Bundle,
+	code: Option<&str>,
+	media: bool,
+) -> Outcome<Restored> {
+	let theirs = match code {
+		Some(code) => {
+			let secret = Secret::from_code(code).ok_or(Error::WrongCode)?;
+			if !proves(bundle, &secret.archive_key())? {
+				return Err(Error::WrongCode);
+			}
+			secret
+		}
+		None => {
+			let key = archive_key()?.ok_or(Error::OtherKey)?;
+			if !proves(bundle, &key)? {
+				return Err(Error::OtherKey);
+			}
+			if bundle.size_of(RECORDS_DIR) == 0 {
+				// Only settings, so nobody has to ask Face ID.
+				return Ok(Restored {
+					settings: settings_in(bundle, &key)?,
+					records: false,
+				});
+			}
+			own_secret(files)?
+		}
+	};
+	let settings = settings_in(bundle, &theirs.archive_key())?;
+	let has_records = bundle.size_of(RECORDS_DIR) > 0;
+	let ours = if files.set_up() {
+		opened().or_else(|_| stored_secret())?
+	} else {
+		// A new device simply becomes one more with the same code.
+		let secret = match archive_key()? {
+			Some(_) => own_secret(files)?,
+			None => theirs.clone(),
+		};
+		if has_records {
+			take_over(files, &secret)?;
+		} else if archive_key()?.is_none() {
+			ArchiveSeedStorage::save(secret.as_bytes())?;
+			remember(&secret)?;
+		}
+		secret
+	};
+	let records =
+		has_records && files.merge_from(&ours, bundle, &theirs, media)?;
+	Ok(Restored { settings, records })
+}
+
+fn settings_in(bundle: &mut Bundle, key: &Key) -> Outcome<Option<String>> {
+	Ok(bundle
+		.part(SETTINGS)?
+		.and_then(|sealed| open(key, SETTINGS, &sealed))
+		.and_then(|settings| String::from_utf8(settings).ok()))
+}
+
+#[tauri::command]
+pub async fn archive_backup_restore(
+	app: AppHandle,
+	id: String,
+	code: Option<String>,
+	media: bool,
+) -> Outcome<Restored> {
+	let files = Files::of(&app)?;
+	let backups = Backups::of(&app)?;
+	blocking(move || {
+		let mut bundle = open_bundle(&backups.path(&id)?)?;
+		restore(&files, &mut bundle, code.as_deref(), media)
+	})
+	.await
+}
+
+/// Asks for a file and keeps it among the backups. None when closed.
+#[tauri::command]
+pub async fn archive_backup_import(app: AppHandle) -> Outcome<Option<Backup>> {
+	let backups = Backups::of(&app)?;
+	#[cfg(target_os = "ios")]
+	let picked = documents::pick_file(&app).await?;
+	#[cfg(not(target_os = "ios"))]
+	let picked: Option<PathBuf> = None;
+	let Some(picked) = picked else {
+		return Ok(None);
+	};
+	blocking(move || {
+		let adopted = adopt(&backups, &picked);
+		fs::remove_file(&picked).ok();
+		adopted.map(Some)
+	})
+	.await
+}
+
+/// Lets the person put a copy anywhere. False when closed.
+#[tauri::command]
+pub async fn archive_backup_export(
+	app: AppHandle,
+	id: String,
+	name: String,
+) -> Outcome<bool> {
+	let source = Backups::of(&app)?.path(&id)?;
+	export(&app, source, &name).await
+}
+
+/// Hands a file over under a name the person can read.
+pub(crate) async fn export(
+	app: &AppHandle,
+	source: PathBuf,
+	name: &str,
+) -> Outcome<bool> {
+	let name: String = name
+		.chars()
+		.filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '.' | '_'))
+		.collect();
+	let dir = crate::app_data::data_dir(app)?.join("export");
+	remove_any(&dir)?;
+	fs::create_dir_all(&dir)?;
+	let named = dir.join(name.trim_start_matches('.'));
+	fs::copy(&source, &named)?;
+	#[cfg(target_os = "ios")]
+	let exported = documents::export_file(app, named).await;
+	#[cfg(not(target_os = "ios"))]
+	let exported = Ok(false);
+	remove_any(&dir)?;
+	exported
+}
+
+#[cfg(test)]
+mod tests;

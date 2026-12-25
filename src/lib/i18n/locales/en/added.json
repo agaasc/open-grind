@@ -370,5 +370,51 @@
 				"ugly": "Ugly"
 			}
 		}
+	},
+	"archive": {
+		"title": "Backup and Sync",
+		"row": "iCloud Drive, backup files",
+		"code": {
+			"description": "Save it in the Passwords app. Without this code or another device of yours, nobody can open your backups, not even you."
+		},
+		"backup": {
+			"title": "Data Backup",
+			"description": "Keep an extra copy that can be restored if needed. It is encrypted: only your recovery code or a device of yours opens it. Restoring adds what is missing and keeps the newer of two versions.",
+			"create": "Create backup",
+			"created": "Backup created",
+			"media": "Include private photos and videos",
+			"import": "Import a backup file",
+			"showCode": "Show recovery code",
+			"available": "Available backups",
+			"none": "No backups yet",
+			"size": "{{size}}, encrypted",
+			"otherDevice": "{{size}}, needs its recovery code",
+			"restore": "Restore",
+			"export": "Save a copy",
+			"delete": "Delete backup",
+			"actions": "Backup of {{date}}, options",
+			"exported": "Copy saved"
+		},
+		"restore": {
+			"title": "Restore this backup?",
+			"description": "From {{date}}. What it holds is added to this device. Nothing newer is replaced.",
+			"code": "Recovery code",
+			"codeNeeded": "This backup comes from a device with another recovery code. Type that code to open it.",
+			"done": "Backup restored"
+		},
+		"deleteDialog": {
+			"title": "Delete this backup?",
+			"description": "The backup of {{date}} is deleted from this app. Copies you saved elsewhere stay."
+		},
+		"errors": {
+			"failed": "That didn’t work, please try again",
+			"cancelled": "Face ID did not confirm it was you",
+			"noDeviceLock": "Set a passcode on this device first",
+			"keyLost": "Face ID has changed on this device, so the recovery code is needed",
+			"wrongCode": "This recovery code is not right",
+			"notArchive": "This file is not an Open Grind backup, or it is damaged",
+			"otherKey": "This belongs to another recovery code",
+			"noFolder": "The folder can’t be opened. Choose it again."
+		}
 	}
 }

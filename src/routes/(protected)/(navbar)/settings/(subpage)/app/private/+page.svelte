@@ -4,13 +4,13 @@
 	import { onMount } from "svelte";
 	import { toast } from "svelte-sonner";
 
+	import RecoveryCodeDialog from "#lib/components/archive/RecoveryCodeDialog.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { describePrivateError } from "#lib/private-history/describe.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import PrivateSettings from "./PrivateSettings.svelte";
-	import RecoveryCodeDialog from "./RecoveryCodeDialog.svelte";
 
 	let busy = $state(false);
 	let typedCode = $state("");
@@ -120,4 +120,13 @@
 	</form>
 {/if}
 
-<RecoveryCodeDialog bind:code={newCode} />
+{#if privateHistory.open}
+	<RecoveryCodeDialog
+		bind:code={newCode}
+		description={t("added.private.code.description")}
+		onsaved={() =>
+			void privateHistory
+				.updateSettings({ codeSavedAt: Date.now() })
+				.catch((error: unknown) => console.error(error))}
+	/>
+{/if}
