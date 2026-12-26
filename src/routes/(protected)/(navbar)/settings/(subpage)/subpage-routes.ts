@@ -71,6 +71,14 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.chatCache.title",
 		back: "/settings/app",
 	},
+	[`${base}/app/saved-profiles`]: {
+		title: "added.savedProfiles.title",
+		back: "/settings/app",
+	},
+	[`${base}/app/saved-profiles/settings`]: {
+		title: "added.savedProfiles.settings",
+		back: "/settings/app/saved-profiles",
+	},
 	[`${base}/app/phone-numbers`]: {
 		title: "added.phones.title",
 		back: "/settings/app",

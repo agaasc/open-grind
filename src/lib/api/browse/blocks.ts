@@ -7,6 +7,7 @@ import {
 	markProfileUnviewable,
 	markProfileViewable,
 } from "#lib/api/users/profile-viewability.ts";
+import { announceMissing } from "#lib/saved-profiles/seen.ts";
 import type { Profile } from "#lib/model/users/profiles.ts";
 
 const getBlockedUsersResponseSchema = z.object({
@@ -67,6 +68,7 @@ export async function blockUser({
 		if (superseded()) return;
 		if (!blocking.some((blocked) => blocked.profileId === profileId))
 			throw new BlockDidNotStickError();
+		announceMissing({ profileId, by: "us" });
 		markProfileUnviewable(profileId);
 	} catch (error) {
 		if (!superseded()) throw error;

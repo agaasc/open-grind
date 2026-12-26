@@ -57,6 +57,7 @@ const preferencesSchema = z.object({
 	giphyConsent: z.boolean().default(false),
 	hapticFeedback: z.boolean().default(true),
 	keepAlive: z.enum(["off", "work", "always"]).default("off").catch("off"),
+	keepProfilesDays: z.number().positive().nullable().default(90).catch(90),
 	language: languageTagSchema.nullable().default(null).catch(null),
 	languageSync: languageSyncSchema.nullable().default(null).catch(null),
 	onboardingComplete: z.boolean().default(false),
@@ -66,6 +67,7 @@ const preferencesSchema = z.object({
 	moods: moodsSchema.default({}).catch({}),
 	notificationsEnabled: z.boolean().default(false),
 	phones: phonesSchema.default({}).catch({}),
+	saveProfiles: z.boolean().default(true),
 	socials: socialsSchema.default({}).catch({}),
 	phrases: phrasesSchema
 		.default({ device: {}, copies: {} })

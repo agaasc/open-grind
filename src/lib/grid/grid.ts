@@ -7,6 +7,8 @@ import { TtlCache } from "#lib/api/cache.ts";
 import { clearProfileCaches, getProfiles } from "#lib/api/users/profiles.ts";
 import { atHomeLocation } from "#lib/entitlements/honduras-hold.ts";
 import { coarsenGeohash } from "#lib/model/geohash.ts";
+import type { Seen } from "#lib/saved-profiles/model.ts";
+import { announceSeen } from "#lib/saved-profiles/seen.ts";
 import { now } from "#lib/util/clock.ts";
 import type { cascadeV4ResponseFullProfileV1Schema } from "#lib/model/browse/grid/cascade/response/v4.ts";
 import type { RightNowStatus } from "#lib/model/right-now/index.ts";
@@ -34,6 +36,8 @@ export type RenderedGridProfile = {
 	isVisiting: boolean;
 	hasChattedInLast24Hrs: boolean;
 	rightNow: RightNowStatus;
+	/** From this device, with the copy of his photo, until Grindr answers. */
+	saved?: { photo: string | null };
 };
 
 export type LazyGridProfile = {
@@ -125,8 +129,20 @@ export async function getGrid(query: Parameters<typeof getCascadeV4>[0]) {
 		}
 	}
 
+	announceSeen(items.flatMap(seenIn));
 	return { items, nextPage: response.nextPage, shuffled: response.shuffled };
 }
+
+const seenIn = (item: GridProfile): Seen[] =>
+	item.type === "rendered"
+		? [
+				{
+					...{ id: item.id, name: item.displayName },
+					...{ age: item.age, favorite: item.isFavorite },
+					photos: item.profilePhotosHashes ?? [],
+				},
+			]
+		: [];
 
 const profileCache = new TtlCache<number, RenderedGridProfile>({
 	ttlMs: 60_000,
@@ -182,7 +198,7 @@ export async function resolveLazyProfile(
 ): Promise<RenderedGridProfile | null> {
 	const [resolved] = await getProfiles([profile.id]);
 	if (!resolved || resolved.profileId !== profile.id) return null;
-	return {
+	const rendered: RenderedGridProfile = {
 		type: "rendered",
 		id: resolved.profileId,
 		displayName: resolved.displayName ?? null,
@@ -199,4 +215,6 @@ export async function resolveLazyProfile(
 			now() - resolved.lastChatTimestamp < 24 * 60 * 60 * 1000,
 		rightNow: resolved.rightNow,
 	};
+	announceSeen(seenIn(rendered));
+	return rendered;
 }

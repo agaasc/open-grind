@@ -19,6 +19,7 @@
 		isVisiting = false,
 		hadRecentChat = false,
 		rightNow = "NOT_ACTIVE",
+		saved = null,
 		...rest
 	}: {
 		id: number;
@@ -32,6 +33,7 @@
 		isVisiting?: boolean;
 		hadRecentChat?: boolean;
 		rightNow?: RightNowStatus;
+		saved?: { photo: string | null } | null;
 	} & Omit<HTMLAnchorAttributes, "id" | "href" | "onclick"> = $props();
 
 	function openInPager(event: MouseEvent) {
@@ -56,5 +58,6 @@
 		{isVisiting}
 		{hadRecentChat}
 		{rightNow}
+		{saved}
 	/>
 </a>

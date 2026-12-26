@@ -28,6 +28,7 @@ import {
 	profileSchema,
 	profileShortSchema,
 } from "#lib/model/users/profiles.ts";
+import { announceMissing } from "#lib/saved-profiles/seen.ts";
 import { mediaFileDescriptor } from "#lib/platform/media-file.ts";
 import type { PickedMedia } from "#lib/platform/media-picker.ts";
 
@@ -118,6 +119,21 @@ export function isUnviewableProfileError(error: unknown): boolean {
 	);
 }
 
+function announceUnviewable({
+	profileId,
+	error,
+}: {
+	profileId: number;
+	error: unknown;
+}): void {
+	if (error instanceof HiddenProfileError) return;
+	const by = error instanceof BlockedProfileError;
+	announceMissing({
+		profileId,
+		by: by ? (error.blockedByUs ? "us" : "them") : "nobody",
+	});
+}
+
 const profileResponseSchema = z.object({
 	profiles: z.array(profileSchema).length(1),
 });
@@ -185,7 +201,10 @@ const profiles = new FetchCache(fetchAndAnnounceProfile, { ttlMs: 60_000 });
 
 export function getProfile(profileId: number): Promise<Profile> {
 	return profiles.fetch(profileId).catch((error: unknown) => {
-		if (isUnviewableProfileError(error)) markProfileUnviewable(profileId);
+		if (isUnviewableProfileError(error)) {
+			announceUnviewable({ profileId, error });
+			markProfileUnviewable(profileId);
+		}
 		throw error;
 	});
 }
@@ -234,7 +253,10 @@ export function clearProfileCaches() {
 
 export function refreshProfile(profileId: number): Promise<Profile> {
 	return profiles.refetch(profileId).catch((error: unknown) => {
-		if (isUnviewableProfileError(error)) markProfileUnviewable(profileId);
+		if (isUnviewableProfileError(error)) {
+			announceUnviewable({ profileId, error });
+			markProfileUnviewable(profileId);
+		}
 		throw error;
 	});
 }
