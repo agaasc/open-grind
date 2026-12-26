@@ -113,7 +113,9 @@
 			videoAt: () => ({ src: video.src, poster: null, loop: video.loop }),
 			configure: (lightbox) => {
 				if (untrack(() => saving) !== null)
-					applySaveButton(lightbox, { saving: () => saving });
+					applySaveButton(lightbox, {
+						saving: () => saving ?? "limited",
+					});
 			},
 			signal: controller.signal,
 			onClosed: () => finishPlayback(viewsLeft),

@@ -50,7 +50,9 @@
 			gallery,
 			extend: savable
 				? (lightbox) =>
-						applySaveButton(lightbox, { saving: () => saving })
+						applySaveButton(lightbox, {
+							saving: () => saving ?? "limited",
+						})
 				: undefined,
 		});
 	});

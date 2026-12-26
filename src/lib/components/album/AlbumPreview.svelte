@@ -12,7 +12,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import { stableSignedUrl } from "#lib/util/signed-url.ts";
-	import type { Saving } from "#lib/vault/saving.ts";
+	import type { NoSaving, Saving } from "#lib/vault/saving.ts";
 	import {
 		type AlbumSlide,
 		loadAlbumSlides,
@@ -48,8 +48,7 @@
 		attach?: Attachment<HTMLElement>;
 		onexpired?: () => Promise<void>;
 		onreact?: (slide: AlbumSlide) => void;
-		/** Null says why it can not be saved. */
-		saving?: Saving | null;
+		saving?: Saving | NoSaving;
 		onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 		children?: Snippet;
 	} = $props();

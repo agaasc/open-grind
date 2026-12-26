@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { albumExpirationSchema } from "#lib/model/messaging/albums.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 import {
 	groupItems,
@@ -141,6 +142,15 @@ describe("keeping an album from a chat", () => {
 		expect(keepableAlbum({ message: album(), peer })).toEqual({
 			...{ albumId: 7, ownerProfileId: 5, person: "Marco" },
 		});
+	});
+
+	it("understands the limit as a number too", () => {
+		const read = (expirationType: unknown) =>
+			albumExpirationSchema.parse({ expiresAt: null, expirationType })
+				.expirationType;
+		expect([0, 1, 4].map(read)).toEqual(["INDEFINITE", "ONCE", "ONE_DAY"]);
+		expect(read("ONE_HOUR")).toBe("ONE_HOUR");
+		expect(read(9)).toBeNull();
 	});
 
 	it.each([

@@ -10,8 +10,13 @@ import {
 	draftFromAlbumContent,
 	draftFromAlbumReaction,
 } from "#lib/model/messaging/messages.ts";
-import { type Saving, savingOf, savingOwnAlbum } from "#lib/vault/saving.ts";
-import { keepableAlbum } from "#lib/vault/sources.ts";
+import {
+	type NoSaving,
+	type Saving,
+	savingOf,
+	savingOwnAlbum,
+} from "#lib/vault/saving.ts";
+import { sharedWithoutLimit } from "#lib/vault/sources.ts";
 import { getConversationState } from "../../conversation-state.svelte";
 
 type AlbumBody =
@@ -57,17 +62,25 @@ export class AlbumMessageState {
 		);
 	}
 
-	/** Null when it was shared for a limited time, as far as known. */
-	get saving(): Saving | null {
+	get saving(): Saving | NoSaving {
 		const { albumId } = this.#message();
 		if (this.isOurAlbum) return savingOwnAlbum(albumId);
 		const { profile: peer, ourProfileId, messages } = this.#conversation;
 		// A reply does not tell the limit, the message that shared it does.
+		let why: NoSaving = "unknown";
 		for (const message of messages) {
-			if (keepableAlbum({ message, peer })?.albumId === albumId)
-				return savingOf({ message, peer, ourProfileId });
+			if (
+				(message.type !== "Album" &&
+					message.type !== "ExpiringAlbum" &&
+					message.type !== "ExpiringAlbumV2") ||
+				message.body.albumId !== albumId
+			)
+				continue;
+			const saving = savingOf({ message, peer, ourProfileId });
+			if (saving !== null) return saving;
+			if (sharedWithoutLimit(message) === false) why = "limited";
 		}
-		return null;
+		return why;
 	}
 
 	readonly reply = ({ slide, text }: { slide: AlbumSlide; text: string }) => {

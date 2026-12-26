@@ -24,7 +24,7 @@ import {
 import { applyPhotoSwipeReply } from "#lib/util/photoswipe/reply.ts";
 import type { AlbumReplyTarget } from "#lib/model/messaging/messages.ts";
 import { applySaveButton } from "#lib/vault/save-button.svelte.ts";
-import type { Saving } from "#lib/vault/saving.ts";
+import type { NoSaving, Saving } from "#lib/vault/saving.ts";
 import { hasNoPlaysLeft, isVideoContent } from "./album";
 import NoPlaysLeftSlide from "./NoPlaysLeftSlide.svelte";
 
@@ -153,8 +153,8 @@ export function openAlbumLightbox({
 	slides: AlbumSlide[];
 	onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 	onreact?: (slide: AlbumSlide) => void;
-	/** Absent where nothing is ever saved, null when this one can not be. */
-	saving?: Saving | null;
+	/** Absent where nothing is ever saved. */
+	saving?: Saving | NoSaving;
 	signal: AbortSignal;
 	onClosed: () => void;
 }): Promise<void> {
