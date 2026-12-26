@@ -818,7 +818,7 @@ test("assigns a profile to someone who is in the journal", async ({ page }) => {
 	await shot(page, "link-2-choose");
 	await people.getByRole("button", { name: /Marco Milan/ }).click();
 	await expect(page.getByText("He is linked to this profile")).toBeVisible();
-	await expect(card(page).first()).toContainText("Hookup Journal");
+	await expect(card(page).first()).toContainText("Meets Journal");
 	await shot(page, "link-3-card");
 });
 

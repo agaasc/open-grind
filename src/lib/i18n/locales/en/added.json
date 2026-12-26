@@ -160,7 +160,7 @@
 			"kept_other": "All {{count}} meetings stay saved."
 		},
 		"history": {
-			"title": "Hookup Journal",
+			"title": "Meets Journal",
 			"onlyYou": "Only you see this",
 			"none": "No meetings yet",
 			"met_one": "Met {{count}} time",
@@ -216,7 +216,7 @@
 			"change": "Change"
 		},
 		"intro": {
-			"title": "Keep a Hookup Journal",
+			"title": "Keep a Meets Journal",
 			"description": "Statuses, ratings, and meetings for the people you know from Grindr. Everything is encrypted, stays on this device, and only opens with Face ID.",
 			"start": "Turn on"
 		},
@@ -239,7 +239,7 @@
 			"saved": "I saved it"
 		},
 		"settings": {
-			"on": "Hookup Journal",
+			"on": "Meets Journal",
 			"onDescription": "Turn off to hide everything now",
 			"show": "Show",
 			"profiles": "Journal on profiles",
@@ -270,7 +270,7 @@
 			"counts": "{{meetings}} meetings, {{people}} people",
 			"erase": "Delete the whole journal",
 			"eraseDialog": {
-				"title": "Delete the whole Hookup Journal?",
+				"title": "Delete the whole Meets Journal?",
 				"description": "Every status, rating, and meeting on this device is deleted. This can’t be undone."
 			},
 			"dateTags": "What we did on dates",
@@ -307,7 +307,7 @@
 			"others_other": "with {{count}} more people"
 		},
 		"people": {
-			"link": "Hookup Journal",
+			"link": "Meets Journal",
 			"linkDescription": "People, ratings, and calendar",
 			"title": "People I Met",
 			"search": "Search names, notes, and tags",
@@ -580,7 +580,7 @@
 			"notYet": "Not synced yet",
 			"folder": "Folder “{{folder}}”, encrypted",
 			"media": "Private photos and videos",
-			"whileShown": "The Hookup Journal syncs while it is open. App settings always sync.",
+			"whileShown": "The Meets Journal syncs while it is open. App settings always sync.",
 			"now": "Sync now",
 			"addDevice": "Add another device",
 			"addDescription": "On the other device, open Backup and Sync, choose the same folder, and scan this code.",
@@ -653,8 +653,8 @@
 		"onlyAdds": "Only adds people. Your current favorites stay."
 	},
 	"hookbook": {
-		"title": "Import into Hookup Journal",
-		"locked": "The import goes into your Hookup Journal, so it has to be open.",
+		"title": "Import into Meets Journal",
+		"locked": "The import goes into your Meets Journal, so it has to be open.",
 		"open": "Continue with Face ID",
 		"read": "Reading the file…",
 		"found": "{{meetings}} meetings and {{people}} people found, with {{media}} photos and videos.",
@@ -689,7 +689,7 @@
 		"about": {
 			"keychain": "Sign-ins are kept in the Keychain of this device. No password is stored.",
 			"separate": "Each account has its own chats, chat cache, and moods. Your color and filters are the same for all.",
-			"history": "Your Hookup Journal is the same for all accounts.",
+			"history": "Your Meets Journal is the same for all accounts.",
 			"push": "Notifications arrive only for the account in use."
 		},
 		"confirm": "Ask for Face ID before switching",
