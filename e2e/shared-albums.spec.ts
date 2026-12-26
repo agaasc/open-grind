@@ -76,3 +76,19 @@ test("has no button where nothing is shared", async ({ page }) => {
 		page.locator('[data-slot="shared-albums-button"]'),
 	).toHaveCount(0);
 });
+
+test("gives an album back when its message is removed", async ({ page }) => {
+	await page.goto(DEMO_CONVERSATION);
+	const button = page.locator('[data-slot="shared-albums-button"]');
+	await expect(button).toBeVisible();
+	const message = page
+		.getByRole("article")
+		.filter({ has: page.locator('[data-slot="album-preview"]') })
+		.first();
+	await message.click({ button: "right", position: { x: 40, y: 40 } });
+	await shot(page, "4-menu");
+	await page.getByRole("menuitem", { name: "Remove album" }).click();
+	await expect(page.getByText(/no longer have access/)).toBeVisible();
+	await shot(page, "5-gone");
+	await expect(button).toHaveCount(0);
+});

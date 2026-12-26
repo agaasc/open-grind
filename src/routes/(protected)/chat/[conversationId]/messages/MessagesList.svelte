@@ -28,7 +28,8 @@
 	import { vaultKnown } from "#lib/vault/known.svelte.ts";
 	import { savingOf } from "#lib/vault/saving.ts";
 	import type { AlbumExpirationType } from "#lib/model/messaging/albums.ts";
-	import { albumAccessOf } from "./album-access";
+	import { giveBackAlbum } from "#lib/albums/leave-album.ts";
+	import { albumAccessOf, receivedAlbumOf } from "./album-access";
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
 
@@ -171,6 +172,18 @@
 		);
 	}
 
+	/** "Remove album" means he is not interested in it. */
+	async function giveBack(ids: Parameters<typeof giveBackAlbum>[0]) {
+		try {
+			if (await giveBackAlbum(ids))
+				toast.success(t("added.albumAccess.left"));
+			else toast.warning(t("added.albumAccess.notLeft"));
+		} catch (error) {
+			console.error(error);
+			showErrorToast({ label: t("added.albumAccess.notLeft"), error });
+		}
+	}
+
 	async function deleteForMe({
 		message,
 		fromKeyboard,
@@ -183,6 +196,9 @@
 		const { revert } = state.remove(message.messageId);
 		if (fromKeyboard) void focusMessageAt(index);
 		if (message.status === "error") return;
+		const { ourProfileId } = state;
+		const received = receivedAlbumOf({ message, ourProfileId });
+		if (received !== null) void giveBack({ ...received, ourProfileId });
 		try {
 			await deleteMessageForMe({
 				conversationId: state.conversationId,

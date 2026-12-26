@@ -125,6 +125,13 @@ export async function unshareAlbum({
 	}).then((res) => res.assertOk());
 }
 
+/** Gives back an album of someone else. Not described anywhere for the receiver. */
+export async function leaveAlbum(albumId: number) {
+	await fetchRest(`/v1/albums/${albumId}/shares/remove`, {
+		method: "PUT",
+	}).then((res) => res.assertOk());
+}
+
 export async function createAlbum({
 	albumName = null,
 }: { albumName?: string | null } = {}) {

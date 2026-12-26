@@ -55,6 +55,8 @@ export interface Messages {
 	"added.accounts.title": undefined;
 	"added.accounts.unnamed": { id: string };
 	"added.albumAccess.again": undefined;
+	"added.albumAccess.left": undefined;
+	"added.albumAccess.notLeft": undefined;
 	"added.albumAccess.notShared": undefined;
 	"added.albumAccess.stop": undefined;
 	"added.albumAccess.stopFailed": undefined;
