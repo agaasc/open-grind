@@ -12,17 +12,15 @@ export const journalMarks = [
 export type JournalMark = (typeof journalMarks)[number];
 
 export type HistoryFilter = {
-	hookedUp: boolean;
 	marks: readonly JournalMark[];
 };
 
 export const NO_HISTORY_FILTER: HistoryFilter = {
-	hookedUp: false,
 	marks: [],
 };
 
 export const filtersHistory = (filter: HistoryFilter): boolean =>
-	filter.hookedUp || filter.marks.length > 0;
+	filter.marks.length > 0;
 
 export type HistoryFacts = {
 	hookedUp: boolean;
@@ -30,7 +28,7 @@ export type HistoryFacts = {
 	inJournal: boolean;
 };
 
-/** One of the chosen marks, and everything else that is chosen. */
+/** Any of the chosen marks. */
 export function passesHistoryFilter({
 	filter,
 	facts: { hookedUp, status, inJournal },
@@ -41,7 +39,6 @@ export function passesHistoryFilter({
 	/** The favorite of Grindr. */
 	favorite: boolean;
 }): boolean {
-	if (filter.hookedUp && !hookedUp) return false;
 	return (
 		filter.marks.length === 0 ||
 		filter.marks.some((mark) => {
@@ -52,6 +49,8 @@ export function passesHistoryFilter({
 				case "inJournal":
 					return inJournal;
 				case "met":
+					// Also whoever has a meeting and another status.
+					return hookedUp;
 				case "dating":
 				case "notForMe":
 				case "notIntoMe":

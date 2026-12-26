@@ -356,8 +356,6 @@
 		},
 		"filter": {
 			"title": "Journal",
-			"hookups": "Hookups",
-			"hookedUp": "Have hooked up",
 			"status": "Status",
 			"note": "Grindr can’t filter by these, so the app checks the people it has loaded.",
 			"shown": "{{shown}} of {{checked}} loaded people",
@@ -365,6 +363,7 @@
 			"clear": "Clear filter",
 			"inJournal": "In my journal",
 			"hint": {
+				"met": "Also everyone you logged a meeting with",
 				"favorite": "Those without any of the others",
 				"inJournal": "Everyone you have a note, status, or meeting of"
 			}

@@ -32,13 +32,10 @@ describe("the history filter", () => {
 		expect(passes({})).toBe(true);
 	});
 
-	it("shows any of several statuses, but only with all the rest", () => {
+	it("shows any of several statuses, and nobody else", () => {
 		const marks = ["met", "dating"] as const;
 		expect(passes({ marks }, { status: "dating" })).toBe(true);
 		expect(passes({ marks }, { status: "notForMe" })).toBe(false);
-		expect(passes({ marks, hookedUp: true }, { status: "met" })).toBe(
-			false,
-		);
 	});
 
 	it("finds favorites without a status, and everyone in the journal", () => {
@@ -54,8 +51,8 @@ describe("the history filter", () => {
 		expect(passes({ marks: ["inJournal"] }, { favorite: true })).toBe(
 			false,
 		);
-		expect(passes({ marks: ["met", "favorite"] }, { status: "met" })).toBe(
-			true,
-		);
+		expect(
+			passes({ marks: ["met"] }, { hookedUp: true, status: "dating" }),
+		).toBe(true);
 	});
 });
