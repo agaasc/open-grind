@@ -7,6 +7,7 @@ import { getProfile } from "#lib/api/users/profiles.ts";
 import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 import { inboxLastViewed } from "#lib/chat/inbox-last-viewed.svelte.ts";
 import { tapsLastViewed } from "#lib/interest/taps-last-viewed.ts";
+import { noteFastMode } from "./fast-mode-after-switch";
 
 /** The account in use included. */
 export const MOST_ACCOUNTS = 3;
@@ -52,6 +53,7 @@ function startOver(): void {
 
 export async function addAccount(current: number): Promise<void> {
 	const label = await labelOf(current);
+	await noteFastMode({ leaving: current, to: null });
 	await releaseAccount();
 	await invoke("set_account_aside", { label });
 	startOver();
@@ -68,6 +70,7 @@ export async function switchAccount({
 	if (preferencesSnapshot().confirmAccountSwitch)
 		await invoke("account_switch_confirm");
 	const label = await labelOf(current);
+	await noteFastMode({ leaving: current, to });
 	if (current !== null) await releaseAccount();
 	try {
 		await invoke("switch_account", { profileId: to, label });

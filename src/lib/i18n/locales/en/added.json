@@ -603,7 +603,13 @@
 		"onDevice": "Accounts on this device",
 		"failed": "Couldn’t switch the account",
 		"listFailed": "Couldn’t load your accounts",
-		"addFailed": "Couldn’t add an account"
+		"addFailed": "Couldn’t add an account",
+		"fastMode": {
+			"title": "Notifications for this account?",
+			"description": "Fast Mode works for one account at a time, so switching turned it off. Turn it on here to get instant notifications for the account you use now. Open Grind Notifications opens for a moment.",
+			"later": "Not now",
+			"turnOn": "Turn on"
+		}
 	},
 	"moods": {
 		"title": "Mood Board",

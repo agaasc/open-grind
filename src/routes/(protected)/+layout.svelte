@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from "svelte";
 
+	import AskFastMode from "#lib/accounts/AskFastMode.svelte";
 	import { preferencesLoaded } from "#lib/app-data/preferences.svelte.ts";
 	import {
 		chatCacheEnabled,
@@ -84,6 +85,9 @@
 	{@render children()}
 </ScreenStack>
 <PrivateCover />
+{#if ourProfileId !== null}
+	<AskFastMode />
+{/if}
 <CommandCenter />
 <ChildSafetyBar />
 <MediaDropOverlay />

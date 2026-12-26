@@ -34,6 +34,10 @@ export interface Messages {
 	"added.accounts.continue": undefined;
 	"added.accounts.continueAs": { name: string };
 	"added.accounts.failed": undefined;
+	"added.accounts.fastMode.description": undefined;
+	"added.accounts.fastMode.later": undefined;
+	"added.accounts.fastMode.title": undefined;
+	"added.accounts.fastMode.turnOn": undefined;
 	"added.accounts.full": undefined;
 	"added.accounts.inUse": undefined;
 	"added.accounts.lastUsed": { date: string };
