@@ -197,7 +197,12 @@ impl ChatCache {
 		written
 	}
 
-	fn remove(&self, account: u64, key: &Key, record: &str) -> io::Result<()> {
+	pub(crate) fn remove(
+		&self,
+		account: u64,
+		key: &Key,
+		record: &str,
+	) -> io::Result<()> {
 		remove_any(&self.account_dir(account).join(record_file(key, record)))
 	}
 

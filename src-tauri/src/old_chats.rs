@@ -126,7 +126,8 @@ pub struct OldChats {
 	key: Key,
 }
 
-fn key() -> Outcome<Key> {
+/// Belongs to the device, so signing out does not touch it.
+pub(crate) fn device_key() -> Outcome<Key> {
 	static ONCE: Mutex<()> = Mutex::new(());
 	let _one_at_a_time = ONCE.lock().unwrap_or_else(PoisonError::into_inner);
 	let known = OldChatsKeyStorage::load()?;
@@ -179,7 +180,7 @@ impl OldChats {
 		Ok(Self {
 			records: ChatCache::at(app, DIR)?,
 			media: ChatCache::at(app, MEDIA_DIR)?,
-			key: key()?,
+			key: device_key()?,
 		})
 	}
 

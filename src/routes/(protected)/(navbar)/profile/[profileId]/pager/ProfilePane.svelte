@@ -16,6 +16,8 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import type { RenderedGridProfile } from "#lib/grid/grid.ts";
+	import { savedProfiles } from "#lib/saved-profiles/saved-profiles.svelte.ts";
+	import KeptProfile from "../KeptProfile.svelte";
 	import BlockedProfile from "../BlockedProfile.svelte";
 	import ProfileBottomNavBar from "../bottom-nav/ProfileBottomNavBar.svelte";
 	import FavoriteNoteButton from "../favorite-note/FavoriteNoteButton.svelte";
@@ -49,6 +51,7 @@
 
 	const profile = $derived(profileState.profile);
 	const error = $derived(profileState.error);
+	const saved = $derived(savedProfiles.of(profileState.profileId));
 	const ourProfile = $derived(profileState.isOurProfile);
 	const scrollerHooks = $derived(
 		active ? { "data-slot": "profile-scroller" } : { tabindex: -1 },
@@ -93,7 +96,18 @@
 			tabindex="-1"
 			class="flex size-full overflow-y-auto pb-(--nav-height) outline-none"
 		>
-			{#if error instanceof BlockedProfileError}
+			{#if saved !== null && (error instanceof BlockedProfileError || error instanceof ProfileUnavailableError)}
+				<KeptProfile
+					{saved}
+					by={error instanceof ProfileUnavailableError
+						? "nobody"
+						: error.blockedByUs
+							? "us"
+							: "them"}
+					ourProfileId={profileState.ourProfileId}
+					markViewable={() => profileState.markViewable()}
+				/>
+			{:else if error instanceof BlockedProfileError}
 				<BlockedProfile
 					profileId={profileState.profileId}
 					blockedByUs={error.blockedByUs}

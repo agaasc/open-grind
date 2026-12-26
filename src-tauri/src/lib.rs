@@ -53,6 +53,7 @@ mod push_poll;
 mod push_relay;
 mod push_server;
 mod regional;
+mod saved_profiles;
 #[cfg(test)]
 mod scratch_dir;
 mod scroll_phase;
@@ -462,6 +463,12 @@ pub fn run() {
             old_chats::old_chats_load,
             old_chats::old_chats_take,
             old_chats::old_chats_forget,
+            saved_profiles::saved_profiles_load,
+            saved_profiles::saved_profiles_write,
+            saved_profiles::saved_profiles_remove,
+            saved_profiles::saved_profiles_photo,
+            saved_profiles::saved_profiles_size,
+            saved_profiles::saved_profiles_clear,
             archive::moods_load,
             archive::moods_save,
             archive::cities_load,

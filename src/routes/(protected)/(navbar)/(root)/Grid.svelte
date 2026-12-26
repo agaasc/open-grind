@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+	import ClockIcon from "phosphor-svelte/lib/ClockIcon";
 	import { page } from "$app/state";
 
 	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
@@ -276,6 +277,17 @@
 			{t("added.city.near", { total: formatInteger(profiles.length) })}
 		</h2>
 	{/if}
+	{#if gridState.fromDevice && !empty}
+		<p
+			data-slot="grid-from-device"
+			class="flex items-center gap-2 pb-2 text-sm text-muted-foreground"
+		>
+			<ClockIcon class="size-4.5 shrink-0" />
+			{gridState.loading
+				? t("added.savedProfiles.checking")
+				: t("added.savedProfiles.notChecked")}
+		</p>
+	{/if}
 	{#if empty && !gridState.loading && gridState.error}
 		<div class="flex flex-1 p-4">
 			<ApiErrorDisplay
@@ -336,6 +348,7 @@
 										isVisiting={item.isVisiting}
 										hadRecentChat={item.hasChattedInLast24Hrs}
 										rightNow={item.rightNow}
+										saved={item.saved ?? null}
 										medias={item.profilePhotosHashes?.map(
 											(mediaHash) => ({ mediaHash }),
 										) ?? []}
