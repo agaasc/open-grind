@@ -6,6 +6,7 @@
 
 	import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 	import {
+		cacheProgress,
 		describeCacheProgress,
 		describeCacheSize,
 	} from "#lib/chat-cache/describe.ts";
@@ -211,7 +212,7 @@
 				{@render rowContent({ title, description, id })}
 				{#if href === CHAT_CACHE && cache?.listed && cache.phase !== "done"}
 					<Progress
-						value={cache.cached}
+						value={cacheProgress(cache).done}
 						max={cache.found}
 						class="h-1.5 basis-full"
 						aria-hidden="true"

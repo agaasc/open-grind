@@ -3,7 +3,11 @@
 	import { onMount, tick, untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
-	import type { CachedChat, CachedMessage } from "#lib/chat-cache/model.ts";
+	import {
+		type CachedChat,
+		type CachedMessage,
+		profileOf,
+	} from "#lib/chat-cache/model.ts";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import VaultTile from "#lib/components/vault/VaultTile.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -15,6 +19,8 @@
 		oldMediaUrl,
 	} from "#lib/old-chats/old-chats.svelte.ts";
 	import { openLightbox } from "#lib/util/photoswipe/index.ts";
+
+	import SavedProfile from "./SavedProfile.svelte";
 
 	let {
 		account,
@@ -36,6 +42,9 @@
 	let shown = $state<number | null>(null);
 
 	const src = (id: string) => oldMediaUrl({ account: account.id, id });
+	const face = $derived(oldFaceUrl({ account: account.id, ...chat }));
+	const profile = $derived(profileOf(chat));
+	let showingProfile = $state(false);
 	const dayOf = (at: number) =>
 		formatDate({ date: at, preset: "dayMonthYear" });
 
@@ -117,28 +126,39 @@
 	});
 </script>
 
-<div class="flex items-center justify-between gap-3 rounded-2xl border p-4">
-	<UserAvatar
-		mediaHash={chat.photo}
-		saved={oldFaceUrl({ account: account.id, ...chat })}
-		class="size-14 shrink-0 overflow-hidden rounded-full"
-	/>
-	<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-		<h2 class="truncate text-lg font-semibold" translate="no">
-			{chat.name || t("common.someone")}
-		</h2>
-		<p class="text-sm text-muted-foreground">
-			{t("added.oldChats.readOnly", {
-				name:
-					account.name ||
-					t("added.oldChats.unnamed", { id: String(account.id) }),
-			})}
-		</p>
+<div class="flex flex-col gap-4 rounded-2xl border p-4">
+	<div class="flex items-center gap-3">
+		<UserAvatar
+			mediaHash={chat.photo}
+			saved={face}
+			class="size-14 shrink-0 overflow-hidden rounded-full"
+		/>
+		<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+			<h2 class="truncate text-lg font-semibold" translate="no">
+				{chat.name || t("common.someone")}
+			</h2>
+			<p class="text-sm text-muted-foreground">
+				{t("added.oldChats.readOnly", {
+					name:
+						account.name ||
+						t("added.oldChats.unnamed", { id: String(account.id) }),
+				})}
+			</p>
+		</div>
 	</div>
 	{#if chat.profileId !== null}
 		{@const { profileId } = chat}
-		<div class="flex shrink-0 gap-2">
-			<Button variant="secondary" href="/profile/{profileId}">
+		<div class="flex gap-2">
+			{#if profile !== null}
+				<Button class="flex-1" onclick={() => (showingProfile = true)}>
+					{t("added.oldChats.profile")}
+				</Button>
+			{/if}
+			<Button
+				variant="secondary"
+				class="flex-1"
+				href="/profile/{profileId}"
+			>
 				{t("added.oldChats.openProfile")}
 			</Button>
 			<Button
@@ -152,6 +172,16 @@
 		</div>
 	{/if}
 </div>
+
+{#if profile !== null && chat.info}
+	<SavedProfile
+		bind:open={showingProfile}
+		{profile}
+		photo={face}
+		at={chat.info.at}
+		ourProfileId={account.id}
+	/>
+{/if}
 
 <div bind:this={list} class="flex flex-col gap-1.5" data-slot="old-chat">
 	{#if count < chat.messages.length}

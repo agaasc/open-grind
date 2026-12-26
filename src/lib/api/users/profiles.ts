@@ -1,6 +1,6 @@
 import z from "zod";
 
-import { ApiError } from "#lib/api/api-error.ts";
+import { ApiError, httpStatusOf } from "#lib/api/api-error.ts";
 import { getBlockedUsers } from "#lib/api/browse/blocks.ts";
 import { getHiddenUsers } from "#lib/api/browse/hides.ts";
 import { FetchCache } from "#lib/api/cache.ts";
@@ -150,6 +150,29 @@ async function fetchProfile(profileId: number): Promise<Profile> {
 		}
 	}
 	return profile;
+}
+
+/**
+ * Reads a profile once, for the copy on this device. Null when Grindr no longer
+ * shows it. Unlike opening it, nothing on the screen changes, and like that it
+ * records no view.
+ */
+export async function readProfile(profileId: number): Promise<Profile | null> {
+	try {
+		const { profiles } = await fetchRest(`/v7/profiles/${profileId}`, {
+			method: "GET",
+		}).then((res) =>
+			res.jsonParsed(z.object({ profiles: z.array(profileSchema) })),
+		);
+		const [profile] = profiles;
+		return profile === undefined || isProbablyUnavailable(profile)
+			? null
+			: profile;
+	} catch (error) {
+		const status = httpStatusOf(error);
+		if (status === 403 || status === 404) return null;
+		throw error;
+	}
 }
 
 async function fetchAndAnnounceProfile(profileId: number): Promise<Profile> {

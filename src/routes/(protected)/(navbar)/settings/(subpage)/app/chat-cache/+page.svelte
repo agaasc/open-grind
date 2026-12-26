@@ -13,6 +13,7 @@
 		saveChatMedia,
 	} from "#lib/chat-cache/chat-cache.svelte.ts";
 	import {
+		cacheProgress,
 		describeCacheProgress,
 		describeCacheSize,
 	} from "#lib/chat-cache/describe.ts";
@@ -30,6 +31,7 @@
 		opening: "added.chatCache.phase.opening",
 		finding: "added.chatCache.phase.finding",
 		caching: "added.chatCache.phase.caching",
+		profiles: "added.chatCache.phase.profiles",
 		waiting: "added.chatCache.phase.waiting",
 		paused: "added.chatCache.phase.paused",
 		done: "added.chatCache.phase.done",
@@ -39,6 +41,7 @@
 		opening: "added.chatCache.note.opening",
 		finding: "added.chatCache.note.finding",
 		caching: "added.chatCache.note.caching",
+		profiles: "added.chatCache.note.profiles",
 		waiting: "added.chatCache.note.waiting",
 		paused: "added.chatCache.note.paused",
 		done: "added.chatCache.note.done",
@@ -51,7 +54,8 @@
 	const percent = $derived.by(() => {
 		if (!cache?.listed || cache.found === 0) return null;
 		// Never 100% while something is still missing.
-		return Math.floor((cache.cached / cache.found) * 100);
+		const { done, total } = cacheProgress(cache);
+		return cache.phase === "done" ? 100 : Math.floor((done / total) * 100);
 	});
 	const facts = $derived.by(() => {
 		if (cache === null) return [];
@@ -127,7 +131,11 @@
 		{#if cache.listed || cache.phase !== "finding"}
 			<Progress
 				aria-label={t("added.chatCache.a11y.progress")}
-				value={cache.listed ? cache.cached : 0}
+				value={!cache.listed
+					? 0
+					: cache.phase === "done"
+						? cache.found
+						: cacheProgress(cache).done}
 				max={cache.listed ? cache.found : 1}
 				class="h-2.5"
 			/>

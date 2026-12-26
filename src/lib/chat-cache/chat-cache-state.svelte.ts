@@ -19,12 +19,15 @@ import {
 	type CachedChat,
 	type CachedMessage,
 	faceId,
+	savedProfile,
 	isSynced,
 	mergeMessages,
 	newCachedChat,
 	savableMedia,
 	toCachedMessage,
 } from "./model";
+import { readProfile } from "#lib/api/users/profiles.ts";
+import type { Profile } from "#lib/model/users/profiles.ts";
 import { profilePhotoAddress } from "#lib/util/media.ts";
 import { Pacer } from "./pace";
 import type { ChatCacheStore } from "./store";
@@ -37,12 +40,14 @@ const RETRY_FIRST_MS = 60 * 1000;
 const RETRY_MOST_MS = 60 * 60 * 1000;
 const FAILURES_BEFORE_WAITING = 5;
 const MEDIA_TRIES = 3;
-const FACES_BETWEEN_SAVES = 25;
+const FACE_TRIES = 3;
+const INFO_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type ChatCachePhase =
 	| "opening"
 	| "finding"
 	| "caching"
+	| "profiles"
 	| "waiting"
 	| "paused"
 	| "done";
@@ -53,6 +58,8 @@ export class ChatCacheState {
 	phase: ChatCachePhase = $state("opening");
 	found = $state(0);
 	cached = $state(0);
+	/** Of how many chats the profile is saved as well as it can be. */
+	profiles = $state(0);
 	messageCount = $state(0);
 	sizeBytes: number | null = $state(null);
 	oldestAt: number | null = $state(null);
@@ -232,7 +239,7 @@ export class ChatCacheState {
 		try {
 			await this.#findChats(generation);
 			await this.#cacheMessages(generation);
-			await this.#keepFaces(generation);
+			await this.#keepProfiles(generation);
 			this.updatedAt = now();
 			await this.#saveState();
 			if (this.#skipped.size > 0) this.#waitAndRetry();
@@ -353,7 +360,6 @@ export class ChatCacheState {
 		) {
 			try {
 				await this.#cacheChat({ chat, generation });
-				await this.#keepFace(chat);
 				failuresInARow = 0;
 			} catch (error) {
 				if (error instanceof Interrupted || stopsEverything(error))
@@ -369,28 +375,89 @@ export class ChatCacheState {
 		}
 	}
 
-	/** Profile photos of the chats that were done before. */
-	async #keepFaces(generation: number): Promise<void> {
-		const chats = [...this.#chats.values()]
-			.filter((chat) => this.#needsFace(chat))
-			.sort((a, b) => b.lastActivity - a.lastActivity);
-		for (const [index, chat] of chats.entries()) {
-			// Without a connection the others would fail as well.
-			if (this.#facesMissed.size >= FAILURES_BEFORE_WAITING) return;
-			await this.#pacer.brief();
-			this.#check(generation);
+	/**
+	 * His photo and his profile, also for chats that were done long ago. One
+	 * after another, because Grindr has no request for many whole profiles.
+	 */
+	async #keepProfiles(generation: number): Promise<void> {
+		if (![...this.#chats.values()].some((chat) => this.#needsProfile(chat)))
+			return;
+		this.phase = "profiles";
+		for (
+			let chat = this.#nextProfile();
+			chat !== undefined;
+			chat = this.#nextProfile()
+		) {
+			if (this.#needsInfo(chat)) {
+				await this.#turn(generation);
+				await this.#keepInfo(chat);
+			} else {
+				await this.#pacer.brief();
+				this.#check(generation);
+			}
 			await this.#keepFace(chat);
-			if (index % FACES_BETWEEN_SAVES === 0) await this.#saveUnsaved();
+			await this.#save(chat);
+			this.#publish();
 		}
 	}
 
-	#needsFace({ id, photo, face }: CachedChat): boolean {
-		return photo !== null && photo !== face && !this.#facesMissed.has(id);
+	#nextProfile(): CachedChat | undefined {
+		let next: CachedChat | undefined;
+		for (const chat of this.#chats.values()) {
+			if (this.#facesMissed.has(chat.id) || !this.#needsProfile(chat))
+				continue;
+			if (next === undefined || chat.lastActivity > next.lastActivity)
+				next = chat;
+		}
+		return next;
+	}
+
+	#needsProfile(chat: CachedChat): boolean {
+		return this.#needsInfo(chat) || this.#needsFace(chat);
+	}
+
+	/** Once, and again after a while for those he still writes with. */
+	#needsInfo({ profileId, info, lastActivity }: CachedChat): boolean {
+		return (
+			profileId !== null &&
+			(info === undefined ||
+				(lastActivity > info.at && now() - info.at > INFO_KEPT_MS))
+		);
+	}
+
+	#needsFace({ photo, face, faceMissed }: CachedChat): boolean {
+		return (
+			photo !== null &&
+			photo !== face &&
+			!(faceMissed?.photo === photo && faceMissed.times >= FACE_TRIES)
+		);
+	}
+
+	async #keepInfo(chat: CachedChat): Promise<void> {
+		if (chat.profileId === null) return;
+		let profile: Profile | null;
+		try {
+			profile = await readProfile(chat.profileId);
+		} catch (error) {
+			if (stopsEverything(error)) throw error;
+			console.error("Chat cache: could not read a profile", error);
+			profile = null;
+		}
+		// The last one stays when there is none to see any more.
+		chat.info = {
+			at: now(),
+			profile:
+				profile === null
+					? (chat.info?.profile ?? null)
+					: savedProfile(profile),
+		};
+		// The chat may have named a photo that he replaced since.
+		chat.photo = profile?.medias[0]?.mediaHash ?? chat.photo;
 	}
 
 	/** A photo he took down stays saved until he has another. */
 	async #keepFace(chat: CachedChat): Promise<void> {
-		const { photo, face } = chat;
+		const { photo, face, faceMissed } = chat;
 		if (photo === null || !this.#needsFace(chat)) return;
 		try {
 			await this.#store.keepMedia({
@@ -399,12 +466,14 @@ export class ChatCacheState {
 				video: false,
 			});
 			chat.face = photo;
-			this.#unsaved.add(chat.id);
+			delete chat.faceMissed;
 			const gone = this.#chats.has(chat.id) ? face : photo;
 			if (gone !== undefined)
 				await this.#store.removeMedia([faceId(gone)]);
 		} catch (error) {
 			console.error("Chat cache: could not save a profile photo", error);
+			const before = faceMissed?.photo === photo ? faceMissed.times : 0;
+			chat.faceMissed = { photo, times: before + 1 };
 			this.#facesMissed.add(chat.id);
 		}
 	}
@@ -712,15 +781,18 @@ export class ChatCacheState {
 
 	#publish(): void {
 		let cached = 0;
+		let profiles = 0;
 		let messages = 0;
 		let oldest = Number.POSITIVE_INFINITY;
 		for (const chat of this.#chats.values()) {
 			if (this.#isDone(chat)) cached += 1;
+			if (!this.#needsProfile(chat)) profiles += 1;
 			messages += chat.messages.length;
 			oldest = Math.min(oldest, chat.messages.at(-1)?.at ?? oldest);
 		}
 		this.found = this.#chats.size;
 		this.cached = cached;
+		this.profiles = profiles;
 		this.messageCount = messages;
 		this.oldestAt = Number.isFinite(oldest) ? oldest : null;
 		this.revision += 1;
