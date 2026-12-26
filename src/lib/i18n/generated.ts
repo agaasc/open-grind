@@ -338,6 +338,11 @@ export interface Messages {
 	"added.keepAlive.when": undefined;
 	"added.keepAlive.work.description": undefined;
 	"added.keepAlive.work.title": undefined;
+	"added.keptChat.gone.nobody": { date: string };
+	"added.keptChat.gone.them": { date: string };
+	"added.keptChat.gone.us": { date: string };
+	"added.keptChat.read": undefined;
+	"added.keptChat.subtitle": undefined;
 	"added.moods.active": undefined;
 	"added.moods.change": undefined;
 	"added.moods.changing": undefined;
@@ -2561,6 +2566,9 @@ export interface RichMessages {
 	"added.hookbook.missing": { total: "placeholder" };
 	"added.hookbook.new": { meetings: "placeholder"; people: "placeholder" };
 	"added.keepAlive.progress": { done: "placeholder"; total: "placeholder" };
+	"added.keptChat.gone.nobody": { date: "placeholder" };
+	"added.keptChat.gone.them": { date: "placeholder" };
+	"added.keptChat.gone.us": { date: "placeholder" };
 	"added.moods.deleteDialog.title": { name: "placeholder" };
 	"added.moods.done": { name: "placeholder" };
 	"added.moods.now": { name: "placeholder" };

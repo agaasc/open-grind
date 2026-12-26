@@ -20,11 +20,13 @@
 		changingViewability,
 		markBlocked,
 		markHidden,
+		onUnblock,
 	}: {
 		profileId: number;
 		changingViewability: boolean;
 		markBlocked: () => PendingViewabilityChange;
 		markHidden: () => PendingViewabilityChange;
+		onUnblock?: () => void;
 	} = $props();
 
 	let reportOpen = $state(false);
@@ -54,9 +56,11 @@
 		<EyeSlashIcon class="size-5" />
 		{t("profile.topNav.actionsMenu.hide")}
 	</DropdownMenu.Item>
-	<DropdownMenu.Item onSelect={block}>
+	<DropdownMenu.Item onSelect={onUnblock ?? block}>
 		<ProhibitIcon class="size-5" />
-		{t("profile.topNav.actionsMenu.block")}
+		{onUnblock
+			? t("profile.blocked.unblock")
+			: t("profile.topNav.actionsMenu.block")}
 	</DropdownMenu.Item>
 </ProfileMenu>
 

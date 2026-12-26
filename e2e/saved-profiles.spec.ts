@@ -148,12 +148,20 @@ test("shows a blocked profile as it was last seen", async ({ page }) => {
 	const main = page.locator("main:not([inert])");
 	await page.goto("/profile/900002");
 	await expect(main.getByText("Blocker Example").first()).toBeVisible();
-	await expect(main.getByText("He blocked you.")).toBeVisible();
+	await expect(main.getByText(/^He blocked you, saved on/)).toBeVisible();
 	await shot(page, "4-blocked-you");
 	await page.goto("/profile/100801");
 	await expect(main.getByText("Blocked Example").first()).toBeVisible();
-	await expect(main.getByText("You blocked him.")).toBeVisible();
-	await expect(main.getByRole("button", { name: "Unblock" })).toBeVisible();
-	await expect(main.locator('[data-slot="kept-profile"] li')).toHaveCount(2);
+	await expect(main.getByText(/^You blocked him, saved on/)).toBeVisible();
+	await expect(main.locator('[data-slot="image-carousel-item"]')).toHaveCount(
+		2,
+	);
+	await expect(page.getByText("Read your chat").first()).toBeVisible();
 	await shot(page, "5-you-blocked");
+	await main.getByRole("button", { name: "Profile menu" }).click();
+	await expect(page.getByRole("menuitem", { name: "Unblock" })).toBeVisible();
+	await shot(page, "6-unblock");
+	await page.keyboard.press("Escape");
+	await page.getByText("Read your chat").first().click();
+	await expect(page).toHaveURL(/\/chat\/100801:/);
 });

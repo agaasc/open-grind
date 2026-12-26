@@ -40,6 +40,8 @@
 			mediaHash: string;
 			takenOnGrindr: boolean | null;
 			createdAt: number | null;
+			/** The copy on this device. */
+			src?: string;
 		}[];
 		own?: boolean;
 		locked?: boolean;
@@ -204,8 +206,9 @@
 				raiseReach(lastVisible + PHOTOS_LOADED_AHEAD);
 			}}
 		>
-			{#each medias as { mediaHash, createdAt }, index (mediaHash + index)}
-				{@const src = profileMediaUrl({ mediaHash, size: "full" })}
+			{#each medias as { mediaHash, createdAt, src: copy }, index (mediaHash + index)}
+				{@const src =
+					copy ?? profileMediaUrl({ mediaHash, size: "full" })}
 				<ImageCarouselItem
 					{@attach photos.item(index)}
 					{src}
