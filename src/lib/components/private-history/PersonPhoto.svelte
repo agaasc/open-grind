@@ -17,11 +17,12 @@
 		class?: ClassValue;
 	} = $props();
 
-	/** Someone without a Grindr photo shows the first one of his album. */
+	/** The chosen one, the Grindr one, or else the first of his album. */
 	const cover = $derived(
-		photo === null
-			? own?.media.find(({ type }) => type === "photo")
-			: undefined,
+		own?.media.find(({ id }) => id === own.picture) ??
+			(photo === null
+				? own?.media.find(({ type }) => type === "photo")
+				: undefined),
 	);
 	const letter = $derived([...name.trim()][0]?.toUpperCase() ?? "");
 </script>

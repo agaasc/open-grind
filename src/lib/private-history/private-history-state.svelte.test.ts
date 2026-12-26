@@ -364,6 +364,19 @@ describe("statuses and meetings", () => {
 		expect(store.media.size).toBe(0);
 	});
 
+	it("forgets a profile picture deleted from the album", async () => {
+		await history.setUp();
+		const personId = await history.addPerson("Dan");
+		await history.addMedia({ personId, media: picked });
+		const picture = await history.addMedia({ personId, media: picked });
+		await history.updatePerson({ id: personId, details: { picture } });
+		const other = history.personById(personId)!.media[0]!.id;
+		await history.removeMedia({ personId, mediaId: other });
+		expect(history.personById(personId)!.picture).toBe(picture);
+		await history.removeMedia({ personId, mediaId: picture });
+		expect(history.personById(personId)!.picture).toBeNull();
+	});
+
 	it("keeps no photo of someone deleted while it was copied", async () => {
 		await history.setUp();
 		const personId = await history.addPerson("Dan");

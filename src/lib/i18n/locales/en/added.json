@@ -406,6 +406,14 @@
 			"description": "His meetings, notes, and photos then show on this profile. What you noted here goes to him too.",
 			"otherProfile": "Linked to another profile. Choosing him moves the link here.",
 			"done": "He is linked to this profile"
+		},
+		"picture": {
+			"change": "Change his picture",
+			"title": "His picture",
+			"description": "Only you see it, in your journal. A new photo also goes into his private album, encrypted.",
+			"new": "New photo",
+			"use": "Use photo {{number}}",
+			"useGrindr": "Use his Grindr photo"
 		}
 	},
 	"archive": {
