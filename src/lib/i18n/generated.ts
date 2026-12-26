@@ -628,6 +628,12 @@ export interface Messages {
 	"added.private.meeting.stars": undefined;
 	"added.private.meeting.when": undefined;
 	"added.private.meeting.where": undefined;
+	"added.private.ownMedia.a11y.photo": { number: string };
+	"added.private.ownMedia.a11y.video": { number: string };
+	"added.private.ownMedia.from.journal": undefined;
+	"added.private.ownMedia.from.vault": undefined;
+	"added.private.ownMedia.title": undefined;
+	"added.private.ownMedia.unlock": undefined;
 	"added.private.people.add": undefined;
 	"added.private.people.all": undefined;
 	"added.private.people.archive": undefined;
@@ -2542,6 +2548,8 @@ export interface RichMessages {
 	"added.private.history.last": { date: "placeholder" };
 	"added.private.history.showAll": { total: "placeholder" };
 	"added.private.history.since": { date: "placeholder" };
+	"added.private.ownMedia.a11y.photo": { number: "placeholder" };
+	"added.private.ownMedia.a11y.video": { number: "placeholder" };
 	"added.private.people.last": { date: "placeholder" };
 	"added.private.people.showArchive": { total: "placeholder" };
 	"added.private.person.added": { date: "placeholder" };

@@ -6,14 +6,33 @@ import type { VaultItem } from "./model";
 
 type Held = Pick<VaultItem, "origin" | "group">;
 
-const savedSchema = z.array(z.tuple([z.string(), z.array(z.string())]));
+const heldGroupSchema = z.object({
+	origins: z.array(z.string()),
+	profileId: z.number().nullable(),
+});
+type HeldGroup = z.infer<typeof heldGroupSchema>;
+
+const savedSchema = z.array(
+	z.tuple([
+		z.string(),
+		// An older version kept no more than the origins.
+		z
+			.array(z.string())
+			.transform(
+				(origins): HeldGroup => ({
+					...{ origins, profileId: null },
+				}),
+			)
+			.or(heldGroupSchema),
+	]),
+);
 
 /**
  * Which albums and photos are in the vault, known while it is locked too, so
  * that a chat can say it. Encrypted, and only what they are called at Grindr.
  */
 export class VaultKnown {
-	readonly #groups = new SvelteMap<string, readonly string[]>();
+	readonly #groups = new SvelteMap<string, HeldGroup>();
 	#loading: Promise<void> | null = null;
 	#writing: Promise<unknown> = Promise.resolve();
 
@@ -21,8 +40,8 @@ export class VaultKnown {
 		this.#loading ??= (async () => {
 			const text = await invoke<string | null>("vault_known_load");
 			const saved = savedSchema.parse(JSON.parse(text ?? "[]"));
-			for (const [group, origins] of saved)
-				if (!this.#groups.has(group)) this.#groups.set(group, origins);
+			for (const [group, held] of saved)
+				if (!this.#groups.has(group)) this.#groups.set(group, held);
 		})().catch((error: unknown) => {
 			this.#loading = null;
 			console.error("Could not read what is in the vault", error);
@@ -31,18 +50,30 @@ export class VaultKnown {
 	}
 
 	has(group: string, origin?: string): boolean {
-		const origins = this.#groups.get(group);
+		const origins = this.#groups.get(group)?.origins;
 		return (
 			origins !== undefined &&
 			(origin === undefined || origins.includes(origin))
 		);
 	}
 
-	add({ group, origin }: Held): void {
-		this.#groups.set(group.id, [
-			...(this.#groups.get(group.id) ?? []),
-			origin,
-		]);
+	/** Something that this person sent or shared. */
+	hasFrom(profileId: number): boolean {
+		return [...this.#groups.values()].some(
+			(group) => group.profileId === profileId,
+		);
+	}
+
+	#hold({ group, origin }: Held): void {
+		const before = this.#groups.get(group.id);
+		this.#groups.set(group.id, {
+			origins: [...(before?.origins ?? []), origin],
+			profileId: group.profileId ?? before?.profileId ?? null,
+		});
+	}
+
+	add(held: Held): void {
+		this.#hold(held);
 		this.#save();
 	}
 
@@ -50,11 +81,7 @@ export class VaultKnown {
 	replace(items: readonly Held[]): void {
 		this.#loading = Promise.resolve();
 		this.#groups.clear();
-		for (const { group, origin } of items)
-			this.#groups.set(group.id, [
-				...(this.#groups.get(group.id) ?? []),
-				origin,
-			]);
+		for (const item of items) this.#hold(item);
 		this.#save();
 	}
 

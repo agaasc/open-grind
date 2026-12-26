@@ -43,6 +43,7 @@
 	import ProfileHeading from "./ProfileHeading.svelte";
 	import ProfileSection from "./ProfileSection.svelte";
 	import ProfileTags from "./ProfileTags.svelte";
+	import OwnMedia from "./private/OwnMedia.svelte";
 	import ProfileTastes from "./private/ProfileTastes.svelte";
 	import HistoryCard from "./private/HistoryCard.svelte";
 	import ProfileRightNowPost from "./right-now-post/ProfileRightNowPost.svelte";
@@ -158,6 +159,7 @@
 		<ProfileTags tags={profileTags} />
 		{#if !ourProfile && privateHistory.open && privateHistory.settings.showOnProfiles}
 			<ProfileTastes {profile} />
+			<OwnMedia profileId={profile.profileId} />
 		{/if}
 		{#if aboutMe !== null}
 			<AboutMe>{aboutMe}</AboutMe>
