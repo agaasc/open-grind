@@ -1,5 +1,7 @@
 <script lang="ts">
+	import CopyIcon from "phosphor-svelte/lib/CopyIcon";
 	import { onMount, tick, untrack } from "svelte";
+	import { toast } from "svelte-sonner";
 
 	import type { CachedChat, CachedMessage } from "#lib/chat-cache/model.ts";
 	import VaultTile from "#lib/components/vault/VaultTile.svelte";
@@ -69,6 +71,19 @@
 		first?.scrollIntoView({ block: "start" });
 	}
 
+	async function copyId(profileId: number) {
+		try {
+			const clipboard =
+				await import("@tauri-apps/plugin-clipboard-manager");
+			const id = String(profileId);
+			await clipboard.writeText(id);
+			toast.success(t("profile.topNav.actionsMenu.idCopied", { id }));
+		} catch (error) {
+			console.error(error);
+			toast.error(t("profile.topNav.actionsMenu.errors.copyIdFailed"));
+		}
+	}
+
 	function open({ id }: CachedMessage) {
 		shown = viewable.findIndex((one) => one.id === id);
 	}
@@ -114,9 +129,20 @@
 		</p>
 	</div>
 	{#if chat.profileId !== null}
-		<Button variant="secondary" href="/profile/{chat.profileId}">
-			{t("added.oldChats.openProfile")}
-		</Button>
+		{@const { profileId } = chat}
+		<div class="flex shrink-0 gap-2">
+			<Button variant="secondary" href="/profile/{profileId}">
+				{t("added.oldChats.openProfile")}
+			</Button>
+			<Button
+				variant="secondary"
+				size="icon"
+				aria-label={t("profile.topNav.actionsMenu.copyId")}
+				onclick={() => void copyId(profileId)}
+			>
+				<CopyIcon weight="bold" />
+			</Button>
+		</div>
 	{/if}
 </div>
 
