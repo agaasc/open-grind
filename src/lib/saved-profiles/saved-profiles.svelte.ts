@@ -41,6 +41,23 @@ export const savedPhotos = ({ photos, kept }: SavedProfile): string[] =>
 			: profileMediaUrl({ mediaHash: hash, size: "full" }),
 	);
 
+/**
+ * His photos for the page of his profile. Once there are copies only those
+ * count, because Grindr may have deleted the others.
+ */
+export function savedMedias({ photos, kept }: SavedProfile): {
+	mediaHash: string;
+	takenOnGrindr: null;
+	createdAt: null;
+	src?: string;
+}[] {
+	const copies = photos.filter((hash) => kept.includes(hash));
+	return (copies.length > 0 ? copies : photos).map((mediaHash) => ({
+		...{ mediaHash, takenOnGrindr: null, createdAt: null },
+		...(kept.includes(mediaHash) && { src: savedPhotoUrl(mediaHash) }),
+	}));
+}
+
 /** Those someone chatted with stay, and they are known only a while later. */
 export async function forgetOldProfiles(): Promise<void> {
 	const cache = chatCache();

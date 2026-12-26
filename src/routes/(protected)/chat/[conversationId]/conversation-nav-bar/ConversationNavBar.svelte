@@ -32,7 +32,10 @@
 		<ArrowLeftIcon size={32} />
 	</BackLink>
 	{#if conversationState.profile !== null}
-		<ConversationNavBarProfile profile={conversationState.profile} />
+		<ConversationNavBarProfile
+			profile={conversationState.profile}
+			kept={conversationState.kept}
+		/>
 		<SharedAlbumsButton onclick={onalbums} />
 	{:else if conversationState.error}
 		<span class="flex-1">{t("chat.conversation.errors.loadFailed")}</span>

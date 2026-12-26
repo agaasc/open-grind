@@ -42,6 +42,8 @@
 	import Reaction from "./Reaction.svelte";
 	import TextMessage from "./TextMessage.svelte";
 	import UnsentMessage from "./UnsentMessage.svelte";
+	import { isOnDevice } from "#lib/util/media.ts";
+	import { NOT_KEPT } from "#lib/chat/kept-conversation.ts";
 	import UnsupportedMessage from "./UnsupportedMessage.svelte";
 	import VideoMessage from "./VideoMessage.svelte";
 	import VoiceMessage from "./voice-message/VoiceMessage.svelte";
@@ -63,6 +65,7 @@
 		onVisible,
 		onUnsend,
 		onStopSharing,
+		canReact = true,
 		onLeaveAlbum,
 		onShareAgain,
 		saving = null,
@@ -87,6 +90,7 @@
 		onVisible?: () => void;
 		onUnsend?: () => void;
 		onStopSharing?: () => void;
+		canReact?: boolean;
 		/** Takes away our access to the album of the other person. */
 		onLeaveAlbum?: () => void;
 		onShareAgain?: () => void;
@@ -392,6 +396,8 @@
 				delivered={status !== "pending" && status !== "error"}
 				{isOut}
 			/>
+		{:else if message.type === "Audio" && isOnDevice(message.body.url)}
+			<audio src={message.body.url} controls preload="none"></audio>
 		{:else if message.type === "Audio"}
 			<VoiceMessage
 				message={message.body}
@@ -404,6 +410,8 @@
 			<GiphyMessage message={message.body} />
 		{:else if message.type === "Unsent"}
 			<UnsentMessage />
+		{:else if message.type === "Unknown" && message.body === NOT_KEPT}
+			<UnsupportedMessage notKept type={message.type} />
 		{:else}
 			<UnsupportedMessage
 				type={"unrecognizedType" in message
@@ -557,7 +565,8 @@
 		onClose={closeContextMenu}
 		style={inheritedStyles}
 		{textContent}
-		reactionAvailable={message.reactions.length === 0 &&
+		reactionAvailable={canReact &&
+			message.reactions.length === 0 &&
 			!isOut &&
 			!message.unsent}
 		{openedByKeyboard}

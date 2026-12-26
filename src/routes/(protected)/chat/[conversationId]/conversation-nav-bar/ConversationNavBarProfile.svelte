@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { KeptConversation } from "#lib/chat/kept-conversation.ts";
 	import DisplayName from "#lib/components/profile/DisplayName.svelte";
 	import DistanceFormatted from "#lib/components/profile/DistanceFormatted.svelte";
 	import ProfileStatusIndicator from "#lib/components/profile/ProfileStatusIndicator.svelte";
@@ -8,7 +9,14 @@
 	import { t } from "#lib/i18n/index.ts";
 	import type { ConversationProfile } from "../conversation-state.svelte";
 
-	let { profile }: { profile: ConversationProfile } = $props();
+	let {
+		profile,
+		kept = null,
+	}: {
+		profile: ConversationProfile;
+		/** Set when the chat comes from this device. */
+		kept?: KeptConversation | null;
+	} = $props();
 </script>
 
 <a
@@ -19,6 +27,7 @@
 		<Avatar.Root class="size-avatar after:rounded-full">
 			<UserAvatar
 				mediaHash={profile.mediaHash ?? null}
+				saved={kept?.face}
 				class="size-full *:rounded-full"
 				size="lg"
 			/>
@@ -35,7 +44,11 @@
 				<ProfileStatusIndicator onlineUntil={profile.onlineUntil} />
 				<DisplayName name={profile.name} class="truncate" />
 			</Card.Title>
-			{#if profile.distance === null}
+			{#if kept !== null}
+				<Card.Description class="truncate">
+					{t("added.keptChat.subtitle")}
+				</Card.Description>
+			{:else if profile.distance === null}
 				<Card.Description class="truncate">
 					{t("chat.conversation.navBar.distanceUnknown")}
 				</Card.Description>

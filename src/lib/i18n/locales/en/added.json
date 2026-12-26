@@ -1340,5 +1340,14 @@
 		"removed_other": "You no longer have access to {{count}} albums",
 		"notRemoved_one": "{{count}} album could not be removed",
 		"notRemoved_other": "{{count}} albums could not be removed"
+	},
+	"keptChat": {
+		"subtitle": "Saved on your phone, to read only",
+		"read": "Read your chat",
+		"gone": {
+			"us": "You blocked him, saved on {{date}}",
+			"them": "He blocked you, saved on {{date}}",
+			"nobody": "No longer on Grindr for you, saved on {{date}}"
+		}
 	}
 }

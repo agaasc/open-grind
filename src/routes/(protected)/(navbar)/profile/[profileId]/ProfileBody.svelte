@@ -14,6 +14,7 @@
 	import ProfilePhone from "#lib/components/phones/ProfilePhone.svelte";
 	import ChildSafetyReportButton from "#lib/components/report/ChildSafetyReportButton.svelte";
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
+	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		acceptNSFWPics,
@@ -50,7 +51,14 @@
 	import RightNowBadge from "./RightNowBadge.svelte";
 	import SexualPosition from "./SexualPosition.svelte";
 
-	let { profileState }: { profileState: ProfileState } = $props();
+	let {
+		profileState,
+		gone = null,
+	}: {
+		profileState: ProfileState;
+		/** Set when Grindr shows him no longer, with when he was last seen. */
+		gone?: { by: "us" | "them" | "nobody"; at: number } | null;
+	} = $props();
 
 	const profile = $derived(profileState.profile);
 	const ourProfile = $derived(profileState.isOurProfile);
@@ -109,6 +117,16 @@
 			<Distance {distance} />
 			<RightNowBadge status={rightNow} />
 			<NewBadge {isNew} />
+			{#if gone !== null}
+				<span class="text-muted-foreground" data-slot="gone-since">
+					{t(`added.keptChat.gone.${gone.by}`, {
+						date: formatDate({
+							date: gone.at,
+							preset: "monthDayYear",
+						}),
+					})}
+				</span>
+			{/if}
 		</div>
 		{#if sexualPosition !== null || height !== null || weight !== null || bodyType !== null}
 			<div

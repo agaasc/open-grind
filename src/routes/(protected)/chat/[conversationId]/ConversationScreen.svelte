@@ -128,7 +128,9 @@
 		bind:this={composer}
 		conversationId={conversationState.conversationId}
 		onSend={(drafts: MessageDraft[]) => conversationState.send(drafts)}
-		disabled={conversationState.loading || conversationState.error !== null}
+		disabled={conversationState.loading ||
+			conversationState.error !== null ||
+			conversationState.kept !== null}
 		replyTo={conversationState.replyTo}
 		onCancelReply={() => conversationState.clearReplyTo()}
 		{leaving}

@@ -6,7 +6,8 @@
 	let {
 		profileId,
 		ourProfileId,
-	}: { profileId: number; ourProfileId: number } = $props();
+		gone = false,
+	}: { profileId: number; ourProfileId: number; gone?: boolean } = $props();
 
 	const conversationId = $derived(
 		conversationIdFor({ profileId, ourProfileId }),
@@ -20,6 +21,6 @@
 	href="/chat/{conversationId}"
 >
 	<span class="truncate font-normal text-muted-foreground"
-		>{t("common.chat.writeMessage")}</span
+		>{t(gone ? "added.keptChat.read" : "common.chat.writeMessage")}</span
 	>
 </Button>

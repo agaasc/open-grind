@@ -222,6 +222,7 @@
 	{#each chronological as message (message.messageId)}
 		{@const isOut = message.senderId === conversationState.ourProfileId}
 		{@const delivered = message.status === "sent"}
+		{@const live = conversationState.kept === null}
 		{@const layout = layoutByMessageId.get(message.messageId)}
 		{@const indexInStack = layout?.indexInStack ?? 0}
 		{@const stackLength = layout?.stackLength ?? 1}
@@ -231,26 +232,30 @@
 			message.messageId === conversationState.messages[0]?.messageId
 				? conversationState.lastReadTimestamp === message.timestamp
 				: null}
-		{@const album = delivered
-			? albumAccessOf({
-					message,
-					ourProfileId: conversationState.ourProfileId,
-					peerProfileId: conversationState.profile?.profileId ?? null,
-				})
-			: null}
-		{@const received = delivered
-			? receivedAlbumOf({
-					message,
-					ourProfileId: conversationState.ourProfileId,
-				})
-			: null}
-		{@const saving = delivered
-			? savingOf({
-					message,
-					peer: conversationState.profile,
-					ourProfileId: conversationState.ourProfileId,
-				})
-			: null}
+		{@const album =
+			delivered && live
+				? albumAccessOf({
+						message,
+						ourProfileId: conversationState.ourProfileId,
+						peerProfileId:
+							conversationState.profile?.profileId ?? null,
+					})
+				: null}
+		{@const received =
+			delivered && live
+				? receivedAlbumOf({
+						message,
+						ourProfileId: conversationState.ourProfileId,
+					})
+				: null}
+		{@const saving =
+			delivered && live
+				? savingOf({
+						message,
+						peer: conversationState.profile,
+						ourProfileId: conversationState.ourProfileId,
+					})
+				: null}
 		<Message
 			{message}
 			found={message.messageId === foundMessageId}
@@ -269,19 +274,20 @@
 						conversationState.reportRead(message);
 					}
 				: undefined}
-			onDelete={message.status === "pending"
+			onDelete={message.status === "pending" || !live
 				? undefined
 				: ({ fromKeyboard }) => deleteForMe({ message, fromKeyboard })}
-			onReply={delivered && !message.unsent
+			onReply={delivered && live && !message.unsent
 				? () => conversationState.setReplyTo(message)
 				: undefined}
-			onReport={!isOut && conversationState.profile
+			onReport={!isOut && live && conversationState.profile
 				? () => {
 						reportProfileId =
 							conversationState.profile?.profileId ?? null;
 						reportOpen = reportProfileId !== null;
 					}
 				: undefined}
+			canReact={live}
 			onReact={async (reactionType: number) => {
 				try {
 					await conversationState.reactTo({
@@ -296,7 +302,7 @@
 					});
 				}
 			}}
-			onUnsend={isOut && delivered && !message.unsent
+			onUnsend={isOut && live && delivered && !message.unsent
 				? () => void requestUnsend(message.messageId)
 				: undefined}
 			onStopSharing={album?.shared

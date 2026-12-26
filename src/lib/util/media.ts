@@ -37,6 +37,12 @@ export function isProxiedMediaUrl(url: URL): boolean {
 	);
 }
 
+/** A copy that is on this device already. */
+export function isOnDevice(url: string): boolean {
+	const parsed = URL.parse(url);
+	return parsed !== null && isProxiedMediaUrl(parsed);
+}
+
 export function profileMediaUrl({
 	mediaHash,
 	size,
