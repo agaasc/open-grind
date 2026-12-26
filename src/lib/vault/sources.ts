@@ -129,7 +129,9 @@ export function albumLimit(
 	const dates = albumDates(message);
 	if (type !== "Album") return dates.length > 0 ? "DATE" : "UNKNOWN";
 	const isNoLimit = (date: number) =>
-		date > timestamp + LONGEST_LIMIT_MS + SLACK_MS || date < now - SLACK_MS;
+		date > timestamp + LONGEST_LIMIT_MS + SLACK_MS ||
+		date < now - SLACK_MS ||
+		(date <= now + GRINDRS_OWN_MS && !isAChoice(date - timestamp));
 	return dates.every(isNoLimit) ? "INDEFINITE" : "DATE";
 }
 
@@ -141,6 +143,17 @@ export function albumLimit(
  */
 const LONGEST_LIMIT_MS = 24 * 60 * 60 * 1000;
 const SLACK_MS = 60 * 60 * 1000;
+
+/**
+ * With an album that has no limit Grindr sends a date about 10 minutes from
+ * now, which moves on every time the chat is loaded. What he chose stays put,
+ * at 10 minutes, an hour or a day after he shared it.
+ */
+const GRINDRS_OWN_MS = 15 * 60 * 1000;
+const CHOICES_MS = [10, 60, 24 * 60].map((minutes) => minutes * 60 * 1000);
+const NEAR_MS = 3 * 60 * 1000;
+const isAChoice = (after: number): boolean =>
+	CHOICES_MS.some((choice) => Math.abs(after - choice) <= NEAR_MS);
 
 export const albumDates = ({
 	body: { expiresAt, viewableUntil = null },

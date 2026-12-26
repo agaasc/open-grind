@@ -169,6 +169,32 @@ describe("keeping an album from a chat", () => {
 		expect(limit({ until: 24 * HOUR, now: 30 * HOUR })).toBe("INDEFINITE");
 	});
 
+	it("is not misled by a date that moves along with the clock", () => {
+		const MINUTE = 60_000;
+		const shared = 1_000_000 * MINUTE;
+		const limit = (now: number, until = now + 10) =>
+			albumLimit(
+				{
+					...{ type: "Album", timestamp: shared },
+					body: {
+						expiresAt: null,
+						viewableUntil: shared + until * MINUTE,
+					},
+				} as unknown as Parameters<typeof albumLimit>[0],
+				shared + now * MINUTE,
+			);
+		expect(limit(250)).toBe("INDEFINITE");
+		expect(limit(266)).toBe("INDEFINITE");
+		// Looked at a while after the chat was loaded.
+		expect(limit(265, 260)).toBe("INDEFINITE");
+		// These could be what he chose.
+		expect([limit(0), limit(50), limit(5, 10)]).toEqual([
+			...["DATE", "DATE", "DATE"],
+		]);
+		expect(limit(24 * 60 - 10)).toBe("DATE");
+		expect(limit(60, 600)).toBe("DATE");
+	});
+
 	it("understands the limit as a number too", () => {
 		const read = (expirationType: unknown) =>
 			albumExpirationSchema.parse({ expiresAt: null, expirationType })
