@@ -192,6 +192,8 @@ export interface Messages {
 	"added.city.undo": undefined;
 	"added.city.used": undefined;
 	"added.city.yours": undefined;
+	"added.commands.description": undefined;
+	"added.commands.title": undefined;
 	"added.distance.everyone": { distance: string };
 	"added.distance.further": { distance: string };
 	"added.distance.hidden": undefined;

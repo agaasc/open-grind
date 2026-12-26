@@ -52,6 +52,7 @@ const preferencesSchema = z.object({
 	chatCacheMedia: z.boolean().default(false),
 	chatCachePaused: z.boolean().default(false),
 	cities: citiesSchema.default({}).catch({}),
+	commandCenter: z.boolean().default(true),
 	confirmAccountSwitch: z.boolean().default(false),
 	geohash: geohashSchema.nullable().default(null),
 	giphyConsent: z.boolean().default(false),
