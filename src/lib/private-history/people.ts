@@ -14,7 +14,7 @@ export type PersonRow = {
 	stars: number | null;
 };
 
-export type PeopleFilter = "all" | PersonStatus | Relation;
+export type PeopleFilter = "all" | "noProfile" | PersonStatus | Relation;
 
 /** Everyone in the history, the last met first, those never met at the end. */
 export function peopleRows({
@@ -50,8 +50,10 @@ export function peopleRows({
 			person.relation !== null ||
 			isKept(person);
 		if (!listed || person.archived !== archived) continue;
+		if (filter === "noProfile" && person.profileId !== null) continue;
 		if (
 			filter !== "all" &&
+			filter !== "noProfile" &&
 			person.status !== filter &&
 			person.relation !== filter
 		)

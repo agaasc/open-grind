@@ -46,6 +46,7 @@
 	);
 	const options: { value: PeopleFilter; name: string }[] = $derived([
 		{ value: "all", name: t("added.private.people.all") },
+		{ value: "noProfile", name: t("added.private.who.filter") },
 		...[...personStatuses, ...relations].map((value) => ({
 			value,
 			name: t(markNames[value]),
