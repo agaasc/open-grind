@@ -6,6 +6,7 @@ import {
 	previewIsUserText,
 	previewLabel,
 } from "#lib/model/messaging/message-preview.ts";
+import { oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 import { aboutTexts } from "#lib/search/about-texts.svelte.ts";
 import type { ConversationsState } from "#lib/chat/conversations-state.svelte.ts";
 import type { Person, SearchedChat } from "#lib/search/find.ts";
@@ -13,6 +14,7 @@ import type { Person, SearchedChat } from "#lib/search/find.ts";
 /** The chats of the inbox and the cache together. */
 export function searchedChats(
 	conversations: ConversationsState,
+	ourProfileId: number,
 ): SearchedChat[] {
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- built and read in one go
 	const chats = new Map<string, SearchedChat>();
@@ -23,6 +25,16 @@ export function searchedChats(
 			photo: chat.photo,
 			at: newestAt(chat),
 			preview: chat.messages[0]?.text ?? null,
+		});
+	}
+	for (const chat of oldChats.besides(ourProfileId)) {
+		chats.set(`${chat.account} ${chat.id}`, {
+			id: chat.id,
+			name: chat.name,
+			photo: chat.photo,
+			at: newestAt(chat),
+			preview: chat.messages[0]?.text ?? null,
+			account: chat.account,
 		});
 	}
 	for (const { data } of conversations.entries) {

@@ -194,10 +194,9 @@ pub async fn photo_vault_keep(
 	} else {
 		MediaFetcher::ImageLoader
 	};
-	let bytes =
-		crate::media::download(&app, &url, fetcher, MAX_BYTES as usize)
-			.await
-			.ok_or(Error::Failed)?;
+	let bytes = crate::media::download(&app, &url, fetcher, MAX_BYTES as usize)
+		.await
+		.ok_or(Error::Failed)?;
 	let size = bytes.len() as u64;
 	let ready = ready(&app, bytes.to_vec()).await?;
 	// Locked in the meantime: then nothing of it may stay either.
@@ -249,12 +248,10 @@ pub async fn photo_vault_remove(
 pub async fn photo_vault_start_over(app: AppHandle) -> Outcome<()> {
 	let files = files_of(&app)?;
 	let root = crate::app_data::data_dir(&app)?.join(DIR);
-	blocking(move || {
-		match own_secret(&files) {
-			Err(Error::KeyLost) => Ok(remove_any(&root)?),
-			Err(error) => Err(error),
-			Ok(_) => Err(Error::AlreadySetUp),
-		}
+	blocking(move || match own_secret(&files) {
+		Err(Error::KeyLost) => Ok(remove_any(&root)?),
+		Err(error) => Err(error),
+		Ok(_) => Err(Error::AlreadySetUp),
 	})
 	.await
 }

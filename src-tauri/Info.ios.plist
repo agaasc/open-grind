@@ -202,6 +202,7 @@
 			<array>
 				<string>org.opengrind.backup</string>
 				<string>org.opengrind.favorites</string>
+				<string>org.opengrind.chats</string>
 			</array>
 		</dict>
 		<dict>
@@ -253,6 +254,23 @@
 				<key>public.filename-extension</key>
 				<array>
 					<string>ogfavorites</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Open Grind chats</string>
+			<key>UTTypeIdentifier</key>
+			<string>org.opengrind.chats</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>ogchats</string>
 				</array>
 			</dict>
 		</dict>

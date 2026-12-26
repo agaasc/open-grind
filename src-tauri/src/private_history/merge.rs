@@ -97,11 +97,7 @@ impl Files {
 	}
 
 	/// Whether it was newer than what is here.
-	fn merge_record(
-		&self,
-		secret: &Secret,
-		record: &[u8],
-	) -> io::Result<bool> {
+	fn merge_record(&self, secret: &Secret, record: &[u8]) -> io::Result<bool> {
 		let Some(head) = Head::of(record) else {
 			return Ok(false);
 		};

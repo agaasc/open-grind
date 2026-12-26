@@ -83,6 +83,18 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.favorites.title",
 		back: "/settings/app/backup",
 	},
+	[`${base}/app/backup/chats`]: {
+		title: "added.oldChats.title",
+		back: "/settings/app/backup",
+	},
+	[`${base}/app/backup/chats/[accountId]`]: {
+		title: "added.oldChats.title",
+		back: "/settings/app/backup/chats",
+	},
+	[`${base}/app/backup/chats/[accountId]/[chatId]`]: {
+		title: "added.oldChats.title",
+		back: "/settings/app/backup/chats",
+	},
 	[`${base}/app/backup/hookbook`]: {
 		title: "added.hookbook.title",
 		back: "/settings/app/backup",

@@ -1,0 +1,381 @@
+//! Chats of another account, brought here to read. Nothing of them is ever
+//! sent anywhere, and signing out does not touch them.
+
+use std::sync::{Mutex, PoisonError};
+
+use grindr::Bytes;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use tauri::ipc::Response;
+use tauri::{AppHandle, Runtime};
+
+use crate::chat_cache::{ChatCache, Key};
+use crate::private_history::media::content_type;
+use crate::private_history::{blocking, Outcome, PrivateHistoryError as Error};
+use crate::storage::{ChatCacheKeyStorage, OldChatsKeyStorage};
+
+const DIR: &str = "old-chats";
+const MEDIA_DIR: &str = "old-chat-media";
+const CACHE_DIR: &str = "chat-cache";
+const OWNER_RECORD: &str = "owner";
+
+/// Whose chats they are.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Owner {
+	kind: String,
+	pub account: u64,
+	name: String,
+}
+
+impl Owner {
+	pub fn new(account: u64, name: &str) -> Self {
+		Self {
+			kind: OWNER_RECORD.to_owned(),
+			account,
+			name: name.to_owned(),
+		}
+	}
+
+	pub fn to_json(&self) -> Outcome<Vec<u8>> {
+		serde_json::to_vec(self).map_err(|_| Error::Failed)
+	}
+
+	pub fn from_json(json: &[u8]) -> Option<Self> {
+		serde_json::from_slice(json).ok()
+	}
+}
+
+/// The messages with a picture, a video or a voice that was kept.
+pub fn media_ids(chat: &[u8]) -> Vec<String> {
+	let Ok(chat) = serde_json::from_slice::<Value>(chat) else {
+		return Vec::new();
+	};
+	messages_of(&chat)
+		.iter()
+		.filter(|message| message.get("media").is_some())
+		.filter_map(|message| Some(message.get("id")?.as_str()?.to_owned()))
+		.collect()
+}
+
+fn messages_of(chat: &Value) -> &[Value] {
+	chat.get("messages")
+		.and_then(Value::as_array)
+		.map_or(&[], Vec::as_slice)
+}
+
+fn is_chat(record: &[u8]) -> bool {
+	serde_json::from_slice::<Value>(record)
+		.is_ok_and(|record| record["kind"] == "chat")
+}
+
+/// The chats of accounts on this device, or those that were brought here.
+pub struct StoredChats {
+	records: ChatCache,
+	media: ChatCache,
+	key: Key,
+}
+
+impl StoredChats {
+	pub fn of(app: &AppHandle, old: bool) -> Outcome<Self> {
+		if old {
+			let OldChats {
+				records,
+				media,
+				key,
+			} = OldChats::of(app)?;
+			return Ok(Self {
+				records,
+				media,
+				key,
+			});
+		}
+		Ok(Self {
+			records: ChatCache::at(app, CACHE_DIR)?,
+			media: ChatCache::media(app)?,
+			key: ChatCacheKeyStorage::load_or_create()?,
+		})
+	}
+
+	pub fn chats(&self, account: u64) -> Outcome<Vec<Vec<u8>>> {
+		let mut chats = self.records.records(account, &self.key)?;
+		chats.retain(|record| is_chat(record));
+		Ok(chats)
+	}
+
+	pub fn media(&self, account: u64, id: &str) -> Option<Vec<u8>> {
+		self.media.read(account, &self.key, id)
+	}
+}
+
+pub struct OldChats {
+	records: ChatCache,
+	media: ChatCache,
+	key: Key,
+}
+
+fn key() -> Outcome<Key> {
+	static ONCE: Mutex<()> = Mutex::new(());
+	let _one_at_a_time = ONCE.lock().unwrap_or_else(PoisonError::into_inner);
+	let known = OldChatsKeyStorage::load()?;
+	if let Some(key) = known.and_then(|key| key.try_into().ok()) {
+		return Ok(key);
+	}
+	let mut key = [0u8; 32];
+	getrandom::fill(&mut key).map_err(|_| Error::Failed)?;
+	OldChatsKeyStorage::save(&key)?;
+	Ok(key)
+}
+
+/// All messages of both, each once, newest first. The newer copy names it.
+fn merged(known: Value, incoming: Value) -> Value {
+	let newest = |chat: &Value| chat["lastActivity"].as_f64().unwrap_or(0.0);
+	let (older, mut newer) = if newest(&known) > newest(&incoming) {
+		(incoming, known)
+	} else {
+		(known, incoming)
+	};
+	let mut messages = messages_of(&newer).to_vec();
+	for message in messages_of(&older) {
+		let same = messages.iter_mut().find(|m| m["id"] == message["id"]);
+		match (same, message.get("media")) {
+			(None, _) => messages.push(message.clone()),
+			(Some(same), Some(media)) if same.get("media").is_none() => {
+				same["media"] = media.clone();
+			}
+			_ => {}
+		}
+	}
+	messages.sort_by(|a, b| {
+		let at = |message: &Value| message["at"].as_f64().unwrap_or(0.0);
+		at(b).total_cmp(&at(a))
+	});
+	newer["messages"] = Value::Array(messages);
+	newer
+}
+
+impl OldChats {
+	pub fn of<R: Runtime>(app: &AppHandle<R>) -> Outcome<Self> {
+		Ok(Self {
+			records: ChatCache::at(app, DIR)?,
+			media: ChatCache::at(app, MEDIA_DIR)?,
+			key: key()?,
+		})
+	}
+
+	pub fn keep_owner(&self, owner: &Owner) -> Outcome<()> {
+		Ok(self.records.write(
+			owner.account,
+			&self.key,
+			OWNER_RECORD,
+			&owner.to_json()?,
+		)?)
+	}
+
+	/// Adds a chat. Bringing the same one again loses nothing.
+	pub fn keep(&self, account: u64, chat: &[u8]) -> Outcome<()> {
+		let incoming: Value =
+			serde_json::from_slice(chat).map_err(|_| Error::NotArchive)?;
+		let id = incoming["id"].as_str().ok_or(Error::NotArchive)?.to_owned();
+		let known = self
+			.records
+			.read(account, &self.key, &id)
+			.and_then(|known| serde_json::from_slice(&known).ok());
+		let chat = match known {
+			Some(known) => merged(known, incoming),
+			None => incoming,
+		};
+		let chat = serde_json::to_vec(&chat).map_err(|_| Error::Failed)?;
+		Ok(self.records.write(account, &self.key, &id, &chat)?)
+	}
+
+	pub fn has_media(&self, account: u64, id: &str) -> Outcome<bool> {
+		Ok(self.media.has(account, &self.key, id))
+	}
+
+	pub fn keep_media(
+		&self,
+		account: u64,
+		id: &str,
+		content: &[u8],
+	) -> Outcome<()> {
+		Ok(self.media.write(account, &self.key, id, content)?)
+	}
+
+	fn json(&self) -> Outcome<Vec<u8>> {
+		let mut json = vec![b'['];
+		for account in self.records.accounts()? {
+			let size =
+				self.records.size(account)? + self.media.size(account)?;
+			let mut parts: Vec<Vec<u8>> =
+				self.records.records(account, &self.key)?;
+			parts.push(
+				format!("{{\"kind\":\"size\",\"account\":{account},\"size\":{size}}}")
+					.into_bytes(),
+			);
+			for record in parts {
+				if json.len() > 1 {
+					json.push(b',');
+				}
+				// The chat alone does not say whose it is.
+				json.extend_from_slice(
+					format!("{{\"account\":{account},\"record\":").as_bytes(),
+				);
+				json.extend_from_slice(&record);
+				json.push(b'}');
+			}
+		}
+		json.push(b']');
+		Ok(json)
+	}
+}
+
+/// Everything that was brought here.
+#[tauri::command]
+pub async fn old_chats_load(app: AppHandle) -> Outcome<Response> {
+	blocking(move || Ok(Response::new(OldChats::of(&app)?.json()?))).await
+}
+
+/// Copies the chats of another account on this device. Answers how many.
+#[tauri::command]
+pub async fn old_chats_take(
+	app: AppHandle,
+	account: u64,
+	name: String,
+	media: bool,
+) -> Outcome<usize> {
+	blocking(move || {
+		let stored = StoredChats::of(&app, false)?;
+		let old = OldChats::of(&app)?;
+		let chats = stored.chats(account)?;
+		for chat in &chats {
+			if media {
+				for id in media_ids(chat) {
+					if old.has_media(account, &id)? {
+						continue;
+					}
+					if let Some(content) = stored.media(account, &id) {
+						old.keep_media(account, &id, &content)?;
+					}
+				}
+			}
+			old.keep(account, chat)?;
+		}
+		if !chats.is_empty() {
+			old.keep_owner(&Owner::new(account, &name))?;
+		}
+		Ok(chats.len())
+	})
+	.await
+}
+
+#[tauri::command]
+pub async fn old_chats_forget(app: AppHandle, account: u64) -> Outcome<()> {
+	blocking(move || {
+		let old = OldChats::of(&app)?;
+		old.media.clear(account)?;
+		Ok(old.records.clear(account)?)
+	})
+	.await
+}
+
+fn sound_or_picture(bytes: &[u8]) -> &'static str {
+	match bytes {
+		[_, _, _, _, b'f', b't', b'y', b'p', b'M', b'4', b'A', ..] => {
+			"audio/mp4"
+		}
+		[b'I', b'D', b'3', ..] | [0xFF, 0xF1 | 0xF3 | 0xF9 | 0xFB, ..] => {
+			"audio/mpeg"
+		}
+		_ => content_type(bytes),
+	}
+}
+
+/// What the page asks for by its link: the account, a dash and the message.
+pub(crate) async fn read<R: Runtime>(
+	app: &AppHandle<R>,
+	link: String,
+) -> Option<(&'static str, Bytes)> {
+	let app = app.clone();
+	tauri::async_runtime::spawn_blocking(move || {
+		// The page writes every colon of a message id as its code.
+		let link = link.replace("%3A", ":");
+		let (account, id) = link.split_once('-')?;
+		let old = OldChats::of(&app).ok()?;
+		let bytes = old.media.read(account.parse().ok()?, &old.key, id)?;
+		Some((sound_or_picture(&bytes), Bytes::from(bytes)))
+	})
+	.await
+	.ok()?
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+	use serde_json::json;
+
+	use super::*;
+
+	pub(crate) fn stored(dir: &std::path::Path, key: Key) -> StoredChats {
+		StoredChats {
+			records: ChatCache::in_dir(dir.join("records")),
+			media: ChatCache::in_dir(dir.join("media")),
+			key,
+		}
+	}
+
+	pub(crate) fn old(dir: &std::path::Path, key: Key) -> OldChats {
+		OldChats {
+			records: ChatCache::in_dir(dir.join("records")),
+			media: ChatCache::in_dir(dir.join("media")),
+			key,
+		}
+	}
+
+	pub(crate) fn chat(last: u64, messages: Value) -> Value {
+		json!({
+			"kind": "chat", "id": "1:2", "name": format!("at {last}"),
+			"lastActivity": last, "messages": messages,
+		})
+	}
+
+	#[test]
+	fn bringing_a_chat_again_keeps_every_message_once() {
+		let known = chat(
+			5,
+			json!([
+				{"id": "b", "at": 5, "media": {"type": "photo"}},
+				{"id": "a", "at": 1},
+			]),
+		);
+		let incoming =
+			chat(9, json!([{"id": "c", "at": 9}, {"id": "b", "at": 5}]));
+		for both in [
+			merged(known.clone(), incoming.clone()),
+			merged(incoming, known),
+		] {
+			let ids: Vec<_> =
+				messages_of(&both).iter().map(|m| m["id"].clone()).collect();
+			assert_eq!(ids, ["c", "b", "a"]);
+			assert_eq!(both["name"], "at 9");
+			assert_eq!(messages_of(&both)[1]["media"]["type"], "photo");
+		}
+	}
+
+	#[test]
+	fn only_messages_with_a_kept_picture_are_looked_for() {
+		let chat = chat(
+			1,
+			json!([{"id": "a", "media": {"type": "photo"}}, {"id": "b"}]),
+		);
+		assert_eq!(media_ids(chat.to_string().as_bytes()), ["a"]);
+		assert!(media_ids(b"half").is_empty());
+		assert!(is_chat(chat.to_string().as_bytes()));
+		assert!(!is_chat(b"{\"kind\":\"state\"}"));
+	}
+
+	#[test]
+	fn a_voice_message_is_known_by_its_first_bytes() {
+		assert_eq!(sound_or_picture(b"\0\0\0\x18ftypM4A "), "audio/mp4");
+		assert_eq!(sound_or_picture(b"ID3\x04"), "audio/mpeg");
+		assert_eq!(sound_or_picture(b"\xFF\xD8\xFF"), "image/jpeg");
+	}
+}

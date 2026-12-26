@@ -454,7 +454,8 @@ fn tidy_housekeeping() {
 							.request()
 							.content()
 							.threadIdentifier()
-							.to_string() == HOUSEKEEPING_THREAD
+							.to_string()
+							== HOUSEKEEPING_THREAD
 					})
 					.map(|notification| notification.request().identifier())
 					.collect();

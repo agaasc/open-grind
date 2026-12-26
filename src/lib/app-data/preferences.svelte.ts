@@ -37,6 +37,7 @@ const preferencesSchema = z.object({
 		.default(null)
 		.catch(null),
 	chatCacheEnabled: z.boolean().default(true),
+	chatCacheMedia: z.boolean().default(false),
 	chatCachePaused: z.boolean().default(false),
 	confirmAccountSwitch: z.boolean().default(false),
 	geohash: geohashSchema.nullable().default(null),

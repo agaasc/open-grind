@@ -7,12 +7,10 @@ use std::ptr::NonNull;
 
 use block2::{DynBlock, StackBlock};
 use objc2::rc::{Allocated, Retained};
-use objc2::runtime::{
-	AnyClass, AnyObject, Bool, NSObject, NSObjectProtocol,
-};
+use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject, NSObjectProtocol};
 use objc2::{
-	define_class, extern_class, extern_methods, msg_send, DefinedClass, Message,
-	MainThreadMarker, MainThreadOnly,
+	define_class, extern_class, extern_methods, msg_send, DefinedClass,
+	MainThreadMarker, MainThreadOnly, Message,
 };
 use objc2_foundation::{
 	NSArray, NSData, NSError, NSFileCoordinator,
@@ -375,8 +373,8 @@ fn coordinated<T>(
 		&Accessor<'_>,
 	),
 ) -> io::Result<T> {
-	let url = NSURL::from_file_path(path)
-		.ok_or_else(|| io::Error::other(NO_PATH))?;
+	let url =
+		NSURL::from_file_path(path).ok_or_else(|| io::Error::other(NO_PATH))?;
 	let work = Cell::new(Some(work));
 	let done = Cell::new(None);
 	let mut error = None;
