@@ -8,6 +8,7 @@ import { getRegionalSettings, t } from "#lib/i18n/index.ts";
 import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
 import { geohashSchema } from "#lib/model/geohash.ts";
 import { moodsSchema } from "#lib/moods/model.ts";
+import { SealedMoods } from "#lib/moods/sealed.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
 	languageSyncSchema,
@@ -124,17 +125,24 @@ async function withSystemUnits(
 	});
 }
 
+const sealedMoods = new SealedMoods();
+
 async function writePreferences(preferences: Preferences): Promise<void> {
+	const moods = await sealedMoods.write(preferences.moods);
 	await writeAppDataFileAtomic({
 		path: "preferences.data",
-		content: encode(preferences),
+		content: encode({ ...preferences, moods }),
 	});
 }
 
 async function readStoredPreferences(): Promise<Preferences | undefined> {
 	if (!(await existsAppDataFile("preferences.data"))) return undefined;
 	const bytes = await readAppDataFile("preferences.data");
-	return preferencesSchema.parse(decode(bytes));
+	const stored = preferencesSchema.parse(decode(bytes));
+	const { moods, moved } = await sealedMoods.read(stored.moods);
+	const preferences = { ...stored, moods };
+	if (moved) await writePreferences(preferences).catch(console.error);
+	return preferences;
 }
 
 async function readFromDisk(): Promise<Preferences> {

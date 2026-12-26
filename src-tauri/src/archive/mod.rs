@@ -47,6 +47,7 @@ const PROOF: &str = "proof";
 const SETTINGS: &str = "settings";
 const INFO: &str = "info";
 const FAVORITES: &str = "favorites";
+const MOODS: &str = "moods";
 const CHATS: &str = "chats";
 const CHAT_MEDIA: &str = "chat-media";
 const CHATS_FROM: &str = "chats-from";
@@ -821,18 +822,45 @@ fn local_list_key() -> Outcome<Key> {
 	Ok(key)
 }
 
+async fn load_sealed(
+	app: &AppHandle,
+	name: &'static str,
+) -> Outcome<Option<String>> {
+	let path = crate::app_data::data_dir(app)?.join(name);
+	blocking(move || {
+		let sealed = match fs::read(path) {
+			Ok(sealed) => sealed,
+			Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+				return Ok(None);
+			}
+			Err(error) => return Err(error.into()),
+		};
+		Ok(open(&local_list_key()?, name, &sealed)
+			.and_then(|text| String::from_utf8(text).ok()))
+	})
+	.await
+}
+
+async fn save_sealed(
+	app: &AppHandle,
+	name: &'static str,
+	content: String,
+) -> Outcome<()> {
+	let dir = crate::app_data::data_dir(app)?;
+	blocking(move || {
+		fs::create_dir_all(&dir)?;
+		let sealed = seal(&local_list_key()?, name, content.as_bytes())?;
+		let temp = dir.join(format!(".{name}"));
+		fs::write(&temp, sealed)?;
+		Ok(fs::rename(temp, dir.join(name))?)
+	})
+	.await
+}
+
 /// The favorites on the move, sealed, and there for every account.
 #[tauri::command]
 pub async fn archive_favorites_load(app: AppHandle) -> Outcome<Option<String>> {
-	let path = crate::app_data::data_dir(&app)?.join(FAVORITES);
-	blocking(move || {
-		let Ok(sealed) = fs::read(path) else {
-			return Ok(None);
-		};
-		Ok(open(&local_list_key()?, FAVORITES, &sealed)
-			.and_then(|list| String::from_utf8(list).ok()))
-	})
-	.await
+	load_sealed(&app, FAVORITES).await
 }
 
 #[tauri::command]
@@ -840,15 +868,18 @@ pub async fn archive_favorites_save(
 	app: AppHandle,
 	content: String,
 ) -> Outcome<()> {
-	let dir = crate::app_data::data_dir(&app)?;
-	blocking(move || {
-		fs::create_dir_all(&dir)?;
-		let sealed = seal(&local_list_key()?, FAVORITES, content.as_bytes())?;
-		let temp = dir.join(".favorites");
-		fs::write(&temp, sealed)?;
-		Ok(fs::rename(temp, dir.join(FAVORITES))?)
-	})
-	.await
+	save_sealed(&app, FAVORITES, content).await
+}
+
+/// The profile moods, which are too personal for the plain settings file.
+#[tauri::command]
+pub async fn moods_load(app: AppHandle) -> Outcome<Option<String>> {
+	load_sealed(&app, MOODS).await
+}
+
+#[tauri::command]
+pub async fn moods_save(app: AppHandle, content: String) -> Outcome<()> {
+	save_sealed(&app, MOODS, content).await
 }
 
 /// Lets the person put a copy anywhere. False when closed.

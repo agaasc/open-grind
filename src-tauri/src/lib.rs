@@ -460,6 +460,8 @@ pub fn run() {
             old_chats::old_chats_load,
             old_chats::old_chats_take,
             old_chats::old_chats_forget,
+            archive::moods_load,
+            archive::moods_save,
             archive::archive_chats_export,
             archive::archive_chats_import,
             private_history::private_history_state,
