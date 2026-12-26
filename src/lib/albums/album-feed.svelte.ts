@@ -6,6 +6,7 @@ import type {
 	AlbumFeedFilters,
 	FeedAlbum,
 } from "#lib/model/messaging/albums.ts";
+import { askToLeave } from "./leave-album";
 import { Generation } from "#lib/util/generation.ts";
 
 const FRESH_MS = 5 * 60 * 1000;
@@ -92,6 +93,49 @@ export class AlbumFeed {
 		if (!this.isNew(album)) return;
 		this.#opened.add(album.albumId);
 		this.#fresh = Math.max(0, this.#fresh - 1);
+	}
+
+	/** Takes away our access to these, one after the other. */
+	async leave({
+		albumIds,
+		ourProfileId,
+		wait = () => new Promise((resolve) => setTimeout(resolve, 700)),
+		onProgress,
+	}: {
+		albumIds: readonly number[];
+		ourProfileId: number;
+		wait?: () => Promise<void>;
+		onProgress?: (done: number) => void;
+	}): Promise<{ removed: number; failed: number; error: unknown }> {
+		const accepted = new Set<number>();
+		let error: unknown = null;
+		for (const [done, albumId] of albumIds.entries()) {
+			onProgress?.(done);
+			if (done > 0) await wait();
+			try {
+				await askToLeave({ albumId, ourProfileId });
+				accepted.add(albumId);
+			} catch (refusal) {
+				error = refusal;
+			}
+		}
+		if (accepted.size > 0) {
+			await wait();
+			await this.load();
+			// Not every page has all of them, so only what is there counts.
+			for (const { albumId, albumViewable } of this.#albums ?? [])
+				if (this.error === null && albumViewable)
+					accepted.delete(albumId);
+			if (this.error !== null)
+				this.#albums = (this.#albums ?? []).filter(
+					({ albumId }) => !accepted.has(albumId),
+				);
+		}
+		return {
+			removed: accepted.size,
+			failed: albumIds.length - accepted.size,
+			error,
+		};
 	}
 
 	reset(): void {

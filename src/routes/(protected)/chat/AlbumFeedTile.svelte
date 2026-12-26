@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CheckCircleIcon from "phosphor-svelte/lib/CheckCircleIcon";
+
 	import { resolve } from "$app/paths";
 
 	import { albumFeed } from "#lib/albums/album-feed.svelte.ts";
@@ -14,7 +16,16 @@
 	} from "#lib/vault/saving.ts";
 	import LockedMedia from "./[conversationId]/messages/message/LockedMedia.svelte";
 
-	let { album }: { album: FeedAlbum } = $props();
+	let {
+		album,
+		selected = null,
+		onselect,
+	}: {
+		album: FeedAlbum;
+		/** Null while nothing is being selected. */
+		selected?: boolean | null;
+		onselect?: () => void;
+	} = $props();
 
 	const { albumId, ownerProfileId } = $derived(album);
 	const name = $derived(
@@ -42,7 +53,7 @@
 	}
 </script>
 
-<div class="flex flex-col gap-1" data-slot="album-feed-tile">
+<div class="relative flex flex-col gap-1" data-slot="album-feed-tile">
 	<div class="relative">
 		{#if album.albumViewable}
 			<AlbumPreview
@@ -98,4 +109,26 @@
 		{/if}
 		<span class="truncate" translate="no">{name}</span>
 	</a>
+	{#if selected !== null}
+		<button
+			type="button"
+			aria-pressed={selected}
+			aria-label={t("added.albumFeed.selectOne", { name })}
+			onclick={onselect}
+			class={[
+				"absolute inset-0 z-10 rounded-xl",
+				selected && "bg-primary/20 ring-2 ring-primary",
+			]}
+		>
+			<span class="absolute end-2 top-2">
+				<CheckCircleIcon
+					weight={selected ? "fill" : "regular"}
+					class={[
+						"size-7 rounded-full bg-black/50",
+						selected ? "text-primary" : "text-white",
+					]}
+				/>
+			</span>
+		</button>
+	{/if}
 </div>

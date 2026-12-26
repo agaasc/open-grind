@@ -49,8 +49,16 @@ export class AlbumMessageState {
 		);
 	}
 
+	/** We took away our own access. */
+	get hasLeft() {
+		return (
+			!this.isOurAlbum && sharedWithUs.hasLeft(this.#message().albumId)
+		);
+	}
+
 	get isViewable() {
 		const message = this.#message();
+		if (this.hasLeft) return false;
 		if ("previewUrl" in message && message.previewUrl === null)
 			return false;
 		const viewable =

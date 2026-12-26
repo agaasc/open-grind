@@ -138,7 +138,10 @@ export async function unshareAlbum({
 	}).then((res) => res.assertOk());
 }
 
-/** Gives back an album of someone else. Not described anywhere for the receiver. */
+/**
+ * Takes away our own access to an album of someone else. Grindr's app asks for
+ * it with nothing but the album. For an own album it is refused with 403.
+ */
 export async function leaveAlbum(albumId: number) {
 	await fetchRest(`/v1/albums/${albumId}/shares/remove`, {
 		method: "PUT",

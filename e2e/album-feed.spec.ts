@@ -79,3 +79,30 @@ test("saves nothing from there that was shared to be seen once", async ({
 	await expect(page.getByText(/to be seen once/)).toBeVisible();
 	await expect(page.locator('[data-slot="save-panel"]')).toHaveCount(0);
 });
+
+test("takes away the access to several albums at once", async ({ page }) => {
+	await page
+		.locator('[data-slot="inbox-tabs"]')
+		.getByRole("button", { name: /^Albums/ })
+		.click();
+	const tiles = page.locator('[data-slot="album-feed-tile"]');
+	await expect(tiles.first()).toBeVisible();
+	const all = await tiles.count();
+	await page.getByRole("button", { name: "Select", exact: true }).click();
+	const toggles = page.getByRole("button", { name: /^Select the album of/ });
+	await toggles.nth(0).click();
+	await toggles.nth(1).click();
+	await expect(page.getByText("2 selected")).toBeVisible();
+	await shot(page, "4-select");
+	await page.getByRole("button", { name: "Remove", exact: true }).click();
+	const dialog = page.getByRole("alertdialog");
+	await expect(dialog).toContainText("2 albums");
+	await shot(page, "5-ask");
+	await dialog.getByRole("button", { name: "Remove my access" }).click();
+	await expect(
+		page.getByText("You no longer have access to 2 albums"),
+	).toBeVisible();
+	await expect(tiles).toHaveCount(all - 2);
+	await expect(toggles).toHaveCount(0);
+	await shot(page, "6-done");
+});

@@ -25,10 +25,11 @@
 	} from "../conversation-state.svelte";
 	import { AlbumShareActions } from "../message-composer/attachments/albums/album-share-actions.svelte";
 	import { processMessages } from "../messages";
+	import { sharedWithUs } from "#lib/chat/shared-with-us.svelte.ts";
 	import { vaultKnown } from "#lib/vault/known.svelte.ts";
 	import { savingOf } from "#lib/vault/saving.ts";
 	import type { AlbumExpirationType } from "#lib/model/messaging/albums.ts";
-	import { giveBackAlbum } from "#lib/albums/leave-album.ts";
+	import { removeOurAccess } from "#lib/albums/leave-album.ts";
 	import { albumAccessOf, receivedAlbumOf } from "./album-access";
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
@@ -172,15 +173,20 @@
 		);
 	}
 
-	/** "Remove album" means he is not interested in it. */
-	async function giveBack(ids: Parameters<typeof giveBackAlbum>[0]) {
+	/** Takes away our access. The message stays where it is. */
+	async function leave(album: { albumId: number; ownerProfileId: number }) {
+		const { ourProfileId } = conversationState;
+		const id = "leave-album";
+		toast.loading(t("added.albumAccess.leaving"), { id });
 		try {
-			if (await giveBackAlbum(ids))
-				toast.success(t("added.albumAccess.left"));
+			const gone = await removeOurAccess({ ...album, ourProfileId });
+			toast.dismiss(id);
+			if (gone) toast.success(t("added.albumAccess.left"));
 			else toast.warning(t("added.albumAccess.notLeft"));
 		} catch (error) {
 			console.error(error);
-			showErrorToast({ label: t("added.albumAccess.notLeft"), error });
+			toast.dismiss(id);
+			showErrorToast({ label: t("added.albumAccess.refused"), error });
 		}
 	}
 
@@ -196,9 +202,6 @@
 		const { revert } = state.remove(message.messageId);
 		if (fromKeyboard) void focusMessageAt(index);
 		if (message.status === "error") return;
-		const { ourProfileId } = state;
-		const received = receivedAlbumOf({ message, ourProfileId });
-		if (received !== null) void giveBack({ ...received, ourProfileId });
 		try {
 			await deleteMessageForMe({
 				conversationId: state.conversationId,
@@ -233,6 +236,12 @@
 					message,
 					ourProfileId: conversationState.ourProfileId,
 					peerProfileId: conversationState.profile?.profileId ?? null,
+				})
+			: null}
+		{@const received = delivered
+			? receivedAlbumOf({
+					message,
+					ourProfileId: conversationState.ourProfileId,
 				})
 			: null}
 		{@const saving = delivered
@@ -296,6 +305,9 @@
 							albumId: album.albumId,
 							shared: false,
 						})
+				: undefined}
+			onLeaveAlbum={received && !sharedWithUs.hasLeft(received.albumId)
+				? () => void leave(received)
 				: undefined}
 			onShareAgain={album && !album.shared
 				? () =>
