@@ -355,9 +355,9 @@ test("filters the grid by the history", async ({ page }) => {
 	);
 	await expect(tiles.nth(5)).toBeVisible();
 	await page.waitForTimeout(500);
-	const history = page.getByRole("button", { name: "History", exact: true });
+	const history = page.getByRole("button", { name: "Journal", exact: true });
 	await history.click();
-	const sheet = page.getByRole("dialog", { name: "History" });
+	const sheet = page.getByRole("dialog", { name: "Journal" });
 	await sheet.getByRole("button", { name: "Dating" }).click();
 	await shot(page, "filter-1-sheet");
 	await sheet.getByRole("button", { name: "Apply" }).click();
@@ -369,7 +369,7 @@ test("filters the grid by the history", async ({ page }) => {
 	await page.locator('nav a[href="/chat"]').click();
 	await page
 		.getByRole("toolbar", { name: /onversation|nbox|hat/ })
-		.getByRole("button", { name: "History", exact: true })
+		.getByRole("button", { name: "Journal", exact: true })
 		.click();
 	await sheet.getByRole("button", { name: "Dating" }).click();
 	await sheet.getByRole("button", { name: "Apply" }).click();
@@ -377,4 +377,36 @@ test("filters the grid by the history", async ({ page }) => {
 		page.locator('main:not([inert]) [data-slot="history-filter-end"]'),
 	).toBeVisible();
 	await shot(page, "filter-4-inbox");
+});
+
+test("assigns a profile to someone who is in the journal", async ({ page }) => {
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	await page.goBack();
+	await page.getByRole("link", { name: "Me", exact: true }).click();
+	const link = page.locator('a[href="/settings/history"]');
+	await link.waitFor();
+	await page.waitForTimeout(500);
+	await link.click();
+	await expectTitle(page, "People I Met");
+	await page
+		.getByRole("button", { name: "Add someone not on Grindr" })
+		.click();
+	await page.getByRole("textbox", { name: "Name" }).fill("Marco Milan");
+	await page.getByRole("button", { name: "Save" }).click();
+	await expectTitle(page, "Details");
+	await page.waitForTimeout(500);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await shot(page, "link-1-menu");
+	await page.getByRole("menuitem", { name: /Already in my journal/ }).click();
+	const people = page.locator('[data-slot="journal-people"]');
+	await page.waitForTimeout(400);
+	await shot(page, "link-2-choose");
+	await people.getByRole("button", { name: /Marco Milan/ }).click();
+	await expect(page.getByText("He is linked to this profile")).toBeVisible();
+	await expect(card(page).first()).toContainText("Hookup Journal");
+	await shot(page, "link-3-card");
 });

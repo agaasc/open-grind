@@ -64,6 +64,37 @@ export function peopleRows({
 	);
 }
 
+/**
+ * Who from the journal may be behind a profile: the same name first, then
+ * those without a profile, then the last met.
+ */
+export function peopleToLink({
+	people,
+	meetings,
+	profile,
+	query,
+}: {
+	people: readonly Person[];
+	meetings: readonly Meeting[];
+	profile: { profileId: number; name: string | null };
+	query: string;
+}): PersonRow[] {
+	const name = fold(profile.name?.trim() ?? "");
+	const rank = ({ person }: PersonRow) =>
+		(name !== "" && fold(person.name.trim()) === name ? 0 : 2) +
+		(person.profileId === null ? 0 : 1);
+	const others = people.filter(
+		({ profileId }) => profileId !== profile.profileId,
+	);
+	return [false, true]
+		.flatMap((archived) =>
+			peopleRows({
+				...{ people: others, meetings, filter: "all", query, archived },
+			}),
+		)
+		.sort((a, b) => rank(a) - rank(b) || (b.last ?? 0) - (a.last ?? 0));
+}
+
 /** Typed in by hand, so nothing but deleting him may hide him. */
 const isKept = ({ profileId, note, phone, address }: Person): boolean =>
 	profileId === null || note !== "" || phone !== "" || address !== "";
