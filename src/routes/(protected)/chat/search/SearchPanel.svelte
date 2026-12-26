@@ -63,7 +63,8 @@
 		if (currentPlatform() === "ios")
 			oldChats.load().catch((error: unknown) => console.error(error));
 		if (scroller) scroller.scrollTop = searchState.scrollTop;
-		if (searchState.query === "") input?.focus({ preventScroll: true });
+		if (searchState.query === "" && !searchState.askDate)
+			input?.focus({ preventScroll: true });
 	});
 
 	const period = $derived(searchState.period);
@@ -228,8 +229,17 @@
 				{/each}
 			</Tabs.List>
 		</Tabs.Root>
-		{#if tab === "messages"}
-			<PeriodPicker bind:period={searchState.period} />
+		{#if tab !== "profiles"}
+			<PeriodPicker
+				bind:period={
+					() => searchState.period,
+					(chosen) => {
+						searchState.period = chosen;
+						// Only messages have a date to search by.
+						if (chosen !== null) searchState.tab = "messages";
+					}
+				}
+			/>
 		{/if}
 		{#if tab !== "profiles"}
 			<CacheNotice />

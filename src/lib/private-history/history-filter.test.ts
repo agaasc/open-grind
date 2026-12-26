@@ -10,8 +10,6 @@ import {
 
 const stranger: HistoryFacts = {
 	hookedUp: false,
-	texted: false,
-	replied: null,
 	status: null,
 };
 const passes = (
@@ -27,20 +25,6 @@ describe("the history filter", () => {
 	it("lets everyone through while nothing is chosen", () => {
 		expect(filtersHistory(NO_HISTORY_FILTER)).toBe(false);
 		expect(passes({})).toBe(true);
-	});
-
-	it("tells who was texted from who was not", () => {
-		expect(passes({ texted: false })).toBe(true);
-		expect(passes({ texted: false }, { texted: true })).toBe(false);
-		expect(passes({ texted: true }, { texted: true })).toBe(true);
-	});
-
-	it("tells who answered from who did not, and from who was never texted", () => {
-		expect(passes({ replied: true }, { replied: true })).toBe(true);
-		expect(passes({ replied: true }, { replied: false })).toBe(false);
-		expect(passes({ replied: true })).toBe(false);
-		expect(passes({ replied: false }, { replied: false })).toBe(true);
-		expect(passes({ replied: false })).toBe(false);
 	});
 
 	it("shows any of several statuses, but only with all the rest", () => {

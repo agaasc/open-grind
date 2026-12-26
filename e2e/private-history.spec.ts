@@ -314,23 +314,14 @@ test("filters the grid by the history", async ({ page }) => {
 	await sheet.getByRole("button", { name: "Apply" }).click();
 	await expect(tiles).toHaveCount(1);
 	await shot(page, "filter-2-grid");
-	await page.getByRole("button", { name: "Clear history filter" }).click();
+	await page.getByRole("button", { name: "Clear filter" }).click();
 	await expect(tiles.nth(5)).toBeVisible();
 
-	await history.click();
-	await sheet.getByRole("button", { name: "Have texted before" }).click();
-	await sheet.getByRole("button", { name: "Apply" }).click();
-	await page.waitForTimeout(500);
-	await shot(page, "filter-3-texted");
 	await page.locator('nav a[href="/chat"]').click();
 	await page
 		.getByRole("toolbar", { name: /onversation|nbox|hat/ })
 		.getByRole("button", { name: "History", exact: true })
 		.click();
-	await expect(sheet.getByText("Have texted before")).toHaveCount(0);
-	await expect(
-		sheet.getByRole("button", { name: "He replied" }),
-	).toBeVisible();
 	await sheet.getByRole("button", { name: "Dating" }).click();
 	await sheet.getByRole("button", { name: "Apply" }).click();
 	await expect(

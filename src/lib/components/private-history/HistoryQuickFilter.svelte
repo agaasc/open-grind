@@ -10,57 +10,19 @@
 		NO_HISTORY_FILTER,
 	} from "#lib/private-history/history-filter.ts";
 	import { personStatuses } from "#lib/private-history/model.ts";
-	import { knowsEveryChat } from "#lib/private-history/texted.svelte.ts";
 	import ChoiceChips from "./ChoiceChips.svelte";
 
 	let {
 		open = $bindable(),
 		filter,
-		inbox = false,
 		onapply,
 	}: {
 		open: boolean;
 		filter: HistoryFilter;
-		/** Everyone in the inbox was texted, so there it is not asked. */
-		inbox?: boolean;
 		onapply: (filter: HistoryFilter) => void;
 	} = $props();
 
-	/** Only one of them makes sense at a time. */
-	const TEXTS = {
-		texted: {
-			name: "added.private.filter.texted",
-			texted: true,
-			replied: null,
-		},
-		notTexted: {
-			name: "added.private.filter.notTexted",
-			texted: false,
-			replied: null,
-		},
-		replied: {
-			name: "added.private.filter.replied",
-			texted: null,
-			replied: true,
-		},
-		noReply: {
-			name: "added.private.filter.noReply",
-			texted: null,
-			replied: false,
-		},
-	} as const;
-	type TextChoice = keyof typeof TEXTS;
-	const ALL_IN_INBOX = { texted: true, notTexted: true };
-
 	let draft = $state.raw(NO_HISTORY_FILTER);
-	const chosenText = $derived(
-		(Object.keys(TEXTS) as TextChoice[]).find(
-			(value) =>
-				(draft.texted !== null || draft.replied !== null) &&
-				TEXTS[value].texted === draft.texted &&
-				TEXTS[value].replied === draft.replied,
-		) ?? null,
-	);
 	$effect(() => {
 		if (open) draft = filter;
 	});
@@ -105,31 +67,6 @@
 					onToggle={() =>
 						(draft = { ...draft, hookedUp: !draft.hookedUp })}
 				/>
-			</section>
-			<section class="flex flex-col gap-2">
-				{@render title(t("added.private.filter.texts"))}
-				<ChoiceChips
-					label={t("added.private.filter.texts")}
-					options={(Object.keys(TEXTS) as TextChoice[])
-						.filter((value) => !inbox || !(value in ALL_IN_INBOX))
-						.map((value) => ({
-							value,
-							name: t(TEXTS[value].name),
-						}))}
-					selected={chosenText === null ? [] : [chosenText]}
-					onToggle={(value) => {
-						const { texted, replied } =
-							chosenText === value
-								? NO_HISTORY_FILTER
-								: TEXTS[value];
-						draft = { ...draft, texted, replied };
-					}}
-				/>
-				{#if chosenText !== null && !knowsEveryChat()}
-					<p class="px-1 text-sm text-destructive" role="status">
-						{t("added.private.filter.chatsMissing")}
-					</p>
-				{/if}
 			</section>
 			<section class="flex flex-col gap-2">
 				{@render title(t("added.private.filter.status"))}
