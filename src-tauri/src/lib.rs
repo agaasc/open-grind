@@ -15,10 +15,10 @@ mod backup_exclusion;
 mod chat_cache;
 #[cfg(target_os = "ios")]
 mod child_scroller;
-#[cfg(target_os = "linux")]
 mod contacts;
 #[cfg(target_os = "windows")]
 mod context_menu;
+#[cfg(target_os = "linux")]
 mod desktop_entry;
 mod disguise;
 mod error;
