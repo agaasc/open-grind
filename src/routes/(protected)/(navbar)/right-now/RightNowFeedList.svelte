@@ -33,15 +33,16 @@
 	} = $props();
 
 	const limit = $derived(preferencesSnapshot().rightNowDistance ?? null);
+	const byDistance = $derived(feed.filters.current.sort === "DISTANCE");
 	const shown = $derived(
-		postsWithin({ posts: feed.entries, limit, ownPostId }),
+		postsWithin({ posts: feed.entries, limit, ownPostId, byDistance }),
 	);
 	const done = $derived(
 		limit !== null &&
 			(!feed.hasMore ||
 				looksDone({
 					...{ posts: feed.entries, shown },
-					byDistance: feed.filters.current.sort === "DISTANCE",
+					byDistance,
 				})),
 	);
 

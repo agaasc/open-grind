@@ -1040,7 +1040,7 @@
 	},
 	"distance": {
 		"hidden": "Also show hidden distances",
-		"hiddenNote": "People who don’t show how far they are",
+		"hiddenNote": "Only as far as their place in the list fits. Grindr doesn’t say exactly.",
 		"everyone": "That is everyone within {{distance}}",
 		"nobody": "Nobody within {{distance}}",
 		"further": "Show up to {{distance}}",
