@@ -144,7 +144,7 @@ jobs:
           xcrun simctl spawn "$OG_SIMULATOR" log show --last 15m --style compact \
             --predicate 'process == "Open Grind"' 2>/dev/null | grep -iE "private-history|panic|fault|keychain" | tail -80 > shots/log.txt || true
           xcrun simctl spawn "$OG_SIMULATOR" log show --last 15m --style compact \
-            --predicate 'eventMessage CONTAINS[c] "bookmark" OR eventMessage CONTAINS "archive]" OR eventMessage CONTAINS[c] "surprising bundle"' 2>/dev/null | tail -150 > shots/files-log.txt || true
+            --predicate '(eventMessage CONTAINS[c] "bookmark" AND process != "apsd") OR eventMessage CONTAINS "archive]" OR eventMessage CONTAINS[c] "surprising bundle"' 2>/dev/null | tail -150 > shots/files-log.txt || true
           find ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Shared/AppGroup/*/"File Provider Storage/OpenGrind" > shots/folder.txt 2>/dev/null || true
           exit $result
 

@@ -25,11 +25,15 @@
 	{"wait": 3, "screenshot": "SHOTS/02-backup.png", "tree": "SHOTS/02-backup.txt"},
 	{"tapIfPresent": "Choose a folder"},
 	{"wait": 20, "screenshot": "SHOTS/03-window.png", "tree": "SHOTS/03-window.txt"},
+	{"tapAt": [0.714, 0.94]},
+	{"wait": 6, "screenshot": "SHOTS/04-browse.png", "tree": "SHOTS/04-browse.txt"},
+	{"tapIfPresent": "On My iPhone"},
+	{"wait": 4},
 	{"tapIfPresent": "OpenGrind"},
 	{"tapIfPresent": "OpenGrind, Folder"},
-	{"wait": 5, "screenshot": "SHOTS/04-inside.png", "tree": "SHOTS/04-inside.txt"},
-	{"tapIfPresent": "Open"},
-	{"wait": 6, "screenshot": "SHOTS/05-after-open.png", "tree": "SHOTS/05-after-open.txt"},
+	{"wait": 6, "screenshot": "SHOTS/05-inside.png", "tree": "SHOTS/05-inside.txt"},
+	{"tapAt": [0.865, 0.125]},
+	{"wait": 8, "screenshot": "SHOTS/06-after-open.png", "tree": "SHOTS/06-after-open.txt"},
 	{"tapIfPresent": "I saved it"},
-	{"wait": 5, "screenshot": "SHOTS/06-done.png", "tree": "SHOTS/06-done.txt"}
+	{"wait": 5, "screenshot": "SHOTS/07-done.png", "tree": "SHOTS/07-done.txt"}
 ]
