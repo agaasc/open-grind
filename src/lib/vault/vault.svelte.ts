@@ -14,7 +14,6 @@ const MEMORY = "photo-vault";
 const settingsSchema = z.object({
 	lockOnLeave: z.boolean().catch(true),
 	cover: z.boolean().catch(true),
-	backup: z.boolean().catch(false),
 	sync: z.boolean().catch(false),
 	/** Knows that a copy in the Photos app is not protected. */
 	warned: z.boolean().catch(false),

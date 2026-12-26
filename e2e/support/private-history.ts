@@ -68,7 +68,14 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					return answer(code);
 				case "archive_backups":
 					return answer(backups);
+				case "archive_backup_sizes":
+					return answer({
+						...{ chats: 41_000_000, chatMedia: 610_000_000 },
+						...{ oldChats: 0, profiles: 180_000_000 },
+						vault: 240_000_000,
+					});
 				case "archive_backup_create": {
+					Object.assign(window, { __backupAsked: given });
 					archiveReady = true;
 					const backup = {
 						...{ id: String(backups.length + 1), own: true },

@@ -109,6 +109,28 @@ impl StoredChats {
 		})
 	}
 
+	pub fn accounts(&self) -> Outcome<Vec<u64>> {
+		Ok(self.records.accounts()?)
+	}
+
+	/// The name it was brought here with, empty for one on this device.
+	pub fn owner(&self, account: u64) -> String {
+		self.records
+			.read(account, &self.key, OWNER_RECORD)
+			.and_then(|owner| Owner::from_json(&owner))
+			.map_or_else(String::new, |owner| owner.name)
+	}
+
+	/// The chats, and their photos, videos and voices.
+	pub fn sizes(&self) -> Outcome<(u64, u64)> {
+		let (mut chats, mut media) = (0, 0);
+		for account in self.accounts()? {
+			chats += self.records.size(account)?;
+			media += self.media.size(account)?;
+		}
+		Ok((chats, media))
+	}
+
 	pub fn chats(&self, account: u64) -> Outcome<Vec<Vec<u8>>> {
 		let mut chats = self.records.records(account, &self.key)?;
 		chats.retain(|record| is_chat(record));

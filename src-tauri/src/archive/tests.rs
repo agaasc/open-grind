@@ -9,7 +9,7 @@ const RECORD: &str = "{\"kind\":\"person\",\"id\":\"x\",\"updatedAt\":5}";
 fn backup(dir: &ScratchDir, files: &Files, by: u8) -> PathBuf {
 	let path = dir.join("backup");
 	let key = secret(by).archive_key();
-	write_backup(&path, files, &key, Some("{\"units\":1}"), true, None)
+	write_backup(&path, files, &key, Some("{\"units\":1}"), true, None, None)
 		.unwrap();
 	path
 }
@@ -118,7 +118,8 @@ fn the_photo_vault_travels_with_a_backup_under_its_own_secret() {
 	let dir = ScratchDir::new();
 	let path = dir.join("backup");
 	let key = secret(1).archive_key();
-	write_backup(&path, &history, &key, None, true, Some(&vault)).unwrap();
+	write_backup(&path, &history, &key, None, true, Some(&vault), None)
+		.unwrap();
 
 	let mut bundle = open_bundle(&path).unwrap();
 	assert_eq!(bundle.size_of(RECORDS_DIR), 0);
@@ -221,4 +222,89 @@ fn fresh_installation() {
 	assert_eq!(restored.settings.as_deref(), Some("{\"units\":1}"));
 	assert!(restored.records);
 	assert!(here.set_up());
+}
+
+#[test]
+fn a_backup_holds_the_chats_and_profiles_that_were_chosen() {
+	const ACCOUNT: u64 = 7;
+	let dir = ScratchDir::new();
+	let (_a, history) = files();
+	let cache = old(&dir.join("cache"), [1; 32]);
+	let mut one = chat(
+		1,
+		serde_json::json!([
+			{"id": "7:a", "at": 1, "text": "bonjour", "media": {"type": "photo"}},
+		]),
+	);
+	one["face"] = "abc".into();
+	cache.keep(ACCOUNT, one.to_string().as_bytes()).unwrap();
+	cache.keep_media(ACCOUNT, "7:a", b"\xFF\xD8photo").unwrap();
+	let other = old(&dir.join("other"), [2; 32]);
+	let before = old_chats::Owner::new(9, "Before");
+	other.keep_owner(&before).unwrap();
+	let two = chat(
+		2,
+		serde_json::json!([{"id": "9:b", "at": 2, "text": "hej"}]),
+	);
+	other.keep(9, two.to_string().as_bytes()).unwrap();
+	let profiles = SavedProfiles::in_dir(&dir.join("there"), [3; 32]);
+	let record = |seen: u64, name: &str| {
+		serde_json::json!({
+			"kind": "profile", "id": 5, "name": name, "seenAt": seen,
+			"kept": ["small-x"],
+		})
+		.to_string()
+	};
+	profiles
+		.write("p5", record(10, "Later").as_bytes())
+		.unwrap();
+	profiles.write("grid7", b"{\"kind\":\"grid\"}").unwrap();
+	profiles.keep_photo("small-x", b"\xFF\xD8small").unwrap();
+	let stores = Stores {
+		chats: stored(&dir.join("cache"), [1; 32]),
+		old: stored(&dir.join("other"), [2; 32]),
+		profiles,
+	};
+	let key = secret(1).archive_key();
+	let path = dir.join("backup");
+	let write = |chosen: &Chosen| {
+		let extras = Some((&stores, chosen));
+		write_backup(&path, &history, &key, None, false, None, extras).unwrap();
+		open_bundle(&path).unwrap()
+	};
+
+	let nothing = &mut write(&Chosen::default());
+	let empty = old(&dir.join("empty"), [4; 32]);
+	assert_eq!(extras::restore_chats(nothing, &key, &empty).unwrap(), 0);
+
+	let all = &mut write(&Chosen {
+		chats: true,
+		chat_media: true,
+		old_chats: true,
+		profiles: true,
+		names: vec![(ACCOUNT, "Now".to_owned())],
+	});
+	let bytes = fs::read(&path).unwrap();
+	for word in ["bonjour", "Before", "Now", "Later", "small", "photo\0"] {
+		assert!(!bytes.windows(word.len()).any(|at| at == word.as_bytes()));
+	}
+	// It is a backup, not a file of chats.
+	assert!(all.part(CHATS_FROM).unwrap().is_none());
+	let here = old(&dir.join("here"), [5; 32]);
+	for _ in 0..2 {
+		assert_eq!(extras::restore_chats(all, &key, &here).unwrap(), 2);
+	}
+	let kept = stored(&dir.join("here"), [5; 32]);
+	assert_eq!(kept.owner(ACCOUNT), "Now");
+	assert_eq!(kept.owner(9), "Before");
+	assert_eq!(kept.chats(ACCOUNT).unwrap().len(), 1);
+	assert!(kept.media(ACCOUNT, "7:a").is_some());
+
+	let saved = SavedProfiles::in_dir(&dir.join("saved"), [6; 32]);
+	saved.write("p5", record(3, "Earlier").as_bytes()).unwrap();
+	assert_eq!(extras::restore_profiles(all, &key, &saved).unwrap(), 1);
+	assert_eq!(saved.record("p5").unwrap(), record(10, "Later").as_bytes());
+	assert!(saved.has_photo("small-x"));
+	// The same again, or an older one, changes nothing.
+	assert_eq!(extras::restore_profiles(all, &key, &saved).unwrap(), 0);
 }

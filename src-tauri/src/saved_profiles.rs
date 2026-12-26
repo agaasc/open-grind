@@ -56,6 +56,15 @@ impl SavedProfiles {
 		Ok(self.photos.write(SHARED, &self.key, id, content)?)
 	}
 
+	#[cfg(test)]
+	pub(crate) fn in_dir(dir: &std::path::Path, key: Key) -> Self {
+		Self {
+			records: ChatCache::in_dir(dir.join(DIR)),
+			photos: ChatCache::in_dir(dir.join(PHOTO_DIR)),
+			key,
+		}
+	}
+
 	pub fn size(&self) -> Outcome<u64> {
 		Ok(self.records.size(SHARED)? + self.photos.size(SHARED)?)
 	}

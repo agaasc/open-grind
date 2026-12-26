@@ -461,7 +461,8 @@
 			"description": "From {{date}}. What it holds is added to this device. Nothing newer is replaced.",
 			"code": "Recovery code",
 			"codeNeeded": "This backup comes from a device with another recovery code. Type that code, or scan its QR code on the other device.",
-			"done": "Backup restored"
+			"done": "Backup restored",
+			"doneWithChats": "Backup restored. The chats are in “Chats from Other Accounts”."
 		},
 		"deleteDialog": {
 			"title": "Delete this backup?",
@@ -499,6 +500,17 @@
 			"qrWarning": "Do not let anyone photograph this code, it opens your data. It closes after 2 minutes.",
 			"change": "Change folder",
 			"stop": "Stop syncing"
+		},
+		"parts": {
+			"title": "What goes into the backup",
+			"settings": "Settings, moods, cities, places, and saved messages",
+			"numbers": "Phone numbers and accounts",
+			"chats": "Chats",
+			"chatMedia": "Photos and videos in chats",
+			"oldChats": "Chats from other accounts",
+			"vault": "Photo Vault",
+			"profiles": "Saved profiles",
+			"create": "Create backup, {{size}}"
 		}
 	},
 	"favorites": {

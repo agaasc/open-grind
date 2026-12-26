@@ -108,10 +108,20 @@ export interface Messages {
 	"added.archive.errors.notArchive": undefined;
 	"added.archive.errors.otherKey": undefined;
 	"added.archive.errors.wrongCode": undefined;
+	"added.archive.parts.chatMedia": undefined;
+	"added.archive.parts.chats": undefined;
+	"added.archive.parts.create": { size: string };
+	"added.archive.parts.numbers": undefined;
+	"added.archive.parts.oldChats": undefined;
+	"added.archive.parts.profiles": undefined;
+	"added.archive.parts.settings": undefined;
+	"added.archive.parts.title": undefined;
+	"added.archive.parts.vault": undefined;
 	"added.archive.restore.code": undefined;
 	"added.archive.restore.codeNeeded": undefined;
 	"added.archive.restore.description": { date: string };
 	"added.archive.restore.done": undefined;
+	"added.archive.restore.doneWithChats": undefined;
 	"added.archive.restore.title": undefined;
 	"added.archive.row": undefined;
 	"added.archive.sync.addDescription": undefined;
@@ -2408,6 +2418,7 @@ export interface RichMessages {
 	"added.archive.backup.otherDevice": { size: "placeholder" };
 	"added.archive.backup.size": { size: "placeholder" };
 	"added.archive.deleteDialog.description": { date: "placeholder" };
+	"added.archive.parts.create": { size: "placeholder" };
 	"added.archive.restore.description": { date: "placeholder" };
 	"added.archive.sync.folder": { folder: "placeholder" };
 	"added.archive.sync.last": { date: "placeholder" };

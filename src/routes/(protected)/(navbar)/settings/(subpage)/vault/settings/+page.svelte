@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
+	import { choosePart } from "#lib/archive/choose-part.ts";
+	import { chosenParts } from "#lib/archive/parts.ts";
 	import { toast } from "svelte-sonner";
 
 	import { sharedFolder } from "#lib/archive/sync.svelte.ts";
@@ -59,7 +62,9 @@
 			size: describeCacheSize(sizeOf(vault.items)),
 		})}
 		bind:checked={
-			() => settings.backup, (backup) => setVaultSettings({ backup })
+			() =>
+				chosenParts(preferencesSnapshot().backupLeavesOut).has("vault"),
+			(chosen) => void choosePart({ part: "vault", chosen })
 		}
 	/>
 	<SwitchField
