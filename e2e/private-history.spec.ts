@@ -104,6 +104,55 @@ test("opens only from a long hold on the title", async ({ page }) => {
 	await shot(page, "private-0-intro");
 });
 
+/** A real finger never keeps still. */
+async function holdWithFinger(
+	page: Page,
+	at: { x: number; y: number },
+	ms: number,
+) {
+	const session = await page.context().newCDPSession(page);
+	const touch = (type: "touchStart" | "touchMove", drift: number) =>
+		session.send("Input.dispatchTouchEvent", {
+			type,
+			touchPoints: [{ x: at.x + drift, y: at.y + drift }],
+		});
+	await touch("touchStart", 0);
+	for (let drift = 1; drift <= 20; drift++) {
+		await page.waitForTimeout(ms / 20);
+		await touch("touchMove", drift);
+	}
+	await session.send("Input.dispatchTouchEvent", {
+		type: "touchEnd",
+		touchPoints: [],
+	});
+}
+
+test("opens from the whole title bar with a drifting finger", async ({
+	page,
+}) => {
+	await openAppSettings(page);
+	const bar = (await page.locator("nav:has(h1)").boundingBox())!;
+	await holdWithFinger(
+		page,
+		{ x: bar.x + bar.width - 60, y: bar.y + bar.height - 24 },
+		2400,
+	);
+	await expectTitle(page, "Private App Settings");
+});
+
+test("opens from holding the own photo, which a tap does not", async ({
+	page,
+}) => {
+	const me = page.locator('[data-slot="navbar-me"]');
+	const box = (await me.boundingBox())!;
+	const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	await holdWithFinger(page, middle, 2400);
+	await expectTitle(page, "Private App Settings");
+	await page.goto("/");
+	await me.click();
+	await expect(page).toHaveURL(/\/settings$/);
+});
+
 test("sets statuses, logs a meeting, and hides all of it", async ({ page }) => {
 	const uncaught: string[] = [];
 	page.on("pageerror", (error) => uncaught.push(error.message));
