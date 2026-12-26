@@ -14,7 +14,6 @@
 		journalMarks,
 		NO_HISTORY_FILTER,
 	} from "#lib/private-history/history-filter.ts";
-	import ChoiceChips from "./ChoiceChips.svelte";
 	import StatusIcon from "./StatusIcon.svelte";
 
 	let {
@@ -44,10 +43,6 @@
 	});
 </script>
 
-{#snippet title(text: string)}
-	<h3 class="px-1 text-sm font-medium">{text}</h3>
-{/snippet}
-
 <Drawer.Root bind:open>
 	<Drawer.Content class="mx-auto max-w-160">
 		<Drawer.Header class="flex flex-row items-center justify-between">
@@ -67,21 +62,6 @@
 			class="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto px-4 py-1"
 			data-autofocus
 		>
-			<section class="flex flex-col gap-2">
-				{@render title(t("added.private.filter.hookups"))}
-				<ChoiceChips
-					label={t("added.private.filter.hookups")}
-					options={[
-						{
-							value: "hookedUp",
-							name: t("added.private.filter.hookedUp"),
-						},
-					]}
-					selected={draft.hookedUp ? ["hookedUp"] : []}
-					onToggle={() =>
-						(draft = { ...draft, hookedUp: !draft.hookedUp })}
-				/>
-			</section>
 			<div
 				role="group"
 				aria-label={t("added.private.filter.status")}
@@ -117,7 +97,7 @@
 						{/if}
 						<span class="flex min-w-0 flex-1 flex-col">
 							<span class="font-medium">{t(NAMES[mark])}</span>
-							{#if mark === "favorite" || mark === "inJournal"}
+							{#if mark === "met" || mark === "favorite" || mark === "inJournal"}
 								<span class="text-sm text-muted-foreground">
 									{t(`added.private.filter.hint.${mark}`)}
 								</span>

@@ -582,8 +582,7 @@ export interface Messages {
 	"added.private.filter.clear": undefined;
 	"added.private.filter.hint.favorite": undefined;
 	"added.private.filter.hint.inJournal": undefined;
-	"added.private.filter.hookedUp": undefined;
-	"added.private.filter.hookups": undefined;
+	"added.private.filter.hint.met": undefined;
 	"added.private.filter.inJournal": undefined;
 	"added.private.filter.more": undefined;
 	"added.private.filter.note": undefined;
