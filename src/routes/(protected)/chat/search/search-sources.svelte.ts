@@ -35,6 +35,7 @@ export function searchedChats(
 			at: newestAt(chat),
 			preview: chat.messages[0]?.text ?? null,
 			account: chat.account,
+			saved: chat.saved,
 		});
 	}
 	for (const { data } of conversations.entries) {

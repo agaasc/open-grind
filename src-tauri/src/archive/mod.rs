@@ -748,10 +748,7 @@ fn write_chats(
 	for (index, chat) in chats.chats(account)?.into_iter().enumerate() {
 		let part = format!("{CHATS}/{index}");
 		writer.add(&part, &seal(key, &part, &chat)?)?;
-		if !media {
-			continue;
-		}
-		for id in old_chats::media_ids(&chat) {
+		for id in old_chats::kept_ids(&chat, media) {
 			if let Some(content) = chats.media(account, &id) {
 				let part = format!("{CHAT_MEDIA}/{}", record_file(key, &id));
 				writer.add(&part, &seal(key, &part, &content)?)?;
@@ -796,7 +793,7 @@ fn read_chats(
 	let mut taken = 0;
 	while let Some(chat) = part(&format!("{CHATS}/{taken}"))? {
 		// The pictures first: a stop halfway leaves no chat without them.
-		for id in old_chats::media_ids(&chat) {
+		for id in old_chats::kept_ids(&chat, true) {
 			if old.has_media(from.account, &id)? {
 				continue;
 			}

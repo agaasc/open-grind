@@ -10,7 +10,11 @@ export type SearchedChat = {
 	preview: string | null;
 	/** The other account it belongs to, for a chat that can only be read. */
 	account?: number;
+	/** Where the copy of his profile photo is, when one was saved. */
+	saved?: string | null;
 };
+
+type SearchableChat = CachedChat & Pick<SearchedChat, "account" | "saved">;
 
 export type ChatHit = SearchedChat & {
 	nameMatch: TextMatch | null;
@@ -18,7 +22,7 @@ export type ChatHit = SearchedChat & {
 };
 
 export type MessageHit = {
-	chat: Pick<SearchedChat, "id" | "name" | "photo" | "account">;
+	chat: Pick<SearchedChat, "id" | "name" | "photo" | "account" | "saved">;
 	message: CachedMessage;
 	match: TextMatch;
 };
@@ -81,13 +85,13 @@ export function findMessages({
 	period = null,
 	limit,
 }: {
-	chats: readonly (CachedChat & { account?: number })[];
+	chats: readonly SearchableChat[];
 	needle: string | null;
 	period?: Period | null;
 	limit: number;
 }): { hits: MessageHit[]; total: number } {
 	const found: {
-		chat: CachedChat & { account?: number };
+		chat: SearchableChat;
 		message: CachedMessage;
 	}[] = [];
 	for (const chat of chats) {
@@ -104,10 +108,10 @@ export function findMessages({
 				? { ...NO_MATCH, after: message.text ?? "" }
 				: matchText(message.text ?? "", needle);
 		if (match === null) return [];
-		const { id, name, photo, account } = chat;
+		const { id, name, photo, account, saved } = chat;
 		return [
 			{
-				chat: { id, name, photo, account },
+				chat: { id, name, photo, account, saved },
 				message,
 				match: snippet(match),
 			},

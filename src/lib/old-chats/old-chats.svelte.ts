@@ -5,6 +5,7 @@ import {
 	type CachedChat,
 	type CachedMessage,
 	cachedChatSchema,
+	faceId,
 } from "#lib/chat-cache/model.ts";
 import { call } from "#lib/private-history/store.ts";
 
@@ -26,7 +27,11 @@ export type OldAccount = {
 	chats: CachedChat[];
 };
 
-export type OldChat = CachedChat & { account: number };
+export type OldChat = CachedChat & {
+	account: number;
+	/** Where the copy of his profile photo is, when there is one. */
+	saved: string | null;
+};
 
 export const newestIn = (chat: CachedChat): number =>
 	chat.messages[0]?.at ?? chat.lastActivity;
@@ -83,7 +88,11 @@ class OldChats {
 		return this.accounts
 			.filter(({ id }) => id !== ourProfileId)
 			.flatMap(({ id, chats }) =>
-				chats.map((chat) => ({ ...chat, account: id })),
+				chats.map((chat) => ({
+					...chat,
+					account: id,
+					saved: oldFaceUrl({ ...chat, account: id }),
+				})),
 			);
 	}
 
@@ -118,6 +127,16 @@ export const oldChatLink = ({
 	`/settings/app/backup/chats/${account}/${encodeURIComponent(id)}${
 		message === undefined ? "" : `?message=${encodeURIComponent(message)}`
 	}`;
+
+/** His profile photo as it was saved with the chat, if it was. */
+export const oldFaceUrl = ({
+	account,
+	face,
+}: {
+	account: number;
+	face?: string;
+}): string | null =>
+	face === undefined ? null : oldMediaUrl({ account, id: faceId(face) });
 
 export const oldMediaUrl = ({
 	account,

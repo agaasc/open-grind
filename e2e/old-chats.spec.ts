@@ -33,6 +33,7 @@ async function installOldChats(page: Page) {
 			account: 42,
 			record: {
 				...{ kind: "chat", id, name, profileId, photo: null },
+				face: "abc",
 				...{ lastActivity: now, messages, headAt: now, syncedTo: now },
 				...{ olderKey: null, complete: true },
 			},
@@ -127,6 +128,10 @@ test("copies the chats of another account, reads and searches them", async ({
 	const list = page.locator('[data-slot="old-chats"]');
 	await expect(list.getByRole("link")).toHaveCount(2);
 	await page.waitForTimeout(500);
+	await expect(
+		list.locator('img[src*="42-face"]'),
+		"the saved profile photo, although Grindr has none now",
+	).toHaveCount(2);
 	await page.getByRole("searchbox").fill("the");
 	await expect(list.getByRole("link")).toHaveCount(1);
 	await shot(page, "3-list");
@@ -149,6 +154,7 @@ test("copies the chats of another account, reads and searches them", async ({
 	await search.getByRole("textbox").first().fill("harbour");
 	const hits = search.locator('[data-slot="message-hit"]');
 	await expect(hits.first()).toContainText("From Alexandros");
+	await expect(hits.first().locator('img[src*="42-face"]')).toBeVisible();
 	await shot(page, "5-search");
 	await hits.first().click();
 	await expect(page.getByText("the harbour cafe").last()).toBeInViewport();

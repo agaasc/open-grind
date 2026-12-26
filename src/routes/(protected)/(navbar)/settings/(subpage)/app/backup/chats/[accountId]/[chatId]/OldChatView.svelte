@@ -4,12 +4,14 @@
 	import { toast } from "svelte-sonner";
 
 	import type { CachedChat, CachedMessage } from "#lib/chat-cache/model.ts";
+	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import VaultTile from "#lib/components/vault/VaultTile.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		type OldAccount,
+		oldFaceUrl,
 		oldMediaUrl,
 	} from "#lib/old-chats/old-chats.svelte.ts";
 	import { openLightbox } from "#lib/util/photoswipe/index.ts";
@@ -116,7 +118,12 @@
 </script>
 
 <div class="flex items-center justify-between gap-3 rounded-2xl border p-4">
-	<div class="flex min-w-0 flex-col gap-0.5">
+	<UserAvatar
+		mediaHash={chat.photo}
+		saved={oldFaceUrl({ account: account.id, ...chat })}
+		class="size-14 shrink-0 overflow-hidden rounded-full"
+	/>
+	<div class="flex min-w-0 flex-1 flex-col gap-0.5">
 		<h2 class="truncate text-lg font-semibold" translate="no">
 			{chat.name || t("common.someone")}
 		</h2>
