@@ -7,6 +7,7 @@ import {
 import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import { oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 import { saveGridIn } from "#lib/grid/saved-grid.ts";
+import { profileMediaUrl } from "#lib/util/media.ts";
 import { setAccount } from "./account";
 import { readCopiesWith } from "./copy";
 import { SavedProfilesState, thumbId } from "./saved-profiles-state.svelte";
@@ -32,13 +33,13 @@ export function savedFace({ photos, kept }: SavedProfile): string | null {
 		: null;
 }
 
-/** The big copies, or the small one. */
-export function savedPhotos(profile: SavedProfile): string[] {
-	const big = profile.photos.filter((hash) => profile.kept.includes(hash));
-	if (big.length > 0) return big.map(savedPhotoUrl);
-	const face = savedFace(profile);
-	return face === null ? [] : [face];
-}
+/** All of them, from Grindr's picture server while there is no copy yet. */
+export const savedPhotos = ({ photos, kept }: SavedProfile): string[] =>
+	photos.map((hash) =>
+		kept.includes(hash)
+			? savedPhotoUrl(hash)
+			: profileMediaUrl({ mediaHash: hash, size: "full" }),
+	);
 
 /** Those someone chatted with stay, and they are known only a while later. */
 export async function forgetOldProfiles(): Promise<void> {

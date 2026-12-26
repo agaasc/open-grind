@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { installTauriShim, openGrid } from "./support/app";
 import { seedPreferences } from "./support/app-data";
+import { AVATAR_HOST, serveImages } from "./support/media";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -129,10 +130,11 @@ test("keeps the profiles from Browse and shows those who are gone", async ({
 
 test("shows a blocked profile as it was last seen", async ({ page }) => {
 	await installTauriShim(page, { platform: "ios" });
+	await serveImages(page, AVATAR_HOST);
 	await seedPreferences(page, { preferences: {} });
 	await installStore(page, [
 		person(900_002, "Blocker Example"),
-		person(100_801, "Blocked Example"),
+		person(100_801, "Blocked Example", { photos: ["aa", "bb"] }),
 	]);
 	await page.addInitScript(() => {
 		Object.assign(window, {
@@ -151,5 +153,6 @@ test("shows a blocked profile as it was last seen", async ({ page }) => {
 	await expect(main.getByText("Blocked Example").first()).toBeVisible();
 	await expect(main.getByText("You blocked him.")).toBeVisible();
 	await expect(main.getByRole("button", { name: "Unblock" })).toBeVisible();
+	await expect(main.locator('[data-slot="kept-profile"] li')).toHaveCount(2);
 	await shot(page, "5-you-blocked");
 });
