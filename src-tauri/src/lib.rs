@@ -511,6 +511,7 @@ pub fn run() {
             photo_vault::photo_vault_lock,
             photo_vault::photo_vault_cover,
             photo_vault::photo_vault_keep,
+            photo_vault::photo_vault_save_photo,
             photo_vault::photo_vault_write,
             photo_vault::photo_vault_remove,
             photo_vault::photo_vault_start_over,

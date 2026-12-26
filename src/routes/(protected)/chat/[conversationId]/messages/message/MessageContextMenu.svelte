@@ -7,6 +7,7 @@
 	import EyeSlashIcon from "phosphor-svelte/lib/EyeSlashIcon";
 	import FlagIcon from "phosphor-svelte/lib/FlagIcon";
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
+	import DownloadSimpleIcon from "phosphor-svelte/lib/DownloadSimpleIcon";
 	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
 	import WarningCircleIcon from "phosphor-svelte/lib/WarningCircleIcon";
 	import type { ComponentProps } from "svelte";
@@ -17,6 +18,7 @@
 	import ContextMenuPanel from "#lib/components/shared/ContextMenuPanel.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import type { SaveWay } from "#lib/vault/saving.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
 	import { screenReaderRunning } from "#lib/platform/screen-reader.svelte.ts";
 
@@ -28,7 +30,7 @@
 		onUnsend,
 		onStopSharing,
 		onShareAgain,
-		onKeep,
+		onSave,
 		onRetry,
 		onCopyError,
 		onReply,
@@ -43,7 +45,7 @@
 		onUnsend?: () => void;
 		onStopSharing?: () => void;
 		onShareAgain?: () => void;
-		onKeep?: () => void;
+		onSave?: (way: SaveWay) => void;
 		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
@@ -189,17 +191,28 @@
 				{t("added.albumAccess.again")}
 			</Button>
 		{/if}
-		{#if onKeep}
+		{#if onSave}
 			<Button
 				variant="ghost"
 				role="menuitem"
 				onclick={() => {
-					onKeep();
+					onSave("photos");
+					props.onClose();
+				}}
+			>
+				<DownloadSimpleIcon />
+				{t("added.vault.toPhotos")}
+			</Button>
+			<Button
+				variant="ghost"
+				role="menuitem"
+				onclick={() => {
+					onSave("vault");
 					props.onClose();
 				}}
 			>
 				<VaultIcon />
-				{t("added.vault.keep.action")}
+				{t("added.vault.save.action")}
 			</Button>
 		{/if}
 		{#if onDelete}

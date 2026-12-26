@@ -20,6 +20,7 @@
 		wheelInputMode,
 	} from "#lib/util/swipe-to-reply.svelte.ts";
 	import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
+	import { save, type Saving } from "#lib/vault/saving.ts";
 	import AlbumContentMessage from "./AlbumContentMessage.svelte";
 	import AlbumMessage from "./AlbumMessage.svelte";
 	import { type MessageRefs, setMessageContext } from "./context";
@@ -57,7 +58,7 @@
 		onUnsend,
 		onStopSharing,
 		onShareAgain,
-		onKeep,
+		saving = null,
 		onRetry,
 		onCopyError,
 		onReply,
@@ -80,7 +81,8 @@
 		onUnsend?: () => void;
 		onStopSharing?: () => void;
 		onShareAgain?: () => void;
-		onKeep?: () => void;
+		/** What can be saved of it, null for nothing. */
+		saving?: Saving | null;
 		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
@@ -112,7 +114,7 @@
 		textContent !== undefined ||
 			[
 				...[onReply, onDelete, onUnsend, onRetry, onCopyError],
-				...[onReport, onStopSharing, onShareAgain, onKeep],
+				...[onReport, onStopSharing, onShareAgain, saving ?? undefined],
 			].some((action) => action !== undefined),
 	);
 	const firstInStack = $derived(indexInStack === 0);
@@ -356,7 +358,7 @@
 		{#if message.type === "Text"}
 			<TextMessage message={message.body} />
 		{:else if message.type === "Image"}
-			<ImageMessage message={message.body} {isOut} />
+			<ImageMessage message={message.body} {isOut} {saving} />
 		{:else if message.type === "Location"}
 			<LocationMessage message={message.body} />
 		{:else if message.type === "ExpiringImage"}
@@ -374,6 +376,7 @@
 			<ProfilePhotoReplyMessage message={message.body} {isOut} />
 		{:else if message.type === "Video" || message.type === "PrivateVideo"}
 			<VideoMessage
+				{saving}
 				message={message.body}
 				conversationId={message.conversationId}
 				messageId={message.messageId}
@@ -554,7 +557,7 @@
 		{onUnsend}
 		{onStopSharing}
 		{onShareAgain}
-		{onKeep}
+		onSave={saving ? (way) => void save({ saving, way }) : undefined}
 		{onRetry}
 		{onCopyError}
 		{onReply}

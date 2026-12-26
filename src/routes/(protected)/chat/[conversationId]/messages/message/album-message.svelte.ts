@@ -10,8 +10,8 @@ import {
 	draftFromAlbumContent,
 	draftFromAlbumReaction,
 } from "#lib/model/messaging/messages.ts";
-import { keepReceivedAlbum } from "#lib/vault/keep-album.ts";
-import { sharedWithoutLimit } from "#lib/vault/sources.ts";
+import { type Saving, savingOf, savingOwnAlbum } from "#lib/vault/saving.ts";
+import { keepableAlbum } from "#lib/vault/sources.ts";
 import { getConversationState } from "../../conversation-state.svelte";
 
 type AlbumBody =
@@ -57,29 +57,18 @@ export class AlbumMessageState {
 		);
 	}
 
-	/** Only what was shared without a limit. */
-	get canKeep() {
-		const message = this.#message();
-		return (
-			this.canReply &&
-			"expirationType" in message &&
-			sharedWithoutLimit(message)
-		);
+	/** Null when it was shared for a limited time, as far as known. */
+	get saving(): Saving | null {
+		const { albumId } = this.#message();
+		if (this.isOurAlbum) return savingOwnAlbum(albumId);
+		const { profile: peer, ourProfileId, messages } = this.#conversation;
+		// A reply does not tell the limit, the message that shared it does.
+		for (const message of messages) {
+			if (keepableAlbum({ message, peer })?.albumId === albumId)
+				return savingOf({ message, peer, ourProfileId });
+		}
+		return null;
 	}
-
-	/** The whole album, or one item of it. */
-	readonly keep = (slide?: AlbumSlide) => {
-		const { profile } = this.#conversation;
-		if (profile === null) return;
-		void keepReceivedAlbum(
-			{
-				albumId: this.#message().albumId,
-				ownerProfileId: profile.profileId,
-				person: profile.name,
-			},
-			slide === undefined ? undefined : String(slide.contentId),
-		);
-	};
 
 	readonly reply = ({ slide, text }: { slide: AlbumSlide; text: string }) => {
 		this.#conversation.send(

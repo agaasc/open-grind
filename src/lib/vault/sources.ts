@@ -1,6 +1,7 @@
 import { getAlbumContent } from "#lib/api/messaging/albums.ts";
 import { hasNoPlaysLeft, isVideoContent } from "#lib/components/album/album.ts";
 import { demoMediaUrl } from "#lib/demo/index.ts";
+import { t } from "#lib/i18n/index.ts";
 import type { AlbumContent } from "#lib/model/messaging/albums.ts";
 import type {
 	AlbumMessage,
@@ -30,6 +31,20 @@ export function profilePhotosGroup(ourProfileId: number): VaultGroup {
 		profilePhotos: true,
 		person: null,
 		profileId: null,
+	};
+}
+
+/** Single photos and videos of one chat. Null for those we sent. */
+export function chatPhotosGroup(
+	from: { profileId: number; name: string | null } | null,
+): VaultGroup {
+	return {
+		id: from === null ? "chat-mine" : `chat-${from.profileId}`,
+		source: from === null ? "mine" : "received",
+		title: from === null ? t("added.vault.chatPhotos") : null,
+		profilePhotos: false,
+		person: from?.name || null,
+		profileId: from?.profileId ?? null,
 	};
 }
 
