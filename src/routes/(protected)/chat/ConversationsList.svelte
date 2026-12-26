@@ -7,6 +7,8 @@
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { escapeMeansBack } from "#lib/components/navigation/escape-back.ts";
+	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
+	import { passesCityFilter } from "#lib/cities/model.ts";
 	import { passesTextsFilter } from "#lib/chat/texts-filter.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import HistoryFilterEnd from "#lib/components/private-history/HistoryFilterEnd.svelte";
@@ -61,7 +63,10 @@
 		privateHistory.open && filtersHistory(historyFilter),
 	);
 	const textsChoice = $derived(textsFilter.inbox);
-	const filtering = $derived(byHistory || textsChoice !== null);
+	const cityChoice = $derived(cityFilter.inbox);
+	const filtering = $derived(
+		byHistory || textsChoice !== null || cityChoice !== null,
+	);
 	const replies = $derived(textsChoice === null ? null : repliesByProfile());
 	const entries = $derived(
 		filtering
@@ -72,6 +77,11 @@
 							choice: textsChoice,
 							texted: true,
 							replied: replies?.get(profileId ?? -1) ?? null,
+						}) &&
+						passesCityFilter({
+							choice: cityChoice,
+							cities: cities(),
+							profileId,
 						}) &&
 						(!byHistory ||
 							passesHistoryFilter({
@@ -86,7 +96,8 @@
 	const CHECK_AT_ONCE = 300;
 	let checkedFrom = $state(0);
 	$effect.pre(() => {
-		if (filtering && (historyFilter || textsChoice)) checkedFrom = 0;
+		if (filtering && (historyFilter || textsChoice || cityChoice))
+			checkedFrom = 0;
 	});
 	const hiddenByFilter = $derived(
 		conversations.entries.length - entries.length,
@@ -424,6 +435,7 @@
 							onclear={() => {
 								privateHistory.inboxFilter = NO_HISTORY_FILTER;
 								textsFilter.inbox = null;
+								cityFilter.inbox = null;
 							}}
 						/>
 					{:else}

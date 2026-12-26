@@ -5,6 +5,7 @@ import {
 	preferencesSnapshot,
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
+import { citiesSchema, mergeCities } from "#lib/cities/model.ts";
 import { deepEqual } from "#lib/util/deep-equal.ts";
 
 /** Only what means the same on another device: no location, no push, no language. */
@@ -12,6 +13,7 @@ const SHARED = [
 	"accentColor",
 	"backdropBlurQuality",
 	"chatCacheEnabled",
+	"cities",
 	"giphyConsent",
 	"hapticFeedback",
 	"moods",
@@ -64,7 +66,7 @@ export function stampChanges({
 	);
 }
 
-/** The later change wins, setting by setting. */
+/** The later change wins, setting by setting, and for cities by person. */
 export function mergeStamped(
 	ours: StampedSettings,
 	theirs: StampedSettings,
@@ -76,18 +78,31 @@ export function mergeStamped(
 			merged[key] = their;
 		}
 	}
+	const [our, their] = [ours.cities, theirs.cities];
+	if (our !== undefined && their !== undefined) {
+		const read = citiesSchema.catch({});
+		merged.cities = {
+			value: mergeCities(read.parse(our.value), read.parse(their.value)),
+			at: Math.max(our.at, their.at),
+		};
+	}
 	return merged;
 }
 
 /**
- * Moods are encrypted on this device, so this note, which is not, only has a
+ * These are encrypted on this device, so this note, which is not, only has a
  * number that changes with them.
  */
+const SEALED = ["moods", "cities"] as const;
+
 function noted(settings: StampedSettings): StampedSettings {
-	const { moods } = settings;
-	return moods === undefined
-		? settings
-		: { ...settings, moods: { ...moods, value: fingerprint(moods.value) } };
+	const notes = { ...settings };
+	for (const key of SEALED) {
+		const setting = notes[key];
+		if (setting !== undefined && typeof setting.value !== "string")
+			notes[key] = { ...setting, value: fingerprint(setting.value) };
+	}
+	return notes;
 }
 
 function fingerprint(value: unknown): string {
@@ -112,8 +127,11 @@ function remember(settings: StampedSettings): void {
 export function ownSettings(now = Date.now()): StampedSettings {
 	const current = preferencesSnapshot();
 	const seen = readStamped(localStorage.getItem(MEMORY));
-	if (seen.moods?.value === fingerprint(current.moods))
-		seen.moods.value = current.moods;
+	for (const key of SEALED) {
+		const known = seen[key];
+		if (known?.value === fingerprint(current[key]))
+			known.value = current[key];
+	}
 	const settings = stampChanges({ current, seen, now });
 	remember(settings);
 	return settings;

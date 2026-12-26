@@ -6,6 +6,7 @@
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { cityFilter } from "#lib/cities/cities.svelte.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
@@ -20,6 +21,7 @@
 	/** -1 while one of our filters leaves people out: their places differ. */
 	const indexInGrid = (profileId: number) =>
 		textsFilter.grid !== null ||
+		cityFilter.grid !== null ||
 		(privateHistory.open && filtersHistory(privateHistory.gridFilter))
 			? -1
 			: gridState.indexInProfiles(profileId);

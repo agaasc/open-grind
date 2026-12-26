@@ -3,6 +3,9 @@
 
 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
 	import QuickFilterToggle from "#lib/components/filters/QuickFilterToggle.svelte";
+	import { cityFilter } from "#lib/cities/cities.svelte.ts";
+	import CityChip from "#lib/components/cities/CityChip.svelte";
+	import CityQuickFilter from "#lib/components/cities/CityQuickFilter.svelte";
 	import { inboxTextsChoices } from "#lib/chat/texts-filter.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import TextsQuickFilter from "#lib/components/filters/TextsQuickFilter.svelte";
@@ -38,6 +41,7 @@
 		"search",
 		"favorites",
 		"texts",
+		"city",
 		"date",
 		...(privateHistory.open ? (["history"] as const) : []),
 		"unread",
@@ -57,6 +61,7 @@
 
 	let open = $state({
 		texts: false,
+		city: false,
 		history: false,
 		distance: false,
 		position: false,
@@ -100,6 +105,14 @@
 			{@attach chips.item("texts")}
 		>
 			{t("added.textsFilter.replies")}
+		</QuickFilterButton>
+		<QuickFilterButton
+			active={cityFilter.inbox !== null}
+			drawerOpen={open.city}
+			onclick={() => (open.city = true)}
+			{@attach chips.item("city")}
+		>
+			<CityChip choice={cityFilter.inbox} />
 		</QuickFilterButton>
 		<QuickFilterButton
 			active={false}
@@ -169,6 +182,11 @@
 	choices={inboxTextsChoices}
 	choice={textsFilter.inbox}
 	onapply={(choice) => (textsFilter.inbox = choice)}
+/>
+<CityQuickFilter
+	bind:open={open.city}
+	choice={cityFilter.inbox}
+	onapply={(choice) => (cityFilter.inbox = choice)}
 />
 <HistoryQuickFilter
 	bind:open={open.history}
