@@ -95,3 +95,41 @@ test("keeps the accounts someone gives, from the chat or by hand", async ({
 	await expect(accounts).toHaveCount(2);
 	expect(uncaught).toEqual([]);
 });
+
+test("keeps the account someone shows on his profile", async ({ page }) => {
+	await installTauriShim(page, { platform: "ios" });
+	const patras = {
+		name: "\u03a0\u03ac\u03c4\u03c1\u03b1",
+		region: "\u0394\u03b7\u03bc\u03bf\u03c4\u03b9\u03ba\u03ae \u0395\u03bd\u03cc\u03c4\u03b7\u03c4\u03b1 \u03a0\u03b1\u03c4\u03c1\u03ad\u03c9\u03bd, Greece",
+		...{ lat: 38.25, lon: 21.73 },
+	};
+	const ids = Array.from({ length: 12 }, (_, at) => 100_002 + at);
+	await seedPreferences(page, {
+		preferences: {
+			cities: Object.fromEntries(
+				ids.map((id) => [
+					id,
+					{ city: patras, at: 1, name: null, photo: null },
+				]),
+			),
+		},
+	});
+	await openGrid(page);
+	const main = page.locator("main:not([inert])");
+	const accounts = main.locator('[data-slot="profile-account"]');
+	let kept = false;
+	for (const id of ids) {
+		await page.goto(`/profile/${id}`);
+		await expect(
+			main.locator('[data-slot="add-account"]').first(),
+		).toBeVisible();
+		await page.waitForTimeout(400);
+		kept = (await accounts.count()) > 0;
+		if (kept) break;
+	}
+	expect(kept).toBe(true);
+	await expect(main.locator('[data-slot="profile-city"]')).toContainText(
+		`${patras.name} Greece`,
+	);
+	await shot(page, "7-official");
+});

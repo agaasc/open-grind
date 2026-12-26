@@ -1,4 +1,5 @@
 import { cleanNumber, hasCode, isNumber } from "#lib/phones/number.ts";
+import type { SocialNetworks } from "#lib/model/users/profiles.ts";
 import type { Network, SocialAccount } from "./model";
 
 type Place = {
@@ -159,4 +160,21 @@ export function accountsIn(text: string): SocialAccount[] {
 			if (!TALK.test(name) && !/^(?:https?|www\.)/i.test(name))
 				add(network, name);
 	return found;
+}
+
+/** Those he shows on his Grindr profile. */
+export function officialAccounts({
+	instagram,
+	twitter,
+	facebook,
+}: SocialNetworks): SocialAccount[] {
+	const shown = [
+		["instagram", instagram],
+		["x", twitter],
+		["facebook", facebook],
+	] as const;
+	return shown.flatMap(([network, given]) => {
+		const handle = readHandle({ network, typed: given?.userId ?? "" });
+		return handle === null ? [] : [{ network, handle }];
+	});
 }
