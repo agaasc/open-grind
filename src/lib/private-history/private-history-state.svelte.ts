@@ -39,7 +39,7 @@ export type ProfileOfPerson = {
 
 export type PersonDetails = Pick<
 	Person,
-	"name" | "phone" | "address" | "note" | "archived" | "body"
+	"name" | "phone" | "address" | "note" | "archived" | "body" | "picture"
 >;
 
 export type MeetingDraft = Omit<
@@ -203,6 +203,7 @@ export class PrivateHistoryState {
 				looks: person.body.looks ?? other.body.looks,
 			},
 			archived: person.archived && other.archived,
+			picture: person.picture ?? other.picture,
 			media: [...person.media, ...other.media],
 		});
 		for (const meeting of this.meetingsWith(other.id)) {
@@ -370,18 +371,20 @@ export class PrivateHistoryState {
 		this.#people.delete(person.id);
 	}
 
-	addMedia({
+	/** Gives the id under which it now lies in his album. */
+	async addMedia({
 		personId,
 		media,
 	}: {
 		personId: string;
 		media: PickedMedia;
-	}): Promise<void> {
+	}): Promise<string> {
 		const id = crypto.randomUUID();
-		return this.keepMedia({
+		await this.keepMedia({
 			...{ personId, id },
 			seal: () => this.#store.addMedia({ id, media }),
 		});
+		return id;
 	}
 
 	/** Puts into his album what `seal` stores under this id. */
@@ -485,6 +488,7 @@ export class PrivateHistoryState {
 		if (person === undefined) return;
 		await this.#savePerson({
 			...person,
+			picture: person.picture === mediaId ? null : person.picture,
 			media: person.media.filter(({ id }) => id !== mediaId),
 		});
 		await this.#dropMedia(mediaId);

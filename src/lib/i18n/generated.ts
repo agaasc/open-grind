@@ -460,6 +460,12 @@ export interface Messages {
 	"added.private.person.title": undefined;
 	"added.private.person.unarchive": undefined;
 	"added.private.person.unlink": undefined;
+	"added.private.picture.change": undefined;
+	"added.private.picture.description": undefined;
+	"added.private.picture.new": undefined;
+	"added.private.picture.title": undefined;
+	"added.private.picture.use": { number: string };
+	"added.private.picture.useGrindr": undefined;
 	"added.private.protection.condom": undefined;
 	"added.private.protection.none": undefined;
 	"added.private.protection.notNeeded": undefined;
@@ -2190,6 +2196,7 @@ export interface RichMessages {
 	"added.private.people.last": { date: "placeholder" };
 	"added.private.people.showArchive": { total: "placeholder" };
 	"added.private.person.added": { date: "placeholder" };
+	"added.private.picture.use": { number: "placeholder" };
 	"added.private.reason.title": { status: "placeholder" };
 	"added.private.settings.counts": { meetings: "placeholder"; people: "placeholder" };
 	"added.private.settings.remove": { name: "placeholder" };

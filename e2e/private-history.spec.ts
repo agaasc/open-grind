@@ -327,6 +327,31 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 		.click();
 	await expect(remove).toHaveCount(1);
 
+	const change = details.getByRole("button", { name: "Change his picture" });
+	await change.scrollIntoViewIfNeeded();
+	await change.click();
+	const sheet = page.getByRole("dialog", { name: "His picture" });
+	const newPhoto = page.waitForEvent("filechooser");
+	await sheet.getByRole("button", { name: "New photo" }).click();
+	await (
+		await newPhoto
+	).setFiles({
+		name: "c.png",
+		mimeType: "image/png",
+		buffer: Buffer.from("c.png"),
+	});
+	await expect(sheet).toHaveCount(0);
+	await change.click();
+	await expect(
+		sheet.getByRole("button", { name: "Use photo 2" }),
+	).toHaveAttribute("aria-pressed", "true");
+	await page.waitForTimeout(400);
+	await shot(page, "picture-1-sheet");
+	await sheet.getByRole("button", { name: "Use photo 1" }).click();
+	await expect(sheet).toHaveCount(0);
+	await page.waitForTimeout(400);
+	await shot(page, "picture-2-person");
+
 	await page.goBack();
 	await expectTitle(page, "People I Met");
 	await expect(people).toHaveCount(2);
