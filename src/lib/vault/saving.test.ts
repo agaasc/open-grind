@@ -4,6 +4,13 @@ import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 import { savingOf } from "./saving";
 
 const { getSingleMessage } = vi.hoisted(() => ({ getSingleMessage: vi.fn() }));
+const { getAlbumsSharedBy } = vi.hoisted(() => ({
+	getAlbumsSharedBy: vi.fn(),
+}));
+vi.mock("#lib/api/messaging/albums.ts", () => ({
+	getAlbumsSharedBy,
+	getAlbumContent: () => Promise.resolve({ albumName: "Beach", content: [] }),
+}));
 vi.mock("#lib/api/messaging/messages.ts", () => ({
 	getSingleMessage,
 	getConversationMessages: vi.fn(),
@@ -56,4 +63,23 @@ it("saves an album of ours however it was shared", () => {
 		...{ expiresAt: 9, expirationType: "ONCE" },
 	};
 	expect(saving(message("Album", ours, US))?.album).toBe(true);
+});
+
+it("asks which limit he chose before an album is saved", async () => {
+	const album = saving(
+		message("Album", {
+			...{ albumId: 5, ownerProfileId: 2, isViewable: true },
+			expiresAt: null,
+		}),
+	)!;
+	const listed = (expirationType: string | null) =>
+		getAlbumsSharedBy.mockResolvedValueOnce([
+			{ albumId: 5, expirationType },
+		]);
+	listed("TEN_MINUTES");
+	await expect(album.load()).rejects.toMatchObject({ limit: "TEN_MINUTES" });
+	listed("INDEFINITE");
+	expect((await album.load()).group.title).toBe("Beach");
+	getAlbumsSharedBy.mockRejectedValueOnce(new Error("offline"));
+	expect((await album.load()).group.title).toBe("Beach");
 });

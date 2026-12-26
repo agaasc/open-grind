@@ -133,6 +133,29 @@ export type AlbumContentOrderRequest = z.infer<
 	typeof albumContentOrderRequestSchema
 >;
 
+/** One that someone else shared with us. */
+export const sharedAlbumSchema = z.object({
+	albumId: z.int(),
+	hasUnseenContent: z.boolean().default(false),
+	albumViewable: z.boolean(),
+	...albumExpirationSchema.shape,
+	/** Only one of its photos, blurred. */
+	content: z
+		.object({ coverUrl: mediaUrlSchema.nullable() })
+		.nullish()
+		.catch(null),
+	contentCount: z
+		.object({ imageCount: z.int(), videoCount: z.int() })
+		.nullish()
+		.catch(null),
+});
+
+export type SharedAlbum = z.infer<typeof sharedAlbumSchema>;
+
+export const sharedAlbumsResponseSchema = z.object({
+	albums: z.array(sharedAlbumSchema),
+});
+
 export const albumStorageLimitsSchema = z.object({
 	subscriptionType: z.string(),
 	maxAlbums: z.int(),

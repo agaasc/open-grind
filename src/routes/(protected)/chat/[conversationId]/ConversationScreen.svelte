@@ -20,6 +20,7 @@
 	import MessageComposer from "./message-composer/MessageComposer.svelte";
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
 	import OldChatBanner from "./OldChatBanner.svelte";
+	import SharedAlbums from "./shared-albums/SharedAlbums.svelte";
 	import PrivateStatusBanner from "./PrivateStatusBanner.svelte";
 
 	let {
@@ -74,6 +75,8 @@
 
 	setConversationState(() => conversationState);
 
+	/** The chat whose albums are shown. */
+	let albumsOf = $state<string | null>(null);
 	let composerHeight = $state(0);
 	let childSafetyReportOpen = $state(false);
 	let composer = $state<ReturnType<typeof MessageComposer>>();
@@ -85,7 +88,7 @@
 			t("chat.conversation.navBar.a11y.navigation")}
 	/>
 {/if}
-<ChatNavBar />
+<ChatNavBar onalbums={() => (albumsOf = conversationState.conversationId)} />
 <Card.Content
 	class="relative flex min-h-0 flex-1 flex-col p-0"
 	{@attach followSoftKeyboard}
@@ -132,3 +135,10 @@
 		bind:height={composerHeight}
 	/>
 </Card.Content>
+{#if albumsOf === conversationState.conversationId && conversationState.profile && !leaving}
+	<SharedAlbums
+		profileId={conversationState.profile.profileId}
+		name={conversationState.profile.name}
+		onclose={() => (albumsOf = null)}
+	/>
+{/if}

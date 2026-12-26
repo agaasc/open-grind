@@ -5,6 +5,7 @@ import type PhotoSwipeLightbox from "photoswipe/lightbox";
 import SavePanel from "#lib/components/vault/SavePanel.svelte";
 import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
 import { type MessageKey, t } from "#lib/i18n/index.ts";
+import { LIMITED } from "./describe";
 import { canSave, type NoSaving, type Saving } from "./saving";
 
 const DOWNLOAD =
@@ -12,10 +13,7 @@ const DOWNLOAD =
 
 const NO_SAVING = {
 	limited: "added.vault.save.limited",
-	ONCE: "added.vault.save.once",
-	TEN_MINUTES: "added.vault.save.tenMinutes",
-	ONE_HOUR: "added.vault.save.oneHour",
-	ONE_DAY: "added.vault.save.oneDay",
+	...LIMITED,
 	UNKNOWN: "added.vault.save.unknown",
 } as const satisfies Record<Extract<NoSaving, string>, MessageKey>;
 

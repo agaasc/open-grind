@@ -19,6 +19,7 @@ import {
 	myAlbumGroup,
 	myAlbumGroupId,
 	receivedAlbumGroupId,
+	type ReceivedAlbum,
 } from "./sources";
 import { nativeVaultStore } from "./store";
 import { vault } from "./vault.svelte";
@@ -62,6 +63,12 @@ export function savingOwnAlbum(albumId: number): Saving {
 	};
 }
 
+export const savingReceivedAlbum = (album: ReceivedAlbum): Saving => ({
+	album: true,
+	groupId: receivedAlbumGroupId(album.albumId),
+	load: () => loadReceivedAlbum(album),
+});
+
 /**
  * What can be saved of a message. Nothing that was sent or shared to be seen
  * once, a few times, or for a limited time.
@@ -83,13 +90,7 @@ export function savingOf({
 			if (message.body.ownerProfileId === ourProfileId)
 				return savingOwnAlbum(message.body.albumId);
 			const album = keepableAlbum({ message, peer });
-			return album === null
-				? null
-				: {
-						album: true,
-						groupId: receivedAlbumGroupId(album.albumId),
-						load: () => loadReceivedAlbum(album),
-					};
+			return album === null ? null : savingReceivedAlbum(album);
 		}
 		case "Image":
 		case "Video":

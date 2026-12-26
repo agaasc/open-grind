@@ -1,8 +1,8 @@
 import { toast } from "svelte-sonner";
 
-import { t } from "#lib/i18n/index.ts";
+import { type MessageKey, t } from "#lib/i18n/index.ts";
 import { PrivateHistoryError } from "#lib/private-history/store.ts";
-import type { VaultGroup } from "./model";
+import { AlbumLimitedError, type VaultGroup } from "./model";
 import type { KeepResult } from "./vault-state.svelte";
 
 export function vaultGroupName(group: VaultGroup): string {
@@ -12,7 +12,15 @@ export function vaultGroupName(group: VaultGroup): string {
 	return group.title ?? t("media.album.untitled");
 }
 
+export const LIMITED = {
+	ONCE: "added.vault.save.once",
+	TEN_MINUTES: "added.vault.save.tenMinutes",
+	ONE_HOUR: "added.vault.save.oneHour",
+	ONE_DAY: "added.vault.save.oneDay",
+} as const satisfies Record<AlbumLimitedError["limit"], MessageKey>;
+
 export function describeVaultError(error: unknown): string {
+	if (error instanceof AlbumLimitedError) return t(LIMITED[error.limit]);
 	if (error instanceof PrivateHistoryError) {
 		switch (error.kind) {
 			case "cancelled":

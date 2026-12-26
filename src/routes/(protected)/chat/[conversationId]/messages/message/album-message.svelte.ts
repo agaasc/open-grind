@@ -1,3 +1,4 @@
+import { sharedWithUs } from "#lib/chat/shared-with-us.svelte.ts";
 import { albumShares } from "#lib/chat/album-shares.svelte.ts";
 import {
 	albumReplyTarget,
@@ -15,6 +16,7 @@ import {
 	type Saving,
 	savingOf,
 	savingOwnAlbum,
+	savingReceivedAlbum,
 } from "#lib/vault/saving.ts";
 import { albumDates, albumLimit } from "#lib/vault/sources.ts";
 import { getConversationState } from "../../conversation-state.svelte";
@@ -66,6 +68,18 @@ export class AlbumMessageState {
 		const { albumId } = this.#message();
 		if (this.isOurAlbum) return savingOwnAlbum(albumId);
 		const { profile: peer, ourProfileId, messages } = this.#conversation;
+		if (
+			peer !== null &&
+			peer.profileId === this.#message().ownerProfileId
+		) {
+			const { profileId, name } = peer;
+			const limit = sharedWithUs.limitOf({ albumId, profileId });
+			if (limit === "INDEFINITE")
+				return savingReceivedAlbum({
+					...{ albumId, ownerProfileId: profileId, person: name },
+				});
+			if (limit !== undefined) return limit;
+		}
 		// A reply does not tell the limit, the message that shared it does.
 		let why: NoSaving = "UNKNOWN";
 		for (const message of messages) {
