@@ -7,6 +7,7 @@
 	import { getProfile, onProfileEdit } from "#lib/api/users/profiles.ts";
 	import { getTags } from "#lib/api/users/tags.ts";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
+	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
@@ -21,12 +22,21 @@
 		gridFor,
 		isWorn,
 		type Looks,
+		copySrc,
+		LONGEST_MOOD_NAME,
 		looksOf,
+		restOf,
+		withUploaded,
 		type Mood,
 		type MoodGrid,
 	} from "#lib/moods/model.ts";
 	import { gridNow, showInGrid, showsInGrid } from "#lib/moods/grid.ts";
-	import { moodsOf, saveMood } from "#lib/moods/moods.svelte.ts";
+	import { copyPhotos } from "#lib/moods/copies.ts";
+	import {
+		moodsElsewhere,
+		moodsOf,
+		saveMood,
+	} from "#lib/moods/moods.svelte.ts";
 	import {
 		wear,
 		type WearResult,
@@ -92,12 +102,30 @@
 		sexualPositionSchema.safeParse(seen?.sexualPosition).data ?? null,
 	);
 
+	const elsewhere = $derived(moodsElsewhere(profileId));
+	/** Asks before a whole profile replaces the one there is. */
+	let asking = $state.raw<Mood | null>(null);
+	const srcOf = (mood: Mood | null, mediaHash: string) => {
+		const copy = mood?.copies?.[mediaHash];
+		return copy === undefined
+			? profileMediaUrl({ mediaHash, size: "full" })
+			: copySrc(copy);
+	};
+
 	let gridBefore: MoodGrid | null = null;
 
-	async function use({ name, grid, ...looks }: Mood) {
+	async function use(mood: Mood) {
+		const { name, grid, ...looks } = mood;
+		asking = null;
 		busy = true;
 		try {
 			const outcome = await wear({ profileId, looks });
+			// Kept even when something else failed, or they would be uploaded twice.
+			if (Object.keys(outcome.uploaded).length > 0)
+				await saveMood({
+					profileId,
+					mood: withUploaded(mood, outcome.uploaded),
+				});
 			gridBefore = null;
 			if (grid && (outcome.texts.ok || outcome.photos.ok)) {
 				gridBefore = gridNow();
@@ -112,6 +140,42 @@
 			showErrorToast({ label: t("added.moods.loadFailed"), error });
 		} finally {
 			busy = false;
+		}
+	}
+
+	/** The profile as it is, with its pictures, for any account. */
+	async function saveWhole(from: Profile) {
+		busy = true;
+		try {
+			const looks = looksOf(from);
+			const mood: Mood = {
+				...looks,
+				id: crypto.randomUUID(),
+				name: (looks.displayName || t("added.moods.whole.name")).slice(
+					0,
+					LONGEST_MOOD_NAME,
+				),
+				rest: restOf(from),
+				copies: await copyPhotos(looks.photos),
+			};
+			await saveMood({ profileId, mood });
+			seenId = mood.id;
+			toast.success(t("added.moods.whole.saved"));
+		} catch (error) {
+			console.error(error);
+			showErrorToast({ label: t("added.moods.saveFailed"), error });
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function bring(mood: Mood) {
+		try {
+			await saveMood({ profileId, mood });
+			seenId = mood.id;
+		} catch (error) {
+			console.error(error);
+			showErrorToast({ label: t("added.moods.saveFailed"), error });
 		}
 	}
 
@@ -163,6 +227,59 @@
 	}
 </script>
 
+{#snippet whole(from: Profile)}
+	<section class="flex flex-col gap-3 rounded-2xl border p-5">
+		<h2 class="font-semibold">{t("added.moods.whole.title")}</h2>
+		<p class="text-sm text-muted-foreground">
+			{t("added.moods.whole.description")}
+		</p>
+		<Button
+			size="lg"
+			variant="secondary"
+			disabled={busy}
+			onclick={() => void saveWhole(from)}
+		>
+			{t("added.moods.whole.save")}
+		</Button>
+	</section>
+{/snippet}
+
+{#snippet others()}
+	{#if elsewhere.length > 0}
+		<section class="flex flex-col gap-2" data-slot="moods-elsewhere">
+			<h2 class="px-1 text-sm font-medium">
+				{t("added.moods.whole.elsewhere")}
+			</h2>
+			{#each elsewhere as mood (mood.id)}
+				{@const [photo] = mood.photos}
+				<div class="flex items-center gap-3 rounded-2xl border p-3">
+					<UserAvatar
+						mediaHash={null}
+						saved={photo !== undefined && mood.copies?.[photo]
+							? copySrc(mood.copies[photo])
+							: null}
+						own
+						class="size-14 shrink-0 overflow-hidden rounded-xl"
+					/>
+					<div class="flex min-w-0 flex-1 flex-col">
+						<span class="truncate font-medium" translate="no">
+							{mood.name}
+						</span>
+						<span class="text-sm text-muted-foreground">
+							{t("added.moods.photos", {
+								count: mood.photos.length,
+							})}, {t("added.moods.whole.badge")}
+						</span>
+					</div>
+					<Button disabled={busy} onclick={() => void bring(mood)}>
+						{t("added.moods.whole.bring")}
+					</Button>
+				</div>
+			{/each}
+		</section>
+	{/if}
+{/snippet}
+
 {#if failed}
 	<p class="px-1 py-8 text-center text-destructive">
 		{t("added.moods.loadFailed")}
@@ -186,6 +303,8 @@
 			{t("added.moods.new")}
 		</Button>
 	</section>
+	{@render others()}
+	{@render whole(current)}
 {:else}
 	<section
 		aria-label={t("added.moods.preview")}
@@ -197,7 +316,7 @@
 		>
 			{#each photos as mediaHash (mediaHash)}
 				<img
-					src={profileMediaUrl({ mediaHash, size: "full" })}
+					src={srcOf(seen, mediaHash)}
 					alt=""
 					class="size-full shrink-0 snap-center object-cover"
 				/>
@@ -232,7 +351,9 @@
 						? t("added.moods.photosAsNow")
 						: t("added.moods.photos", {
 								count: seen.photos.length,
-							})}
+							})}{#if seen.rest}, {t(
+							"added.moods.whole.badge",
+						)}{/if}
 				</span>
 			</div>
 			{#if seen.grid}
@@ -275,6 +396,9 @@
 			>
 				<UserAvatar
 					mediaHash={photo ?? null}
+					saved={photo !== undefined && mood.copies?.[photo]
+						? copySrc(mood.copies[photo])
+						: null}
 					own
 					class="aspect-square w-full *:rounded-none"
 					size="lg"
@@ -322,7 +446,10 @@
 			size="lg"
 			aria-busy={busy}
 			disabled={busy}
-			onclick={() => void use(seen)}
+			onclick={() => {
+				if (seen.rest) asking = seen;
+				else void use(seen);
+			}}
 		>
 			{#if busy}<Spinner />{/if}
 			{busy
@@ -330,10 +457,34 @@
 				: t("added.moods.use", { name: seen.name })}
 		</Button>
 	{/if}
+	{@render others()}
+	{@render whole(profile)}
 	<p class="text-center text-sm text-muted-foreground">
 		{t("added.moods.onlyYou")}
 	</p>
 {/if}
+
+<AlertDialog.Root
+	bind:open={() => asking !== null, (open) => !open && (asking = null)}
+>
+	<AlertDialog.Content>
+		<AlertDialog.Header>
+			<AlertDialog.Title>
+				{t("added.moods.whole.ask")}
+			</AlertDialog.Title>
+			<AlertDialog.Description>
+				{t("added.moods.whole.askDescription")}
+			</AlertDialog.Description>
+		</AlertDialog.Header>
+		<AlertDialog.Footer>
+			<AlertDialog.Cancel>{t("common.actions.cancel")}</AlertDialog.Cancel
+			>
+			<AlertDialog.Action onclick={() => asking && void use(asking)}>
+				{t("added.moods.whole.replace")}
+			</AlertDialog.Action>
+		</AlertDialog.Footer>
+	</AlertDialog.Content>
+</AlertDialog.Root>
 
 <MoodResult
 	{result}

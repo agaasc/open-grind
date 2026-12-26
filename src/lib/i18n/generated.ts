@@ -273,6 +273,7 @@ export interface Messages {
 	"added.moods.result.partly": { name: string };
 	"added.moods.result.photosFailed": undefined;
 	"added.moods.result.refused": { name: string };
+	"added.moods.result.refusedPhotos": { count: number };
 	"added.moods.result.textsFailed": undefined;
 	"added.moods.result.textsRefused": undefined;
 	"added.moods.row": undefined;
@@ -284,6 +285,17 @@ export interface Messages {
 	"added.moods.starter.vers": undefined;
 	"added.moods.title": undefined;
 	"added.moods.use": { name: string };
+	"added.moods.whole.ask": undefined;
+	"added.moods.whole.askDescription": undefined;
+	"added.moods.whole.badge": undefined;
+	"added.moods.whole.bring": undefined;
+	"added.moods.whole.description": undefined;
+	"added.moods.whole.elsewhere": undefined;
+	"added.moods.whole.name": undefined;
+	"added.moods.whole.replace": undefined;
+	"added.moods.whole.save": undefined;
+	"added.moods.whole.saved": undefined;
+	"added.moods.whole.title": undefined;
 	"added.moods.yours": undefined;
 	"added.oldChats.about": { chats: string; size: string };
 	"added.oldChats.actions": { name: string };

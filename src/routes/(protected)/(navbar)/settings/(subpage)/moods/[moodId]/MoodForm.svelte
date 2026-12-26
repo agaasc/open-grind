@@ -124,6 +124,9 @@
 					id: saved?.id ?? crypto.randomUUID(),
 					name: name.trim(),
 					...(gridOn && { grid }),
+					// What only a whole profile has cannot be edited here.
+					...(saved?.rest && { rest: saved.rest }),
+					...(saved?.copies && { copies: saved.copies }),
 					photos: chosen
 						.map(({ mediaHash }) => mediaHash)
 						.filter((hash) => !removed.includes(hash)),

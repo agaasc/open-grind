@@ -363,6 +363,7 @@ pub fn run() {
             upload::staged::append_staged_media,
             upload::staged::discard_staged_media,
             upload::staged::stage_proxied_photo,
+            upload::staged::read_proxied_photo,
             upload::linked::stage_linked_media,
             voice::commands::voice_start,
             voice::commands::voice_begin,

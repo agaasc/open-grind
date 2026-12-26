@@ -16,6 +16,10 @@ const looksSchema = z.object({
 	sexualPosition: z.int().nullable(),
 	lookingFor: z.array(z.int()),
 	profileTags: z.array(z.string()),
+	/** Everything else, for a mood that holds the whole profile. */
+	rest: z.record(z.string(), z.unknown()).optional(),
+	/** The photos themselves by their hash, to use them in another account. */
+	copies: z.record(z.string(), z.string()).optional(),
 });
 export type Looks = z.infer<typeof looksSchema>;
 
@@ -79,6 +83,7 @@ const comparable = ({
 	sexualPosition,
 	lookingFor,
 	profileTags,
+	rest,
 }: Looks) => ({
 	photos,
 	displayName: displayName.trim(),
@@ -86,7 +91,49 @@ const comparable = ({
 	sexualPosition,
 	lookingFor: lookingFor.toSorted((a, b) => a - b),
 	profileTags: profileTags.toSorted(),
+	...(rest && { rest: inOrder(rest) }),
 });
+
+/** Grindr answers lists in an order of its own. */
+const inOrder = (rest: object): unknown =>
+	JSON.parse(
+		JSON.stringify(rest, (_, value: unknown) =>
+			Array.isArray(value) ? value.toSorted() : value,
+		),
+	);
+
+/** What a mood that holds the whole profile has besides its looks. */
+export function restOf(profile: Profile): Record<string, unknown> {
+	const looks = looksOf(profile);
+	return Object.fromEntries(
+		Object.entries(profileUpdateFor({ profile, looks })).filter(
+			([key]) => !(key in looks),
+		),
+	);
+}
+
+/** The mood once its photos lie in the account under names of their own. */
+export function withUploaded(
+	mood: Mood,
+	uploaded: Readonly<Record<string, string>>,
+): Mood {
+	const now = (hash: string) => uploaded[hash] ?? hash;
+	return {
+		...mood,
+		photos: mood.photos.map(now),
+		...(mood.copies && {
+			copies: Object.fromEntries(
+				Object.entries(mood.copies).map(([hash, copy]) => [
+					now(hash),
+					copy,
+				]),
+			),
+		}),
+	};
+}
+
+export const copySrc = (copy: string): string =>
+	`data:image/jpeg;base64,${copy}`;
 
 /** Whether the profile looks like this already. */
 export function isWorn({
@@ -96,7 +143,10 @@ export function isWorn({
 	looks: Looks;
 	profile: Profile;
 }): boolean {
-	const now = looksOf(profile);
+	const now: Looks = {
+		...looksOf(profile),
+		...(looks.rest && { rest: restOf(profile) }),
+	};
 	return deepEqual(
 		comparable(
 			looks.photos.length === 0
@@ -121,12 +171,14 @@ export function profileUpdateFor({
 	const { instagram, twitter, facebook } = profile.socialNetworks;
 	const social = (network: { userId?: string | null } | null | undefined) =>
 		network?.userId ? { userId: network.userId } : undefined;
-	return {
+	const texts = {
 		displayName: looks.displayName.trim() || null,
 		aboutMe: looks.aboutMe.trim() || null,
 		sexualPosition: looks.sexualPosition,
 		lookingFor: looks.lookingFor,
 		profileTags: looks.profileTags,
+	};
+	return {
 		genders: profile.genders ?? [],
 		pronouns: profile.pronouns ?? [],
 		age: profile.age,
@@ -153,6 +205,8 @@ export function profileUpdateFor({
 		},
 		approximateDistance: profile.approximateDistance,
 		showDistance: profile.showDistance,
+		...looks.rest,
+		...texts,
 	};
 }
 

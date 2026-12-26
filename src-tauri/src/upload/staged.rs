@@ -150,6 +150,18 @@ pub async fn stage_proxied_photo(
 		.map_err(media_error)
 }
 
+/// A photo of the own profile, for keeping a copy of it in a mood.
+#[tauri::command]
+pub async fn read_proxied_photo(
+	app: AppHandle,
+	url: String,
+) -> Result<tauri::ipc::Response, AppError> {
+	let bytes = read_photo(&app, &url)
+		.await
+		.ok_or(MediaError::PhotoUnloadable)?;
+	Ok(tauri::ipc::Response::new(bytes.to_vec()))
+}
+
 #[cfg(test)]
 mod tests {
 	use std::sync::atomic::{AtomicUsize, Ordering};

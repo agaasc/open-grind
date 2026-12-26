@@ -658,7 +658,9 @@
 			"inReview_one": "{{count}} photo is still in review. Others see it once Grindr approves it.",
 			"inReview_other": "{{count}} photos are still in review. Others see them once Grindr approves them.",
 			"keep": "Keep it like this",
-			"back": "Go back to how it was"
+			"back": "Go back to how it was",
+			"refusedPhotos_one": "{{count}} photo could not be uploaded.",
+			"refusedPhotos_other": "{{count}} photos could not be uploaded."
 		},
 		"grid": {
 			"title": "Who you look for",
@@ -667,6 +669,19 @@
 			"shows": "Browse shows:",
 			"everyone": "everyone",
 			"apply": "Set the Browse filters"
+		},
+		"whole": {
+			"name": "My profile",
+			"title": "Save your whole profile",
+			"description": "Your profile as it is now, with its pictures, age, height, and everything else. You can use it later, also in another account.",
+			"save": "Save my profile as a mood",
+			"saved": "Your profile is saved as a mood",
+			"badge": "whole profile",
+			"elsewhere": "From your other accounts",
+			"bring": "Take over",
+			"ask": "Replace your whole profile?",
+			"askDescription": "Your pictures, texts, and all details change to the saved ones. Pictures from another account are uploaded, and Grindr checks them again. To be able to go back later, save the profile you have now first.",
+			"replace": "Replace"
 		}
 	},
 	"accent": {

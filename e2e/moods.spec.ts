@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { installTauriShim, openGrid } from "./support/app";
+import { seedPreferences } from "./support/app-data";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -63,4 +64,59 @@ test("prepares moods, edits one, and changes the profile to it", async ({
 	).toHaveAttribute("data-state", "off");
 	await shot(page, "5-browse");
 	expect(uncaught).toEqual([]);
+});
+
+test("saves the whole profile, and takes one over from another account", async ({
+	page,
+}) => {
+	const pixel = "R0lGODlhAQABAIAAACRHawAAACwAAAAAAQABAAACAkQBADs=";
+	await installTauriShim(page, { platform: "ios" });
+	await seedPreferences(page, {
+		preferences: {
+			moods: {
+				"42": [
+					{
+						...{
+							id: "old",
+							name: "Old me",
+							displayName: "Alexandros",
+						},
+						...{ aboutMe: "Since 2019", sexualPosition: 3 },
+						...{ lookingFor: [], profileTags: [], photos: ["x"] },
+						...{
+							copies: { x: pixel },
+							rest: { age: 38, height: 182 },
+						},
+					},
+				],
+			},
+		},
+	});
+	await openGrid(page);
+	await page.getByRole("link", { name: "Me", exact: true }).click();
+	await page.waitForTimeout(500);
+	await page.locator('a[href="/settings/moods"]').click();
+	const elsewhere = page.locator('[data-slot="moods-elsewhere"]');
+	await expect(elsewhere).toContainText("Old me");
+	await shot(page, "whole-1-start");
+	await page
+		.getByRole("button", { name: "Save my profile as a mood" })
+		.click();
+	await expect(
+		page.getByText("Your profile is saved as a mood"),
+	).toBeVisible();
+	await expect(page.getByText("On your profile now")).toBeVisible();
+	await shot(page, "whole-2-saved");
+
+	await elsewhere.getByRole("button", { name: "Take over" }).click();
+	const preview = page.locator('[data-slot="mood-preview"]');
+	await expect(preview).toContainText("Since 2019");
+	await expect(preview.locator('img[src^="data:image"]')).toHaveCount(1);
+	await expect(elsewhere).toHaveCount(0);
+	await shot(page, "whole-3-taken");
+	await page.getByRole("button", { name: "Use Old me now" }).click();
+	await expect(page.getByRole("alertdialog")).toContainText(
+		"Replace your whole profile?",
+	);
+	await shot(page, "whole-4-ask");
 });
