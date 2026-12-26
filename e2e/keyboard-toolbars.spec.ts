@@ -223,23 +223,26 @@ test.describe("the quick filter bars", () => {
 				name: "Change location",
 			}),
 			key: "ArrowRight",
-			stops: 9,
+			stops: 12,
 		});
 		expect(names).toEqual([
 			"Change location",
 			"All filters",
+			"Chats",
+			"City",
 			"Age",
 			"Position",
 			"Online",
 			"Right Now",
 			"Fresh",
 			"Command Center",
+			"Search",
 			"Change location",
 		]);
 		await expectVisibleArrowLoop({
 			page,
 			toolbar: quickFilters(page),
-			count: 8,
+			count: 11,
 		});
 	});
 
@@ -302,7 +305,7 @@ test.describe("the quick filter bars", () => {
 	}) => {
 		await openInbox(page);
 		const toolbar = inboxFilters(page);
-		await expectVisibleArrowLoop({ page, toolbar, count: 6 });
+		await expectVisibleArrowLoop({ page, toolbar, count: 11 });
 		const online = toolbar.getByRole("button", { name: "Online" });
 		await online.focus();
 		await expectOneTabStop({ page, toolbar, stop: online });

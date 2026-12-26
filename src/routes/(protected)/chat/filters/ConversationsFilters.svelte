@@ -3,6 +3,7 @@
 
 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
 	import QuickFilterToggle from "#lib/components/filters/QuickFilterToggle.svelte";
+	import { albumAccess } from "#lib/albums/album-access.svelte.ts";
 	import { cityFilter } from "#lib/cities/cities.svelte.ts";
 	import CityChip from "#lib/components/cities/CityChip.svelte";
 	import CityQuickFilter from "#lib/components/cities/CityQuickFilter.svelte";
@@ -42,6 +43,7 @@
 		"favorites",
 		"texts",
 		"city",
+		"albums",
 		"date",
 		...(privateHistory.open ? (["history"] as const) : []),
 		"unread",
@@ -114,6 +116,16 @@
 		>
 			<CityChip choice={cityFilter.inbox} />
 		</QuickFilterButton>
+		<div class="flex w-fit items-center">
+			<QuickFilterToggle
+				bind:pressed={
+					() => albumAccess.on, (on) => albumAccess.toggle(on)
+				}
+				{@attach chips.item("albums")}
+			>
+				{t("added.albumList.title")}
+			</QuickFilterToggle>
+		</div>
 		<QuickFilterButton
 			active={false}
 			drawerOpen={false}

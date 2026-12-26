@@ -62,6 +62,15 @@ export interface Messages {
 	"added.albumLimit.oneHour": undefined;
 	"added.albumLimit.tenMinutes": undefined;
 	"added.albumLimit.title": undefined;
+	"added.albumList.all": { count: number };
+	"added.albumList.ask": undefined;
+	"added.albumList.askDescription": { count: number };
+	"added.albumList.checking": undefined;
+	"added.albumList.confirm": undefined;
+	"added.albumList.nobody": undefined;
+	"added.albumList.others": { total: string };
+	"added.albumList.title": undefined;
+	"added.albumList.unnamed": undefined;
 	"added.archive.backup.actions": { date: string };
 	"added.archive.backup.available": undefined;
 	"added.archive.backup.create": undefined;
@@ -2198,6 +2207,7 @@ export interface RichMessages {
 	"added.accounts.removeOf": { name: "placeholder" };
 	"added.accounts.unnamed": { id: "placeholder" };
 	"added.albumAccess.stopped": { name: "placeholder" };
+	"added.albumList.others": { total: "placeholder" };
 	"added.archive.backup.actions": { date: "placeholder" };
 	"added.archive.backup.otherDevice": { size: "placeholder" };
 	"added.archive.backup.size": { size: "placeholder" };

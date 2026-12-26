@@ -942,5 +942,18 @@
 		"near": "Near you now, {{total}}",
 		"elsewhere": "Not near you, {{total}}",
 		"elsewhereNote": "Profiles you gave this city. Name and photo as the app last saw them."
+	},
+	"albumList": {
+		"title": "Sees my albums",
+		"unnamed": "Album without a name",
+		"checking": "Checking who can see your albums…",
+		"nobody": "Nobody can see your albums now.",
+		"others": "Not in the chats above, {{total}}",
+		"all_one": "Stop sharing with {{count}} person",
+		"all_other": "Stop sharing with all {{count}} people",
+		"ask": "Stop sharing with everyone?",
+		"askDescription_one": "{{count}} person can no longer open any of your albums. The messages stay.",
+		"askDescription_other": "{{count}} people can no longer open any of your albums. The messages stay.",
+		"confirm": "Stop sharing"
 	}
 }
