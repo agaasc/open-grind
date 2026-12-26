@@ -6,6 +6,7 @@
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
@@ -16,9 +17,10 @@
 	let gridContainer: HTMLElement | null = $state(null);
 	let grid: ReturnType<typeof Grid> | undefined = $state();
 
-	/** -1 while a history filter leaves people out: their places differ. */
+	/** -1 while one of our filters leaves people out: their places differ. */
 	const indexInGrid = (profileId: number) =>
-		privateHistory.open && filtersHistory(privateHistory.gridFilter)
+		textsFilter.grid !== null ||
+		(privateHistory.open && filtersHistory(privateHistory.gridFilter))
 			? -1
 			: gridState.indexInProfiles(profileId);
 

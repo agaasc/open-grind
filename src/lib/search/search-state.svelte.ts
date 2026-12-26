@@ -13,13 +13,23 @@ class SearchState {
 	tab: SearchTab = $state("chats");
 	query = $state("");
 	period: Period | null = $state.raw(null);
+	/** Opens the choice of a date with the panel. */
+	askDate = false;
 	scrollTop = 0;
+
+	/** From the date filter of the inbox. */
+	showByDate(): void {
+		this.show("inbox");
+		this.tab = "messages";
+		this.askDate = true;
+	}
 
 	show(origin: SearchOrigin): void {
 		this.origin = origin;
 		this.tab = origin === "browse" ? "profiles" : "chats";
 		this.query = "";
 		this.period = null;
+		this.askDate = false;
 		this.scrollTop = 0;
 		this.open = true;
 	}

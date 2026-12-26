@@ -350,17 +350,11 @@
 			"title": "History",
 			"hookups": "Hookups",
 			"hookedUp": "Have hooked up",
-			"texts": "Texts",
-			"texted": "Have texted before",
-			"notTexted": "Have not texted before",
-			"replied": "He replied",
-			"noReply": "I texted, no reply",
 			"status": "Status",
 			"note": "Grindr can’t filter by these, so the app checks the people it has loaded.",
-			"chatsMissing": "Older chats are still loading, so someone you texted long ago may be missing here.",
 			"shown": "{{shown}} of {{checked}} loaded people",
 			"more": "Check more people",
-			"clear": "Clear history filter"
+			"clear": "Clear filter"
 		},
 		"album": {
 			"title": "Private album",
@@ -855,5 +849,15 @@
 		"read": "Read",
 		"hide": "Hide",
 		"more": "Show more"
+	},
+	"textsFilter": {
+		"title": "Chats",
+		"texted": "Have texted before",
+		"notTexted": "Have not texted before",
+		"replied": "He replied",
+		"noReply": "I texted, no reply",
+		"chatsMissing": "Older chats are still loading, so someone you texted long ago may be missing here.",
+		"cacheOff": "Turn on Chat Cache in App Settings. Without it, the app only knows the chats of the last day.",
+		"replies": "Replies"
 	}
 }

@@ -7,6 +7,8 @@
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { escapeMeansBack } from "#lib/components/navigation/escape-back.ts";
+	import { passesTextsFilter } from "#lib/chat/texts-filter.ts";
+	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import HistoryFilterEnd from "#lib/components/private-history/HistoryFilterEnd.svelte";
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
@@ -55,36 +57,36 @@
 
 	const conversations: ConversationsState = getConversations();
 	const historyFilter = $derived(privateHistory.inboxFilter);
-	const filtering = $derived(
+	const byHistory = $derived(
 		privateHistory.open && filtersHistory(historyFilter),
 	);
-	const replies = $derived(
-		filtering && historyFilter.replied !== null ? repliesByProfile() : null,
-	);
+	const textsChoice = $derived(textsFilter.inbox);
+	const filtering = $derived(byHistory || textsChoice !== null);
+	const replies = $derived(textsChoice === null ? null : repliesByProfile());
 	const entries = $derived(
 		filtering
-			? conversations.entries.filter(({ data }) =>
-					passesHistoryFilter({
-						filter: historyFilter,
-						facts: {
-							...privateHistory.factsOf(
-								data.participants[0]?.profileId,
-							),
+			? conversations.entries.filter(({ data }) => {
+					const profileId = data.participants[0]?.profileId;
+					return (
+						passesTextsFilter({
+							choice: textsChoice,
 							texted: true,
-							replied:
-								replies?.get(
-									data.participants[0]?.profileId ?? -1,
-								) ?? null,
-						},
-					}),
-				)
+							replied: replies?.get(profileId ?? -1) ?? null,
+						}) &&
+						(!byHistory ||
+							passesHistoryFilter({
+								filter: historyFilter,
+								facts: privateHistory.factsOf(profileId),
+							}))
+					);
+				})
 			: conversations.entries,
 	);
 	// Without a stop, a filter that fits nobody would load every chat.
 	const CHECK_AT_ONCE = 300;
 	let checkedFrom = $state(0);
 	$effect.pre(() => {
-		if (filtering && historyFilter) checkedFrom = 0;
+		if (filtering && (historyFilter || textsChoice)) checkedFrom = 0;
 	});
 	const hiddenByFilter = $derived(
 		conversations.entries.length - entries.length,
@@ -419,9 +421,10 @@
 							conversations.nextPage !== null
 								? () => (checkedFrom = hiddenByFilter)
 								: null}
-							onclear={() =>
-								(privateHistory.inboxFilter =
-									NO_HISTORY_FILTER)}
+							onclear={() => {
+								privateHistory.inboxFilter = NO_HISTORY_FILTER;
+								textsFilter.inbox = null;
+							}}
 						/>
 					{:else}
 						<ConversationsPagingTail

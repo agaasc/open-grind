@@ -2,10 +2,13 @@
 	import CalendarBlankIcon from "phosphor-svelte/lib/CalendarBlankIcon";
 	import XIcon from "phosphor-svelte/lib/XIcon";
 
+	import { onMount } from "svelte";
+
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import {
 		dayAsDate,
 		dayOf,
@@ -25,6 +28,10 @@
 	] as const;
 
 	let open = $state(false);
+	onMount(() => {
+		open = searchState.askDate;
+		searchState.askDate = false;
+	});
 	let from = $state("");
 	let to = $state("");
 

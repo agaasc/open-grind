@@ -7,6 +7,8 @@
 
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import PagingSentinel from "#lib/components/shared/PagingSentinel.svelte";
+	import { passesTextsFilter } from "#lib/chat/texts-filter.ts";
+	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import HistoryFilterEnd from "#lib/components/private-history/HistoryFilterEnd.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
@@ -46,33 +48,37 @@
 	let wrapper: HTMLElement | null = null;
 
 	const historyFilter = $derived(privateHistory.gridFilter);
-	const filtering = $derived(
+	const byHistory = $derived(
 		privateHistory.open && filtersHistory(historyFilter),
 	);
+	const textsChoice = $derived(textsFilter.grid);
+	const filtering = $derived(byHistory || textsChoice !== null);
 	const profiles = $derived.by(() => {
 		if (!filtering) return gridState.profiles;
-		const texted = historyFilter.texted === null ? null : textedProfiles();
-		const replies =
-			historyFilter.replied === null ? null : repliesByProfile();
-		return gridState.profiles.filter((profile) =>
-			passesHistoryFilter({
-				filter: historyFilter,
-				facts: {
-					...privateHistory.factsOf(profile.id),
+		const texted = textsChoice === null ? null : textedProfiles();
+		const replies = textsChoice === null ? null : repliesByProfile();
+		return gridState.profiles.filter(
+			(profile) =>
+				passesTextsFilter({
+					choice: textsChoice,
 					replied: replies?.get(profile.id) ?? null,
 					texted:
 						(texted?.has(profile.id) ?? false) ||
 						(profile.type === "rendered" &&
 							profile.hasChattedInLast24Hrs),
-				},
-			}),
+				}) &&
+				(!byHistory ||
+					passesHistoryFilter({
+						filter: historyFilter,
+						facts: privateHistory.factsOf(profile.id),
+					})),
 		);
 	});
 	// Without a stop, a filter that fits nobody would load the whole grid.
 	const CHECK_AT_ONCE = 300;
 	let checkedFrom = $state(0);
 	$effect.pre(() => {
-		if (filtering && historyFilter) checkedFrom = 0;
+		if (filtering && (historyFilter || textsChoice)) checkedFrom = 0;
 	});
 	const hiddenByFilter = $derived(
 		gridState.profiles.length - profiles.length,
@@ -324,7 +330,10 @@
 			onmore={checkingPaused && gridState.nextPage !== null
 				? () => (checkedFrom = hiddenByFilter)
 				: null}
-			onclear={() => (privateHistory.gridFilter = NO_HISTORY_FILTER)}
+			onclear={() => {
+				privateHistory.gridFilter = NO_HISTORY_FILTER;
+				textsFilter.grid = null;
+			}}
 		/>
 	{/if}
 	{#if gridState.nextPage !== 0 && gridState.nextPage !== null && !checkingPaused}
