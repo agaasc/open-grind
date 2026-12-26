@@ -31,6 +31,9 @@
 		onStopSharing,
 		onShareAgain,
 		onSave,
+		vaultHref,
+		onRemoveFromVault,
+		deleteLabel,
 		onRetry,
 		onCopyError,
 		onReply,
@@ -46,6 +49,10 @@
 		onStopSharing?: () => void;
 		onShareAgain?: () => void;
 		onSave?: (way: SaveWay) => void;
+		/** Set once it is in the vault. */
+		vaultHref?: string;
+		onRemoveFromVault?: () => void;
+		deleteLabel?: string;
 		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
@@ -203,17 +210,35 @@
 				<DownloadSimpleIcon />
 				{t("added.vault.toPhotos")}
 			</Button>
-			<Button
-				variant="ghost"
-				role="menuitem"
-				onclick={() => {
-					onSave("vault");
-					props.onClose();
-				}}
-			>
-				<VaultIcon />
-				{t("added.vault.save.action")}
-			</Button>
+			{#if vaultHref === undefined}
+				<Button
+					variant="ghost"
+					role="menuitem"
+					onclick={() => {
+						onSave("vault");
+						props.onClose();
+					}}
+				>
+					<VaultIcon />
+					{t("added.vault.save.action")}
+				</Button>
+			{:else}
+				<Button variant="ghost" role="menuitem" href={vaultHref}>
+					<VaultIcon weight="fill" />
+					{t("added.vault.save.view")}
+				</Button>
+				<Button
+					variant="ghost"
+					role="menuitem"
+					onclick={() => {
+						onRemoveFromVault?.();
+						props.onClose();
+					}}
+				>
+					<VaultIcon />
+					{t("added.vault.save.remove")}
+				</Button>
+			{/if}
 		{/if}
 		{#if onDelete}
 			<Button
@@ -225,7 +250,7 @@
 				}}
 			>
 				<TrashIcon />
-				{t("chat.message.contextMenu.deleteForMe")}
+				{deleteLabel ?? t("chat.message.contextMenu.deleteForMe")}
 			</Button>
 		{/if}
 		{#if onUnsend}

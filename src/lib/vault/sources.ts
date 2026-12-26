@@ -6,12 +6,14 @@ import type { AlbumContent } from "#lib/model/messaging/albums.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 import type { VaultGroup, VaultSource } from "./model";
 
+export const myAlbumGroupId = (albumId: number): string => `mine-${albumId}`;
+
 export function myAlbumGroup(album: {
 	albumId: number;
 	albumName: string | null;
 }): VaultGroup {
 	return {
-		id: `mine-${album.albumId}`,
+		id: myAlbumGroupId(album.albumId),
 		source: "mine",
 		title: album.albumName || null,
 		profilePhotos: false,
@@ -56,6 +58,9 @@ export type ReceivedAlbum = {
 	person: string | null;
 };
 
+export const receivedAlbumGroupId = (albumId: number): string =>
+	`received-${albumId}`;
+
 function receivedGroup({
 	album: { albumId, ownerProfileId, person },
 	title,
@@ -64,7 +69,7 @@ function receivedGroup({
 	title: string | null;
 }): VaultGroup {
 	return {
-		id: `received-${albumId}`,
+		id: receivedAlbumGroupId(albumId),
 		source: "received",
 		title: title || null,
 		profilePhotos: false,

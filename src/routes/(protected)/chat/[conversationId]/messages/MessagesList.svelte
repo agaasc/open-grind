@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from "svelte";
+	import { onMount, tick } from "svelte";
 	import { toast } from "svelte-sonner";
 
 	import { ProfileOutOfReachError } from "#lib/api/api-error.ts";
@@ -25,6 +25,7 @@
 	} from "../conversation-state.svelte";
 	import { AlbumShareActions } from "../message-composer/attachments/albums/album-share-actions.svelte";
 	import { processMessages } from "../messages";
+	import { vaultKnown } from "#lib/vault/known.svelte.ts";
 	import { savingOf } from "#lib/vault/saving.ts";
 	import { albumAccessOf } from "./album-access";
 	import { setMediaRenewal } from "./message/media-renewal";
@@ -67,6 +68,8 @@
 		followScroll: "last-visible",
 		consumeAtEdge: ["left", "right"],
 	});
+
+	onMount(() => void vaultKnown.load());
 
 	$effect(() => {
 		roving.activeKey ??= messageIds.at(-1) ?? null;

@@ -1,3 +1,4 @@
+import type { VaultKnown } from "./known.svelte";
 import {
 	type FilledGroup,
 	groupItems,
@@ -29,6 +30,7 @@ export class VaultState {
 	readonly groups: FilledGroup[] = $derived(groupItems(this.items));
 	readonly #store: VaultStore;
 	readonly #wait: () => Promise<void>;
+	readonly #known: Pick<VaultKnown, "add" | "replace"> | undefined;
 	#busy = false;
 	/** Locked for the eyes, but still saving what was started. */
 	#finishing = false;
@@ -36,12 +38,16 @@ export class VaultState {
 	constructor({
 		store,
 		wait = () => new Promise((resolve) => setTimeout(resolve, BETWEEN_MS)),
+		known,
 	}: {
 		store: VaultStore;
 		wait?: () => Promise<void>;
+		/** Told of every change, to know the content while it is locked. */
+		known?: Pick<VaultKnown, "add" | "replace">;
 	}) {
 		this.#store = store;
 		this.#wait = wait;
+		this.#known = known;
 	}
 
 	async unlock(): Promise<void> {
@@ -49,6 +55,7 @@ export class VaultState {
 		this.opening = true;
 		try {
 			this.items = await this.#store.open();
+			this.#known?.replace(this.items);
 			this.open = true;
 			this.#finishing = false;
 		} finally {
@@ -58,7 +65,9 @@ export class VaultState {
 
 	/** Everything again, after a sync or a restore added some. */
 	async renew(): Promise<void> {
-		if (this.open) this.items = await this.#store.open();
+		if (!this.open) return;
+		this.items = await this.#store.open();
+		this.#known?.replace(this.items);
 	}
 
 	/** With `finish` a save that runs goes on, and the key goes after it. */
@@ -148,6 +157,7 @@ export class VaultState {
 		};
 		await this.#store.write(item);
 		if (this.open) this.items = [...this.items, item];
+		this.#known?.add(item);
 		this.changes += 1;
 		return item;
 	}
@@ -156,11 +166,13 @@ export class VaultState {
 		await this.#store.remove([...ids]);
 		const gone = new Set(ids);
 		this.items = this.items.filter(({ id }) => !gone.has(id));
+		this.#known?.replace(this.items);
 		this.changes += 1;
 	}
 
 	async startOver(): Promise<void> {
 		await this.#store.startOver();
+		this.#known?.replace([]);
 	}
 
 	letOut(ids: readonly string[], way: "photos" | "share"): Promise<boolean> {

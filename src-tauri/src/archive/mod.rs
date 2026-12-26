@@ -48,6 +48,7 @@ const SETTINGS: &str = "settings";
 const INFO: &str = "info";
 const FAVORITES: &str = "favorites";
 const MOODS: &str = "moods";
+const VAULT_KNOWN: &str = "vault-known";
 const CHATS: &str = "chats";
 const CHAT_MEDIA: &str = "chat-media";
 const CHATS_FROM: &str = "chats-from";
@@ -880,6 +881,17 @@ pub async fn moods_load(app: AppHandle) -> Outcome<Option<String>> {
 #[tauri::command]
 pub async fn moods_save(app: AppHandle, content: String) -> Outcome<()> {
 	save_sealed(&app, MOODS, content).await
+}
+
+/// Which albums the vault has, for the chats to show while it is locked.
+#[tauri::command]
+pub async fn vault_known_load(app: AppHandle) -> Outcome<Option<String>> {
+	load_sealed(&app, VAULT_KNOWN).await
+}
+
+#[tauri::command]
+pub async fn vault_known_save(app: AppHandle, content: String) -> Outcome<()> {
+	save_sealed(&app, VAULT_KNOWN, content).await
 }
 
 /// Lets the person put a copy anywhere. False when closed.

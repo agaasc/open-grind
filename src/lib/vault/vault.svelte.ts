@@ -1,10 +1,14 @@
 import z from "zod";
 
 import { keepAliveOn } from "#lib/keep-alive/allowed.ts";
+import { vaultKnown } from "./known.svelte";
 import { nativeVaultStore } from "./store";
 import { VaultState } from "./vault-state.svelte";
 
-export const vault = new VaultState({ store: nativeVaultStore });
+export const vault = new VaultState({
+	store: nativeVaultStore,
+	known: vaultKnown,
+});
 
 const MEMORY = "photo-vault";
 const settingsSchema = z.object({
