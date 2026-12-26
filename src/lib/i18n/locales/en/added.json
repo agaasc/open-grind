@@ -635,6 +635,14 @@
 			"inReview_other": "{{count}} photos are still in review. Others see them once Grindr approves them.",
 			"keep": "Keep it like this",
 			"back": "Go back to how it was"
+		},
+		"grid": {
+			"title": "Who you look for",
+			"on": "Set the Browse filters",
+			"description": "Using this mood also changes position and age in Browse. Other filters stay as they are.",
+			"shows": "Browse shows:",
+			"everyone": "everyone",
+			"apply": "Set the Browse filters"
 		}
 	},
 	"accent": {

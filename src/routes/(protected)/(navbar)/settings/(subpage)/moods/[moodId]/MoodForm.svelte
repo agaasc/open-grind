@@ -7,6 +7,9 @@
 	import { isTagKeyOfferedNow } from "#lib/api/feature-flags-state.svelte.ts";
 	import MultilineField from "#lib/components/fields/MultilineField.svelte";
 	import TextField from "#lib/components/fields/TextField.svelte";
+	import AgeFilter from "#lib/components/filters/age/AgeFilterField.svelte";
+	import PositionFilter from "#lib/components/filters/position/PositionFilterField.svelte";
+	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { guardUnsavedChanges } from "#lib/components/shared/unsaved-changes-guard.svelte.ts";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -16,6 +19,7 @@
 		PROFILE_PHOTO_AWAITING_REVIEW,
 	} from "#lib/model/users/profiles.ts";
 	import {
+		gridFor,
 		LONGEST_MOOD_NAME,
 		type Looks,
 		type Mood,
@@ -73,6 +77,8 @@
 	let form = $state(
 		untrack(() => ({
 			name: saved?.name ?? "",
+			gridOn: saved === null || saved.grid !== undefined,
+			grid: saved?.grid ?? gridFor((saved ?? current).sexualPosition),
 			...formOf(saved ?? current),
 		})),
 	);
@@ -104,13 +110,20 @@
 
 	const save = () =>
 		leaveAfter(async () => {
-			const { name, medias: chosen, ...looks } = $state.snapshot(form);
+			const {
+				name,
+				medias: chosen,
+				gridOn,
+				grid,
+				...looks
+			} = $state.snapshot(form);
 			await saveMood({
 				profileId: ourProfileId,
 				mood: {
 					...looks,
 					id: saved?.id ?? crypto.randomUUID(),
 					name: name.trim(),
+					...(gridOn && { grid }),
 					photos: chosen
 						.map(({ mediaHash }) => mediaHash)
 						.filter((hash) => !removed.includes(hash)),
@@ -186,6 +199,23 @@
 				max={maxProfileTags}
 				searchPlaceholder={t("common.tags.searchPlaceholder")}
 			/>
+		</ProfileFormSection>
+		<ProfileFormSection title={t("added.moods.grid.title")}>
+			<SwitchField
+				title={t("added.moods.grid.on")}
+				description={t("added.moods.grid.description")}
+				bind:checked={form.gridOn}
+			/>
+			{#if form.gridOn}
+				<PositionFilter
+					bind:checked={form.grid.positionEnabled}
+					bind:value={form.grid.positions}
+				/>
+				<AgeFilter
+					bind:checked={form.grid.ageEnabled}
+					bind:value={form.grid.age}
+				/>
+			{/if}
 		</ProfileFormSection>
 		<div class="flex flex-col gap-2">
 			<Button
