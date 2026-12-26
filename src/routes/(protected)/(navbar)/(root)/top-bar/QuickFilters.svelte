@@ -4,6 +4,9 @@
 	import { genderFilterFlag } from "#lib/api/feature-flags-state.svelte.ts";
 	import AgeQuickFilter from "#lib/components/filters/age/AgeQuickFilter.svelte";
 	import PositionQuickFilter from "#lib/components/filters/position/PositionQuickFilter.svelte";
+	import { cityFilter } from "#lib/cities/cities.svelte.ts";
+	import CityChip from "#lib/components/cities/CityChip.svelte";
+	import CityQuickFilter from "#lib/components/cities/CityQuickFilter.svelte";
 	import { textsChoices } from "#lib/chat/texts-filter.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import TextsQuickFilter from "#lib/components/filters/TextsQuickFilter.svelte";
@@ -24,6 +27,7 @@
 
 	const chips = quickFilterChips();
 
+	let cityOpen = $state(false);
 	let textsOpen = $state(false);
 	let historyOpen = $state(false);
 
@@ -59,6 +63,19 @@
 	choices={textsChoices}
 	choice={textsFilter.grid}
 	onapply={(choice) => (textsFilter.grid = choice)}
+/>
+<QuickFilterButton
+	active={cityFilter.grid !== null}
+	drawerOpen={cityOpen}
+	onclick={() => (cityOpen = true)}
+	{@attach chips.chip("city")}
+>
+	<CityChip choice={cityFilter.grid} />
+</QuickFilterButton>
+<CityQuickFilter
+	bind:open={cityOpen}
+	choice={cityFilter.grid}
+	onapply={(choice) => (cityFilter.grid = choice)}
 />
 {#if privateHistory.open}
 	<QuickFilterButton

@@ -921,5 +921,26 @@
 		"tenMinutes": "10 minutes",
 		"oneHour": "60 minutes",
 		"oneDay": "24 hours"
+	},
+	"city": {
+		"title": "City",
+		"add": "Add city",
+		"ask": "Where does {{name}} live?",
+		"askUnnamed": "Where does he live?",
+		"search": "Search a city",
+		"none": "Nothing found",
+		"used": "Cities you used before",
+		"remove": "Remove {{city}}",
+		"change": "City: {{city}}. Change",
+		"set": "{{city}} is set. Only you see it.",
+		"removed": "City removed",
+		"undo": "Undo",
+		"saveFailed": "Couldn’t save the city",
+		"yours": "The cities you gave to profiles",
+		"noCity": "No city yet",
+		"empty": "No cities yet. Open a profile and tap “Add city”.",
+		"near": "Near you now, {{total}}",
+		"elsewhere": "Not near you, {{total}}",
+		"elsewhereNote": "Profiles you gave this city. Name and photo as the app last saw them."
 	}
 }

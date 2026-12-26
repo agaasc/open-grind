@@ -3,6 +3,8 @@
 	import type { Attachment } from "svelte/attachments";
 
 	import { edgeGap } from "#lib/components/feedback/refresh/scroll-geometry.ts";
+	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
+	import { NO_CITY, usedCities } from "#lib/cities/model.ts";
 	import { textsChoices } from "#lib/chat/texts-filter.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
@@ -26,11 +28,14 @@
 
 	let filters = $state(gridState.filters.snapshot());
 	let texts = $state.raw(textsFilter.grid);
+	let city = $state.raw(cityFilter.grid);
+	const used = $derived(open ? usedCities(cities()) : []);
 
 	$effect(() => {
 		if (open) {
 			filters = untrack(() => gridState.filters.snapshot());
 			texts = untrack(() => textsFilter.grid);
+			city = untrack(() => cityFilter.grid);
 		}
 	});
 
@@ -150,6 +155,23 @@
 			onToggle={(value) => (texts = texts === value ? null : value)}
 		/>
 	</section>
+	{#if used.length > 0}
+		<section class="flex flex-col gap-2" data-slot="city-filter">
+			<h3 class="text-sm font-medium">{t("added.city.title")}</h3>
+			<ChoiceChips
+				label={t("added.city.title")}
+				options={[
+					...used.map(({ key, city: { name } }) => ({
+						value: key,
+						name,
+					})),
+					{ value: NO_CITY, name: t("added.city.noCity") },
+				]}
+				selected={city === null ? [] : [city]}
+				onToggle={(value) => (city = city === value ? null : value)}
+			/>
+		</section>
+	{/if}
 	<FilterBoolean
 		id="havent-chatted-today"
 		bind:checked={filters.haventChattedTodayEnabled}
@@ -201,6 +223,7 @@
 				onclick={() => {
 					gridState.filters.set(filters);
 					textsFilter.grid = texts;
+					cityFilter.grid = city;
 					open = false;
 				}}
 			>
