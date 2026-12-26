@@ -10,6 +10,7 @@ const { getPreferencesMock } = vi.hoisted(() => ({
 
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
 	getPreferences: getPreferencesMock,
+	preferencesSnapshot: () => ({ units: "metric", rightNowDistance: null }),
 	setPreferences: vi.fn(() => Promise.resolve()),
 }));
 
@@ -54,10 +55,12 @@ afterEach(() => {
 });
 
 describe("QuickFilters", () => {
-	it("offers the sort order, Age, Position and Hosting", async () => {
+	it("offers the sort order, Age, Position, Hosting and the distance", async () => {
 		await renderQuickFilters();
 
-		expect(buttonNames()).toEqual(["Newest", "Age", "Position", "Hosting"]);
+		expect(buttonNames()).toEqual([
+			...["Newest", "Age", "Position", "Hosting", "Max distance"],
+		]);
 		expect(
 			screen.getByRole("button", { name: "Sort: Newest" }),
 		).toBeTruthy();

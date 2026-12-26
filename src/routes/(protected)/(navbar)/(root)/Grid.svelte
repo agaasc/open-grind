@@ -43,7 +43,7 @@
 		virtualGrid,
 	} from "#lib/util/virtual-grid.svelte.ts";
 	import CityElsewhere from "./CityElsewhere.svelte";
-	import DistanceEnd from "./DistanceEnd.svelte";
+	import DistanceEnd from "#lib/components/filters/distance/DistanceEnd.svelte";
 	import EmptyGrid from "./EmptyGrid.svelte";
 	import { revealedGridScrollTop } from "./grid-reveal";
 	import GridCellSkeleton from "./GridCellSkeleton.svelte";

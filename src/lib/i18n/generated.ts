@@ -194,6 +194,7 @@ export interface Messages {
 	"added.distance.further": { distance: string };
 	"added.distance.hidden": undefined;
 	"added.distance.hiddenNote": undefined;
+	"added.distance.max": undefined;
 	"added.distance.noLimit": undefined;
 	"added.distance.nobody": { distance: string };
 	"added.distance.saveFailed": undefined;

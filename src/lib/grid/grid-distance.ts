@@ -5,10 +5,13 @@ import type { GridDistance } from "./distance-filter";
 
 /** Stays set until it is taken away, like the age. */
 export async function setGridDistance(
-	gridDistance: GridDistance | null,
+	limit: GridDistance | null,
+	{ rightNow = false }: { rightNow?: boolean } = {},
 ): Promise<void> {
 	try {
-		await setPreferences({ gridDistance });
+		await setPreferences(
+			rightNow ? { rightNowDistance: limit } : { gridDistance: limit },
+		);
 	} catch (error) {
 		console.error(error);
 		showErrorToast({ label: t("added.distance.saveFailed"), error });
