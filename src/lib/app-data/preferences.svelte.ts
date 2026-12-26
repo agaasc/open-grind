@@ -26,6 +26,11 @@ import { unitSystemFor, unitSystemSchema } from "#lib/util/units.ts";
 import { existsAppDataFile, readAppDataFile, writeAppDataFileAtomic } from ".";
 import { SealedRecord } from "./sealed-record";
 
+const distanceSchema = z.object({
+	metres: z.number().positive(),
+	hidden: z.boolean(),
+});
+
 const preferencesSchema = z.object({
 	accentColor: z
 		.string()
@@ -54,11 +59,8 @@ const preferencesSchema = z.object({
 	language: languageTagSchema.nullable().default(null).catch(null),
 	languageSync: languageSyncSchema.nullable().default(null).catch(null),
 	onboardingComplete: z.boolean().default(false),
-	gridDistance: z
-		.object({ metres: z.number().positive(), hidden: z.boolean() })
-		.nullable()
-		.default(null)
-		.catch(null),
+	gridDistance: distanceSchema.nullable().default(null).catch(null),
+	rightNowDistance: distanceSchema.nullable().default(null).catch(null),
 	gridSearchFilters: gridSearchFiltersSchema.optional(),
 	moods: moodsSchema.default({}).catch({}),
 	notificationsEnabled: z.boolean().default(false),

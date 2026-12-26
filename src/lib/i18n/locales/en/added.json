@@ -1043,7 +1043,8 @@
 		"nobody": "Nobody within {{distance}}",
 		"further": "Show up to {{distance}}",
 		"noLimit": "No limit",
-		"saveFailed": "Couldn’t set the distance"
+		"saveFailed": "Couldn’t set the distance",
+		"max": "Max distance"
 	},
 	"phones": {
 		"title": "Phone Numbers",

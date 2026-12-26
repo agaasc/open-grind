@@ -1,6 +1,13 @@
 <script lang="ts">
 	import FunnelSimpleIcon from "phosphor-svelte/lib/FunnelSimpleIcon";
 
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
+	import {
+		closestMaxDistanceStep,
+		maxDistanceLabel,
+	} from "#lib/components/filters/distance/distance-steps.ts";
+	import GridDistanceQuickFilter from "#lib/components/filters/distance/GridDistanceQuickFilter.svelte";
+	import { setGridDistance } from "#lib/grid/grid-distance.ts";
 	import AgeQuickFilter from "#lib/components/filters/age/AgeQuickFilter.svelte";
 	import PositionQuickFilter from "#lib/components/filters/position/PositionQuickFilter.svelte";
 	import {
@@ -21,8 +28,15 @@
 
 	const chips = insideQuickFilterBar() ? quickFilterChips() : undefined;
 
-	let openFilters = $state({ age: false, position: false, hosting: false });
+	let openFilters = $state({
+		age: false,
+		position: false,
+		hosting: false,
+		distance: false,
+	});
 
+	const units = $derived(preferencesSnapshot().units);
+	const distance = $derived(preferencesSnapshot().rightNowDistance ?? null);
 	const { sort, ageEnabled, positionEnabled, hostingEnabled } = $derived(
 		filters.current,
 	);
@@ -64,6 +78,25 @@
 	{t("browse.rightNow.filters.hosting.label")}
 </QuickFilterButton>
 
+<QuickFilterButton
+	active={distance !== null}
+	drawerOpen={openFilters.distance}
+	onclick={() => (openFilters.distance = true)}
+	{@attach chips?.chip("distance")}
+>
+	{distance === null
+		? t("added.distance.max")
+		: maxDistanceLabel({
+				step: closestMaxDistanceStep({ ...distance, units }),
+				units,
+			})}
+</QuickFilterButton>
+
+<GridDistanceQuickFilter
+	bind:open={openFilters.distance}
+	limit={distance}
+	onapply={(limit) => void setGridDistance(limit, { rightNow: true })}
+/>
 <AgeQuickFilter bind:open={openFilters.age} {filters} />
 <PositionQuickFilter bind:open={openFilters.position} {filters} />
 <HostingQuickFilter bind:open={openFilters.hosting} {filters} />
