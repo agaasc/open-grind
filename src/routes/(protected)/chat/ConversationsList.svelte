@@ -7,6 +7,7 @@
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { escapeMeansBack } from "#lib/components/navigation/escape-back.ts";
+	import { albumAccess } from "#lib/albums/album-access.svelte.ts";
 	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
 	import { passesCityFilter } from "#lib/cities/model.ts";
 	import { passesTextsFilter } from "#lib/chat/texts-filter.ts";
@@ -34,6 +35,8 @@
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
 	import { SelectionSet } from "#lib/util/selection.svelte.ts";
 	import type { ConversationsState } from "#lib/chat/conversations-state.svelte.ts";
+	import AlbumAccessEnd from "./AlbumAccessEnd.svelte";
+	import AlbumAccessLine from "./AlbumAccessLine.svelte";
 	import ConversationsPagingTail from "./ConversationsPagingTail.svelte";
 	import ConversationsSelectionBar from "./ConversationsSelectionBar.svelte";
 	import DeleteConversationsDialog from "./DeleteConversationsDialog.svelte";
@@ -65,7 +68,7 @@
 	const textsChoice = $derived(textsFilter.inbox);
 	const cityChoice = $derived(cityFilter.inbox);
 	const filtering = $derived(
-		byHistory || textsChoice !== null || cityChoice !== null,
+		[byHistory, textsChoice, cityChoice, albumAccess.on].some(Boolean),
 	);
 	const replies = $derived(textsChoice === null ? null : repliesByProfile());
 	const entries = $derived(
@@ -83,6 +86,8 @@
 							cities: cities(),
 							profileId,
 						}) &&
+						(!albumAccess.on ||
+							albumAccess.seenBy(profileId).length > 0) &&
 						(!byHistory ||
 							passesHistoryFilter({
 								filter: historyFilter,
@@ -96,9 +101,19 @@
 	const CHECK_AT_ONCE = 300;
 	let checkedFrom = $state(0);
 	$effect.pre(() => {
-		if (filtering && (historyFilter || textsChoice || cityChoice))
+		if (
+			filtering &&
+			(historyFilter || textsChoice || cityChoice || albumAccess.on)
+		)
 			checkedFrom = 0;
 	});
+	const listed = $derived(
+		new Set(
+			entries.flatMap(
+				({ data }) => data.participants[0]?.profileId ?? [],
+			),
+		),
+	);
 	const hiddenByFilter = $derived(
 		conversations.entries.length - entries.length,
 	);
@@ -402,6 +417,8 @@
 						{#each entries as conversation, i (conversation.data.conversationId)}
 							{@const conversationId =
 								conversation.data.conversationId}
+							{@const participantId =
+								conversation.data.participants[0]?.profileId}
 							<div
 								data-slot="conversation-row"
 								data-conversation-id={conversationId}
@@ -421,9 +438,18 @@
 									onRequestDelete={() =>
 										requestDelete([conversationId])}
 								/>
+								{#if albumAccess.on && participantId !== undefined}
+									<AlbumAccessLine
+										profileId={participantId}
+										name={conversation.data.name}
+									/>
+								{/if}
 							</div>
 						{/each}
 					</div>
+					{#if albumAccess.on}
+						<AlbumAccessEnd {listed} />
+					{/if}
 					{#if filtering && (checkingPaused || conversations.nextPage === null)}
 						<HistoryFilterEnd
 							shown={entries.length}
@@ -436,6 +462,7 @@
 								privateHistory.inboxFilter = NO_HISTORY_FILTER;
 								textsFilter.inbox = null;
 								cityFilter.inbox = null;
+								albumAccess.toggle(false);
 							}}
 						/>
 					{:else}
