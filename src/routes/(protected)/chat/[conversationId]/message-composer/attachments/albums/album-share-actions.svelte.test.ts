@@ -105,6 +105,7 @@ describe("AlbumShareActions", () => {
 		expect(api.shareAlbum).toHaveBeenCalledWith({
 			albumId: 1,
 			profileIds: [PEER],
+			expirationType: "INDEFINITE",
 		});
 		expect(albumShares.isSharedWith({ albumId: 1, profileId: PEER })).toBe(
 			true,
@@ -134,5 +135,16 @@ describe("AlbumShareActions", () => {
 		expect(albumShares.isSharedWith({ albumId: 1, profileId: PEER })).toBe(
 			true,
 		);
+	});
+
+	it("shares for as long as was chosen", async () => {
+		api.shareAlbum.mockResolvedValue(undefined);
+		await new AlbumShareActions().update({
+			...{ albumId: 1, profileId: PEER, shared: true },
+			limit: "ONCE",
+		});
+		expect(api.shareAlbum).toHaveBeenCalledWith({
+			...{ albumId: 1, profileIds: [PEER], expirationType: "ONCE" },
+		});
 	});
 });
