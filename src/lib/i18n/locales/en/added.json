@@ -483,6 +483,18 @@
 			"noKinks": "Choose your kinks in Private App Settings first",
 			"taps": "One tap: he likes it. Two taps: he doesn’t. Everything you choose here has to fit.",
 			"kinksNote": "Tap what you are into. It gets a star on every profile, and you can filter by it."
+		},
+		"ownMedia": {
+			"title": "Your photos and videos",
+			"unlock": "Show those in the vault",
+			"from": {
+				"journal": "Journal",
+				"vault": "Vault"
+			},
+			"a11y": {
+				"photo": "Your photo {{number}}",
+				"video": "Your video {{number}}"
+			}
 		}
 	},
 	"archive": {

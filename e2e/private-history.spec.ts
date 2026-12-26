@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { installTauriShim, openGrid } from "./support/app";
 import { installChatCacheShim } from "./support/chat-cache";
+import { installPhotoVaultShim } from "./support/photo-vault";
 import { installPrivateHistoryShim } from "./support/private-history";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -87,6 +88,7 @@ test.beforeEach(async ({ page }) => {
 	await installTauriShim(page, { platform: "ios" });
 	await installChatCacheShim(page);
 	await installPrivateHistoryShim(page);
+	await installPhotoVaultShim(page);
 	const picture = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#456"/><circle cx="48" cy="40" r="20" fill="#cde"/></svg>`;
 	await page.route(/ogmedia/, (route) =>
 		route.fulfill({ contentType: "image/svg+xml", body: picture }),
@@ -547,6 +549,85 @@ test("notes what someone is into, only while the journal is open", async ({
 		page.locator('main:not([inert]) [data-slot="profile-status-row"]'),
 	).toBeVisible();
 	await expect(notes).toHaveCount(0);
+});
+
+test("shows what he keeps of someone right on the profile", async ({
+	page,
+}) => {
+	const href = await page
+		.locator('a[href^="/profile/"]')
+		.nth(4)
+		.getAttribute("href");
+	const profileId = Number(href!.split("/").at(-1));
+	await page.evaluate(async (from) => {
+		const { __TAURI_INTERNALS__: native } = window as unknown as {
+			__TAURI_INTERNALS__: {
+				invoke: (cmd: string, args?: unknown) => Promise<unknown>;
+			};
+		};
+		const others = native.invoke;
+		native.invoke = (cmd, args) =>
+			cmd === "vault_known_load"
+				? Promise.resolve(
+						JSON.stringify([
+							["g", { origins: ["1"], profileId: from }],
+						]),
+					)
+				: others(cmd, args);
+		for (const [id, owner] of [
+			["mine", from],
+			["other", 5],
+		] as const) {
+			const group = {
+				...{ id, source: "received", title: null, person: "Max" },
+				profileId: owner,
+			};
+			const item = {
+				...{ kind: "photo", id, updatedAt: 1, savedAt: 1, group },
+				...{ media: [{ id }], type: "photo", origin: id },
+			};
+			await native.invoke("photo_vault_write", {
+				record: `photo:${id}`,
+				content: JSON.stringify(item),
+			});
+		}
+	}, profileId);
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	await expect(card(page).first()).toBeVisible();
+	await page.goBack();
+	await page.getByRole("link", { name: "Me", exact: true }).click();
+	await page.locator('a[href="/settings/history"]').click();
+	await page.locator('[data-slot="private-people"] a').click();
+	const details = page.locator("main:not([inert])");
+	const album = details.locator('[data-slot="private-album"]');
+	const chooser = page.waitForEvent("filechooser");
+	await album.getByRole("button", { name: "Add" }).click();
+	await (
+		await chooser
+	).setFiles([
+		{ name: "a.png", mimeType: "image/png", buffer: Buffer.from("a") },
+	]);
+	await expect(album.getByRole("button", { name: /^Open item/ })).toHaveCount(
+		1,
+	);
+	await details.getByRole("link", { name: "Open Grindr profile" }).click();
+	const own = details.locator('[data-slot="own-media"]');
+	const pictures = own.getByRole("button", { name: /^Your photo/ });
+	await expect(pictures).toHaveCount(1);
+	await own.scrollIntoViewIfNeeded();
+	await shot(page, "own-1-locked");
+	await own.getByRole("button", { name: "Show those in the vault" }).click();
+	await expect(pictures).toHaveCount(2);
+	await expect(own).toContainText("Vault");
+	await shot(page, "own-2-all");
+	await pictures.last().click();
+	await expect(page.locator(".pswp--open")).toBeVisible();
+	await page.waitForTimeout(500);
+	await page.keyboard.press("Escape");
+	await expect(page.locator(".pswp")).toHaveCount(0);
 });
 
 test("filters the grid by the history", async ({ page }) => {
