@@ -732,7 +732,8 @@
 			"albumToPhotos": "Whole album to Photos",
 			"albumToVault": "Whole album to vault",
 			"photosNote": "Copies in the Photos app are not locked or encrypted.",
-			"onlyUnlimited": "Only albums shared without a time limit can be saved"
+			"limited": "This album was shared once or for a limited time, so it can’t be saved",
+			"unknown": "Grindr doesn’t say how long this album is shared, so it can’t be saved"
 		},
 		"saved_one": "{{count}} saved to the vault",
 		"saved_other": "{{count}} saved to the vault",

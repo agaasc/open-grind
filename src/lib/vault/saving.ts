@@ -29,6 +29,9 @@ export type Saving = {
 	load: () => Promise<{ group: VaultGroup; sources: VaultSource[] }>;
 };
 
+/** Why an album can not be saved. */
+export type NoSaving = "limited" | "unknown";
+
 export type SaveWay = "photos" | "vault";
 
 export function savingOwnAlbum(albumId: number): Saving {

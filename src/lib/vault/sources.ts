@@ -3,10 +3,7 @@ import { hasNoPlaysLeft, isVideoContent } from "#lib/components/album/album.ts";
 import { demoMediaUrl } from "#lib/demo/index.ts";
 import { t } from "#lib/i18n/index.ts";
 import type { AlbumContent } from "#lib/model/messaging/albums.ts";
-import type {
-	AlbumMessage,
-	ApiResponseMessage,
-} from "#lib/model/messaging/messages.ts";
+import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 import type { VaultGroup, VaultSource } from "./model";
 
 export function myAlbumGroup(album: {
@@ -47,6 +44,11 @@ export function chatPhotosGroup(
 		profileId: from?.profileId ?? null,
 	};
 }
+
+type AlbumShareMessage = Extract<
+	ApiResponseMessage,
+	{ type: "Album" | "ExpiringAlbum" | "ExpiringAlbumV2" }
+>;
 
 export type ReceivedAlbum = {
 	albumId: number;
@@ -104,21 +106,15 @@ export async function loadReceivedAlbum(
 
 /**
  * Whoever shares an album once or for a limited time set that limit on
- * purpose, so those are never kept.
+ * purpose, so those are never kept. Null when Grindr does not say.
  */
 export function sharedWithoutLimit({
-	expiresAt,
-	viewableUntil = null,
-	expirationType,
-}: Pick<
-	AlbumMessage["body"],
-	"expiresAt" | "viewableUntil" | "expirationType"
->): boolean {
-	return (
-		expiresAt === null &&
-		viewableUntil === null &&
-		expirationType === "INDEFINITE"
-	);
+	type,
+	body: { expiresAt, viewableUntil = null, expirationType = null },
+}: Pick<AlbumShareMessage, "type" | "body">): boolean | null {
+	if (expiresAt !== null || viewableUntil !== null) return false;
+	if (expirationType !== null) return expirationType === "INDEFINITE";
+	return type === "Album" ? true : null;
 }
 
 /** The album in a message, if it may be kept. */
@@ -146,14 +142,7 @@ export function keepableAlbum({
 		!body.isViewable
 	)
 		return null;
-	const unlimited =
-		sharedWithoutLimit(body) ||
-		(message.type === "Album" &&
-			sharedWithoutLimit({
-				...body,
-				expirationType: body.expirationType ?? "INDEFINITE",
-			}));
-	return unlimited
+	return sharedWithoutLimit(message) === true
 		? {
 				albumId: body.albumId,
 				ownerProfileId: peer.profileId,

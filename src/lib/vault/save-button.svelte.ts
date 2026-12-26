@@ -4,14 +4,14 @@ import type PhotoSwipeLightbox from "photoswipe/lightbox";
 
 import SavePanel from "#lib/components/vault/SavePanel.svelte";
 import { t } from "#lib/i18n/index.ts";
-import type { Saving } from "./saving";
+import type { NoSaving, Saving } from "./saving";
 
 const DOWNLOAD =
 	'<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 256 256" width="32" height="32"><path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a12,12,0,0,1,24,0v48H200V144a12,12,0,0,1,24,0Zm-104.5,8.5a12,12,0,0,0,17,0l40-40a12,12,0,0,0-17-17L140,115V32a12,12,0,0,0-24,0v83L96.5,95.5a12,12,0,0,0-17,17Z"/></svg>';
 
 /**
- * Save, at the top of an open photo, video or album. Null shows the button as
- * well and says why it can not, or people look for it in vain.
+ * Save, at the top of an open photo, video or album. Where it can not be saved
+ * the button says why, or people look for it in vain.
  */
 export function applySaveButton(
 	lightbox: PhotoSwipeLightbox,
@@ -19,7 +19,7 @@ export function applySaveButton(
 		saving,
 		originAt = () => undefined,
 	}: {
-		saving: () => Saving | null;
+		saving: () => Saving | NoSaving;
 		/** Which one of an album is shown. */
 		originAt?: (index: number) => string | undefined;
 	},
@@ -31,8 +31,9 @@ export function applySaveButton(
 			...{ name: "save", order: 7, isButton: true, html: DOWNLOAD },
 			ariaLabel: t("added.vault.save.button"),
 			onClick: () => {
-				if (saving() === null)
-					toast.info(t("added.vault.save.onlyUnlimited"));
+				const what = saving();
+				if (typeof what === "string")
+					toast.info(t(`added.vault.save.${what}`));
 				else panel.open = !panel.open;
 			},
 		});
@@ -50,7 +51,10 @@ export function applySaveButton(
 					target: element,
 					props: {
 						panel,
-						saving,
+						saving: () => {
+							const what = saving();
+							return typeof what === "string" ? null : what;
+						},
 						origin: () => originAt(pswp.currIndex),
 					},
 				});
