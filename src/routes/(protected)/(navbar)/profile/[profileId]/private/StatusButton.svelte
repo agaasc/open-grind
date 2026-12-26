@@ -59,13 +59,15 @@
 	let open = $state(false);
 	let heldOpen = false;
 	let choosing = $state(false);
-	/** Once he has meetings here, he is in the journal already. */
+	/** With a status, a relation or a meeting he is linked already. */
 	const canChoose = $derived.by(() => {
 		const known = privateHistory.person(profile.profileId);
 		return (
 			privateHistory.people.some(({ id }) => id !== known?.id) &&
 			(known === null ||
-				privateHistory.meetingsWith(known.id).length === 0)
+				(known.status === null &&
+					known.relation === null &&
+					privateHistory.meetingsWith(known.id).length === 0))
 		);
 	});
 	let askingWhy = $state(false);
