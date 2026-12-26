@@ -101,14 +101,17 @@ class OldChats {
 		account: number;
 		name: string;
 		media: boolean;
+		/** Only this one. */
+		chat?: string;
 	}): Promise<number> {
 		const count = z.number().parse(await call("old_chats_take", options));
 		await this.reload();
 		return count;
 	}
 
-	async forget(account: number): Promise<void> {
-		await call("old_chats_forget", { account });
+	/** All of an account, or one of its chats. */
+	async forget(account: number, chat?: string): Promise<void> {
+		await call("old_chats_forget", { account, chat });
 		await this.reload();
 	}
 }

@@ -145,6 +145,13 @@ export interface Messages {
 	"added.archive.sync.title": undefined;
 	"added.archive.sync.whileShown": undefined;
 	"added.archive.title": undefined;
+	"added.blockedChats.checking": undefined;
+	"added.blockedChats.noneThem": undefined;
+	"added.blockedChats.noneUs": undefined;
+	"added.blockedChats.note": undefined;
+	"added.blockedChats.readOnly": undefined;
+	"added.blockedChats.them": undefined;
+	"added.blockedChats.us": undefined;
 	"added.chatCache.a11y.progress": undefined;
 	"added.chatCache.actions.clear": undefined;
 	"added.chatCache.actions.pause": undefined;
@@ -395,6 +402,7 @@ export interface Messages {
 	"added.oldChats.noText": undefined;
 	"added.oldChats.none": undefined;
 	"added.oldChats.older": undefined;
+	"added.oldChats.one": undefined;
 	"added.oldChats.openProfile": undefined;
 	"added.oldChats.photo": undefined;
 	"added.oldChats.profile": undefined;

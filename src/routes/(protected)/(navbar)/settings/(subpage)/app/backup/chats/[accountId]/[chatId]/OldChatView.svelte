@@ -8,6 +8,7 @@
 		type CachedMessage,
 		profileOf,
 	} from "#lib/chat-cache/model.ts";
+	import { signedInProfileIdSnapshot } from "#lib/api/current-session.ts";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import VaultTile from "#lib/components/vault/VaultTile.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -138,11 +139,15 @@
 				{chat.name || t("common.someone")}
 			</h2>
 			<p class="text-sm text-muted-foreground">
-				{t("added.oldChats.readOnly", {
-					name:
-						account.name ||
-						t("added.oldChats.unnamed", { id: String(account.id) }),
-				})}
+				{account.id === signedInProfileIdSnapshot()
+					? t("added.blockedChats.readOnly")
+					: t("added.oldChats.readOnly", {
+							name:
+								account.name ||
+								t("added.oldChats.unnamed", {
+									id: String(account.id),
+								}),
+						})}
 			</p>
 		</div>
 	</div>

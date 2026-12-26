@@ -97,6 +97,7 @@ export class SavedProfilesState {
 		let changed = false;
 		for (const one of seen) {
 			const known = this.#profiles.get(one.id);
+			if (known && one.unlessKnown) continue;
 			const next = afterSeeing({ known, seen: one, now });
 			this.#wantPhotos(next, one.profile !== undefined);
 			if (next === known) continue;

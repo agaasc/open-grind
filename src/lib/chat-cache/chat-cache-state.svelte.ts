@@ -14,7 +14,7 @@ import {
 } from "#lib/ws.svelte.ts";
 import type { Conversation } from "#lib/model/messaging/conversations.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
-import { type ChatChange, onChatChange } from "./changes";
+import { type ChatChange, onChatChange, wasDeletedHere } from "./changes";
 import {
 	type CachedChat,
 	type CachedMessage,
@@ -73,6 +73,7 @@ export class ChatCacheState {
 	#pacer: Pacer;
 	#visible: () => boolean;
 	#media: () => boolean;
+	#keepClosed: (chat: CachedChat) => Promise<void>;
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- `revision` announces its changes
 	#chats = new Map<string, CachedChat>();
 	#listedAt: number | null = null;
@@ -99,6 +100,7 @@ export class ChatCacheState {
 		pacer = new Pacer(),
 		visible = mayWork,
 		media = () => false,
+		keepClosed = () => Promise.resolve(),
 	}: {
 		ourProfileId: number;
 		store: ChatCacheStore;
@@ -107,6 +109,8 @@ export class ChatCacheState {
 		visible?: () => boolean;
 		/** Whether photos, videos and voice messages are saved too. */
 		media?: () => boolean;
+		/** Copies a chat that Grindr took away, before it goes here. */
+		keepClosed?: (chat: CachedChat) => Promise<void>;
 	}) {
 		this.ourProfileId = ourProfileId;
 		this.#store = store;
@@ -114,6 +118,7 @@ export class ChatCacheState {
 		this.#pacer = pacer;
 		this.#visible = visible;
 		this.#media = media;
+		this.#keepClosed = keepClosed;
 		this.#stopNoting = onChatChange((change) => this.#note(change));
 		this.#wsPromises.push(
 			ws.on(
@@ -127,7 +132,7 @@ export class ChatCacheState {
 				chatV1ConversationDeleteEventSchema,
 				({ payload }) => {
 					for (const conversationId of payload.conversationIds)
-						this.#note({ type: "chatDeleted", conversationId });
+						void this.#keepThenNote(conversationId);
 				},
 			),
 		);
@@ -636,6 +641,23 @@ export class ChatCacheState {
 			page.push(cached);
 		}
 		return page;
+	}
+
+	/** Grindr took it away, as when someone blocks. A copy stays to read. */
+	async #keepThenNote(conversationId: string): Promise<void> {
+		await this.#loaded;
+		const chat = this.#chats.get(conversationId);
+		if (
+			chat !== undefined &&
+			chat.messages.length > 0 &&
+			!wasDeletedHere(conversationId)
+		) {
+			await this.#save(chat);
+			await this.#keepClosed(chat).catch((error: unknown) =>
+				console.error("Chat cache: could not keep a chat", error),
+			);
+		}
+		this.#note({ type: "chatDeleted", conversationId });
 	}
 
 	#dropMedia(messages: readonly CachedMessage[], face?: string): void {

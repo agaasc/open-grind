@@ -76,6 +76,11 @@ fn messages_of(chat: &Value) -> &[Value] {
 		.map_or(&[], Vec::as_slice)
 }
 
+fn chat_id(record: &[u8]) -> Option<String> {
+	let record = serde_json::from_slice::<Value>(record).ok()?;
+	Some(record.get("id")?.as_str()?.to_owned())
+}
+
 fn is_chat(record: &[u8]) -> bool {
 	serde_json::from_slice::<Value>(record)
 		.is_ok_and(|record| record["kind"] == "chat")
@@ -232,6 +237,22 @@ impl OldChats {
 		Ok(self.records.write(account, &self.key, &id, &chat)?)
 	}
 
+	fn owner(&self, account: u64) -> Option<Owner> {
+		self.records
+			.read(account, &self.key, OWNER_RECORD)
+			.and_then(|owner| Owner::from_json(&owner))
+	}
+
+	/// Forgets one chat with all that was kept with it.
+	fn forget(&self, account: u64, id: &str) -> Outcome<()> {
+		if let Some(chat) = self.records.read(account, &self.key, id) {
+			for media in kept_ids(&chat, true) {
+				self.media.remove(account, &self.key, &media)?;
+			}
+		}
+		Ok(self.records.remove(account, &self.key, id)?)
+	}
+
 	pub fn has_media(&self, account: u64, id: &str) -> Outcome<bool> {
 		Ok(self.media.has(account, &self.key, id))
 	}
@@ -286,11 +307,17 @@ pub async fn old_chats_take(
 	account: u64,
 	name: String,
 	media: bool,
+	chat: Option<String>,
 ) -> Outcome<usize> {
 	blocking(move || {
 		let stored = StoredChats::of(&app, false)?;
 		let old = OldChats::of(&app)?;
-		let chats = stored.chats(account)?;
+		let mut chats = stored.chats(account)?;
+		if let Some(only) = &chat {
+			chats.retain(|record| {
+				chat_id(record).as_deref() == Some(only.as_str())
+			});
+		}
 		for chat in &chats {
 			for id in kept_ids(chat, media) {
 				if old.has_media(account, &id)? {
@@ -302,7 +329,10 @@ pub async fn old_chats_take(
 			}
 			old.keep(account, chat)?;
 		}
-		if !chats.is_empty() {
+		// One chat may come without the name, which must not take it away.
+		if !chats.is_empty()
+			&& (!name.is_empty() || old.owner(account).is_none())
+		{
 			old.keep_owner(&Owner::new(account, &name))?;
 		}
 		Ok(chats.len())
@@ -311,9 +341,16 @@ pub async fn old_chats_take(
 }
 
 #[tauri::command]
-pub async fn old_chats_forget(app: AppHandle, account: u64) -> Outcome<()> {
+pub async fn old_chats_forget(
+	app: AppHandle,
+	account: u64,
+	chat: Option<String>,
+) -> Outcome<()> {
 	blocking(move || {
 		let old = OldChats::of(&app)?;
+		if let Some(id) = &chat {
+			return old.forget(account, id);
+		}
 		old.media.clear(account)?;
 		Ok(old.records.clear(account)?)
 	})
@@ -430,5 +467,32 @@ pub(crate) mod tests {
 		assert_eq!(sound_or_picture(b"\0\0\0\x18ftypM4A "), "audio/mp4");
 		assert_eq!(sound_or_picture(b"ID3\x04"), "audio/mpeg");
 		assert_eq!(sound_or_picture(b"\xFF\xD8\xFF"), "image/jpeg");
+	}
+
+	#[test]
+	fn one_chat_is_forgotten_and_the_others_stay() {
+		let dir = crate::scratch_dir::ScratchDir::new();
+		let old = old(&dir, [1; 32]);
+		for id in ["a", "b"] {
+			let message = format!("7:{id}");
+			let mut one = chat(
+				1,
+				json!([{"id": message, "at": 1, "media": {"type": "photo"}}]),
+			);
+			one["id"] = id.into();
+			assert_eq!(
+				chat_id(one.to_string().as_bytes()).as_deref(),
+				Some(id)
+			);
+			old.keep(7, one.to_string().as_bytes()).unwrap();
+			old.keep_media(7, &message, b"photo").unwrap();
+		}
+		old.keep_owner(&Owner::new(7, "Me")).unwrap();
+		old.forget(7, "a").unwrap();
+		old.forget(7, "never").unwrap();
+		assert!(!old.has_media(7, "7:a").unwrap());
+		assert!(old.has_media(7, "7:b").unwrap());
+		assert_eq!(stored(&dir, [1; 32]).chats(7).unwrap().len(), 1);
+		assert_eq!(old.owner(7), Some(Owner::new(7, "Me")));
 	}
 }

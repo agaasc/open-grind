@@ -7,6 +7,8 @@
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { escapeMeansBack } from "#lib/components/navigation/escape-back.ts";
+	import { signedInProfileIdSnapshot } from "#lib/api/current-session.ts";
+	import { blockedChats } from "#lib/blocked-chats/blocked-chats.svelte.ts";
 	import { albumAccess } from "#lib/albums/album-access.svelte.ts";
 	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
 	import { passesCityFilter } from "#lib/cities/model.ts";
@@ -35,6 +37,7 @@
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
 	import { SelectionSet } from "#lib/util/selection.svelte.ts";
 	import type { ConversationsState } from "#lib/chat/conversations-state.svelte.ts";
+	import BlockedChatsList from "./BlockedChatsList.svelte";
 	import AlbumAccessEnd from "./AlbumAccessEnd.svelte";
 	import AlbumAccessStopAll from "./AlbumAccessStopAll.svelte";
 	import AlbumAccessLine from "./AlbumAccessLine.svelte";
@@ -62,6 +65,7 @@
 	const ROW_CELLS = 'a[href], [data-slot="conversation-actions"]';
 
 	const conversations: ConversationsState = getConversations();
+	const ourProfileId = $derived(signedInProfileIdSnapshot());
 	const historyFilter = $derived(privateHistory.inboxFilter);
 	const byHistory = $derived(
 		privateHistory.open && filtersHistory(historyFilter),
@@ -389,7 +393,11 @@
 			]}
 			onscroll={() => (conversations.scrollY = container?.scrollTop ?? 0)}
 		>
-			{#if conversations.loading}
+			{#if blockedChats.choice !== null && ourProfileId !== null}
+				<div data-refresh-content class="shrink-0 pb-nav-clear">
+					<BlockedChatsList by={blockedChats.choice} {ourProfileId} />
+				</div>
+			{:else if conversations.loading}
 				{#each Array(8)}
 					<Skeleton class="h-24.5 w-full shrink-0" />
 				{/each}

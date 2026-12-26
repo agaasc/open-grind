@@ -51,7 +51,7 @@ const TITLES: Record<string, string> = {
 	"/app/backup": "Backup and Sync",
 	"/app/backup/chats": "Chats from Other Accounts",
 	"/app/backup/chats/[accountId]": "Chats from Other Accounts",
-	"/app/backup/chats/[accountId]/[chatId]": "Chats from Other Accounts",
+	"/app/backup/chats/[accountId]/[chatId]": "Saved Chat",
 	"/app/backup/favorites": "Move Favorites",
 	"/app/backup/hookbook": "Import into Hookup Journal",
 	"/app/private": "Private App Settings",

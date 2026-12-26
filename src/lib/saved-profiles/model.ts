@@ -59,6 +59,8 @@ export type Seen = {
 	photos: string[];
 	favorite: boolean;
 	profile?: Profile;
+	/** Older than what may be known, so it only counts for a stranger. */
+	unlessKnown?: boolean;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;

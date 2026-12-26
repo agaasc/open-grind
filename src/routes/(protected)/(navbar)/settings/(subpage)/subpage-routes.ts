@@ -104,7 +104,7 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		back: "/settings/app/backup/chats",
 	},
 	[`${base}/app/backup/chats/[accountId]/[chatId]`]: {
-		title: "added.oldChats.title",
+		title: "added.oldChats.one",
 		back: "/settings/app/backup/chats",
 	},
 	[`${base}/app/backup/hookbook`]: {
