@@ -52,9 +52,9 @@ async function turnOn(page: Page) {
 	await expectTitle(page, "Private App Settings");
 }
 
-async function openFirstProfile(page: Page) {
+async function openFirstProfile(page: Page, further = 0) {
 	await page.getByRole("link", { name: "Browse", exact: true }).click();
-	const tile = page.locator('a[href^="/profile/"]').nth(4);
+	const tile = page.locator('a[href^="/profile/"]').nth(4 + further);
 	await tile.click();
 	await statusButton(page).waitFor();
 	await page.waitForTimeout(600);
@@ -795,6 +795,7 @@ test("assigns a profile to someone who is in the journal", async ({ page }) => {
 	await openFirstProfile(page);
 	await holdStatus(page);
 	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	await expect(card(page).first()).toBeVisible();
 	await page.goBack();
 	await page.getByRole("link", { name: "Me", exact: true }).click();
 	const link = page.locator('a[href="/settings/history"]');
@@ -809,7 +810,16 @@ test("assigns a profile to someone who is in the journal", async ({ page }) => {
 	await page.getByRole("button", { name: "Save" }).click();
 	await expectTitle(page, "Details");
 	await page.waitForTimeout(500);
+	// With a status he is linked, so there is nothing to choose.
 	await openFirstProfile(page);
+	await expect(card(page).first()).toBeVisible();
+	await expect(page.getByText("Already in my journal")).toHaveCount(0);
+	await holdStatus(page);
+	await expect(page.getByText("Already in my journal")).toHaveCount(0);
+	await shot(page, "link-0-linked");
+	await page.keyboard.press("Escape");
+	await page.goBack();
+	await openFirstProfile(page, 1);
 	await holdStatus(page);
 	await shot(page, "link-1-menu");
 	await page.getByRole("menuitem", { name: /Already in my journal/ }).click();
