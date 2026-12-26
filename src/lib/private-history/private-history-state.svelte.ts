@@ -12,11 +12,13 @@ import {
 	type StatusReason,
 	forType,
 	type Relation,
+	type Tastes,
 } from "./model";
 import type { PickedMedia } from "#lib/platform/media-picker.ts";
 import {
 	type HistoryFacts,
 	type HistoryFilter,
+	likedOf,
 	NO_HISTORY_FILTER,
 } from "./history-filter";
 import {
@@ -49,6 +51,7 @@ export type PersonDetails = Pick<
 	| "body"
 	| "picture"
 	| "relation"
+	| "tastes"
 >;
 
 export type MeetingDraft = Omit<
@@ -216,6 +219,7 @@ export class PrivateHistoryState {
 				thickness: person.body.thickness ?? other.body.thickness,
 				looks: person.body.looks ?? other.body.looks,
 			},
+			tastes: { ...other.tastes, ...person.tastes },
 			archived: person.archived && other.archived,
 			picture: person.picture ?? other.picture,
 			media: [...person.media, ...other.media],
@@ -320,6 +324,16 @@ export class PrivateHistoryState {
 		await this.#savePerson({ ...this.#personFor(profile), relation });
 	}
 
+	async setTastes({
+		profile,
+		tastes,
+	}: {
+		profile: ProfileOfPerson;
+		tastes: Tastes;
+	}): Promise<void> {
+		await this.#savePerson({ ...this.#personFor(profile), tastes });
+	}
+
 	/** What a filter needs to know, someone marked as met included. */
 	factsOf(profileId: number | undefined): HistoryFacts {
 		const person = profileId === undefined ? null : this.person(profileId);
@@ -330,6 +344,12 @@ export class PrivateHistoryState {
 			status: person?.status ?? null,
 			relation: person?.relation ?? null,
 			inJournal: person !== null,
+			tastes: person?.tastes ?? {},
+			likesMyKinks:
+				likedOf({
+					kinks: this.settings.myKinks,
+					tastes: person?.tastes ?? {},
+				}).length > 0,
 		};
 	}
 

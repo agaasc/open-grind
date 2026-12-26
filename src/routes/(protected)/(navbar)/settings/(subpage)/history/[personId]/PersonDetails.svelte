@@ -13,6 +13,7 @@
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
 	import PrivateAlbum from "#lib/components/private-history/PrivateAlbum.svelte";
 	import Stars from "#lib/components/private-history/Stars.svelte";
+	import TastesSection from "#lib/components/private-history/TastesSection.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -200,6 +201,17 @@
 					)}
 			/>
 		</section>
+		<TastesSection
+			name={person.name}
+			tastes={person.tastes}
+			onChange={(tastes) =>
+				run(() =>
+					privateHistory.updatePerson({
+						id: personId,
+						details: { tastes },
+					}),
+				)}
+		/>
 		<BodyDetails
 			body={person.body}
 			onChange={(body) =>

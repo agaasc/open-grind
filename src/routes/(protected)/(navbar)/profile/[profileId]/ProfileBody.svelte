@@ -43,6 +43,7 @@
 	import ProfileHeading from "./ProfileHeading.svelte";
 	import ProfileSection from "./ProfileSection.svelte";
 	import ProfileTags from "./ProfileTags.svelte";
+	import ProfileTastes from "./private/ProfileTastes.svelte";
 	import HistoryCard from "./private/HistoryCard.svelte";
 	import ProfileRightNowPost from "./right-now-post/ProfileRightNowPost.svelte";
 	import RightNowBadge from "./RightNowBadge.svelte";
@@ -155,6 +156,9 @@
 			/>
 		{/if}
 		<ProfileTags tags={profileTags} />
+		{#if !ourProfile && privateHistory.open && privateHistory.settings.showOnProfiles}
+			<ProfileTastes {profile} />
+		{/if}
 		{#if aboutMe !== null}
 			<AboutMe>{aboutMe}</AboutMe>
 		{/if}

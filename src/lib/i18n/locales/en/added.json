@@ -274,7 +274,9 @@
 				"description": "Every status, rating, and meeting on this device is deleted. This can’t be undone."
 			},
 			"dateTags": "What we did on dates",
-			"hiPlaces": "Places for “Said hi”"
+			"hiPlaces": "Places for “Said hi”",
+			"kinks": "My kinks",
+			"tastes": "Tags for “My notes”"
 		},
 		"cover": {
 			"title": "Locked",
@@ -460,6 +462,27 @@
 			"acquaintance": "Acquaintance",
 			"log": "Log a meeting",
 			"logHint": "Hookup, date, or just a hi"
+		},
+		"taste": {
+			"title": "My notes",
+			"likes": "Likes",
+			"dislikes": "Doesn’t like",
+			"mine": "Your kink too",
+			"shared": "Likes {{liked}} of your {{total}} kinks",
+			"add": "Note what he’s into",
+			"change": "Add or change",
+			"question": "What is {{name}} into?",
+			"questionUnnamed": "What is he into?",
+			"own": "Your own tag",
+			"note": "Yellow is what he likes, red is what he doesn’t. Tap again to clear it. A star marks your own kinks, which you choose in Private App Settings.",
+			"a11y": {
+				"likes": "Likes {{tag}}",
+				"dislikes": "Doesn’t like {{tag}}"
+			},
+			"myKinks": "Likes at least one of my kinks",
+			"noKinks": "Choose your kinks in Private App Settings first",
+			"taps": "One tap: he likes it. Two taps: he doesn’t. Everything you choose here has to fit.",
+			"kinksNote": "Tap what you are into. It gets a star on every profile, and you can filter by it."
 		}
 	},
 	"archive": {
