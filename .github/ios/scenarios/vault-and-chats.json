@@ -58,6 +58,9 @@
 		"tapIfPresent": "Photo Vault\nSaved photos and albums"
 	},
 	{
+		"tapIfPresent": "Photo Vault"
+	},
+	{
 		"wait": 4
 	},
 	{
@@ -183,6 +186,9 @@
 	},
 	{
 		"tapIfPresent": "Background\nKeep the app running for long work"
+	},
+	{
+		"tapIfPresent": "Background"
 	},
 	{
 		"wait": 4
