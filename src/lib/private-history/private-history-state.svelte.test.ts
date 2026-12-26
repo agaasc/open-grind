@@ -263,6 +263,7 @@ describe("statuses and meetings", () => {
 		expect(history.statusOf(7)).toBe("met");
 		const { id } = history.person(7)!;
 		for (const status of [
+			"prospective",
 			"dating",
 			"notIntoMe",
 			"notForMe",
@@ -272,6 +273,16 @@ describe("statuses and meetings", () => {
 			expect(history.statusOf(7)).toBe(status);
 			expect(history.meetingsWith(id)).toHaveLength(1);
 		}
+	});
+
+	it("turns a prospective meet into a met one, but leaves dating", async () => {
+		await history.setUp();
+		await history.setStatus({ profile: theo, status: "prospective" });
+		await meet();
+		expect(history.statusOf(7)).toBe("met");
+		await history.setStatus({ profile: theo, status: "dating" });
+		await meet();
+		expect(history.statusOf(7)).toBe("dating");
 	});
 
 	it("remembers when the status changed, not when it was edited", async () => {

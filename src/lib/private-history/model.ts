@@ -3,6 +3,7 @@ import z from "zod";
 /** A plain Grindr favorite has no status, so it leaves no trace in here. */
 export const personStatuses = [
 	"met",
+	"prospective",
 	"dating",
 	"notForMe",
 	"notIntoMe",

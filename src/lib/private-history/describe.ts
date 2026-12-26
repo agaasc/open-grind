@@ -4,6 +4,7 @@ import { PrivateHistoryError } from "./store";
 
 export const statusNames = {
 	met: "added.private.status.met",
+	prospective: "added.private.status.prospective",
 	dating: "added.private.status.dating",
 	notForMe: "added.private.status.notForMe",
 	notIntoMe: "added.private.status.notIntoMe",
@@ -67,6 +68,7 @@ export const doerNames = (several: boolean): Record<Doer, PlainMessageKey> => ({
 
 export const statusColors: Record<PersonStatus, string> = {
 	met: "text-green-400",
+	prospective: "text-sky-400",
 	dating: "text-pink-400",
 	notForMe: "text-orange-400",
 	notIntoMe: "text-violet-300",

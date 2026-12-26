@@ -724,11 +724,13 @@ export interface Messages {
 	"added.private.status.met": undefined;
 	"added.private.status.notForMe": undefined;
 	"added.private.status.notIntoMe": undefined;
+	"added.private.status.prospective": undefined;
 	"added.private.statusHint.dating": undefined;
 	"added.private.statusHint.favorite": undefined;
 	"added.private.statusHint.met": undefined;
 	"added.private.statusHint.notForMe": undefined;
 	"added.private.statusHint.notIntoMe": undefined;
+	"added.private.statusHint.prospective": undefined;
 	"added.private.statusMenu.a11y.current": { status: string };
 	"added.private.statusMenu.a11y.label": undefined;
 	"added.private.statusMenu.favoriteFailed": undefined;

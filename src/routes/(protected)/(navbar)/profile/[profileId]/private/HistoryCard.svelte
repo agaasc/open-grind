@@ -137,7 +137,7 @@
 				})}
 			</Button>
 		{/if}
-		{#if person.status === "met" || person.status === "dating" || meetings.length > 0}
+		{#if meetings.length > 0 || ["met", "prospective", "dating"].includes(person.status ?? "")}
 			<Button size="lg" onclick={() => edit(null)}>
 				{t("added.private.history.add")}
 			</Button>

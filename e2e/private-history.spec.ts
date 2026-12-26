@@ -404,6 +404,47 @@ test("filters the grid by the history", async ({ page }) => {
 	await shot(page, "filter-4-inbox");
 });
 
+test("marks someone as a prospective meet and finds him by it", async ({
+	page,
+}) => {
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await shot(page, "prospective-1-menu");
+	await page.getByRole("menuitem", { name: /^Prospective meet/ }).click();
+	await expect(
+		page
+			.locator(
+				'main:not([inert]) [data-status="prospective"], [data-slot="status-button"] [data-status="prospective"]',
+			)
+			.first(),
+	).toBeVisible();
+	await page.goBack();
+	const tiles = page.locator(
+		'main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/"]',
+	);
+	await expect(tiles.nth(5)).toBeVisible();
+	await page.waitForTimeout(500);
+	for (const inInbox of [false, true]) {
+		if (inInbox) await page.locator('nav a[href="/chat"]').click();
+		await page
+			.getByRole("button", { name: "Journal", exact: true })
+			.last()
+			.click();
+		const sheet = page.getByRole("dialog", { name: "Journal" });
+		await sheet.getByRole("button", { name: "Prospective meet" }).click();
+		if (!inInbox) await shot(page, "prospective-2-filter");
+		await sheet.getByRole("button", { name: "Apply" }).click();
+		if (!inInbox) {
+			await expect(tiles).toHaveCount(1);
+			await shot(page, "prospective-3-grid");
+		}
+	}
+	await expect(
+		page.locator('main:not([inert]) [data-slot="history-filter-end"]'),
+	).toBeVisible();
+});
+
 test("assigns a profile to someone who is in the journal", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);
