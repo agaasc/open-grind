@@ -1,0 +1,191 @@
+Attributes: Application, 0x115d16f80, pid: 10092, label: 'Open Grind'
+Element subtree:
+ →Application, 0x115d16f80, pid: 10092, label: 'Open Grind'
+    Window (Main), 0x115d170c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115d17200, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115d17340, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x115d17480, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x115d175c0, {{0.0, 0.0}, {402.0, 874.0}}
+            WebView, 0x115d17700, {{0.0, 0.0}, {402.0, 874.0}}
+              WebView, 0x115d17840, {{0.0, 0.0}, {402.0, 874.0}}
+                WebView, 0x115d17980, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x115d17ac0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x115d17c00, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x115d17d40, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x115d17e80, {{0.0, 0.0}, {402.0, 874.0}}, label: 'Browse — Open Grind', Focused
+                          Other, 0x105613e80, {{0.0, 0.0}, {403.0, 874.0}}, Focused
+                            Other, 0x1056130c0, {{0.0, 0.0}, {402.0, 62.0}}, Focused
+                            Other, 0x105613340, {{0.0, 840.0}, {402.0, 34.0}}, Focused
+                            Other, 0x105613840, {{0.0, 0.0}, {402.0, 10.0}}, Focused
+                              Other, 0x105613c00, {{0.0, 0.0}, {402.0, 10.0}}, label: 'Notifications, region', Focused
+                            Other, 0x1056135c0, {{0.0, 62.0}, {402.0, 812.0}}, label: 'main', Focused
+                              Other, 0x105613700, {{0.0, 61.0}, {1.0, 1.0}}, label: 'Browse', value: 1, Focused
+                                StaticText, 0x105612e40, {{0.0, 62.0}, {54.0, 22.0}}, label: 'Browse', value: Browse, Focused
+                              Other, 0x105613200, {{0.0, 0.0}, {402.0, 130.0}}, Focused
+                              Other, 0x105613d40, {{0.0, 0.0}, {402.0, 130.0}}, Focused
+                              Other, 0x105612f80, {{0.0, 0.0}, {402.0, 130.0}}, Focused
+                              Other, 0x1087f4b40, {{0.0, 0.0}, {402.0, 130.0}}, Focused
+                              Other, 0x1087f4dc0, {{0.0, 0.0}, {402.0, 130.0}}, Focused
+                              Other, 0x1087f7c00, {{0.0, 0.0}, {402.0, 130.0}}, Focused
+                              Other, 0x1087f4500, {{0.0, 0.0}, {402.0, 130.0}}, Focused
+                              Other, 0x1087f6580, {{0.0, 0.0}, {402.0, 130.0}}, Focused
+                              Other, 0x1087f57c0, {{0.0, 0.0}, {402.0, 130.0}}, Focused
+                              Other, 0x1087f48c0, {{0.0, 0.0}, {402.0, 130.0}}, Focused
+                              Other, 0x1087f5540, {{0.0, 74.0}, {402.0, 56.0}}, label: 'Quick filters', Focused
+                                Button, 0x1087f5f40, {{16.0, 78.0}, {42.0, 36.0}}, label: 'Search', Focused
+                                Other, 0x1087f6440, {{60.0, 78.0}, {44.0, 36.0}}, label: 'Change location', Focused
+                                Other, 0x1087f61c0, {{106.0, 78.0}, {42.0, 36.0}}, label: 'All filters', Focused
+                                Other, 0x1087f6300, {{150.0, 78.0}, {51.0, 36.0}}, label: 'Age', Focused
+                                Other, 0x1087f5040, {{202.0, 78.0}, {79.0, 36.0}}, label: 'Position', Focused
+                                Switch, 0x1087f7e80, {{282.0, 78.0}, {68.0, 36.0}}, label: 'Online', value: 0, Focused
+                                Switch, 0x1087f6f80, {{349.0, 78.0}, {93.0, 36.0}}, label: 'Right Now', value: 0, Focused
+                                Switch, 0x1087f5180, {{441.0, 78.0}, {63.0, 36.0}}, label: 'Fresh', value: 0, Focused
+                                Button, 0x1087f7700, {{505.0, 78.0}, {43.0, 36.0}}, label: 'Command Center', Focused
+                              Other, 0x1087f5cc0, {{0.0, 62.0}, {402.0, 10.0}}, Focused
+                                Other, 0x1087f70c0, {{0.0, 62.0}, {402.0, 10.0}}, Focused
+                                Other, 0x1087f43c0, {{0.0, 130.0}, {402.0, 116.0}}, Focused
+                              Other, 0x1087f6a80, {{16.0, 130.0}, {370.0, 2478.0}}, Focused
+                                Other, 0x1087f7200, {{16.0, 130.0}, {370.0, 2478.0}}, label: 'Browse', Focused
+                                  Other, 0x1087f5e00, {{16.0, 130.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x1087f7d40, {{16.0, 130.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f66c0, {{16.0, 130.0}, {122.0, 122.0}}, label: '36 ft SIMON', Focused
+                                    Other, 0x1087f5400, {{140.0, 130.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f4140, {{140.0, 130.0}, {122.0, 122.0}}, label: '131 ft
+Online now Simon', Focused
+                                    Other, 0x1087f7340, {{264.0, 130.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f4a00, {{264.0, 130.0}, {122.0, 122.0}}, label: '138 ft
+Online now victor', Focused
+                                  Other, 0x1087f6d00, {{16.0, 254.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x1087f4780, {{16.0, 254.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f5a40, {{16.0, 254.0}, {122.0, 122.0}}, label: '364 ft
+Online now KEVIN', Focused
+                                    Other, 0x1087f52c0, {{140.0, 254.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f5680, {{140.0, 254.0}, {122.0, 122.0}}, label: '489 ft
+Online now 🦅👀🍆', Focused
+                                    Other, 0x1087f4640, {{264.0, 254.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f6080, {{264.0, 254.0}, {122.0, 122.0}}, label: '512 ft
+Online now jack', Focused
+                                  Other, 0x1087f5900, {{16.0, 378.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x1087f6800, {{16.0, 378.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f7480, {{16.0, 378.0}, {122.0, 122.0}}, label: '518 ft
+Online now
+Right Now · Hosting Hugo', Focused
+                                    Other, 0x1087f7980, {{140.0, 378.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f6940, {{140.0, 378.0}, {122.0, 122.0}}, label: '528 ft 🦅', Focused
+                                    Other, 0x1087f4f00, {{264.0, 378.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f4c80, {{264.0, 378.0}, {122.0, 122.0}}, label: '545 ft Connor', Focused
+                                  Other, 0x1087f7840, {{16.0, 502.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x1087f75c0, {{16.0, 502.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f7ac0, {{16.0, 502.0}, {122.0, 122.0}}, label: '591 ft Favorite
+Chatted recentlyJack
+1 unread message', Focused
+                                    Other, 0x1087f4000, {{140.0, 502.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f5b80, {{140.0, 502.0}, {122.0, 122.0}}, label: '617 ft Favorite
+Chatted recentlyIsaac 🏖️
+5 unread messages', Focused
+                                    Other, 0x1087f6e40, {{264.0, 502.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x1087f4280, {{264.0, 502.0}, {122.0, 122.0}}, label: '722 ft Cameron', Focused
+                                  Other, 0x115dfebc0, {{16.0, 626.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x115dfed00, {{16.0, 626.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfee40, {{16.0, 626.0}, {122.0, 122.0}}, label: '745 ft Ryan 🔥', Focused
+                                    Other, 0x115dfe940, {{140.0, 626.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfea80, {{140.0, 626.0}, {122.0, 122.0}}, label: '774 ft Emmett 🏖️', Focused
+                                    Other, 0x115dfe6c0, {{264.0, 626.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfe800, {{264.0, 626.0}, {122.0, 122.0}}, label: '889 ft Julian', Focused
+                                  Other, 0x115dfe440, {{16.0, 750.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x115dfe580, {{16.0, 750.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfe1c0, {{16.0, 750.0}, {122.0, 122.0}}, label: '919 ft
+Online now Jasper', Focused
+                                    Other, 0x115dfe300, {{140.0, 750.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfe080, {{140.0, 750.0}, {122.0, 122.0}}, label: '938 ft
+Online now Theo', Focused
+                                    Other, 0x115dfdf40, {{264.0, 750.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfc780, {{264.0, 750.0}, {122.0, 122.0}}, label: '942 ft Jasper 🎬', Focused
+                                  Other, 0x115dfd540, {{16.0, 874.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x115dfde00, {{16.0, 874.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfdcc0, {{16.0, 874.0}, {122.0, 122.0}}, label: '942 ft Liam', Focused
+                                    Other, 0x115dfdb80, {{140.0, 874.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfd900, {{140.0, 874.0}, {122.0, 122.0}}, label: '945 ft
+Online now Someone', Focused
+                                    Other, 0x115dfda40, {{264.0, 874.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfd680, {{264.0, 874.0}, {122.0, 122.0}}, label: '951 ft
+Online now Jacob', Focused
+                                  Other, 0x115dfd7c0, {{16.0, 998.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x115dfd400, {{16.0, 998.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfd2c0, {{16.0, 998.0}, {122.0, 122.0}}, label: '974 ft
+Online now Chris', Focused
+                                    Other, 0x115dfd180, {{140.0, 998.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfd040, {{140.0, 998.0}, {122.0, 122.0}}, label: '997 ft Rhys', Focused
+                                    Other, 0x115dfcf00, {{264.0, 998.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfcdc0, {{264.0, 998.0}, {122.0, 122.0}}, label: '1004 ft Isaac', Focused
+                                  Other, 0x115dfcc80, {{16.0, 1122.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x115dfcb40, {{16.0, 1122.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfca00, {{16.0, 1122.0}, {122.0, 122.0}}, label: '1017 ft VICTOR', Focused
+                                    Other, 0x115dfc8c0, {{140.0, 1122.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfc640, {{140.0, 1122.0}, {122.0, 122.0}}, label: '1073 ft Blake', Focused
+                                    Other, 0x115dfc500, {{264.0, 1122.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfc280, {{264.0, 1122.0}, {122.0, 122.0}}, label: '1211 ft
+Online now Logan', Focused
+                                  Other, 0x115dfc3c0, {{16.0, 1246.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x115dfc000, {{16.0, 1246.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115dfc140, {{16.0, 1246.0}, {122.0, 122.0}}, label: '1257 ft Favorite
+Chatted recently
+Online now Kyle
+2 unread messages', Focused
+                                    Other, 0x115d1ae40, {{140.0, 1246.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115d1abc0, {{140.0, 1246.0}, {122.0, 122.0}}, label: '1260 ft
+Online now Otto', Focused
+                                    Other, 0x115d1a940, {{264.0, 1246.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115d1aa80, {{264.0, 1246.0}, {122.0, 122.0}}, label: '1322 ft Quinn 🔥', Focused
+                                  Other, 0x115d1a6c0, {{16.0, 1370.0}, {370.0, 122.0}}, Focused
+                                    Other, 0x115d1a800, {{16.0, 1370.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115d1a440, {{16.0, 1370.0}, {122.0, 122.0}}, label: '1345 ft Ethan', Focused
+                                    Other, 0x115d1a580, {{140.0, 1370.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115d18a00, {{140.0, 1370.0}, {122.0, 122.0}}, label: '1355 ft Favorite
+Chatted recentlyLogan
+2 unread messages', Focused
+                                    Other, 0x115d18640, {{264.0, 1370.0}, {122.0, 122.0}}, Focused
+                                      Link, 0x115d18500, {{264.0, 1370.0}, {122.0, 122.0}}, label: '1371 ft cameron', Focused
+                                Other, 0x115d192c0, {{15.0, 129.0}, {1.0, 1.0}}, label: 'application status', Focused
+                                Other, 0x115d19f40, {{16.0, 2607.0}, {370.0, 1.0}}, Focused
+                            Other, 0x115d18140, {{0.0, 768.0}, {402.0, 106.0}}, label: 'Main, navigation', Focused
+                              Other, 0x115d1a300, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x115d19900, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x115d19b80, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x115d19cc0, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x115d19e00, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x115d1a080, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x115d19540, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x115d19400, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x115d19180, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x115d19040, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x115d18f00, {{0.0, 776.0}, {402.0, 56.0}}, label: 'Sections', Focused
+                                Link, 0x115d18dc0, {{42.0, 806.0}, {43.0, 18.0}}, label: 'Browse', Focused
+                                  StaticText, 0x115d18c80, {{42.0, 806.0}, {43.0, 18.0}}, label: 'Browse', value: Browse, Focused
+                                Link, 0x115d18b40, {{110.0, 806.0}, {57.0, 18.0}}, label: 'Right Now', Focused
+                                  StaticText, 0x115d197c0, {{110.0, 806.0}, {57.0, 18.0}}, label: 'Right Now', value: Right Now, Focused
+                                Link, 0x115d19680, {{179.0, 780.0}, {72.0, 48.0}}, label: 'Interest
+New taps', Focused
+                                Link, 0x115d1ad00, {{250.0, 780.0}, {59.0, 48.0}}, label: 'Inbox
+Unread messages', Focused
+                                Link, 0x115d19a40, {{320.0, 776.0}, {56.0, 56.0}}, label: 'Me', Focused
+                            Other, 0x115d18780, {{0.0, 873.0}, {1.0, 1.0}}, label: 'application status', Focused
+                            Other, 0x115d18000, {{0.0, 0.0}, {1.0, 1.0}}, Focused
+                Other, 0x115d188c0, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x115d183c0, {{396.0, 65.0}, {3.0, 744.0}}
+                Other, 0x115d18280, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                  Other, 0x115d1af80, {{65.0, 868.0}, {272.0, 3.0}}
+                Other, 0x115d1b200, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x115d1b340, {{396.0, 65.0}, {3.0, 744.0}}
+                Other, 0x115d1b5c0, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                  Other, 0x115d1b700, {{65.0, 868.0}, {272.0, 3.0}}
+    Window, 0x115d1b840, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115d1bac0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115d1bc00, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x115d16f80, pid: 10092, label: 'Open Grind'
+Query chain:
+ →Find: Application 'org.opengrind.app'
+  Output: {
+    Application, 0x115d1a1c0, pid: 10092, label: 'Open Grind'
+  }

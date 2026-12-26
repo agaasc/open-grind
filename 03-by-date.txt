@@ -1,0 +1,49 @@
+Attributes: Application, 0x1087f7840, pid: 10092, label: 'Open Grind'
+Element subtree:
+ →Application, 0x1087f7840, pid: 10092, label: 'Open Grind'
+    Window (Main), 0x1087f7980, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1087f6940, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1087f7ac0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1087f5900, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1087f75c0, {{0.0, 0.0}, {402.0, 874.0}}
+            WebView, 0x1087f5b80, {{0.0, 0.0}, {402.0, 874.0}}
+              WebView, 0x1087f5540, {{0.0, 0.0}, {402.0, 874.0}}
+                WebView, 0x1087f7700, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x1087f43c0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1087f70c0, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x1087f66c0, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x1087f5cc0, {{0.0, 0.0}, {402.0, 874.0}}, label: 'Inbox — Open Grind'
+                          Other, 0x1087f6a80, {{0.0, 0.0}, {402.0, 62.0}}
+                          Other, 0x1087f7200, {{0.0, 840.0}, {402.0, 34.0}}
+                          Other, 0x1087f6e40, {{0.0, 840.0}, {402.0, 688.0}}, label: 'Messages from, web dialog', Focused
+                            Other, 0x1087f4280, {{32.0, 894.0}, {338.0, 24.0}}, label: 'Messages from', value: 2, Focused
+                              StaticText, 0x1087f4000, {{145.0, 895.0}, {112.0, 22.0}}, label: 'Messages from', value: Messages from, Focused
+                            Button, 0x1087f4140, {{32.0, 926.0}, {64.0, 36.0}}, label: 'Today', Focused
+                            Button, 0x1087f4f00, {{104.0, 926.0}, {98.0, 36.0}}, label: 'Last 7 days', Focused
+                            Button, 0x1087f6800, {{209.0, 926.0}, {107.0, 36.0}}, label: 'Last 30 days', Focused
+                            Button, 0x1087f7480, {{32.0, 970.0}, {125.0, 36.0}}, label: 'Last 12 months', Focused
+                            Other, 0x1087f6d00, {{32.0, 1026.0}, {163.0, 426.0}}, Focused
+                              StaticText, 0x1087f4640, {{36.0, 1026.0}, {33.0, 19.0}}, label: 'From', value: From, Focused
+                              Other, 0x1087f4780, {{32.0, 1052.0}, {163.0, 48.0}}, label: 'From', Focused
+                            Other, 0x1087f52c0, {{207.0, 1026.0}, {163.0, 426.0}}, Focused
+                              StaticText, 0x1087f5680, {{211.0, 1026.0}, {15.0, 19.0}}, label: 'To', value: To, Focused
+                              Other, 0x1087f6080, {{207.0, 1052.0}, {163.0, 48.0}}, label: 'To', Focused
+                            Button, 0x1087f5a40, {{32.0, 1120.0}, {338.0, 40.0}}, label: 'Show messages', Focused, Disabled
+                Other, 0x1087f4a00, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1087f7340, {{396.0, 65.0}, {3.0, 744.0}}
+                Other, 0x1087f4c80, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                  Other, 0x1087f5e00, {{59.0, 868.0}, {284.0, 3.0}}
+                Other, 0x1087f5400, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1087f7d40, {{396.0, 65.0}, {3.0, 744.0}}
+                Other, 0x115df8000, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                  Other, 0x115df8140, {{59.0, 868.0}, {284.0, 3.0}}
+    Window, 0x115df8280, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115df83c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115df8500, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x1087f7840, pid: 10092, label: 'Open Grind'
+Query chain:
+ →Find: Application 'org.opengrind.app'
+  Output: {
+    Application, 0x115df8640, pid: 10092, label: 'Open Grind'
+  }

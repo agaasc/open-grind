@@ -1,0 +1,57 @@
+Attributes: Application, 0x115c53c00, pid: 10092, label: 'Open Grind'
+Element subtree:
+ →Application, 0x115c53c00, pid: 10092, label: 'Open Grind'
+    Window (Main), 0x115c53d40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115c53ac0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115c53980, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x115c53e80, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x115df8000, {{0.0, 0.0}, {402.0, 874.0}}
+            WebView, 0x115df8140, {{0.0, 0.0}, {402.0, 874.0}}
+              WebView, 0x115df8280, {{0.0, 0.0}, {402.0, 874.0}}
+                WebView, 0x115df83c0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x115df8500, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x115df8640, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x115df8780, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x115df88c0, {{0.0, 0.0}, {402.0, 874.0}}, label: 'Inbox — Open Grind'
+                          Other, 0x115df8a00, {{0.0, -1.0}, {403.0, 875.0}}
+                            Other, 0x115df8b40, {{0.0, 0.0}, {402.0, 62.0}}
+                            Other, 0x115df8c80, {{0.0, 840.0}, {402.0, 34.0}}
+                            Other, 0x115df8dc0, {{0.0, 0.0}, {402.0, 10.0}}
+                              Other, 0x115df8f00, {{0.0, 0.0}, {402.0, 10.0}}, label: 'Notifications, region'
+                            Other, 0x115df9040, {{0.0, 62.0}, {402.0, 778.0}}
+                              Other, 0x115df9180, {{0.0, 62.0}, {402.0, 778.0}}, label: 'main'
+                                Other, 0x115df92c0, {{0.0, 61.0}, {1.0, 1.0}}, label: 'Inbox', value: 1
+                                  StaticText, 0x115df9400, {{0.0, 62.0}, {42.0, 22.0}}, label: 'Inbox', value: Inbox
+                                Button, 0x115df9540, {{8.0, 80.0}, {40.0, 40.0}}, label: 'Back'
+                                Other, 0x115df9680, {{52.0, 78.0}, {334.0, 44.0}}
+                                  Other, 0x115df97c0, {{53.0, 84.0}, {28.0, 32.0}}
+                                  TextField, 0x115df9900, {{81.0, 82.0}, {304.0, 36.0}}, label: 'Search', placeholderValue: 'Search', value: Search
+                                Other, 0x115df9a40, {{16.0, 132.0}, {370.0, 44.0}}, label: 'What to search'
+                                  Button, 0x115df9b80, {{20.0, 136.0}, {121.0, 36.0}}, label: 'Chats'
+                                  Button, 0x115df9cc0, {{140.0, 136.0}, {122.0, 36.0}}, label: 'Messages', Focused, Selected
+                                  Button, 0x115df9e00, {{261.0, 136.0}, {122.0, 36.0}}, label: 'Profiles'
+                                Other, 0x115df9f40, {{16.0, 186.0}, {105.0, 36.0}}, label: 'Any date'
+                                Other, 0x115dfa080, {{0.0, 232.0}, {402.0, 608.0}}, label: 'Search results, region'
+                                  Other, 0x115dfa1c0, {{40.0, 296.0}, {322.0, 24.0}}
+                                    StaticText, 0x115dfa300, {{58.0, 297.0}, {286.0, 22.0}}, label: 'Type at least 2 letters, or choose a date.', value: Type at least 2 le...
+                            Other, 0x115dfa440, {{0.0, -1.0}, {1.0, 1.0}}, label: 'application status'
+                            Other, 0x115dfa580, {{0.0, 0.0}, {1.0, 1.0}}
+                              StaticText, 0x115dfa6c0, {{0.0, 1.0}, {144.0, 22.0}}, label: 'Inbox — Open Grind', value: Inbox — Open Grind
+                Other, 0x115dfa800, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x115dfa940, {{396.0, 400.0}, {3.0, 415.0}}
+                Other, 0x115dfaa80, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                  Other, 0x115dfabc0, {{59.0, 868.0}, {284.0, 3.0}}
+                Other, 0x115dfad00, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x115dfae40, {{396.0, 400.0}, {3.0, 415.0}}
+                Other, 0x115dfaf80, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                  Other, 0x115dfb0c0, {{59.0, 868.0}, {284.0, 3.0}}
+    Window, 0x115dfb200, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115dfb340, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115dfb480, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x115c53c00, pid: 10092, label: 'Open Grind'
+Query chain:
+ →Find: Application 'org.opengrind.app'
+  Output: {
+    Application, 0x115dfb5c0, pid: 10092, label: 'Open Grind'
+  }

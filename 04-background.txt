@@ -1,0 +1,90 @@
+Attributes: Application, 0x115ca0500, pid: 10092, label: 'Open Grind'
+Element subtree:
+ →Application, 0x115ca0500, pid: 10092, label: 'Open Grind'
+    Window (Main), 0x115ca0640, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x115ca0780, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x115ca08c0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x115ca0a00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x115ca0b40, {{0.0, 0.0}, {402.0, 874.0}}
+            WebView, 0x115ca0c80, {{0.0, 0.0}, {402.0, 874.0}}
+              WebView, 0x115ca0dc0, {{0.0, 0.0}, {402.0, 874.0}}
+                WebView, 0x115ca0f00, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x115ca1040, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x115ca1180, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x115ca12c0, {{0.0, 0.0}, {402.0, 874.0}}
+                        Other, 0x115ca1400, {{0.0, 0.0}, {402.0, 874.0}}, label: 'Background — Open Grind', Focused
+                          Other, 0x115ca1540, {{0.0, 0.0}, {403.0, 874.0}}, Focused
+                            Other, 0x115ca1680, {{0.0, 0.0}, {402.0, 62.0}}, Focused
+                            Other, 0x115ca17c0, {{0.0, 840.0}, {402.0, 34.0}}, Focused
+                            Other, 0x115ca1900, {{0.0, 0.0}, {402.0, 10.0}}, Focused
+                              Other, 0x115ca1a40, {{0.0, 0.0}, {402.0, 10.0}}, label: 'Notifications, region', Focused
+                            Other, 0x115ca1b80, {{0.0, 0.0}, {402.0, 874.0}}, Focused
+                              Other, 0x115ca1cc0, {{0.0, 0.0}, {402.0, 138.0}}, label: 'Page, navigation', Focused
+                                Other, 0x115ca1e00, {{0.0, 0.0}, {402.0, 138.0}}, Focused
+                                Other, 0x115ca1f40, {{0.0, 0.0}, {402.0, 138.0}}, Focused
+                                Other, 0x115ca2080, {{0.0, 0.0}, {402.0, 138.0}}, Focused
+                                Other, 0x115ca21c0, {{0.0, 0.0}, {402.0, 138.0}}, Focused
+                                Other, 0x115ca2300, {{0.0, 0.0}, {402.0, 138.0}}, Focused
+                                Other, 0x115ca2440, {{0.0, 0.0}, {402.0, 138.0}}, Focused
+                                Other, 0x115ca2580, {{0.0, 0.0}, {402.0, 138.0}}, Focused
+                                Other, 0x115ca26c0, {{0.0, 0.0}, {402.0, 138.0}}, Focused
+                                Other, 0x115ca2800, {{0.0, 0.0}, {402.0, 138.0}}, Focused
+                                Other, 0x115ca2940, {{0.0, 0.0}, {402.0, 138.0}}, Focused
+                                Link, 0x115ca2a80, {{0.0, 62.0}, {76.0, 76.0}}, label: 'Back', Focused
+                                Other, 0x115ca2bc0, {{76.0, 88.0}, {304.0, 24.0}}, label: 'Background', value: 1, Focused
+                                  StaticText, 0x115ca2d00, {{76.0, 89.0}, {86.0, 22.0}}, label: 'Background', value: Background, Focused
+                              Other, 0x115ca2e40, {{0.0, 62.0}, {402.0, 812.0}}, label: 'main', Focused
+                                Other, 0x115ca2f80, {{16.0, 138.0}, {370.0, 77.0}}, Focused
+                                  Other, 0x115ca30c0, {{33.0, 155.0}, {276.0, 19.0}}, Focused
+                                    StaticText, 0x115ca3200, {{33.0, 155.0}, {137.0, 19.0}}, label: 'Keep the app running', value: Keep the app running, Focused
+                                  Other, 0x115ca3340, {{33.0, 178.0}, {276.0, 20.0}}, Focused
+                                    StaticText, 0x115ca3480, {{33.0, 178.0}, {226.0, 19.0}}, label: 'When you leave it or lock the screen', value: When you leave it ..., Focused
+                                  Switch, 0x115ca35c0, {{325.0, 166.0}, {44.0, 21.0}}, label: 'Keep the app running When you leave it or lock the screen', value: 0, Focused
+                                Other, 0x115ca3700, {{16.0, 227.0}, {370.0, 60.0}}, Focused
+                                  StaticText, 0x115ca3840, {{20.0, 227.0}, {350.0, 59.0}}, label: 'While this is off, chat cache, backups, sync, and moving favorites pause when you leave the app and go on when you come back.', value: While this is off,..., Focused
+                                Other, 0x115ca3980, {{16.0, 299.0}, {370.0, 20.0}}, label: 'Running now', value: 2, Focused
+                                  StaticText, 0x115ca3ac0, {{20.0, 299.0}, {84.0, 19.0}}, label: 'Running now', value: Running now, Focused
+                                Other, 0x115ca3c00, {{16.0, 327.0}, {370.0, 20.0}}, Focused
+                                  StaticText, 0x115ca3d40, {{20.0, 327.0}, {146.0, 19.0}}, label: 'Nothing at the moment', value: Nothing at the mom..., Focused
+                            Other, 0x115ca3e80, {{0.0, 768.0}, {402.0, 106.0}}, label: 'Main, navigation', Focused
+                              Other, 0x1087f43c0, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x1087f5900, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x1087f7ac0, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x1087f7340, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x1087f7700, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x1087f4a00, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x1087f4000, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x1087f5a40, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x1087f4dc0, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x1087f5b80, {{0.0, 768.0}, {402.0, 106.0}}, Focused
+                              Other, 0x1087f57c0, {{0.0, 776.0}, {402.0, 56.0}}, label: 'Sections', Focused
+                                Link, 0x1087f7d40, {{43.0, 806.0}, {41.0, 18.0}}, label: 'Browse', Focused
+                                  StaticText, 0x1087f4500, {{43.0, 806.0}, {41.0, 18.0}}, label: 'Browse', value: Browse, Focused
+                                Link, 0x1087f7c00, {{110.0, 806.0}, {57.0, 18.0}}, label: 'Right Now', Focused
+                                  StaticText, 0x1087f4780, {{110.0, 806.0}, {57.0, 18.0}}, label: 'Right Now', value: Right Now, Focused
+                                Link, 0x1087f4640, {{179.0, 780.0}, {72.0, 48.0}}, label: 'Interest
+New taps', Focused
+                                Link, 0x1087f6d00, {{263.0, 806.0}, {32.0, 18.0}}, label: 'Inbox', Focused
+                                  StaticText, 0x1087f4280, {{263.0, 806.0}, {32.0, 18.0}}, label: 'Inbox', value: Inbox, Focused
+                                Link, 0x1087f6080, {{320.0, 776.0}, {56.0, 56.0}}, label: 'Me', Focused
+                            Other, 0x1087f70c0, {{0.0, 873.0}, {1.0, 1.0}}, label: 'application status', Focused
+                            Other, 0x1087f52c0, {{0.0, 0.0}, {1.0, 1.0}}, Focused
+                              StaticText, 0x1087f5680, {{0.0, 1.0}, {188.0, 22.0}}, label: 'Background — Open Grind', value: Background — Open ..., Focused
+                Other, 0x1087f4140, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1087f7e80, {{396.0, 65.0}, {3.0, 744.0}}
+                Other, 0x1087f5cc0, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                  Other, 0x1087f6a80, {{59.0, 868.0}, {284.0, 3.0}}
+                Other, 0x1087f48c0, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x1087f6f80, {{396.0, 65.0}, {3.0, 744.0}}
+                Other, 0x1087f6800, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                  Other, 0x1087f6580, {{59.0, 868.0}, {284.0, 3.0}}
+    Window, 0x1087f5f40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1087f5180, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1087f7200, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x115ca0500, pid: 10092, label: 'Open Grind'
+Query chain:
+ →Find: Application 'org.opengrind.app'
+  Output: {
+    Application, 0x1087f4f00, pid: 10092, label: 'Open Grind'
+  }
