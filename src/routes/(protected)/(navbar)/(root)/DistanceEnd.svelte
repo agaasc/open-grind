@@ -34,7 +34,7 @@
 </script>
 
 <div
-	class="flex flex-col items-center gap-3 px-4 py-6 text-center"
+	class="flex flex-col items-center gap-3 px-4 pt-6 pb-22 text-center"
 	data-slot="distance-end"
 >
 	<p class="text-muted-foreground" role="status">
