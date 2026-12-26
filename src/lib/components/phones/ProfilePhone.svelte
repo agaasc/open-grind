@@ -142,7 +142,7 @@
 	data-slot="profile-phone"
 	onclick={() => (number === null ? (choosing = true) : (using = true))}
 	class={[
-		"mt-2 flex min-h-11 max-w-full items-center gap-2 self-start rounded-full ps-3.5 pe-4.5 text-primary",
+		"flex min-h-11 max-w-full items-center gap-2 rounded-full ps-3.5 pe-4.5 text-primary",
 		number === null
 			? "border-[1.5px] border-dashed border-primary font-medium"
 			: "bg-primary/15 font-semibold",
@@ -161,7 +161,7 @@
 
 {#if offered !== null}
 	<div
-		class="mt-3 flex items-center gap-2 rounded-3xl border bg-secondary/40 py-2.5 ps-4 pe-2"
+		class="order-last flex basis-full items-center gap-2 rounded-3xl border bg-secondary/40 py-2.5 ps-4 pe-2"
 		data-slot="phone-found"
 	>
 		<span class="flex min-w-0 flex-1 flex-col gap-0.5">

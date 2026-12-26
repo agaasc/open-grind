@@ -468,6 +468,8 @@ pub fn run() {
             archive::cities_save,
             archive::phones_load,
             archive::phones_save,
+            archive::socials_load,
+            archive::socials_save,
             archive::phrases_load,
             archive::phrases_save,
             archive::places_load,

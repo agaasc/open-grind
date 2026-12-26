@@ -67,6 +67,16 @@ const chatsOf = (ourProfileId: number): CachedChat[] => [
 	...oldChats.besides(ourProfileId),
 ];
 
+/** The chats with one person that are saved here. */
+export const chatsWith = ({
+	profileId,
+	ourProfileId,
+}: {
+	profileId: number;
+	ourProfileId: number;
+}): CachedChat[] =>
+	chatsOf(ourProfileId).filter((chat) => chat.profileId === profileId);
+
 /** What he sent in the chats that are saved here. */
 export const sentBy = ({
 	profileId,
@@ -76,9 +86,9 @@ export const sentBy = ({
 	ourProfileId: number;
 }): FoundNumber[] =>
 	numbersFrom(
-		chatsOf(ourProfileId)
-			.filter((chat) => chat.profileId === profileId)
-			.flatMap(({ messages }) => messages),
+		chatsWith({ profileId, ourProfileId }).flatMap(
+			({ messages }) => messages,
+		),
 	);
 
 export type FoundPhone = FoundNumber & {

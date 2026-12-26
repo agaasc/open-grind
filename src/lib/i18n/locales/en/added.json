@@ -1104,5 +1104,22 @@
 		"album": "Shared album {{number}}",
 		"close": "Close",
 		"none": "He shares no album with you any more."
+	},
+	"socials": {
+		"add": "Add account",
+		"change": "Change account",
+		"remove": "Remove account",
+		"where": "Where",
+		"other": "Other",
+		"field": "Name or link, only you see it",
+		"saveFailed": "Couldn’t save the account",
+		"saved": "{{network}} is saved",
+		"removed": "{{network}} removed",
+		"open": "Open {{network}}",
+		"openLink": "Open link",
+		"copied": "Copied",
+		"copyFailed": "Couldn’t copy it",
+		"sentInChat": "He sent this in your chat",
+		"dismiss": "Don’t save this account"
 	}
 }
