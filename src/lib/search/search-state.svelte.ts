@@ -20,7 +20,6 @@ class SearchState {
 	/** From the date filter of the inbox. */
 	showByDate(): void {
 		this.show("inbox");
-		this.tab = "messages";
 		this.askDate = true;
 	}
 
