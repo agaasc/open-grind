@@ -27,6 +27,7 @@ const draft: MeetingDraft = {
 	at: 1000,
 	people: [],
 	unknownPeople: 0,
+	type: "hookup" as const,
 	protection: "condom",
 	stars: 4,
 	did: { me: ["Topping"], him: ["Oral"], both: ["Kiss"] },
@@ -273,6 +274,33 @@ describe("statuses and meetings", () => {
 			expect(history.statusOf(7)).toBe(status);
 			expect(history.meetingsWith(id)).toHaveLength(1);
 		}
+	});
+
+	it("knows a date and a hi, which have no sexual details", async () => {
+		await history.setUp();
+		const people = [await history.addProfile(theo)];
+		const details = {
+			...{ ...draft, people },
+			did: { me: ["Oral"], him: [], both: ["Coffee"] },
+		};
+		await history.saveMeeting({
+			id: null,
+			draft: { ...details, type: "hi" },
+		});
+		expect(history.meetingsWith(people[0]!)[0]).toMatchObject({
+			...{ type: "hi", protection: null, stars: 0 },
+			did: { me: [], both: [] },
+		});
+		// To say hi is not to have met.
+		expect(history.statusOf(7)).toBeNull();
+		expect(history.factsOf(7).hookedUp).toBe(false);
+		const { id } = history.meetingsWith(people[0]!)[0]!;
+		await history.saveMeeting({ id, draft: { ...details, type: "date" } });
+		expect(history.meetingsWith(people[0]!)[0]).toMatchObject({
+			...{ type: "date", protection: null },
+			did: { me: [], both: ["Coffee"] },
+		});
+		expect(history.statusOf(7)).toBe("met");
 	});
 
 	it("turns a prospective meet into a met one, but leaves dating", async () => {

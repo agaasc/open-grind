@@ -8,10 +8,12 @@
 	import {
 		doerNames,
 		protectionNames,
+		typeNames,
 	} from "#lib/private-history/describe.ts";
 	import { doers, type Meeting } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import Stars from "./Stars.svelte";
+	import TypeIcon from "./TypeIcon.svelte";
 
 	let {
 		meeting,
@@ -65,6 +67,14 @@
 			<Stars stars={meeting.stars} />
 		{/if}
 	</span>
+	{#if meeting.type !== "hookup"}
+		<span
+			class="flex items-center gap-1.5 self-start rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold"
+		>
+			<TypeIcon type={meeting.type} class="size-3.5" />
+			{t(typeNames[meeting.type])}
+		</span>
+	{/if}
 	{#if meeting.protection !== null}
 		<span
 			class={[
@@ -95,7 +105,11 @@
 	{#each doers as doer (doer)}
 		{#if meeting.did[doer].length > 0}
 			<span>
-				<span class="text-muted-foreground">{t(DOERS[doer])}</span>
+				{#if meeting.type === "hookup"}
+					<span class="text-muted-foreground">
+						{t(DOERS[doer])}
+					</span>
+				{/if}
 				<span translate="no">{formatList(meeting.did[doer])}</span>
 			</span>
 		{/if}

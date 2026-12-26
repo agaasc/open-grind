@@ -82,6 +82,10 @@ export type MeetingProtection = z.infer<typeof protectionSchema>;
 export const doers = ["me", "him", "both"] as const;
 export type Doer = (typeof doers)[number];
 
+/** What a meeting was. Only a hookup has protection and sexual details. */
+export const meetingTypes = ["hookup", "date", "hi"] as const;
+export type MeetingType = (typeof meetingTypes)[number];
+
 const tagsSchema = z.array(z.string()).default([]);
 
 export const MAX_STARS = 5;
@@ -89,6 +93,8 @@ export const MAX_STARS = 5;
 export const meetingSchema = z.object({
 	kind: z.literal("meeting"),
 	id: z.string(),
+	/** All of them were hookups before there was a choice. */
+	type: z.enum(meetingTypes).default("hookup"),
 	at: z.number(),
 	people: z.array(z.string()),
 	/** People at a group meeting whom he cannot name. */
@@ -138,6 +144,33 @@ export const DEFAULT_PLACES = [
 	"Other",
 ];
 
+export const DEFAULT_DATE_TAGS = [
+	...["Coffee", "Drinks", "Dinner", "Walk", "Movie", "Party"],
+];
+export const DEFAULT_HI_PLACES = ["Gym", "Bar", "Street", "Event"];
+
+/** Leaves out what does not belong to its type. */
+export function forType<
+	Of extends Pick<Meeting, "type" | "protection" | "stars" | "did">,
+>(meeting: Of): Of {
+	switch (meeting.type) {
+		case "hookup":
+			return meeting;
+		case "date":
+			return {
+				...meeting,
+				protection: null,
+				did: { me: [], him: [], both: meeting.did.both },
+			};
+		case "hi":
+			return {
+				...meeting,
+				...{ protection: null, stars: 0 },
+				did: { me: [], him: [], both: [] },
+			};
+	}
+}
+
 export const settingsSchema = z.object({
 	kind: z.literal("settings"),
 	showOnProfiles: z.boolean().default(true),
@@ -155,6 +188,8 @@ export const settingsSchema = z.object({
 		.array(z.object({ name: z.string(), tags: z.array(z.string()) }))
 		.default(DEFAULT_TAG_GROUPS),
 	places: z.array(z.string()).default(DEFAULT_PLACES),
+	dateTags: z.array(z.string()).default(DEFAULT_DATE_TAGS),
+	hiPlaces: z.array(z.string()).default(DEFAULT_HI_PLACES),
 	updatedAt: z.number().default(0),
 });
 export type PrivateSettings = z.infer<typeof settingsSchema>;

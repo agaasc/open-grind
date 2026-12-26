@@ -59,7 +59,9 @@
 
 	const settings = $derived(privateHistory.settings);
 
-	let editing = $state<"tags" | "places" | null>(null);
+	let editing = $state<"tags" | "places" | "dateTags" | "hiPlaces" | null>(
+		null,
+	);
 	let confirmingErase = $state(false);
 
 	function run(work: Promise<unknown>) {
@@ -175,6 +177,14 @@
 	title: t("added.private.settings.places"),
 	onclick: () => (editing = "places"),
 })}
+{@render row({
+	title: t("added.private.settings.dateTags"),
+	onclick: () => (editing = "dateTags"),
+})}
+{@render row({
+	title: t("added.private.settings.hiPlaces"),
+	onclick: () => (editing = "hiPlaces"),
+})}
 {@render heading(t("added.private.settings.data"))}
 <p class="px-1 text-sm">
 	{t("added.private.settings.counts", {
@@ -205,9 +215,7 @@
 		>
 			<ResponsiveDialog.Header drawerClass="p-0">
 				<ResponsiveDialog.Title>
-					{editing === "places"
-						? t("added.private.settings.places")
-						: t("added.private.settings.tags")}
+					{t(`added.private.settings.${editing ?? "tags"}`)}
 				</ResponsiveDialog.Title>
 			</ResponsiveDialog.Header>
 			<ResponsiveDialog.Body
@@ -215,11 +223,16 @@
 				drawerClass="px-4"
 				dialogClass="-mx-1 px-1"
 			>
-				{#if editing === "places"}
+				{#if editing !== null && editing !== "tags"}
+					{@const list = editing}
 					<NameListEditor
-						names={settings.places}
-						placeholder={t("added.private.settings.addPlace")}
-						onChange={(places) => update({ places })}
+						names={settings[list]}
+						placeholder={t(
+							list === "dateTags"
+								? "added.private.settings.addTag"
+								: "added.private.settings.addPlace",
+						)}
+						onChange={(names) => update({ [list]: names })}
 					/>
 				{:else}
 					{#each settings.tagGroups as { name, tags } (name)}

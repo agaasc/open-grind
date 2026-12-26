@@ -364,9 +364,79 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await expectTitle(page, "Calendar");
 	await expect(details).toContainText("1 meeting this month");
 	await shot(page, "people-5-calendar");
+	const all = details.locator('[data-slot="all-meetings"]');
+	await expect(all).toContainText("All meetings, 1");
+	await page.getByRole("button", { name: "Dates", exact: true }).click();
+	await expect(details).toContainText("0 meetings this month");
+	await expect(all).toHaveCount(0);
+	await page.getByRole("button", { name: "Hookups", exact: true }).click();
+	await expect(all).toContainText("All meetings, 1");
 	await page.getByRole("button", { name: "Previous month" }).click();
 	await expect(details).toContainText("0 meetings this month");
 	expect(uncaught).toEqual([]);
+});
+
+test("logs a date and a hi without sexual details", async ({ page }) => {
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	const add = card(page).first().getByRole("button", { name: "Add meeting" });
+	await add.click();
+	const editor = page.getByRole("dialog", { name: "Add Meeting" });
+	const type = (name: string) =>
+		editor
+			.getByRole("group", { name: "What was it?" })
+			.getByRole("button", { name });
+	await editor.getByRole("button", { name: "Condom", exact: true }).click();
+	await shot(page, "kinds-1-hookup");
+	await type("Date").click();
+	await expect(editor.getByText("Condom", { exact: true })).toHaveCount(0);
+	await expect(editor.getByText("Topping")).toHaveCount(0);
+	await editor.getByRole("button", { name: "Coffee" }).click();
+	await editor.getByRole("button", { name: "Add your own" }).click();
+	await editor.getByRole("textbox", { name: "Add your own" }).fill("Museum");
+	await editor.getByRole("button", { name: "Add", exact: true }).click();
+	await expect(
+		editor.getByRole("button", { name: "Museum" }),
+	).toHaveAttribute("aria-pressed", "true");
+	await shot(page, "kinds-2-date");
+	// Going back finds what was chosen before.
+	await type("Hookup").click();
+	await expect(
+		editor.getByRole("button", { name: "Condom", exact: true }),
+	).toHaveAttribute("aria-pressed", "true");
+	await type("Date").click();
+	await editor.getByRole("button", { name: "Save" }).click();
+	await expect(editor).toBeHidden();
+	await expect(card(page).first()).toContainText("Coffee, Museum");
+	await expect(card(page).first()).not.toContainText("Condom");
+
+	await add.click();
+	await type("Said hi").click();
+	await expect(editor.getByRole("button", { name: /stars/ })).toHaveCount(0);
+	await editor.getByRole("button", { name: "Gym" }).click();
+	await shot(page, "kinds-3-hi");
+	await editor.getByRole("button", { name: "Save" }).click();
+	await expect(editor).toBeHidden();
+	await expect(card(page).first()).toContainText("Met 1 time");
+
+	await add.click();
+	await editor.getByRole("button", { name: "Condom", exact: true }).click();
+	await editor.getByRole("button", { name: "Save" }).click();
+	await expect(editor).toBeHidden();
+	const row = card(page)
+		.first()
+		.getByRole("button", { name: /^Edit meeting/ });
+	await row.filter({ hasText: "Condom" }).click();
+	const edit = page.getByRole("dialog", { name: "Edit Meeting" });
+	await edit.getByRole("button", { name: "Said hi" }).click();
+	await edit.getByRole("button", { name: "Save" }).click();
+	const warning = page.getByRole("alertdialog");
+	await expect(warning).toContainText("Delete the hookup details?");
+	await warning.getByRole("button", { name: "Cancel" }).click();
+	await edit.getByRole("button", { name: "Hookup" }).click();
+	await page.keyboard.press("Escape");
 });
 
 test("filters the grid by the history", async ({ page }) => {

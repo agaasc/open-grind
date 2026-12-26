@@ -1,5 +1,11 @@
 import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
-import type { Body, Doer, MeetingProtection, PersonStatus } from "./model";
+import type {
+	MeetingType,
+	Body,
+	Doer,
+	MeetingProtection,
+	PersonStatus,
+} from "./model";
 import { PrivateHistoryError } from "./store";
 
 export const statusNames = {
@@ -9,6 +15,18 @@ export const statusNames = {
 	notForMe: "added.private.status.notForMe",
 	notIntoMe: "added.private.status.notIntoMe",
 } as const satisfies Record<PersonStatus, PlainMessageKey>;
+
+export const typeNames = {
+	hookup: "added.private.type.hookup",
+	date: "added.private.type.date",
+	hi: "added.private.type.hi",
+} as const satisfies Record<MeetingType, PlainMessageKey>;
+
+export const typePlurals = {
+	hookup: "added.private.type.hookups",
+	date: "added.private.type.dates",
+	hi: "added.private.type.his",
+} as const satisfies Record<MeetingType, PlainMessageKey>;
 
 export const bodyNames = {
 	size: {

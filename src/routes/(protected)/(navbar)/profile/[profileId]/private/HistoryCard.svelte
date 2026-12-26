@@ -29,6 +29,7 @@
 		person === null ? [] : privateHistory.meetingsWith(person.id),
 	);
 	const average = $derived(averageStars(meetings));
+	const met = $derived(meetings.filter(({ type }) => type !== "hi").length);
 	// Someone who was never met only gets the card once he has a status for it.
 	const shown = $derived(
 		meetings.length > 0 || (person !== null && person.status !== null),
@@ -101,9 +102,9 @@
 				{/if}
 				{#if meetings[0]}
 					<span>
-						{t("added.private.history.met", {
-							count: meetings.length,
-						})}
+						{met > 0
+							? t("added.private.history.met", { count: met })
+							: t("added.private.history.onlyHi")}
 					</span>
 					<span class="text-muted-foreground">
 						{t("added.private.history.last", {

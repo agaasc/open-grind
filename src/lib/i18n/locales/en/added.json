@@ -169,7 +169,8 @@
 			"edit": "Edit meeting on {{date}}",
 			"showAll": "Show all {{total}} meetings",
 			"since": "Since {{date}}",
-			"last": "Last on {{date}}"
+			"last": "Last on {{date}}",
+			"onlyHi": "Only said hi so far"
 		},
 		"stars": {
 			"a11y": {
@@ -194,7 +195,7 @@
 		"meeting": {
 			"new": "Add Meeting",
 			"edit": "Edit Meeting",
-			"description": "Date, protection, rating, and what you did",
+			"description": "What it was, when, and where",
 			"stars": "How was it?",
 			"when": "When",
 			"where": "Where",
@@ -271,7 +272,9 @@
 			"eraseDialog": {
 				"title": "Delete the whole Hookup Journal?",
 				"description": "Every status, rating, and meeting on this device is deleted. This can’t be undone."
-			}
+			},
+			"dateTags": "What we did on dates",
+			"hiPlaces": "Places for “Said hi”"
 		},
 		"cover": {
 			"title": "Locked",
@@ -428,6 +431,26 @@
 			"new": "New photo",
 			"use": "Use photo {{number}}",
 			"useGrindr": "Use his Grindr photo"
+		},
+		"type": {
+			"title": "What was it?",
+			"hookup": "Hookup",
+			"date": "Date",
+			"hi": "Said hi",
+			"hookups": "Hookups",
+			"dates": "Dates",
+			"his": "Said hi",
+			"did": "What we did",
+			"own": "Add your own",
+			"add": "Add",
+			"list": "All meetings, {{total}}",
+			"dateNote": "Protection and sexual details are only for hookups. Change it to Hookup if it became one.",
+			"hiNote": "He does not count as met.",
+			"loss": {
+				"title": "Delete the hookup details?",
+				"description": "Protection and what you did belong to a hookup. They are deleted when you save this as something else.",
+				"confirm": "Delete and save"
+			}
 		}
 	},
 	"archive": {
