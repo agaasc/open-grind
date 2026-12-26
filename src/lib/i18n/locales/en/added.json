@@ -495,6 +495,26 @@
 				"photo": "Your photo {{number}}",
 				"video": "Your video {{number}}"
 			}
+		},
+		"who": {
+			"title": "Who was it?",
+			"filter": "Without a profile",
+			"meeting": "Your meeting on {{date}} at {{time}}",
+			"meetings_one": "{{count}} meeting without a profile",
+			"meetings_other": "{{count}} meetings without a profile",
+			"found_one": "You chatted with {{count}} person that day, and both of you wrote.",
+			"found_other": "You chatted with {{count}} people that day, and both of you wrote. The closest to the time of the meeting comes first.",
+			"nobody": "No chat that day in which both of you wrote.",
+			"nobodyAround": "No chat in those three days in which both of you wrote.",
+			"stillLoading": "Your older chats are still being saved, so someone may be missing.",
+			"messages_one": "{{count}} message",
+			"messages_other": "{{count}} messages",
+			"onMeetings": "{{some}} of {{total}} meetings",
+			"otherAccount": "other account",
+			"inJournal": "already in your journal",
+			"around": "Also the day before and after",
+			"onlyThatDay": "Only that day",
+			"none": "None of them"
 		}
 	},
 	"archive": {

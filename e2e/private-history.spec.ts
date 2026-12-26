@@ -630,6 +630,90 @@ test("shows what he keeps of someone right on the profile", async ({
 	await expect(page.locator(".pswp")).toHaveCount(0);
 });
 
+test("finds who a meeting was with, among the chats of that day", async ({
+	page,
+}) => {
+	await page.evaluate(() => {
+		const { __TAURI_INTERNALS__: native } = window as unknown as {
+			__TAURI_INTERNALS__: {
+				invoke: (cmd: string, args?: unknown) => Promise<unknown>;
+			};
+		};
+		const others = native.invoke;
+		const now = Date.now();
+		const chat = (id: number, name: string, minutes: number) => ({
+			account: 42,
+			record: {
+				...{ kind: "chat", id: `42:${id}`, name, profileId: id },
+				...{
+					photo: null,
+					lastActivity: now,
+					headAt: now,
+					syncedTo: now,
+				},
+				...{ olderKey: null, complete: true },
+				messages: [0, 1].map((index) => ({
+					id: `${id}:${index}`,
+					at: now - (minutes + index) * 60_000,
+					mine: index === 0,
+					text: "See you",
+				})),
+			},
+		});
+		const held = [chat(700001, "Marco", 45), chat(700002, "Nico", 20)];
+		native.invoke = (cmd, args) =>
+			cmd === "old_chats_load"
+				? Promise.resolve(
+						new TextEncoder().encode(JSON.stringify(held)).buffer,
+					)
+				: others(cmd, args);
+	});
+	await turnOn(page);
+	await page.goBack();
+	await page.goBack();
+	await page.locator('a[href="/settings/history"]').click();
+	await expectTitle(page, "People I Met");
+	await page
+		.getByRole("button", { name: "Add someone not on Grindr" })
+		.click();
+	await page.getByRole("textbox", { name: "Name" }).fill("Someone");
+	await page.getByRole("button", { name: "Save" }).click();
+	await expectTitle(page, "Details");
+	await page.waitForTimeout(500);
+	const details = page.locator("main:not([inert])");
+	await details.getByRole("button", { name: "Add meeting" }).click();
+	const editor = page.getByRole("dialog", { name: "Add Meeting" });
+	await editor.getByRole("button", { name: "Add people" }).click();
+	await editor.getByRole("button", { name: "One more" }).click();
+	await editor.getByRole("button", { name: "Who was it?" }).click();
+	const inside = editor.locator('[data-slot="who-was-it"]');
+	await inside.scrollIntoViewIfNeeded();
+	await shot(page, "who-1-editor");
+	await inside.getByRole("button", { name: /Marco/ }).click();
+	await expect(
+		editor.getByRole("button", { name: "Remove Marco" }),
+	).toBeVisible();
+	await editor.getByRole("button", { name: "Save" }).click();
+	await expect(editor).toBeHidden();
+	await shot(page, "who-2-person");
+	await details.getByRole("button", { name: "Who was it?" }).click();
+	const sheet = page.getByRole("dialog", { name: "Who was it?" });
+	const people = sheet.locator("li");
+	await expect(people.filter({ hasText: "Nico" })).toHaveCount(1);
+	// He was there too, so it can not have been him.
+	await expect(people.filter({ hasText: "Marco" })).toHaveCount(0);
+	await shot(page, "who-3-list");
+	await sheet.getByRole("button", { name: "Also the day before" }).click();
+	await sheet.getByRole("button", { name: /Nico/ }).click();
+	await expect(sheet).toBeHidden();
+	await expect(
+		details.getByRole("link", { name: /Open .*profile/ }),
+	).toBeVisible();
+	await expect(
+		details.getByRole("button", { name: "Who was it?" }),
+	).toHaveCount(0);
+});
+
 test("filters the grid by the history", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);

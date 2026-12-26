@@ -31,6 +31,7 @@
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import LinkProfile from "./LinkProfile.svelte";
+	import WhoWasIt from "./WhoWasIt.svelte";
 	import PersonPhone from "./PersonPhone.svelte";
 	import PersonPicture from "./PersonPicture.svelte";
 
@@ -134,6 +135,7 @@
 		</div>
 		{#if person.profileId === null}
 			<LinkProfile {personId} />
+			<WhoWasIt {personId} {meetings} />
 		{:else}
 			<Button
 				variant="secondary"

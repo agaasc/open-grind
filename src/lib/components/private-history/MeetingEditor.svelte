@@ -1,4 +1,5 @@
 <script lang="ts">
+	import QuestionIcon from "phosphor-svelte/lib/QuestionIcon";
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 	import { untrack } from "svelte";
 	import { toast } from "svelte-sonner";
@@ -27,12 +28,16 @@
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
-	import type { MeetingDraft } from "#lib/private-history/private-history-state.svelte.ts";
+	import type {
+		MeetingDraft,
+		ProfileOfPerson,
+	} from "#lib/private-history/private-history-state.svelte.ts";
 	import {
 		fromLocalInput,
 		toLocalInput,
 	} from "#lib/private-history/local-time.ts";
 	import GrowingChips from "./GrowingChips.svelte";
+	import WhoWasItList from "./WhoWasItList.svelte";
 	import TypeIcon from "./TypeIcon.svelte";
 	import PeoplePicker from "./PeoplePicker.svelte";
 	import TagPicker from "./TagPicker.svelte";
@@ -90,6 +95,7 @@
 		if (!open) return;
 		untrack(() => {
 			had = {};
+			asking = false;
 			original = start();
 			draft = original;
 		});
@@ -150,6 +156,23 @@
 				console.error(error);
 				toast.error(t("added.private.errors.saveFailed"));
 			});
+
+	let asking = $state(false);
+	/** One of those he could not name turns out to be from a chat. */
+	async function addKnown(profile: ProfileOfPerson) {
+		asking = false;
+		try {
+			const id = await privateHistory.addProfile(profile);
+			if (draft.people.includes(id)) return;
+			change({
+				people: [...draft.people, id],
+				unknownPeople: Math.max(0, draft.unknownPeople - 1),
+			});
+		} catch (error) {
+			console.error(error);
+			toast.error(t("added.private.errors.saveFailed"));
+		}
+	}
 
 	const change = (part: Partial<MeetingDraft>) =>
 		(draft = { ...draft, ...part });
@@ -321,8 +344,38 @@
 				<PeoplePicker
 					people={draft.people}
 					unknownPeople={draft.unknownPeople}
-					onChange={change}
+					onChange={(part) => {
+						if (part.unknownPeople === 0) asking = false;
+						change(part);
+					}}
 				/>
+				{#if draft.unknownPeople > 0}
+					{#if asking}
+						<section
+							aria-label={t("added.private.who.title")}
+							class="flex flex-col gap-2 rounded-2xl border p-3"
+						>
+							<h3 class="text-sm font-medium">
+								{t("added.private.who.title")}
+							</h3>
+							<WhoWasItList
+								meetings={[draft.at]}
+								present={draft.people}
+								disabled={saving}
+								onchoose={(profile) => void addKnown(profile)}
+								onnone={() => (asking = false)}
+							/>
+						</section>
+					{:else}
+						<Button
+							variant="secondary"
+							onclick={() => (asking = true)}
+						>
+							<QuestionIcon weight="bold" />
+							{t("added.private.who.title")}
+						</Button>
+					{/if}
+				{/if}
 				{#if draft.type === "hookup"}
 					<TagPicker
 						several={draft.people.length + draft.unknownPeople > 1}
