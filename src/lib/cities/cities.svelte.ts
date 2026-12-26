@@ -2,6 +2,7 @@ import {
 	preferencesSnapshot,
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
+import type { NamedProfile } from "./everyone";
 import type { Cities, City, CityChoice } from "./model";
 
 /** Until the app is opened again, like the other filters. */
@@ -19,14 +20,29 @@ export async function setCity({
 	profile,
 	city,
 }: {
-	profile: { profileId: number; name: string | null; photo: string | null };
+	profile: NamedProfile;
 	city: City | null;
 }): Promise<void> {
-	const { profileId, name, photo } = profile;
+	await setCityForAll({ people: [profile], city });
+}
+
+export async function setCityForAll({
+	people,
+	city,
+}: {
+	people: readonly NamedProfile[];
+	city: City | null;
+}): Promise<void> {
+	const at = Date.now();
 	await setPreferences({
 		cities: {
 			...cities(),
-			[profileId]: { city, name, photo, at: Date.now() },
+			...Object.fromEntries(
+				people.map(({ profileId, name, photo }) => [
+					profileId,
+					{ city, name, photo, at },
+				]),
+			),
 		},
 	});
 }

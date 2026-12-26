@@ -5,8 +5,10 @@
 	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import AgeQuickFilter from "#lib/components/filters/age/AgeQuickFilter.svelte";
 	import PositionQuickFilter from "#lib/components/filters/position/PositionQuickFilter.svelte";
-	import { cityFilter } from "#lib/cities/cities.svelte.ts";
+	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
+	import { peopleForCity } from "#lib/cities/everyone.ts";
 	import CityChip from "#lib/components/cities/CityChip.svelte";
+	import CityForEveryone from "#lib/components/cities/CityForEveryone.svelte";
 	import CityQuickFilter from "#lib/components/cities/CityQuickFilter.svelte";
 	import { textsChoices } from "#lib/chat/texts-filter.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
@@ -38,6 +40,7 @@
 	const units = $derived(preferencesSnapshot().units);
 	const distance = $derived(preferencesSnapshot().gridDistance ?? null);
 	let cityOpen = $state(false);
+	let cityForAllOpen = $state(false);
 	let textsOpen = $state(false);
 	let historyOpen = $state(false);
 
@@ -104,7 +107,13 @@
 	bind:open={cityOpen}
 	choice={cityFilter.grid}
 	onapply={(choice) => (cityFilter.grid = choice)}
+	onforall={() => (cityForAllOpen = true)}
+	withoutCity={cityOpen
+		? peopleForCity({ profiles: gridState.profiles, cities: cities() })
+				.people.length
+		: 0}
 />
+<CityForEveryone bind:open={cityForAllOpen} profiles={gridState.profiles} />
 {#if privateHistory.open}
 	<QuickFilterButton
 		active={filtersHistory(privateHistory.gridFilter)}

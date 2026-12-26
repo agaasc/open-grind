@@ -89,3 +89,45 @@ test("gives a profile a city, and filters Browse and the inbox by it", async ({
 	await shot(page, "6-inbox");
 	expect(uncaught).toEqual([]);
 });
+
+test("gives everyone in Browse without a city the same one", async ({
+	page,
+}) => {
+	await installTauriShim(page, { platform: "ios" });
+	await seedPreferences(page, {
+		preferences: {
+			cities: {
+				"7": { city: berlin, at: 1, name: "Max", photo: null },
+				"8": { city: athens, at: 1, name: "Nikos", photo: null },
+			},
+		},
+	});
+	await openGrid(page);
+	const city = page.getByRole("button", { name: "City", exact: true });
+	await city.click();
+	const drawer = page.getByRole("dialog");
+	const everyone = drawer.getByRole("button", { name: /^Set city for/ });
+	const count = Number(/(\d+) pe/.exec(await everyone.innerText())?.[1]);
+	expect(count).toBeGreaterThan(3);
+	await shot(page, "7-entry");
+	await everyone.click();
+	await expect(
+		drawer.getByText("Nearest to where you are now"),
+	).toBeVisible();
+	await drawer.getByRole("button", { name: "Search another city" }).click();
+	await page.getByRole("searchbox").last().fill("berl");
+	await page
+		.locator('[data-slot="city-results"]')
+		.getByRole("button", { name: /Berlin Germany/ })
+		.click();
+	await expect(drawer.getByText(`${count} people get Berlin`)).toBeVisible();
+	await shot(page, "8-choose");
+	await drawer.getByRole("button", { name: /^Set for/ }).click();
+	await expect(
+		page.getByText(`Berlin is set for ${count} people`),
+	).toBeVisible();
+	await shot(page, "9-done");
+	await page.getByRole("button", { name: "Undo" }).click();
+	await city.click();
+	await expect(everyone).toContainText(`${count} people within 10 km`);
+});
