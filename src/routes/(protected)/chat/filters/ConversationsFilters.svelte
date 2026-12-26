@@ -4,6 +4,7 @@
 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
 	import QuickFilterToggle from "#lib/components/filters/QuickFilterToggle.svelte";
 	import { albumAccess } from "#lib/albums/album-access.svelte.ts";
+	import { blockedChats } from "#lib/blocked-chats/blocked-chats.svelte.ts";
 	import { cityFilter } from "#lib/cities/cities.svelte.ts";
 	import CityChip from "#lib/components/cities/CityChip.svelte";
 	import CityQuickFilter from "#lib/components/cities/CityQuickFilter.svelte";
@@ -45,6 +46,8 @@
 		"city",
 		"albums",
 		"date",
+		"blockedByUs",
+		"blockedByThem",
 		...(privateHistory.open ? (["history"] as const) : []),
 		"unread",
 		"online",
@@ -134,6 +137,19 @@
 		>
 			{t("added.search.date.button")}
 		</QuickFilterButton>
+		<div class="flex w-fit items-center">
+			{#each [["us", "blockedByUs"], ["them", "blockedByThem"]] as const as [by, chip] (by)}
+				<QuickFilterToggle
+					bind:pressed={
+						() => blockedChats.choice === by,
+						(on) => blockedChats.choose(on ? by : null)
+					}
+					{@attach chips.item(chip)}
+				>
+					{t(`added.blockedChats.${by}`)}
+				</QuickFilterToggle>
+			{/each}
+		</div>
 		{#if privateHistory.open}
 			<QuickFilterButton
 				active={filtersHistory(privateHistory.inboxFilter)}

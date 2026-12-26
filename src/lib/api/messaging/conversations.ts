@@ -1,7 +1,7 @@
 import z from "zod";
 
 import { fetchRest } from "#lib/api/transport.ts";
-import { noteChatChange } from "#lib/chat-cache/changes.ts";
+import { markDeletedHere, noteChatChange } from "#lib/chat-cache/changes.ts";
 import {
 	type Conversation,
 	conversationEntrySchema,
@@ -54,6 +54,7 @@ export async function deleteConversationForMe({
 }: {
 	conversationId: Conversation["data"]["conversationId"];
 }) {
+	markDeletedHere(conversationId);
 	const answer = await fetchRest(`/v4/chat/conversation/${conversationId}`, {
 		method: "DELETE",
 	}).then((res) => res.assertOk());

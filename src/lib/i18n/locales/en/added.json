@@ -935,7 +935,8 @@
 		"hide": "Hide",
 		"more": "Show more",
 		"profile": "Saved profile",
-		"profileFrom": "As it was on {{date}}. This is a copy on this device, so he does not see that you look at it."
+		"profileFrom": "As it was on {{date}}. This is a copy on this device, so he does not see that you look at it.",
+		"one": "Saved Chat"
 	},
 	"textsFilter": {
 		"title": "Chats",
@@ -1201,5 +1202,14 @@
 		"apply_other": "Set for {{count}} people",
 		"done_one": "{{city}} is set for {{count}} person",
 		"done_other": "{{city}} is set for {{count}} people"
+	},
+	"blockedChats": {
+		"us": "I blocked",
+		"them": "Blocked me",
+		"note": "Saved copies to read. You can’t write to them.",
+		"checking": "Checking with Grindr…",
+		"noneUs": "No saved chats with people you blocked",
+		"noneThem": "No saved chats with people who blocked you",
+		"readOnly": "You can only read this chat, it is a saved copy."
 	}
 }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "#lib/api/api-error.ts";
-import { noteChatChange } from "./changes";
+import { markDeletedHere, noteChatChange } from "./changes";
 import { ChatCacheState } from "./chat-cache-state.svelte";
 import { Pacer } from "./pace";
 import type { CachedChat, CacheState } from "./model";
@@ -12,7 +12,9 @@ const {
 	getConversationMessages,
 	ConversationUnavailableError,
 	readProfile,
+	wsHandlers,
 } = vi.hoisted(() => ({
+	wsHandlers: new Map<string, (event: { payload: unknown }) => void>(),
 	readProfile: vi.fn(),
 	getConversations: vi.fn(),
 	getConversationMessages: vi.fn(),
@@ -29,7 +31,16 @@ vi.mock("#lib/ws.svelte.ts", () => ({
 	chatV1ConversationDeleteEventSchema: {},
 	chatV1MessageSentEventSchema: {},
 	stopListening: () => {},
-	ws: { on: () => Promise.resolve(() => {}) },
+	ws: {
+		on: (
+			type: string,
+			_schema: unknown,
+			handler: (event: { payload: unknown }) => void,
+		) => {
+			wsHandlers.set(type, handler);
+			return Promise.resolve(() => {});
+		},
+	},
 }));
 
 const US = 1;
@@ -157,6 +168,7 @@ function open(
 		paused?: boolean;
 		visible?: () => boolean;
 		media?: () => boolean;
+		keepClosed?: (chat: CachedChat) => Promise<void>;
 	} = {},
 ) {
 	const cache = new ChatCacheState({
@@ -331,9 +343,9 @@ describe("later starts", () => {
 });
 
 describe("changes while the app runs", () => {
-	async function synced() {
+	async function synced(options: Parameters<typeof open>[1] = {}) {
 		const { store, chats } = memoryStore();
-		const cache = open(store);
+		const cache = open(store, options);
 		await cache.sync();
 		return { cache, chats };
 	}
@@ -372,6 +384,25 @@ describe("changes while the app runs", () => {
 		expect(idsOf(cache, "b")).toEqual(["b-3", "b-2", "b-1"]);
 		expect(cache.chat("c")).toBeUndefined();
 		await vi.waitFor(() => expect(chats.has("c")).toBe(false));
+	});
+
+	it("keeps a copy before Grindr takes a chat away, not of his own deletes", async () => {
+		const stored: boolean[] = [];
+		const keepClosed = vi.fn((chat: CachedChat) => {
+			stored.push(chats.has(chat.id));
+			return Promise.resolve();
+		});
+		const { cache, chats } = await synced({ keepClosed });
+		const takeAway = (...conversationIds: string[]) =>
+			wsHandlers.get("chat.v1.conversation.delete")!({
+				payload: { conversationIds },
+			});
+		markDeletedHere("b");
+		takeAway("b", "c", "unknown");
+		await vi.waitFor(() => expect(chats.has("c")).toBe(false));
+		expect(cache.chat("b")).toBeUndefined();
+		expect(keepClosed.mock.calls.map(([{ id }]) => id)).toEqual(["c"]);
+		expect(stored).toEqual([true]);
 	});
 });
 

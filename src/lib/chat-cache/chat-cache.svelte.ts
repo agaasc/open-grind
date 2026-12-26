@@ -8,6 +8,7 @@ import {
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
 import { reconciler } from "#lib/util/reconcile.ts";
+import { keepClosedChat } from "#lib/blocked-chats/keep-closed.ts";
 import { ChatCacheState } from "./chat-cache-state.svelte";
 import { nativeChatCacheStore } from "./store";
 
@@ -20,6 +21,7 @@ const getOrCreate = accountScoped(
 			store: nativeChatCacheStore(ourProfileId),
 			paused: preferencesSnapshot().chatCachePaused,
 			media: () => preferencesSnapshot().chatCacheMedia,
+			keepClosed: (chat) => keepClosedChat({ ourProfileId, chat }),
 		}),
 );
 
