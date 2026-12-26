@@ -8,11 +8,13 @@ const api = vi.hoisted(() => ({
 	updateOwnProfile: vi.fn(),
 }));
 
+const { uploadCopy } = vi.hoisted(() => ({ uploadCopy: vi.fn() }));
 vi.mock("#lib/api/users/profiles.ts", () => api);
+vi.mock("./copies", () => ({ uploadCopy }));
 
 import { ProfileModerationError } from "#lib/api/users/profile-moderation.ts";
 import { type Profile, SexualPosition } from "#lib/model/users/profiles.ts";
-import { gridFor, looksOf } from "./model";
+import { gridFor, isWorn, looksOf, restOf, withUploaded } from "./model";
 import { wear, wornWithoutTrouble } from "./wear";
 
 const APPROVED = 1;
@@ -96,7 +98,9 @@ describe("changing the profile to a mood", () => {
 			cacheProfileId: 7,
 			mediaHashes: ["c", "d", "a"],
 		});
-		expect(result.photos).toEqual({ ok: true, gone: 1, inReview: 1 });
+		expect(result.photos).toEqual({
+			...{ ok: true, gone: 1, inReview: 1, refused: 0 },
+		});
 		expect(wornWithoutTrouble(result)).toBe(false);
 		expect(api.updateOwnProfile).not.toHaveBeenCalled();
 	});
@@ -106,7 +110,9 @@ describe("changing the profile to a mood", () => {
 			profileId: 7,
 			looks: { ...looks, photos: ["gone"] },
 		});
-		expect(gone.photos).toEqual({ ok: false, gone: 1, inReview: 0 });
+		expect(gone.photos).toEqual({
+			...{ ok: false, gone: 1, inReview: 0, refused: 0 },
+		});
 		await wear({
 			profileId: 7,
 			looks: { ...looks, photos: [], aboutMe: "New" },
@@ -126,6 +132,60 @@ describe("changing the profile to a mood", () => {
 		expect(result.texts).toEqual({ ok: false, rejected });
 		expect(api.saveProfilePhotos).toHaveBeenCalledOnce();
 		expect(result.before).toEqual(looks);
+	});
+});
+
+describe("the whole profile of another account", () => {
+	const older = { ...profile, age: 38, height: 182, aboutMe: "Old me" };
+	const whole = {
+		...{ ...looksOf(older), rest: restOf(older), photos: ["x", "y"] },
+		copies: { x: "XX", y: "YY" },
+	};
+
+	it("brings its details and uploads its photos, once", async () => {
+		uploadCopy.mockImplementation((copy: string) =>
+			Promise.resolve({ mediaHash: `new-${copy}`, pending: true }),
+		);
+		const result = await wear({ profileId: 7, looks: whole });
+		const [{ profile: sent }] = api.updateOwnProfile.mock.calls[0] as [
+			{ profile: Record<string, unknown> },
+		];
+		expect(sent).toMatchObject({ age: 38, height: 182, aboutMe: "Old me" });
+		expect(api.saveProfilePhotos).toHaveBeenCalledWith({
+			...{ cacheProfileId: 7, mediaHashes: ["new-XX", "new-YY"] },
+		});
+		expect(result.uploaded).toEqual({ x: "new-XX", y: "new-YY" });
+		expect(result.photos).toMatchObject({ ok: true, inReview: 2 });
+		// To go back to what this account had before.
+		expect(result.before.rest).toMatchObject({ age: 40, height: 180 });
+
+		const mood = withUploaded(
+			{ ...whole, id: "m", name: "Me" },
+			result.uploaded,
+		);
+		expect(mood.photos).toEqual(["new-XX", "new-YY"]);
+		expect(mood.copies).toEqual({ "new-XX": "XX", "new-YY": "YY" });
+		const { medias } = older;
+		expect(
+			isWorn({
+				looks: { ...mood, photos: ["a", "b"] },
+				profile: { ...older, medias },
+			}),
+		).toBe(true);
+		expect(isWorn({ looks: mood, profile })).toBe(false);
+	});
+
+	it("goes on without a photo that Grindr does not take", async () => {
+		uploadCopy
+			.mockRejectedValueOnce(new Error("no"))
+			.mockResolvedValue({ mediaHash: "n", pending: false });
+		const { photos } = await wear({ profileId: 7, looks: whole });
+		expect(photos).toEqual({
+			...{ ok: true, gone: 0, inReview: 0, refused: 1 },
+		});
+		expect(api.saveProfilePhotos).toHaveBeenCalledWith({
+			...{ cacheProfileId: 7, mediaHashes: ["n"] },
+		});
 	});
 });
 

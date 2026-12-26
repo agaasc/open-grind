@@ -1,6 +1,24 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
 
-import { mergeStamped, readStamped, stampChanges } from "./settings";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { preferences } = vi.hoisted(() => ({
+	preferences: { moods: {} as Record<string, unknown>, stayOnline: true },
+}));
+vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+	preferencesSnapshot: () => ({
+		...current,
+		...structuredClone(preferences),
+	}),
+	setPreferences: vi.fn(),
+}));
+
+import {
+	mergeStamped,
+	ownSettings,
+	readStamped,
+	stampChanges,
+} from "./settings";
 
 const current = {
 	accentColor: null,
@@ -57,5 +75,21 @@ describe("shared settings", () => {
 		expect(readStamped('{"units":1}')).toEqual({});
 		expect(readStamped('{"geohash":{"value":"x","at":1}}')).toEqual({});
 		expect(readStamped(null)).toEqual({});
+	});
+});
+
+describe("moods", () => {
+	beforeEach(() => localStorage.clear());
+
+	it("never lie readable in the notes, yet a change is still seen", () => {
+		preferences.moods = { "1": [{ aboutMe: "In charge" }] };
+		expect(ownSettings(10).moods?.at).toBe(0);
+		expect(JSON.stringify({ ...localStorage })).not.toContain("charge");
+		expect(ownSettings(20).moods).toEqual({
+			...{ value: preferences.moods, at: 0 },
+		});
+		preferences.moods = { "1": [{ aboutMe: "Relaxed" }] };
+		expect(ownSettings(30).moods?.at).toBe(30);
+		expect(ownSettings(40).moods?.at).toBe(30);
 	});
 });

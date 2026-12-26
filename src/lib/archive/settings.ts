@@ -79,20 +79,42 @@ export function mergeStamped(
 	return merged;
 }
 
+/**
+ * Moods are encrypted on this device, so this note, which is not, only has a
+ * number that changes with them.
+ */
+function noted(settings: StampedSettings): StampedSettings {
+	const { moods } = settings;
+	return moods === undefined
+		? settings
+		: { ...settings, moods: { ...moods, value: fingerprint(moods.value) } };
+}
+
+function fingerprint(value: unknown): string {
+	const text = JSON.stringify(value) ?? "";
+	let [a, b] = [0x811c9dc5, 0x1000193];
+	for (let index = 0; index < text.length; index++) {
+		const code = text.charCodeAt(index);
+		a = Math.imul(a ^ code, 2654435761);
+		b = Math.imul(b ^ code, 1597334677);
+	}
+	return `${text.length}.${a >>> 0}.${b >>> 0}`;
+}
+
 function remember(settings: StampedSettings): void {
 	try {
-		localStorage.setItem(MEMORY, JSON.stringify(settings));
+		localStorage.setItem(MEMORY, JSON.stringify(noted(settings)));
 	} catch (error) {
 		console.error(error);
 	}
 }
 
 export function ownSettings(now = Date.now()): StampedSettings {
-	const settings = stampChanges({
-		current: preferencesSnapshot(),
-		seen: readStamped(localStorage.getItem(MEMORY)),
-		now,
-	});
+	const current = preferencesSnapshot();
+	const seen = readStamped(localStorage.getItem(MEMORY));
+	if (seen.moods?.value === fingerprint(current.moods))
+		seen.moods.value = current.moods;
+	const settings = stampChanges({ current, seen, now });
 	remember(settings);
 	return settings;
 }
@@ -122,3 +144,12 @@ export async function adoptSettings(
 	remember(accepted);
 	return accepted;
 }
+
+/** An older version noted the moods themselves. */
+function forgetNotedMoods(): void {
+	if (typeof localStorage === "undefined") return;
+	const seen = readStamped(localStorage.getItem(MEMORY));
+	if (seen.moods !== undefined && typeof seen.moods.value !== "string")
+		remember(seen);
+}
+forgetNotedMoods();
