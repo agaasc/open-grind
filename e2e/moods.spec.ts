@@ -38,6 +38,10 @@ test("prepares moods, edits one, and changes the profile to it", async ({
 		.getByRole("textbox", { name: "About me" })
 		.fill("In charge today. Tell me what you like.");
 	await shot(page, "3-edit");
+	await form
+		.getByRole("switch", { name: /Set the Browse filters/ })
+		.scrollIntoViewIfNeeded();
+	await shot(page, "3b-grid");
 	await form.getByRole("button", { name: "Save mood" }).click();
 
 	await moods.getByRole("button", { name: "Top" }).click();
@@ -45,5 +49,18 @@ test("prepares moods, edits one, and changes the profile to it", async ({
 	await page.getByRole("button", { name: "Use Top now" }).click();
 	await expect(page.getByText("On your profile now")).toBeVisible();
 	await shot(page, "4-used");
+	await expect(page.locator('[data-slot="mood-grid"]')).toContainText(
+		"Bottom",
+	);
+	await page.getByRole("link", { name: "Browse", exact: true }).click();
+	await page.getByRole("button", { name: "Position", exact: true }).click();
+	const positions = page.getByRole("dialog", { name: "Position" });
+	await expect(
+		positions.getByRole("button", { name: "Bottom", exact: true }),
+	).toHaveAttribute("data-state", "on");
+	await expect(
+		positions.getByRole("button", { name: "Top", exact: true }),
+	).toHaveAttribute("data-state", "off");
+	await shot(page, "5-browse");
 	expect(uncaught).toEqual([]);
 });

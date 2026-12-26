@@ -1,5 +1,9 @@
 import z from "zod";
 
+import {
+	FilterPosition,
+	gridSearchFiltersSchema,
+} from "#lib/model/browse/grid/filters.ts";
 import type { ProfileUpdate } from "#lib/api/users/profiles.ts";
 import type { Profile } from "#lib/model/users/profiles.ts";
 import { deepEqual } from "#lib/util/deep-equal.ts";
@@ -15,15 +19,45 @@ const looksSchema = z.object({
 });
 export type Looks = z.infer<typeof looksSchema>;
 
+/** Who the grid shows in a mood. Its other filters stay as they are. */
+const gridSchema = gridSearchFiltersSchema.pick({
+	positionEnabled: true,
+	positions: true,
+	ageEnabled: true,
+	age: true,
+});
+export type MoodGrid = z.infer<typeof gridSchema>;
+
 export const moodSchema = looksSchema.extend({
 	id: z.string(),
 	name: z.string(),
+	/** Absent when the mood leaves the filters of the grid alone. */
+	grid: gridSchema.optional(),
 });
 export type Mood = z.infer<typeof moodSchema>;
 
 /** The moods of each account, by its profile. */
 export const moodsSchema = z.record(z.string(), z.array(moodSchema));
 export type Moods = z.infer<typeof moodsSchema>;
+
+/** Who usually fits, as a start to change. */
+export function gridFor(sexualPosition: number | null): MoodGrid {
+	const { Top, VersTop, Versatile, VersBottom, Bottom, Side } =
+		FilterPosition;
+	const FITS: Record<number, MoodGrid["positions"]> = {
+		[Bottom]: [Top, VersTop, Versatile],
+		[VersBottom]: [Top, VersTop, Versatile],
+		[Versatile]: [VersTop, Versatile, VersBottom],
+		[VersTop]: [Versatile, VersBottom, Bottom],
+		[Top]: [Versatile, VersBottom, Bottom],
+		[Side]: [Side],
+	};
+	const positions = FITS[sexualPosition ?? -1] ?? [];
+	return gridSchema.parse({
+		positionEnabled: positions.length > 0,
+		positions,
+	});
+}
 
 export const LONGEST_MOOD_NAME = 20;
 

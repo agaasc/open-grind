@@ -11,8 +11,8 @@ const api = vi.hoisted(() => ({
 vi.mock("#lib/api/users/profiles.ts", () => api);
 
 import { ProfileModerationError } from "#lib/api/users/profile-moderation.ts";
-import type { Profile } from "#lib/model/users/profiles.ts";
-import { looksOf } from "./model";
+import { type Profile, SexualPosition } from "#lib/model/users/profiles.ts";
+import { gridFor, looksOf } from "./model";
 import { wear, wornWithoutTrouble } from "./wear";
 
 const APPROVED = 1;
@@ -126,5 +126,18 @@ describe("changing the profile to a mood", () => {
 		expect(result.texts).toEqual({ ok: false, rejected });
 		expect(api.saveProfilePhotos).toHaveBeenCalledOnce();
 		expect(result.before).toEqual(looks);
+	});
+});
+
+it("starts with the positions that fit", () => {
+	expect(gridFor(SexualPosition.Bottom).positions).toContain(
+		SexualPosition.Top,
+	);
+	expect(gridFor(SexualPosition.Top).positions).toContain(
+		SexualPosition.Bottom,
+	);
+	expect(gridFor(null)).toMatchObject({
+		positionEnabled: false,
+		ageEnabled: false,
 	});
 });

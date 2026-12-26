@@ -240,6 +240,12 @@ export interface Messages {
 	"added.moods.empty.startHint": undefined;
 	"added.moods.empty.title": undefined;
 	"added.moods.fromProfile": undefined;
+	"added.moods.grid.apply": undefined;
+	"added.moods.grid.description": undefined;
+	"added.moods.grid.everyone": undefined;
+	"added.moods.grid.on": undefined;
+	"added.moods.grid.shows": undefined;
+	"added.moods.grid.title": undefined;
 	"added.moods.loadFailed": undefined;
 	"added.moods.name": undefined;
 	"added.moods.namePlaceholder": undefined;

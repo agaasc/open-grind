@@ -18,11 +18,14 @@
 		sexualPositions,
 	} from "#lib/model/users/profiles.ts";
 	import {
+		gridFor,
 		isWorn,
 		type Looks,
 		looksOf,
 		type Mood,
+		type MoodGrid,
 	} from "#lib/moods/model.ts";
+	import { gridNow, showInGrid, showsInGrid } from "#lib/moods/grid.ts";
 	import { moodsOf, saveMood } from "#lib/moods/moods.svelte.ts";
 	import {
 		wear,
@@ -31,6 +34,7 @@
 	} from "#lib/moods/wear.ts";
 	import { profileMediaUrl } from "#lib/util/media.ts";
 	import { buildTagOptions } from "../profile/options";
+	import { describeMoodGrid } from "./describe-grid";
 	import MoodResult from "./MoodResult.svelte";
 
 	const { data }: import("./$types").PageProps = $props();
@@ -88,10 +92,17 @@
 		sexualPositionSchema.safeParse(seen?.sexualPosition).data ?? null,
 	);
 
-	async function use(name: string, looks: Looks) {
+	let gridBefore: MoodGrid | null = null;
+
+	async function use({ name, grid, ...looks }: Mood) {
 		busy = true;
 		try {
 			const outcome = await wear({ profileId, looks });
+			gridBefore = null;
+			if (grid && (outcome.texts.ok || outcome.photos.ok)) {
+				gridBefore = gridNow();
+				showInGrid(grid);
+			}
 			if (wornWithoutTrouble(outcome)) {
 				result = null;
 				toast.success(t("added.moods.done", { name }));
@@ -108,6 +119,7 @@
 		result = null;
 		busy = true;
 		try {
+			if (gridBefore !== null) showInGrid(gridBefore);
 			await wear({ profileId, looks: before });
 		} catch (error) {
 			console.error(error);
@@ -137,7 +149,12 @@
 			for (const starter of starters)
 				await saveMood({
 					profileId,
-					mood: { ...looks, ...starter, id: crypto.randomUUID() },
+					mood: {
+						...looks,
+						...starter,
+						id: crypto.randomUUID(),
+						grid: gridFor(starter.sexualPosition),
+					},
 				});
 		} catch (error) {
 			console.error(error);
@@ -218,6 +235,14 @@
 							})}
 				</span>
 			</div>
+			{#if seen.grid}
+				<p class="text-sm" data-slot="mood-grid">
+					<span class="text-muted-foreground">
+						{t("added.moods.grid.shows")}
+					</span>
+					{describeMoodGrid(seen.grid)}
+				</p>
+			{/if}
 			{#if seen.aboutMe !== ""}
 				<p class="whitespace-pre-wrap wrap-anywhere" translate="no">
 					{seen.aboutMe}
@@ -282,12 +307,22 @@
 			<CheckIcon weight="bold" />
 			{t("added.moods.active")}
 		</div>
+		{#if seen.grid && !showsInGrid(seen.grid)}
+			{@const { grid } = seen}
+			<Button
+				size="lg"
+				variant="secondary"
+				onclick={() => showInGrid(grid)}
+			>
+				{t("added.moods.grid.apply")}
+			</Button>
+		{/if}
 	{:else}
 		<Button
 			size="lg"
 			aria-busy={busy}
 			disabled={busy}
-			onclick={() => void use(seen.name, seen)}
+			onclick={() => void use(seen)}
 		>
 			{#if busy}<Spinner />{/if}
 			{busy
