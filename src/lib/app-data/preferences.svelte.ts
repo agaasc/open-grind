@@ -220,13 +220,16 @@ export async function hydratePreferences(): Promise<void> {
 export async function setPreferences(
 	newValues: Partial<Preferences>,
 ): Promise<void> {
+	// Values built from the settings on screen hold live objects, which can not
+	// be cloned. One of them would keep all settings from being read again.
+	const changes = $state.snapshot(newValues) as Partial<Preferences>;
 	await enqueueWrite(async () => {
 		const oldValues = await getPreferences();
 		const preferences = preferencesSchema.parse({
 			...oldValues,
-			...newValues,
+			...changes,
 			systemUnitsPending:
-				oldValues.systemUnitsPending && newValues.units === undefined,
+				oldValues.systemUnitsPending && changes.units === undefined,
 		});
 		await writePreferences(preferences);
 		publish(preferences);
