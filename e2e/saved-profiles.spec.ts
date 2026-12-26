@@ -52,7 +52,8 @@ async function installStore(page: Page, records: unknown[]) {
 						stored.delete(id);
 					return Promise.resolve(null);
 				case "saved_profiles_photo":
-					return Promise.resolve(null);
+					// Without a copy the picture server is asked.
+					return Promise.reject(new Error("no copy"));
 				case "saved_profiles_size":
 					return Promise.resolve(180_000_000);
 				case "saved_profiles_clear":
