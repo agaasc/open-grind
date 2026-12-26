@@ -39,17 +39,15 @@
 		"tapIfPresent": "Use current location"
 	},
 	{
-		"wait": 5
-	},
-	{
 		"wait": 2,
-		"screenshot": "SHOTS/a00-start.png"
+		"screenshot": "SHOTS/a00-start.png",
+		"tree": "SHOTS/a00-start.txt"
 	},
 	{
 		"expect": "Position"
 	},
 	{
-		"wait": 2
+		"tap": "Me"
 	},
 	{
 		"wait": 3,
@@ -60,7 +58,12 @@
 		"tapIfPresent": "Photo Vault\nSaved photos and albums"
 	},
 	{
-		"wait": 3
+		"wait": 4
+	},
+	{
+		"wait": 1,
+		"screenshot": "SHOTS/02-lock.png",
+		"tree": "SHOTS/02-lock.txt"
 	},
 	{
 		"tapIfPresent": "Unlock"
@@ -70,8 +73,8 @@
 	},
 	{
 		"wait": 3,
-		"screenshot": "SHOTS/02-vault.png",
-		"tree": "SHOTS/02-vault.txt"
+		"screenshot": "SHOTS/03-vault.png",
+		"tree": "SHOTS/03-vault.txt"
 	},
 	{
 		"tapIfPresent": "Vault Settings"
@@ -81,8 +84,8 @@
 	},
 	{
 		"wait": 3,
-		"screenshot": "SHOTS/03-vault-settings.png",
-		"tree": "SHOTS/03-vault-settings.txt"
+		"screenshot": "SHOTS/04-vault-settings.png",
+		"tree": "SHOTS/04-vault-settings.txt"
 	},
 	{
 		"tapIfPresent": "Me"
@@ -94,7 +97,7 @@
 		"tapIfPresent": "Me"
 	},
 	{
-		"wait": 2
+		"wait": 3
 	},
 	{
 		"tapIfPresent": "My Albums"
@@ -103,40 +106,40 @@
 		"wait": 4
 	},
 	{
-		"wait": 3,
-		"screenshot": "SHOTS/04-albums.png",
-		"tree": "SHOTS/04-albums.txt"
-	},
-	{
 		"tapAt": [
-			0.3,
-			0.3
+			0.48,
+			0.22
 		]
-	},
-	{
-		"wait": 4
-	},
-	{
-		"tapIfPresent": "Album menu"
-	},
-	{
-		"wait": 2
-	},
-	{
-		"wait": 3,
-		"screenshot": "SHOTS/05-album-menu.png",
-		"tree": "SHOTS/05-album-menu.txt"
-	},
-	{
-		"tapIfPresent": "Save to vault"
 	},
 	{
 		"wait": 5
 	},
 	{
 		"wait": 3,
-		"screenshot": "SHOTS/06-save.png",
-		"tree": "SHOTS/06-save.txt"
+		"screenshot": "SHOTS/05-album.png",
+		"tree": "SHOTS/05-album.txt"
+	},
+	{
+		"tapIfPresent": "Album menu"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/06-menu.png",
+		"tree": "SHOTS/06-menu.txt"
+	},
+	{
+		"tapIfPresent": "Save to vault"
+	},
+	{
+		"wait": 6
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/07-save.png",
+		"tree": "SHOTS/07-save.txt"
 	},
 	{
 		"tapIfPresent": "Save the whole album"
@@ -146,11 +149,8 @@
 	},
 	{
 		"wait": 3,
-		"screenshot": "SHOTS/07-saved.png",
-		"tree": "SHOTS/07-saved.txt"
-	},
-	{
-		"tapIfPresent": "Cancel"
+		"screenshot": "SHOTS/08-saved.png",
+		"tree": "SHOTS/08-saved.txt"
 	},
 	{
 		"tapIfPresent": "Me"
@@ -162,24 +162,35 @@
 		"tapIfPresent": "Me"
 	},
 	{
-		"wait": 2
+		"wait": 3
 	},
 	{
 		"tapIfPresent": "App Settings"
 	},
 	{
-		"wait": 2
+		"wait": 3
 	},
 	{
-		"wait": 3,
-		"screenshot": "SHOTS/08-settings.png",
-		"tree": "SHOTS/08-settings.txt"
+		"drag": [
+			0.5,
+			0.7,
+			0.5,
+			0.35
+		]
+	},
+	{
+		"wait": 2
 	},
 	{
 		"tapIfPresent": "Background\nKeep the app running for long work"
 	},
 	{
-		"wait": 3
+		"wait": 4
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/09-background.png",
+		"tree": "SHOTS/09-background.txt"
 	},
 	{
 		"tapIfPresent": "Keep the app running\nWhen you leave it or lock the screen"
@@ -188,7 +199,12 @@
 		"tapIfPresent": "Keep the app running"
 	},
 	{
-		"wait": 3
+		"wait": 4
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/10-background-on.png",
+		"tree": "SHOTS/10-background-on.txt"
 	},
 	{
 		"tapIfPresent": "Always\nUntil you close the app"
@@ -201,175 +217,40 @@
 	},
 	{
 		"wait": 3,
-		"screenshot": "SHOTS/09-background.png",
-		"tree": "SHOTS/09-background.txt"
+		"screenshot": "SHOTS/11-always.png",
+		"tree": "SHOTS/11-always.txt"
 	},
 	{
-		"wait": 1
-	},
-	{
-		"tapIfPresent": "Me"
-	},
-	{
-		"wait": 2
-	},
-	{
-		"tapIfPresent": "Me"
-	},
-	{
-		"wait": 2
-	},
-	{
-		"tapIfPresent": "App Settings"
-	},
-	{
-		"wait": 2
-	},
-	{
-		"tapIfPresent": "Backup and Sync\niCloud Drive, backup files"
-	},
-	{
-		"tapIfPresent": "Backup and Sync"
+		"tapIfPresent": "Browse"
 	},
 	{
 		"wait": 3
 	},
 	{
-		"drag": [
-			0.5,
-			0.75,
-			0.5,
-			0.15
+		"tapAt": [
+			0.415,
+			0.915
 		]
-	},
-	{
-		"wait": 1
-	},
-	{
-		"drag": [
-			0.5,
-			0.75,
-			0.5,
-			0.15
-		]
-	},
-	{
-		"wait": 2
-	},
-	{
-		"wait": 3,
-		"screenshot": "SHOTS/10-backup.png",
-		"tree": "SHOTS/10-backup.txt"
-	},
-	{
-		"tapIfPresent": "Chats from Other Accounts\nRead, export, and import saved chats"
 	},
 	{
 		"wait": 4
 	},
 	{
 		"wait": 3,
-		"screenshot": "SHOTS/11-other-chats.png",
-		"tree": "SHOTS/11-other-chats.txt"
-	},
-	{
-		"drag": [
-			0.5,
-			0.7,
-			0.5,
-			0.4
-		]
-	},
-	{
-		"wait": 2
-	},
-	{
-		"tapIfPresent": "Save this account’s chats to a file"
-	},
-	{
-		"wait": 8
-	},
-	{
-		"wait": 3,
-		"screenshot": "SHOTS/12-file.png",
-		"tree": "SHOTS/12-file.txt"
-	},
-	{
-		"tapIfPresent": "I saved it"
-	},
-	{
-		"wait": 3
-	},
-	{
-		"tapIfPresent": "Save"
-	},
-	{
-		"tapIfPresent": "Move"
-	},
-	{
-		"wait": 3
-	},
-	{
-		"wait": 3,
-		"screenshot": "SHOTS/13-file.png",
-		"tree": "SHOTS/13-file.txt"
-	},
-	{
-		"tapIfPresent": "Cancel"
-	},
-	{
-		"wait": 3
-	},
-	{
-		"wait": 3,
-		"screenshot": "SHOTS/14-after.png",
-		"tree": "SHOTS/14-after.txt"
-	},
-	{
-		"tapIfPresent": "I saved it"
-	},
-	{
-		"wait": 2
-	},
-	{
-		"tapIfPresent": "Import a file"
-	},
-	{
-		"wait": 5
-	},
-	{
-		"wait": 3,
-		"screenshot": "SHOTS/15-import.png",
-		"tree": "SHOTS/15-import.txt"
-	},
-	{
-		"tapIfPresent": "Cancel"
-	},
-	{
-		"wait": 3
-	},
-	{
-		"tapIfPresent": "Inbox"
-	},
-	{
-		"wait": 4
+		"screenshot": "SHOTS/12-inbox.png",
+		"tree": "SHOTS/12-inbox.txt"
 	},
 	{
 		"tapIfPresent": "Search"
 	},
 	{
-		"wait": 3
+		"wait": 4
 	},
 	{
 		"tapIfPresent": "Messages"
 	},
 	{
 		"wait": 2
-	},
-	{
-		"wait": 3,
-		"screenshot": "SHOTS/16-search.png",
-		"tree": "SHOTS/16-search.txt"
 	},
 	{
 		"tapIfPresent": "Any date"
@@ -382,8 +263,8 @@
 	},
 	{
 		"wait": 3,
-		"screenshot": "SHOTS/17-date.png",
-		"tree": "SHOTS/17-date.txt"
+		"screenshot": "SHOTS/13-date.png",
+		"tree": "SHOTS/13-date.txt"
 	},
 	{
 		"tapIfPresent": "Last 12 months"
@@ -393,7 +274,7 @@
 	},
 	{
 		"wait": 3,
-		"screenshot": "SHOTS/18-by-date.png",
-		"tree": "SHOTS/18-by-date.txt"
+		"screenshot": "SHOTS/14-by-date.png",
+		"tree": "SHOTS/14-by-date.txt"
 	}
 ]
