@@ -45,6 +45,7 @@
 	import ConversationsSelectionBar from "./ConversationsSelectionBar.svelte";
 	import DeleteConversationsDialog from "./DeleteConversationsDialog.svelte";
 	import ConversationsFilters from "./filters/ConversationsFilters.svelte";
+	import InboxTabs from "./InboxTabs.svelte";
 	import LazyConversation from "./LazyConversation.svelte";
 	import { MountQueue } from "./mount-queue";
 
@@ -393,6 +394,9 @@
 			]}
 			onscroll={() => (conversations.scrollY = container?.scrollTop ?? 0)}
 		>
+			{#if !selecting}
+				<InboxTabs />
+			{/if}
 			{#if blockedChats.choice !== null && ourProfileId !== null}
 				<div data-refresh-content class="shrink-0 pb-nav-clear">
 					<BlockedChatsList by={blockedChats.choice} {ourProfileId} />

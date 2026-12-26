@@ -16,6 +16,8 @@ import {
 	type AlbumExpirationType,
 	albumMinSchema,
 	type AlbumNameRequest,
+	type AlbumFeedFilters,
+	albumFeedResponseSchema,
 	albumNameResponseSchema,
 	type AlbumShareRequest,
 	albumSharesResponseSchema,
@@ -55,6 +57,17 @@ export async function getAlbumsSharedBy(profileId: number) {
 	return await fetchRest(`/v2/albums/shares/${profileId}`).then(
 		(res) => res.jsonParsed(sharedAlbumsResponseSchema).albums,
 	);
+}
+
+/** Everything that others share with us. Grindr does the filtering. */
+export async function getAlbumFeed(filters: AlbumFeedFilters) {
+	const chosen = Object.fromEntries(
+		Object.entries(filters).filter(([, on]) => on),
+	);
+	return await fetchRest("/v3/pressie-albums/feed", {
+		method: "POST",
+		body: chosen,
+	}).then((res) => res.jsonParsed(albumFeedResponseSchema).sharedAlbums);
 }
 
 export async function getMyAlbums() {

@@ -38,6 +38,8 @@
 		contentClass,
 		attach = () => {},
 		onexpired,
+		onopened,
+		onclosed,
 		onreply,
 		onreact,
 		saving,
@@ -54,6 +56,8 @@
 		contentClass?: ClassValue;
 		attach?: Attachment<HTMLElement>;
 		onexpired?: () => Promise<void>;
+		onopened?: () => void;
+		onclosed?: () => void;
 		onreact?: (slide: AlbumSlide) => void;
 		saving?: Saving | NoSaving;
 		onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
@@ -96,6 +100,7 @@
 					slides.length === 0
 						? { status: "idle" }
 						: { status: "open", slides };
+				if (slides.length > 0) untrack(() => onopened?.());
 			})
 			.catch((error: unknown) => {
 				if (controller.signal.aborted) return;
@@ -124,7 +129,10 @@
 				? undefined
 				: () => saving ?? "UNKNOWN",
 			signal: controller.signal,
-			onClosed: () => (preview = { status: "idle" }),
+			onClosed: () => {
+				preview = { status: "idle" };
+				onclosed?.();
+			},
 		}).catch((error: unknown) => {
 			if (controller.signal.aborted) return;
 			console.error(error);
