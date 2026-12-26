@@ -12,7 +12,8 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import { stableSignedUrl } from "#lib/util/signed-url.ts";
-	import type { NoSaving, Saving } from "#lib/vault/saving.ts";
+	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
+	import { inVault, type NoSaving, type Saving } from "#lib/vault/saving.ts";
 	import {
 		type AlbumSlide,
 		loadAlbumSlides,
@@ -59,6 +60,9 @@
 		| { status: "open"; slides: AlbumSlide[] };
 
 	let preview = $state<PreviewState>({ status: "idle" });
+	const kept = $derived(
+		saving !== undefined && typeof saving !== "string" && inVault(saving),
+	);
 	const covered = $derived(!ourAlbum && matureContentCovered());
 	const accessibleLabel = $derived(
 		label ?? t("media.album.preview.a11y.open"),
@@ -126,6 +130,15 @@
 </script>
 
 {#snippet content()}
+	{#if kept}
+		<span
+			class="absolute end-2 top-2 z-1 rounded-full bg-card p-1.5"
+			data-slot="in-vault"
+		>
+			<VaultIcon weight="fill" class="size-4 text-primary" />
+			<span class="sr-only">{t("added.vault.save.kept")}</span>
+		</span>
+	{/if}
 	<MediaImage
 		src={proxyMediaUrl(shownCoverUrl)}
 		onload={() => (loadedCoverUrl = shownCoverUrl)}

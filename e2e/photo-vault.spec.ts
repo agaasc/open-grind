@@ -150,6 +150,23 @@ test("keeps an album from a chat, but none with a time limit", async ({
 	await expect(page.getByText("1 saved to Photos")).toBeVisible();
 	await shot(page, "12-saved");
 	expect((await log(page)).photos).toHaveLength(1);
+	await button.click();
+	await expect(
+		panel.getByRole("link", { name: "View in vault" }),
+	).toBeVisible();
+	await page.locator(".pswp__button--close").click();
+	await expect(page.locator(".pswp")).toHaveCount(0);
+	const kept = page.locator('[data-slot="in-vault"]').first();
+	await expect(kept).toBeVisible();
+	await kept.click({ button: "right" });
+	await expect(
+		menu.getByRole("menuitem", { name: "Remove album" }),
+	).toBeVisible();
+	await page.waitForTimeout(400);
+	await shot(page, "15-in-vault");
+	await menu.getByRole("menuitem", { name: "Remove from vault" }).click();
+	await expect(page.getByText("Removed from the vault")).toBeVisible();
+	await expect(page.locator('[data-slot="in-vault"]')).toHaveCount(0);
 });
 
 test("saves a single photo while it is open, and from its menu", async ({
@@ -180,6 +197,10 @@ test("saves a single photo while it is open, and from its menu", async ({
 	await shot(page, "14-menu");
 	await menu.getByRole("menuitem", { name: "Save to vault" }).click();
 	await expect(page.getByText("1 saved to the vault")).toBeVisible();
+	await photo.click({ button: "right" });
+	await expect(
+		menu.getByRole("menuitem", { name: "View in vault" }),
+	).toBeVisible();
 	const { photos, kept } = await log(page);
 	expect([photos.length, kept.length]).toEqual([1, 1]);
 });

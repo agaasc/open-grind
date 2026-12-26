@@ -20,7 +20,13 @@
 		wheelInputMode,
 	} from "#lib/util/swipe-to-reply.svelte.ts";
 	import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
-	import { save, type Saving } from "#lib/vault/saving.ts";
+	import {
+		inVault,
+		removeFromVault,
+		save,
+		type Saving,
+		vaultLink,
+	} from "#lib/vault/saving.ts";
 	import AlbumContentMessage from "./AlbumContentMessage.svelte";
 	import AlbumMessage from "./AlbumMessage.svelte";
 	import { type MessageRefs, setMessageContext } from "./context";
@@ -558,6 +564,16 @@
 		{onStopSharing}
 		{onShareAgain}
 		onSave={saving ? (way) => void save({ saving, way }) : undefined}
+		vaultHref={saving && inVault(saving) ? vaultLink(saving) : undefined}
+		onRemoveFromVault={saving
+			? () => void removeFromVault(saving)
+			: undefined}
+		deleteLabel={!isOut &&
+		(message.type === "Album" ||
+			message.type === "ExpiringAlbum" ||
+			message.type === "ExpiringAlbumV2")
+			? t("added.vault.save.removeAlbum")
+			: undefined}
 		{onRetry}
 		{onCopyError}
 		{onReply}

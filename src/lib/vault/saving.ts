@@ -8,6 +8,7 @@ import { t } from "#lib/i18n/index.ts";
 import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 import { describeVaultError, reportKept } from "./describe";
+import { vaultKnown } from "./known.svelte";
 import type { VaultGroup, VaultSource } from "./model";
 import {
 	albumSources,
@@ -15,6 +16,8 @@ import {
 	keepableAlbum,
 	loadReceivedAlbum,
 	myAlbumGroup,
+	myAlbumGroupId,
+	receivedAlbumGroupId,
 } from "./sources";
 import { nativeVaultStore } from "./store";
 import { vault } from "./vault.svelte";
@@ -26,6 +29,10 @@ type Peer = { profileId: number; name: string | null } | null;
 /** Something from a chat that can be saved, with fresh links when it is. */
 export type Saving = {
 	album: boolean;
+	/** Where it is in the vault, once it is saved. */
+	groupId: string;
+	/** The one in that group, for what is not an album. */
+	origin?: string;
 	load: () => Promise<{ group: VaultGroup; sources: VaultSource[] }>;
 };
 
@@ -37,6 +44,7 @@ export type SaveWay = "photos" | "vault";
 export function savingOwnAlbum(albumId: number): Saving {
 	return {
 		album: true,
+		groupId: myAlbumGroupId(albumId),
 		load: async () => {
 			const { albumName, content } = await getAlbumContent(albumId);
 			return {
@@ -70,7 +78,11 @@ export function savingOf({
 			const album = keepableAlbum({ message, peer });
 			return album === null
 				? null
-				: { album: true, load: () => loadReceivedAlbum(album) };
+				: {
+						album: true,
+						groupId: receivedAlbumGroupId(album.albumId),
+						load: () => loadReceivedAlbum(album),
+					};
 		}
 		case "Image":
 		case "Video":
@@ -81,14 +93,17 @@ export function savingOf({
 	}
 	if (savableMedia(message) === null) return null;
 	const { conversationId, messageId, senderId } = message;
+	const group = chatPhotosGroup(senderId === ourProfileId ? null : peer);
 	return {
 		album: false,
+		groupId: group.id,
+		origin: messageId,
 		load: async () => {
 			// The link in the page may have run out by now.
 			const fresh = await getSingleMessage({ conversationId, messageId });
 			const savable = savableMedia(fresh.message);
 			return {
-				group: chatPhotosGroup(senderId === ourProfileId ? null : peer),
+				group,
 				sources:
 					savable === null
 						? []
@@ -102,6 +117,34 @@ export function savingOf({
 			};
 		},
 	};
+}
+
+/** Whether it is in the vault already, or this one of an album. */
+export const inVault = (saving: Saving, only = saving.origin): boolean =>
+	vaultKnown.has(saving.groupId, only);
+
+export const vaultLink = ({ groupId }: Pick<Saving, "groupId">): string =>
+	`/settings/vault/${encodeURIComponent(groupId)}`;
+
+export async function removeFromVault({
+	groupId,
+	origin,
+}: Pick<Saving, "groupId" | "origin">): Promise<void> {
+	try {
+		await vault.unlock();
+		const ids = vault.items
+			.filter(
+				(item) =>
+					item.group.id === groupId &&
+					(origin === undefined || item.origin === origin),
+			)
+			.map(({ id }) => id);
+		await vault.remove(ids);
+		toast.success(t("added.vault.save.removed"));
+	} catch (error) {
+		console.error(error);
+		toast.error(describeVaultError(error));
+	}
 }
 
 let busy = false;

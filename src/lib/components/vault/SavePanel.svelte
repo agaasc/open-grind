@@ -5,7 +5,13 @@
 
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { save, type SaveWay, type Saving } from "#lib/vault/saving.ts";
+	import {
+		inVault,
+		save,
+		type SaveWay,
+		type Saving,
+		vaultLink,
+	} from "#lib/vault/saving.ts";
 
 	let {
 		panel,
@@ -26,6 +32,7 @@
 </script>
 
 {#if panel.open}
+	{@const what = saving()}
 	<!-- In place, because a dialog would lie under the open photo. -->
 	<div
 		role="group"
@@ -37,14 +44,21 @@
 			<ImageSquareIcon class="size-5" />
 			{t("added.vault.toPhotos")}
 		</Button>
-		<Button
-			size="lg"
-			variant="secondary"
-			onclick={() => choose("vault", origin())}
-		>
-			<VaultIcon class="size-5" />
-			{t("added.vault.save.action")}
-		</Button>
+		{#if what && inVault(what, origin())}
+			<Button size="lg" variant="secondary" href={vaultLink(what)}>
+				<VaultIcon weight="fill" class="size-5" />
+				{t("added.vault.save.view")}
+			</Button>
+		{:else}
+			<Button
+				size="lg"
+				variant="secondary"
+				onclick={() => choose("vault", origin())}
+			>
+				<VaultIcon class="size-5" />
+				{t("added.vault.save.action")}
+			</Button>
+		{/if}
 		{#if saving()?.album}
 			<div class="grid grid-cols-2 gap-2">
 				<Button
