@@ -1094,5 +1094,14 @@
 		"codeOf": "Country code for {{name}}",
 		"saveWithout_one": "Save, {{count}} without a code",
 		"saveWithout_other": "Save, {{count}} without a code"
+	},
+	"sharedAlbums": {
+		"title": "Shared albums",
+		"of": "Albums from {{name}}",
+		"open_one": "{{count}} shared album",
+		"open_other": "{{count}} shared albums",
+		"album": "Shared album {{number}}",
+		"close": "Close",
+		"none": "He shares no album with you any more."
 	}
 }

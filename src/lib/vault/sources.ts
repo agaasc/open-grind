@@ -1,4 +1,7 @@
-import { getAlbumContent } from "#lib/api/messaging/albums.ts";
+import {
+	getAlbumContent,
+	getAlbumsSharedBy,
+} from "#lib/api/messaging/albums.ts";
 import { hasNoPlaysLeft, isVideoContent } from "#lib/components/album/album.ts";
 import { demoMediaUrl } from "#lib/demo/index.ts";
 import { t } from "#lib/i18n/index.ts";
@@ -7,7 +10,7 @@ import type {
 	AlbumExpirationType,
 } from "#lib/model/messaging/albums.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
-import type { VaultGroup, VaultSource } from "./model";
+import { AlbumLimitedError, type VaultGroup, type VaultSource } from "./model";
 
 export const myAlbumGroupId = (albumId: number): string => `mine-${albumId}`;
 
@@ -105,6 +108,17 @@ export function profilePhotoSource(mediaHash: string): VaultSource {
 export async function loadReceivedAlbum(
 	album: ReceivedAlbum,
 ): Promise<{ group: VaultGroup; sources: VaultSource[] }> {
+	// What he chose, when Grindr says it. The message may tell less.
+	const listed = await getAlbumsSharedBy(album.ownerProfileId).catch(
+		(error: unknown) => {
+			console.warn(error);
+			return [];
+		},
+	);
+	const limit = listed.find(
+		({ albumId }) => albumId === album.albumId,
+	)?.expirationType;
+	if (limit && limit !== "INDEFINITE") throw new AlbumLimitedError(limit);
 	const { albumName, content } = await getAlbumContent(album.albumId);
 	return {
 		group: receivedGroup({ album, title: albumName }),

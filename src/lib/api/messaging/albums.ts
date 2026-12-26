@@ -23,6 +23,7 @@ import {
 	albumStorageLimitsSchema,
 	type AlbumUnshareRequest,
 	myAlbumsResponseSchema,
+	sharedAlbumsResponseSchema,
 } from "#lib/model/messaging/albums.ts";
 import {
 	mediaFileDescriptor,
@@ -48,6 +49,13 @@ export async function getAlbumContent(albumId: number) {
 }
 
 export type AlbumContentResponse = Awaited<ReturnType<typeof getAlbumContent>>;
+
+/** The albums this person shares with us. */
+export async function getAlbumsSharedBy(profileId: number) {
+	return await fetchRest(`/v2/albums/shares/${profileId}`).then(
+		(res) => res.jsonParsed(sharedAlbumsResponseSchema).albums,
+	);
+}
 
 export async function getMyAlbums() {
 	return await fetchRest("/v1/albums").then((res) =>

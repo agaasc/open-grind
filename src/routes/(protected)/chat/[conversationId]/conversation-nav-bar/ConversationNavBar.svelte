@@ -7,7 +7,10 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import { getConversationState } from "../conversation-state.svelte";
+	import SharedAlbumsButton from "../shared-albums/SharedAlbumsButton.svelte";
 	import ConversationNavBarProfile from "./ConversationNavBarProfile.svelte";
+
+	let { onalbums }: { onalbums: () => void } = $props();
 
 	const conversationState = $derived(getConversationState()());
 </script>
@@ -30,6 +33,7 @@
 	</BackLink>
 	{#if conversationState.profile !== null}
 		<ConversationNavBarProfile profile={conversationState.profile} />
+		<SharedAlbumsButton onclick={onalbums} />
 	{:else if conversationState.error}
 		<span class="flex-1">{t("chat.conversation.errors.loadFailed")}</span>
 	{:else}

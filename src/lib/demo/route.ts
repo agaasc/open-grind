@@ -32,6 +32,7 @@ import {
 } from "./mock/albums";
 import { demoBlockedUsers, demoSetBlocked } from "./mock/blocks";
 import {
+	demoAlbumsSharedBy,
 	demoConversationMessages,
 	demoConversations,
 	demoDeleteConversation,
@@ -314,6 +315,15 @@ export function demoRoute({
 	}
 	if (method === "GET" && rawPath === "/v1/albums") {
 		return ok(emptied("albums") ? { albums: [] } : demoMyAlbums());
+	}
+	if (
+		method === "GET" &&
+		segments[0] === "v2" &&
+		segments[1] === "albums" &&
+		segments[2] === "shares" &&
+		segments.length === 4
+	) {
+		return ok(demoAlbumsSharedBy(Number(segments[3])));
 	}
 	if (method === "GET" && rawPath === "/v1/albums/storage") {
 		return ok(demoAlbumStorageLimits);

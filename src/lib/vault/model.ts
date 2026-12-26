@@ -1,5 +1,7 @@
 import z from "zod";
 
+import type { AlbumExpirationType } from "#lib/model/messaging/albums.ts";
+
 const groupSchema = z.object({
 	id: z.string(),
 	source: z.enum(["mine", "received"]),
@@ -30,6 +32,13 @@ export const vaultItemSchema = z.object({
 	group: groupSchema,
 });
 export type VaultItem = z.infer<typeof vaultItemSchema>;
+
+/** Whoever shared the album set a limit. */
+export class AlbumLimitedError extends Error {
+	constructor(readonly limit: Exclude<AlbumExpirationType, "INDEFINITE">) {
+		super(`The album is shared with a limit: ${limit}`);
+	}
+}
 
 /** One photo or video that can be fetched. */
 export type VaultSource = { origin: string; url: string; video: boolean };

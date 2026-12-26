@@ -260,6 +260,38 @@ function buildReply({
 	return { ...built, replyToMessage };
 }
 
+/** The albums this person shares with us, as in the chat. */
+export function demoAlbumsSharedBy(profileId: number) {
+	const bodies = conversationSeeds()
+		.filter(({ withId }) => withId === profileId)
+		.flatMap((conv) => threadMessages(conv))
+		.flatMap((message) =>
+			message.type === "Album" ||
+			message.type === "ExpiringAlbum" ||
+			message.type === "ExpiringAlbumV2"
+				? [message.body]
+				: [],
+		)
+		.filter(({ ownerProfileId }) => ownerProfileId === profileId);
+	const albums = [
+		...new Map(bodies.map((body) => [body.albumId, body])).values(),
+	];
+	return {
+		albums: albums.map((body) => ({
+			...{ albumId: body.albumId, albumName: null, profileId },
+			hasUnseenContent: body.hasUnseenContent,
+			albumViewable: body.isViewable,
+			expiresAt: body.expiresAt,
+			expirationType: body.expirationType ?? null,
+			content: { coverUrl: body.coverUrl },
+			contentCount: {
+				imageCount: Number(body.hasPhoto),
+				videoCount: Number(body.hasVideo),
+			},
+		})),
+	};
+}
+
 function threadMessages(conv: DemoConversation): ApiResponseMessage[] {
 	const lastActivity = lastActivityOf(conv);
 	const count = conv.messages.length;

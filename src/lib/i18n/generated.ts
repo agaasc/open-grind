@@ -757,6 +757,12 @@ export interface Messages {
 	"added.search.tooShort": undefined;
 	"added.search.tooShortOrDate": undefined;
 	"added.search.you": undefined;
+	"added.sharedAlbums.album": { number: string };
+	"added.sharedAlbums.close": undefined;
+	"added.sharedAlbums.none": undefined;
+	"added.sharedAlbums.of": { name: string };
+	"added.sharedAlbums.open": { count: number };
+	"added.sharedAlbums.title": undefined;
 	"added.textsFilter.cacheOff": undefined;
 	"added.textsFilter.chatsMissing": undefined;
 	"added.textsFilter.noReply": undefined;
@@ -2423,6 +2429,8 @@ export interface RichMessages {
 	"added.search.profiles.loadAbouts": { number: "placeholder" };
 	"added.search.profiles.loadingAbouts": { loaded: "placeholder"; number: "placeholder" };
 	"added.search.profiles.searched": { abouts: "placeholder"; names: "placeholder" };
+	"added.sharedAlbums.album": { number: "placeholder" };
+	"added.sharedAlbums.of": { name: "placeholder" };
 	"added.vault.about": { items: "placeholder"; title: "placeholder" };
 	"added.vault.backup.description": { size: "placeholder" };
 	"added.vault.photo": { number: "placeholder" };
