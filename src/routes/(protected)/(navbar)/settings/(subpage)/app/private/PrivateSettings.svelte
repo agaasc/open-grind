@@ -2,6 +2,7 @@
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import { toast } from "svelte-sonner";
 
+	import KinksEditor from "#lib/components/private-history/KinksEditor.svelte";
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import NameListEditor from "#lib/components/private-history/NameListEditor.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
@@ -59,9 +60,9 @@
 
 	const settings = $derived(privateHistory.settings);
 
-	let editing = $state<"tags" | "places" | "dateTags" | "hiPlaces" | null>(
-		null,
-	);
+	let editing = $state<
+		"tags" | "places" | "dateTags" | "hiPlaces" | "kinks" | null
+	>(null);
 	let confirmingErase = $state(false);
 
 	function run(work: Promise<unknown>) {
@@ -170,6 +171,10 @@
 	/>
 </section>
 {@render row({
+	title: t("added.private.settings.kinks"),
+	onclick: () => (editing = "kinks"),
+})}
+{@render row({
 	title: t("added.private.settings.tags"),
 	onclick: () => (editing = "tags"),
 })}
@@ -223,7 +228,9 @@
 				drawerClass="px-4"
 				dialogClass="-mx-1 px-1"
 			>
-				{#if editing !== null && editing !== "tags"}
+				{#if editing === "kinks"}
+					<KinksEditor {settings} onChange={update} />
+				{:else if editing !== null && editing !== "tags"}
 					{@const list = editing}
 					<NameListEditor
 						names={settings[list]}

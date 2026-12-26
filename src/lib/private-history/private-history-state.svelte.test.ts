@@ -459,6 +459,25 @@ describe("statuses and meetings", () => {
 		expect(history.meetingsWith(person.id)).toHaveLength(1);
 	});
 
+	it("keeps what someone is into, and knows whether he shares a kink", async () => {
+		await history.setUp();
+		await history.updateSettings({ myKinks: ["Feet"] });
+		await history.setTastes({
+			profile: theo,
+			tastes: { Feet: "dislikes", Toys: "likes" },
+		});
+		expect(history.person(7)).toMatchObject({ name: "Theo", status: null });
+		expect(history.factsOf(7).likesMyKinks).toBe(false);
+		await history.setTastes({ profile: theo, tastes: { Feet: "likes" } });
+		expect(history.personCount).toBe(1);
+		expect(history.factsOf(7)).toMatchObject({
+			tastes: { Feet: "likes" },
+			likesMyKinks: true,
+		});
+		history.hide();
+		expect(history.factsOf(7).tastes).toEqual({});
+	});
+
 	it("joins the same person added on two devices", async () => {
 		await history.setUp();
 		await meet();

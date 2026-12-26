@@ -14,6 +14,7 @@
 		journalMarks,
 		NO_HISTORY_FILTER,
 	} from "#lib/private-history/history-filter.ts";
+	import TastesFilter from "./TastesFilter.svelte";
 	import StatusIcon from "./StatusIcon.svelte";
 
 	let {
@@ -119,6 +120,10 @@
 					</button>
 				{/each}
 			</div>
+			<TastesFilter
+				filter={draft}
+				onChange={(changed) => (draft = changed)}
+			/>
 			<p class="px-1 text-sm text-muted-foreground">
 				{t("added.private.filter.note")}
 			</p>

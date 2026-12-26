@@ -56,6 +56,12 @@ export const bodySchema = z.object({
 });
 export type Body = z.infer<typeof bodySchema>;
 
+/** What he found out someone likes, by the name of the tag. */
+export const tasteKinds = ["likes", "dislikes"] as const;
+export type Taste = (typeof tasteKinds)[number];
+const tastesSchema = z.record(z.string(), z.enum(tasteKinds)).default({});
+export type Tastes = z.infer<typeof tastesSchema>;
+
 export const personSchema = z.object({
 	kind: z.literal("person"),
 	id: z.string(),
@@ -74,6 +80,7 @@ export const personSchema = z.object({
 	address: z.string().default(""),
 	archived: z.boolean().default(false),
 	body: bodySchema.prefault({}),
+	tastes: tastesSchema,
 	media: z.array(personMediaSchema).default([]),
 	createdAt: z.number(),
 	updatedAt: z.number(),
@@ -154,6 +161,12 @@ export const DEFAULT_DATE_TAGS = [
 ];
 export const DEFAULT_HI_PLACES = ["Gym", "Bar", "Street", "Event"];
 
+export const DEFAULT_TASTES = [
+	...["Armpits", "Bareback", "Bondage", "Cuddling", "Dom", "Edging"],
+	...["Feet", "Fisting", "Group", "Kissing", "Massage", "Oral"],
+	...["Rimming", "Sub", "Toys"],
+];
+
 /** Leaves out what does not belong to its type. */
 export function forType<
 	Of extends Pick<Meeting, "type" | "protection" | "stars" | "did">,
@@ -195,6 +208,9 @@ export const settingsSchema = z.object({
 	places: z.array(z.string()).default(DEFAULT_PLACES),
 	dateTags: z.array(z.string()).default(DEFAULT_DATE_TAGS),
 	hiPlaces: z.array(z.string()).default(DEFAULT_HI_PLACES),
+	tastes: z.array(z.string()).default(DEFAULT_TASTES),
+	/** Those of the tastes that are his own kinks. */
+	myKinks: z.array(z.string()).default([]),
 	updatedAt: z.number().default(0),
 });
 export type PrivateSettings = z.infer<typeof settingsSchema>;

@@ -474,6 +474,81 @@ test("knows friends, partners, and exes, and logs a meeting from the star", asyn
 	await expect(tiles).toHaveCount(1);
 });
 
+test("notes what someone is into, only while the journal is open", async ({
+	page,
+}) => {
+	await turnOn(page);
+	await page.getByRole("button", { name: "My kinks" }).click();
+	const kinks = page.getByRole("group", { name: "My kinks" });
+	for (const name of ["Feet", "Bondage", "Armpits"])
+		await kinks.getByRole("button", { name, exact: true }).click();
+	await shot(page, "taste-1-kinks");
+	await page.keyboard.press("Escape");
+	await openFirstProfile(page);
+	const notes = page.locator(
+		'main:not([inert]) [data-slot="private-tastes"]',
+	);
+	await notes.getByRole("button", { name: "Note what he’s into" }).click();
+	const sheet = page.getByRole("dialog", { name: /into\?/ });
+	await sheet.getByRole("button", { name: "Likes Feet" }).click();
+	await sheet.getByRole("button", { name: "Likes Massage" }).click();
+	await sheet.getByRole("button", { name: "Doesn’t like Bareback" }).click();
+	await shot(page, "taste-2-sheet");
+	await sheet.getByRole("textbox").fill("Leather jackets");
+	await sheet.getByRole("button", { name: "Add" }).click();
+	await sheet.getByRole("button", { name: "Done" }).click();
+	await expect(notes).toContainText("Leather jackets");
+	await expect(notes).toContainText("Likes 1 of your 3 kinks");
+	await notes.scrollIntoViewIfNeeded();
+	await shot(page, "taste-3-profile");
+	await page.goBack();
+	const tiles = page.locator(
+		'main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/"]',
+	);
+	await expect(tiles.nth(5)).toBeVisible();
+	await page.waitForTimeout(500);
+	await page.getByRole("button", { name: "All filters" }).click();
+	const filter = page.locator('[data-slot="tastes-filter"]');
+	await filter.getByRole("button", { name: "Feet", exact: true }).click();
+	const bareback = filter.getByRole("button", { name: /Bareback/ });
+	await bareback.click();
+	await bareback.click();
+	await filter.scrollIntoViewIfNeeded();
+	await shot(page, "taste-4-filter");
+	await page.getByRole("button", { name: "Apply" }).click();
+	await expect(tiles).toHaveCount(1);
+	await page.getByRole("button", { name: "Clear filter" }).click();
+	await expect(tiles.nth(5)).toBeVisible();
+
+	await page.locator('nav a[href="/chat"]').click();
+	await page
+		.getByRole("toolbar", { name: /onversation|nbox|hat/ })
+		.getByRole("button", { name: "Journal", exact: true })
+		.click();
+	const journal = page.getByRole("dialog", { name: "Journal" });
+	await journal
+		.locator('[data-slot="tastes-filter"]')
+		.scrollIntoViewIfNeeded();
+	await journal.getByText("Likes at least one of my kinks").click();
+	await shot(page, "taste-5-inbox");
+	await journal.getByRole("button", { name: "Apply" }).click();
+	await expect(
+		page.locator('main:not([inert]) [data-slot="history-filter-end"]'),
+	).toBeVisible();
+
+	await openAppSettings(page);
+	await holdTitle(page);
+	await expectTitle(page, "Private App Settings");
+	await page.getByRole("switch").first().click();
+	await expectTitle(page, "App Settings");
+	await page.getByRole("link", { name: "Browse", exact: true }).click();
+	await tiles.nth(4).click();
+	await expect(
+		page.locator('main:not([inert]) [data-slot="profile-status-row"]'),
+	).toBeVisible();
+	await expect(notes).toHaveCount(0);
+});
+
 test("filters the grid by the history", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);

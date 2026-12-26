@@ -105,8 +105,10 @@ export function peopleToLink({
 }
 
 /** Typed in by hand, so nothing but deleting him may hide him. */
-const isKept = ({ profileId, note, phone, address }: Person): boolean =>
-	profileId === null || note !== "" || phone !== "" || address !== "";
+const isKept = ({ profileId, note, phone, address, tastes }: Person): boolean =>
+	profileId === null ||
+	Object.keys(tastes).length > 0 ||
+	[note, phone, address].some((text) => text !== "");
 
 function mentions({
 	person,
@@ -122,6 +124,7 @@ function mentions({
 		person.note,
 		person.phone,
 		person.address,
+		...Object.keys(person.tastes),
 		...meetings.flatMap(({ note, place, address, did }) => [
 			...[note, place, address],
 			...[...did.me, ...did.him, ...did.both],

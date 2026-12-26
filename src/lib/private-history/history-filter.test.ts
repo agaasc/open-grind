@@ -13,6 +13,8 @@ const stranger: HistoryFacts = {
 	status: null,
 	relation: null,
 	inJournal: false,
+	tastes: {},
+	likesMyKinks: false,
 };
 const passes = (
 	filter: Partial<HistoryFilter>,
@@ -37,6 +39,24 @@ describe("the history filter", () => {
 		const marks = ["met", "dating"] as const;
 		expect(passes({ marks }, { status: "dating" })).toBe(true);
 		expect(passes({ marks }, { status: "notForMe" })).toBe(false);
+	});
+
+	it("wants every chosen taste to fit, beside any status", () => {
+		const tastes = { Feet: "likes", Bareback: "dislikes" } as const;
+		expect(
+			filtersHistory({ ...NO_HISTORY_FILTER, tastes: { ...tastes } }),
+		).toBe(true);
+		expect(passes({ tastes }, { tastes })).toBe(true);
+		expect(passes({ tastes }, { tastes: { Feet: "likes" } })).toBe(false);
+		expect(passes({ tastes })).toBe(false);
+		expect(
+			passes({ tastes, marks: ["met"] }, { tastes, hookedUp: false }),
+		).toBe(false);
+	});
+
+	it("finds whoever likes one of his own kinks", () => {
+		expect(passes({ myKinks: true }, { likesMyKinks: true })).toBe(true);
+		expect(passes({ myKinks: true })).toBe(false);
 	});
 
 	it("finds favorites without a status, and everyone in the journal", () => {
