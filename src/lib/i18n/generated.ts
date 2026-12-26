@@ -698,10 +698,14 @@ export interface Messages {
 	"added.vault.save.albumToPhotos": undefined;
 	"added.vault.save.albumToVault": undefined;
 	"added.vault.save.button": undefined;
+	"added.vault.save.endDate": undefined;
 	"added.vault.save.kept": undefined;
 	"added.vault.save.limited": undefined;
 	"added.vault.save.note": undefined;
 	"added.vault.save.nothing": undefined;
+	"added.vault.save.once": undefined;
+	"added.vault.save.oneDay": undefined;
+	"added.vault.save.oneHour": undefined;
 	"added.vault.save.open": undefined;
 	"added.vault.save.photosNote": undefined;
 	"added.vault.save.remove": undefined;
@@ -709,6 +713,7 @@ export interface Messages {
 	"added.vault.save.removed": undefined;
 	"added.vault.save.running": { done: string; total: string };
 	"added.vault.save.some": { count: number };
+	"added.vault.save.tenMinutes": undefined;
 	"added.vault.save.unknown": undefined;
 	"added.vault.save.view": undefined;
 	"added.vault.saved": { count: number };

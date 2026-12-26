@@ -144,6 +144,13 @@ describe("keeping an album from a chat", () => {
 		});
 	});
 
+	it("goes by what he chose when Grindr sends dates with it", () => {
+		const dates = { expiresAt: 5, viewableUntil: 9 };
+		expect(keepableAlbum({ message: album(dates), peer })).not.toBeNull();
+		const once = album({ ...dates, expirationType: "ONCE" });
+		expect(keepableAlbum({ message: once, peer })).toBeNull();
+	});
+
 	it("understands the limit as a number too", () => {
 		const read = (expirationType: unknown) =>
 			albumExpirationSchema.parse({ expiresAt: null, expirationType })
@@ -156,7 +163,7 @@ describe("keeping an album from a chat", () => {
 	it.each([
 		["to be seen once", album({ expirationType: "ONCE" })],
 		["for a day", album({ expirationType: "ONE_DAY" })],
-		["until a time", album({ expiresAt: 5 })],
+		["until a time", album({ expirationType: null, expiresAt: 5 })],
 		[
 			"with an unknown limit",
 			album({ expirationType: null }, "ExpiringAlbumV2"),
