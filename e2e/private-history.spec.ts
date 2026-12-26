@@ -435,3 +435,37 @@ test("assigns a profile to someone who is in the journal", async ({ page }) => {
 	await expect(card(page).first()).toContainText("Hookup Journal");
 	await shot(page, "link-3-card");
 });
+
+test("links someone by the ID of a profile", async ({ page }) => {
+	await turnOn(page);
+	await openFirstProfile(page);
+	const id = /profile\/(\d+)/.exec(page.url())?.[1] ?? "";
+	await page.goBack();
+	await page.getByRole("link", { name: "Me", exact: true }).click();
+	const link = page.locator('a[href="/settings/history"]');
+	await link.waitFor();
+	await page.waitForTimeout(500);
+	await link.click();
+	await expectTitle(page, "People I Met");
+	await page
+		.getByRole("button", { name: "Add someone not on Grindr" })
+		.click();
+	await page.getByRole("textbox", { name: "Name" }).fill("Marco Milan");
+	await page.getByRole("button", { name: "Save" }).click();
+	await expectTitle(page, "Details");
+	await page
+		.getByRole("button", { name: "Link to a Grindr profile" })
+		.click();
+	const search = page.getByRole("textbox", { name: "Name or profile ID" });
+	const found = page.locator('[data-slot="profile-by-id"]');
+	await search.fill(` ${id} `);
+	await expect(found).toContainText(`Profile ID ${id}`);
+	await page.waitForTimeout(700);
+	await shot(page, "by-id-1");
+	await found.getByRole("button", { name: "Link this profile" }).click();
+	const details = page.locator("main:not([inert])");
+	await expect(
+		details.getByRole("link", { name: /Open.*profile/i }),
+	).toHaveAttribute("href", `/profile/${id}`);
+	await shot(page, "by-id-2");
+});

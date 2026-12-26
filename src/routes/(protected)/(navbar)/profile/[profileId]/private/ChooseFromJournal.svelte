@@ -71,7 +71,7 @@
 				</ResponsiveDialog.Description>
 			</ResponsiveDialog.Header>
 			<ResponsiveDialog.Body
-				class="flex min-h-0 flex-col gap-2 pb-2"
+				class="flex min-h-0 flex-col gap-2 pt-1 pb-2"
 				drawerClass="px-4"
 			>
 				<Input

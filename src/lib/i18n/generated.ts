@@ -457,7 +457,12 @@ export interface Messages {
 	"added.private.person.deleteDialog.title": undefined;
 	"added.private.person.link": undefined;
 	"added.private.person.linkDescription": undefined;
+	"added.private.person.linkId": { id: string };
+	"added.private.person.linkIdAction": undefined;
+	"added.private.person.linkIdKnown": { name: string };
+	"added.private.person.linkIdUnknown": undefined;
 	"added.private.person.linkNone": undefined;
+	"added.private.person.linkSearch": undefined;
 	"added.private.person.linked": undefined;
 	"added.private.person.note": undefined;
 	"added.private.person.openProfile": undefined;
@@ -2202,6 +2207,8 @@ export interface RichMessages {
 	"added.private.people.last": { date: "placeholder" };
 	"added.private.people.showArchive": { total: "placeholder" };
 	"added.private.person.added": { date: "placeholder" };
+	"added.private.person.linkId": { id: "placeholder" };
+	"added.private.person.linkIdKnown": { name: "placeholder" };
 	"added.private.picture.use": { number: "placeholder" };
 	"added.private.reason.title": { status: "placeholder" };
 	"added.private.settings.counts": { meetings: "placeholder"; people: "placeholder" };

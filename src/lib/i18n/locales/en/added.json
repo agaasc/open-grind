@@ -331,10 +331,15 @@
 				"description": "His details are deleted. Meetings with others stay, without him. This can’t be undone."
 			},
 			"link": "Link to a Grindr profile",
-			"linkDescription": "Search among the people from your chats and the grid.",
+			"linkDescription": "Choose someone from your chats or the grid, or paste his profile ID. You copy it in the menu of his profile, or in a chat from another account.",
 			"linkNone": "Nobody found. People show up once the app has loaded them.",
 			"linked": "Linked",
-			"unlink": "Remove the link"
+			"unlink": "Remove the link",
+			"linkSearch": "Name or profile ID",
+			"linkId": "Profile ID {{id}}",
+			"linkIdUnknown": "Grindr does not show this profile now. You can still link it.",
+			"linkIdKnown": "{{name}} in your journal already has this profile. Both become one person, and nothing is lost.",
+			"linkIdAction": "Link this profile"
 		},
 		"calendar": {
 			"title": "Calendar",
