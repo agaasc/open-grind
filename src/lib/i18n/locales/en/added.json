@@ -1299,5 +1299,25 @@
 		"noneUs": "No saved chats with people you blocked",
 		"noneThem": "No saved chats with people who blocked you",
 		"readOnly": "You can only read this chat, it is a saved copy."
+	},
+	"albumFeed": {
+		"pages": "Chats or albums",
+		"chats": "Chats",
+		"albums": "Albums",
+		"new": "{{number}} new",
+		"newOnes": "New",
+		"all": "All albums",
+		"filters": "Album filters",
+		"filter": {
+			"onlyNew": "New",
+			"isFavorite": "Favorites",
+			"isOnline": "Online",
+			"onlyVideo": "Video"
+		},
+		"none": "Nobody shares an album with you right now",
+		"noneFiltered": "No album fits this filter",
+		"open": "Open the album of {{name}}",
+		"profile": "Open the profile of {{name}}",
+		"locked": "Grindr doesn’t open this one"
 	}
 }

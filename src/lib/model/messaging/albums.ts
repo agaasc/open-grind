@@ -1,7 +1,10 @@
 import z from "zod";
 
 import { mediaUrlSchema } from "#lib/model/media.ts";
-import { knownValueOrNull } from "#lib/model/tolerance.ts";
+import {
+	arrayOfParsableEntries,
+	knownValueOrNull,
+} from "#lib/model/tolerance.ts";
 import { unixTimestampMsSchema, unmodeledSchema } from "#lib/model/types.ts";
 
 export const albumPreviewSchema = z.object({
@@ -155,6 +158,43 @@ export type SharedAlbum = z.infer<typeof sharedAlbumSchema>;
 export const sharedAlbumsResponseSchema = z.object({
 	albums: z.array(sharedAlbumSchema),
 });
+
+/** One of all that others share with us, as the Albums page lists it. */
+const feedAlbumSchema = z.object({
+	albumId: z.int(),
+	ownerProfileId: z.int(),
+	hasUnseenContent: z.boolean().catch(false),
+	albumViewable: z.boolean().catch(true),
+	expiresAt: unixTimestampMsSchema.nullish().catch(null),
+	imageCount: z.int().catch(0),
+	videoCount: z.int().catch(0),
+	coverContent: z
+		.object({ location: mediaUrlSchema.nullable() })
+		.nullish()
+		.catch(null),
+	profile: z
+		.object({
+			name: z.string().nullish().catch(null),
+			profileUrl: mediaUrlSchema.nullish().catch(null),
+			onlineUntil: z.number().nullish().catch(null),
+		})
+		.nullish()
+		.catch(null),
+});
+export type FeedAlbum = z.infer<typeof feedAlbumSchema>;
+
+export const albumFeedResponseSchema = z.object({
+	sharedAlbums: arrayOfParsableEntries({
+		entries: feedAlbumSchema,
+		label: "shared albums",
+	}),
+});
+
+export type AlbumFeedFilters = {
+	isFavorite: boolean;
+	isOnline: boolean;
+	onlyVideo: boolean;
+};
 
 export const albumStorageLimitsSchema = z.object({
 	subscriptionType: z.string(),

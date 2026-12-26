@@ -300,6 +300,43 @@ export function demoAlbumsSharedBy(profileId: number) {
 	};
 }
 
+/** The page with everything others share, two of them never opened. */
+export function demoAlbumFeed({
+	onlyVideo = false,
+	isOnline = false,
+}: {
+	onlyVideo?: boolean;
+	isOnline?: boolean;
+}) {
+	const owners = conversationSeeds().map(({ withId }) => withId);
+	const albums = owners.flatMap((profileId, index) =>
+		demoAlbumsSharedBy(profileId).albums.map((album) => ({
+			...{ albumId: album.albumId, ownerProfileId: profileId },
+			...{ albumNumber: 1, totalAlbumsShared: 1, name: null },
+			hasUnseenContent: album.hasUnseenContent,
+			albumViewable: album.albumViewable,
+			expiresAt: album.expiresAt,
+			imageCount: album.contentCount.imageCount,
+			videoCount: album.contentCount.videoCount,
+			coverContent: { location: album.content.coverUrl },
+			profile: {
+				...{ profileId, profileUrl: null, distanceKm: 1 },
+				name: profileSeed(profileId)?.name ?? null,
+				onlineUntil: index % 2 === 0 ? Date.now() + 600_000 : null,
+			},
+		})),
+	);
+	return {
+		profileFeeds: [],
+		sharedAlbums: albums.filter(
+			({ videoCount, profile }) =>
+				(!onlyVideo || videoCount > 0) &&
+				(!isOnline || profile.onlineUntil !== null),
+		),
+		nonEmptyPersonalAlbumCount: 1,
+	};
+}
+
 function threadMessages(conv: DemoConversation): ApiResponseMessage[] {
 	const lastActivity = lastActivityOf(conv);
 	const count = conv.messages.length;
