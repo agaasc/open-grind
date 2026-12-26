@@ -120,14 +120,32 @@ export type AlbumLimit = AlbumExpirationType | "DATE" | "UNKNOWN";
  * purpose, so those are never kept. What he chose counts before the dates:
  * Grindr can send dates with an album that he shared without a limit.
  */
-export function albumLimit({
-	type,
-	body: { expiresAt, viewableUntil = null, expirationType = null },
-}: Pick<AlbumShareMessage, "type" | "body">): AlbumLimit {
-	if (expirationType !== null) return expirationType;
-	if (expiresAt !== null || viewableUntil !== null) return "DATE";
-	return type === "Album" ? "INDEFINITE" : "UNKNOWN";
+export function albumLimit(
+	message: Pick<AlbumShareMessage, "type" | "body" | "timestamp">,
+	now = Date.now(),
+): AlbumLimit {
+	const { type, body, timestamp } = message;
+	if (body.expirationType) return body.expirationType;
+	const dates = albumDates(message);
+	if (type !== "Album") return dates.length > 0 ? "DATE" : "UNKNOWN";
+	const isNoLimit = (date: number) =>
+		date > timestamp + LONGEST_LIMIT_MS + SLACK_MS || date < now - SLACK_MS;
+	return dates.every(isNoLimit) ? "INDEFINITE" : "DATE";
 }
+
+/**
+ * The longest limit there is to choose, counted from when he shared it. A later
+ * date is something else, and so is one that has passed while Grindr still
+ * opens the album. Saving asks Grindr for it anew, so nothing that has really
+ * ended can be saved.
+ */
+const LONGEST_LIMIT_MS = 24 * 60 * 60 * 1000;
+const SLACK_MS = 60 * 60 * 1000;
+
+export const albumDates = ({
+	body: { expiresAt, viewableUntil = null },
+}: Pick<AlbumShareMessage, "body">): number[] =>
+	[expiresAt, viewableUntil].filter((date) => date !== null);
 
 /** The album in a message, if it may be kept. */
 export function keepableAlbum({

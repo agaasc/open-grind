@@ -38,7 +38,13 @@ export type Saving = {
 };
 
 /** Why an album can not be saved. */
-export type NoSaving = "limited" | Exclude<AlbumLimit, "INDEFINITE">;
+export type NoSaving =
+	| "limited"
+	| Exclude<AlbumLimit, "INDEFINITE" | "DATE">
+	| { shared: number; until: number };
+
+export const canSave = (what: Saving | NoSaving): what is Saving =>
+	typeof what === "object" && "load" in what;
 
 export type SaveWay = "photos" | "vault";
 
