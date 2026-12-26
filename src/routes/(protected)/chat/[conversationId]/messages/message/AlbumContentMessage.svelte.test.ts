@@ -20,7 +20,12 @@ const lightbox = vi.hoisted(() => ({
 			onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 		}) => Promise<void>
 	>(() => Promise.resolve()),
-	state: { profile: { profileId: 2 }, clearReplyTo: vi.fn(), send: vi.fn() },
+	state: {
+		messages: [],
+		profile: { profileId: 2 },
+		clearReplyTo: vi.fn(),
+		send: vi.fn(),
+	},
 }));
 
 vi.mock("#lib/components/album/album-lightbox.ts", async (importOriginal) => ({

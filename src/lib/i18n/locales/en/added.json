@@ -696,7 +696,7 @@
 		"about": "{{title}}, {{items}}",
 		"total": "{{items}}, {{size}}, encrypted on this device",
 		"empty": "Nothing saved yet",
-		"emptyNote": "Save your own albums in Me, My Albums, and your photos in Edit Profile. Keep an album someone sent you by holding it in the chat.",
+		"emptyNote": "Open a photo, a video, or an album in a chat and tap the save button at the top. Your own albums are in Me, My Albums, and your photos in Edit Profile.",
 		"select": "Select",
 		"selectAll": "Select all",
 		"done": "Done",
@@ -727,11 +727,12 @@
 			"note": "What has the vault sign is already saved.",
 			"running": "Saving {{done}} of {{total}}",
 			"open": "Open vault",
-			"nothing": "There is nothing to save"
-		},
-		"keep": {
-			"action": "Keep in vault",
-			"photo": "Save this one to the vault"
+			"nothing": "There is nothing to save",
+			"button": "Save",
+			"albumToPhotos": "Whole album to Photos",
+			"albumToVault": "Whole album to vault",
+			"photosNote": "Copies in the Photos app are not locked or encrypted.",
+			"onlyUnlimited": "Only albums shared without a time limit can be saved"
 		},
 		"saved_one": "{{count}} saved to the vault",
 		"saved_other": "{{count}} saved to the vault",
@@ -768,7 +769,10 @@
 			"keyLost": "The key of the vault is gone",
 			"noPhotos": "Allow adding photos in the Settings app",
 			"failed": "That didn’t work, please try again"
-		}
+		},
+		"photosSavedCount_one": "{{count}} saved to Photos",
+		"photosSavedCount_other": "{{count}} saved to Photos",
+		"chatPhotos": "Photos I sent"
 	},
 	"keepAlive": {
 		"title": "Background",

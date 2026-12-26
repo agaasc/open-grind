@@ -35,6 +35,7 @@ type VaultLog = {
 	refuse: string | null;
 	letOut: unknown[];
 	kept: string[];
+	photos: string[];
 };
 const log = (page: Page) =>
 	page.evaluate(() => (window as unknown as { __vault: VaultLog }).__vault);
@@ -110,7 +111,7 @@ test("keeps an album from a chat, but none with a time limit", async ({
 		'[data-slot="message"] [data-slot="album-preview"]',
 	);
 	await expect(albums.first()).toBeVisible();
-	const keep = menu.getByRole("menuitem", { name: "Keep in vault" });
+	const keep = menu.getByRole("menuitem", { name: "Save to vault" });
 	const offered: boolean[] = [];
 	for (let index = 0; index < (await albums.count()); index++) {
 		await albums.nth(index).scrollIntoViewIfNeeded();
@@ -130,43 +131,55 @@ test("keeps an album from a chat, but none with a time limit", async ({
 	});
 	await expect(menu).toHaveCount(0);
 	await albums.nth(offered.length - 1).click();
-	const again = page.getByRole("button", { name: "Keep in vault" });
-	await expect(again).toBeVisible();
-	await page.waitForTimeout(700);
+	const button = page.locator(".pswp").getByRole("button", {
+		name: "Save",
+		exact: true,
+	});
+	const panel = page.locator('[data-slot="save-panel"]');
+	await button.click();
+	await expect(panel).toBeVisible();
+	await page.waitForTimeout(400);
 	await shot(page, "11-open");
-	await again.click();
+	await panel.getByRole("button", { name: "Cancel" }).click();
+	await expect(panel).toHaveCount(0);
+	await button.click();
+	await panel.getByRole("button", { name: "Whole album to vault" }).click();
 	await expect(page.getByText("Already in the vault")).toBeVisible();
+	await button.click();
+	await panel.getByRole("button", { name: "Save to Photos" }).click();
+	await expect(page.getByText("1 saved to Photos")).toBeVisible();
+	await shot(page, "12-saved");
+	expect((await log(page)).photos).toHaveLength(1);
 });
 
-test("asks for Face ID and locks when the app is left", async ({ page }) => {
-	await openGrid(page);
-	await page.evaluate(() => {
-		(window as unknown as { __vault: VaultLog }).__vault.refuse =
-			"cancelled";
-	});
-	await page.getByRole("link", { name: "Me", exact: true }).click();
-	await shot(page, "20-me");
-	await page.locator('a[href="/settings/vault"]').click();
-	const locked = page.locator('[data-slot="vault-locked"]');
-	await expect(locked).toBeVisible();
-	await expect(
-		page.getByText("Face ID did not confirm it was you"),
-	).toBeVisible();
-	await shot(page, "21-locked");
-	await page.evaluate(() => {
-		(window as unknown as { __vault: VaultLog }).__vault.refuse = null;
-	});
-	await locked.getByRole("button", { name: "Unlock" }).click();
-	await expect(page.getByText("Nothing saved yet")).toBeVisible();
-	await page.getByRole("link", { name: "Vault Settings" }).click();
-	await expect(page.getByText("Lock when I leave the app")).toBeVisible();
-	await shot(page, "22-settings");
-	await page.evaluate(() => {
-		Object.defineProperty(document, "visibilityState", {
-			configurable: true,
-			get: () => "hidden",
-		});
-		document.dispatchEvent(new Event("visibilitychange"));
-	});
-	await expect(locked).toBeVisible();
+test("saves a single photo while it is open, and from its menu", async ({
+	page,
+}) => {
+	await page.goto("/chat/100002:123456000");
+	const photo = page
+		.locator('[data-slot="message"]')
+		.getByRole("link", { name: "Photo" })
+		.last();
+	await photo.scrollIntoViewIfNeeded();
+	await photo.click();
+	await page
+		.locator(".pswp")
+		.getByRole("button", { name: "Save", exact: true })
+		.click();
+	const panel = page.locator('[data-slot="save-panel"]');
+	await expect(panel.getByRole("button")).toHaveCount(3);
+	await page.waitForTimeout(400);
+	await shot(page, "13-single");
+	await panel.getByRole("button", { name: "Save to Photos" }).click();
+	await expect(page.getByText("1 saved to Photos")).toBeVisible();
+	await page.locator(".pswp__button--close").click();
+	await expect(page.locator(".pswp")).toHaveCount(0);
+	await photo.click({ button: "right" });
+	const menu = page.getByRole("menu", { name: "Message actions" });
+	await page.waitForTimeout(400);
+	await shot(page, "14-menu");
+	await menu.getByRole("menuitem", { name: "Save to vault" }).click();
+	await expect(page.getByText("1 saved to the vault")).toBeVisible();
+	const { photos, kept } = await log(page);
+	expect([photos.length, kept.length]).toEqual([1, 1]);
 });

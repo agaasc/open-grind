@@ -6,12 +6,21 @@
 	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import { attachGalleryLightbox } from "#lib/util/photoswipe/gallery-lightbox.ts";
 	import { stableSignedUrl } from "#lib/util/signed-url.ts";
+	import { applySaveButton } from "#lib/vault/save-button.svelte.ts";
+	import type { Saving } from "#lib/vault/saving.ts";
 	import type { ImageMessage } from "#lib/model/messaging/messages.ts";
 	import { mediaRenewal } from "./media-renewal";
 	import { MeasuredSize, MessageMediaState } from "./message-media.svelte";
 
-	let { message, isOut }: { message: ImageMessage["body"]; isOut: boolean } =
-		$props();
+	let {
+		message,
+		isOut,
+		saving = null,
+	}: {
+		message: ImageMessage["body"];
+		isOut: boolean;
+		saving?: Saving | null;
+	} = $props();
 
 	const media = new MessageMediaState();
 	const covered = $derived(!isOut && matureContentCovered());
@@ -32,10 +41,18 @@
 		ratioAllowsZero: true,
 	});
 
+	const savable = $derived(saving !== null);
+
 	$effect(() => {
 		const gallery = media.el;
 		if (!gallery) return;
-		return attachGalleryLightbox({ gallery });
+		return attachGalleryLightbox({
+			gallery,
+			extend: savable
+				? (lightbox) =>
+						applySaveButton(lightbox, { saving: () => saving })
+				: undefined,
+		});
 	});
 </script>
 

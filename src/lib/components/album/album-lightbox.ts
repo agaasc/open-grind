@@ -23,7 +23,8 @@ import {
 } from "#lib/util/photoswipe/index.ts";
 import { applyPhotoSwipeReply } from "#lib/util/photoswipe/reply.ts";
 import type { AlbumReplyTarget } from "#lib/model/messaging/messages.ts";
-import { applyKeepButtons } from "#lib/vault/keep-buttons.ts";
+import { applySaveButton } from "#lib/vault/save-button.svelte.ts";
+import type { Saving } from "#lib/vault/saving.ts";
 import { hasNoPlaysLeft, isVideoContent } from "./album";
 import NoPlaysLeftSlide from "./NoPlaysLeftSlide.svelte";
 
@@ -143,7 +144,7 @@ export function openAlbumLightbox({
 	slides,
 	onreply,
 	onreact,
-	onkeep,
+	saving,
 	signal,
 	onClosed,
 }: {
@@ -152,7 +153,8 @@ export function openAlbumLightbox({
 	slides: AlbumSlide[];
 	onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 	onreact?: (slide: AlbumSlide) => void;
-	onkeep?: (slide?: AlbumSlide) => void;
+	/** Absent where nothing is ever saved, null when this one can not be. */
+	saving?: Saving | null;
 	signal: AbortSignal;
 	onClosed: () => void;
 }): Promise<void> {
@@ -185,10 +187,13 @@ export function openAlbumLightbox({
 			return { src: slide.url, poster: slide.coverUrl };
 		},
 		configure: (lightbox) => {
-			if (onkeep)
-				applyKeepButtons(lightbox, {
-					all: () => onkeep(),
-					one: (index) => onkeep(slides[index]),
+			if (saving !== undefined)
+				applySaveButton(lightbox, {
+					saving: () => saving,
+					originAt: (index) => {
+						const slide = slides[index];
+						return slide && String(slide.contentId);
+					},
 				});
 			if (onreply || onreact)
 				applyPhotoSwipeReply(lightbox, {

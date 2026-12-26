@@ -37,7 +37,7 @@
 	padding-right: var(--safe-area-right);
 }
 
-.pswp :is(.pswp__button--close, .pswp__button--zoom) {
+.pswp :is(.pswp__button--close, .pswp__button--zoom, .pswp__button--save) {
 	@apply media-disc opacity-100;
 	margin-top: 0.75rem;
 }
@@ -50,7 +50,7 @@
 	margin-right: 0.5rem;
 }
 
-.pswp :is(.pswp__button--close, .pswp__button--zoom) .pswp__icn {
+.pswp :is(.pswp__button--close, .pswp__button--zoom, .pswp__button--save) .pswp__icn {
 	@apply inset-0 m-auto size-6 text-white;
 }
 

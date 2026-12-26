@@ -25,8 +25,7 @@
 	} from "../conversation-state.svelte";
 	import { AlbumShareActions } from "../message-composer/attachments/albums/album-share-actions.svelte";
 	import { processMessages } from "../messages";
-	import { keepReceivedAlbum } from "#lib/vault/keep-album.ts";
-	import { keepableAlbum } from "#lib/vault/sources.ts";
+	import { savingOf } from "#lib/vault/saving.ts";
 	import { albumAccessOf } from "./album-access";
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
@@ -212,8 +211,12 @@
 					peerProfileId: conversationState.profile?.profileId ?? null,
 				})
 			: null}
-		{@const keepable = delivered
-			? keepableAlbum({ message, peer: conversationState.profile })
+		{@const saving = delivered
+			? savingOf({
+					message,
+					peer: conversationState.profile,
+					ourProfileId: conversationState.ourProfileId,
+				})
 			: null}
 		<Message
 			{message}
@@ -277,9 +280,7 @@
 							shared: true,
 						})
 				: undefined}
-			onKeep={keepable
-				? () => void keepReceivedAlbum(keepable)
-				: undefined}
+			{saving}
 			onRetry={conversationState.resendable(message.messageId)}
 			onCopyError={message.status === "error"
 				? () => void promptCopyError(message.sendError).catch(() => {})

@@ -12,6 +12,8 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import { openLightbox } from "#lib/util/photoswipe/index.ts";
+	import { applySaveButton } from "#lib/vault/save-button.svelte.ts";
+	import type { Saving } from "#lib/vault/saving.ts";
 	import type { VideoMessage } from "#lib/model/messaging/messages.ts";
 	import { MessageMediaState } from "./message-media.svelte";
 
@@ -25,12 +27,14 @@
 		message,
 		delivered,
 		isOut,
+		saving = null,
 	}: {
 		conversationId: string;
 		messageId: string;
 		message: VideoBody;
 		delivered: boolean;
 		isOut: boolean;
+		saving?: Saving | null;
 	} = $props();
 
 	const media = new MessageMediaState();
@@ -107,6 +111,10 @@
 		openLightbox({
 			items: [video],
 			videoAt: () => ({ src: video.src, poster: null, loop: video.loop }),
+			configure: (lightbox) => {
+				if (untrack(() => saving) !== null)
+					applySaveButton(lightbox, { saving: () => saving });
+			},
 			signal: controller.signal,
 			onClosed: () => finishPlayback(viewsLeft),
 		}).catch((error: unknown) => {

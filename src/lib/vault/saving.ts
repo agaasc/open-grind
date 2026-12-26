@@ -1,0 +1,177 @@
+import { toast } from "svelte-sonner";
+
+import { getAlbumContent } from "#lib/api/messaging/albums.ts";
+import { getSingleMessage } from "#lib/api/messaging/messages.ts";
+import { savableMedia } from "#lib/chat-cache/model.ts";
+import { formatInteger } from "#lib/i18n/format.ts";
+import { t } from "#lib/i18n/index.ts";
+import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
+import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
+import { describeVaultError, reportKept } from "./describe";
+import type { VaultGroup, VaultSource } from "./model";
+import {
+	albumSources,
+	chatPhotosGroup,
+	keepableAlbum,
+	loadReceivedAlbum,
+	myAlbumGroup,
+} from "./sources";
+import { nativeVaultStore } from "./store";
+import { vault } from "./vault.svelte";
+
+const BETWEEN_MS = 400;
+
+type Peer = { profileId: number; name: string | null } | null;
+
+/** Something from a chat that can be saved, with fresh links when it is. */
+export type Saving = {
+	album: boolean;
+	load: () => Promise<{ group: VaultGroup; sources: VaultSource[] }>;
+};
+
+export type SaveWay = "photos" | "vault";
+
+export function savingOwnAlbum(albumId: number): Saving {
+	return {
+		album: true,
+		load: async () => {
+			const { albumName, content } = await getAlbumContent(albumId);
+			return {
+				group: myAlbumGroup({ albumId, albumName }),
+				sources: albumSources(content),
+			};
+		},
+	};
+}
+
+/**
+ * What can be saved of a message. Nothing that was sent or shared to be seen
+ * once, a few times, or for a limited time.
+ */
+export function savingOf({
+	message,
+	peer,
+	ourProfileId,
+}: {
+	message: ApiResponseMessage;
+	peer: Peer;
+	ourProfileId: number;
+}): Saving | null {
+	if (message.unsent) return null;
+	switch (message.type) {
+		case "Album":
+		case "ExpiringAlbum":
+		case "ExpiringAlbumV2": {
+			if (message.body.ownerProfileId === ourProfileId)
+				return savingOwnAlbum(message.body.albumId);
+			const album = keepableAlbum({ message, peer });
+			return album === null
+				? null
+				: { album: true, load: () => loadReceivedAlbum(album) };
+		}
+		case "Image":
+		case "Video":
+		case "PrivateVideo":
+			break;
+		default:
+			return null;
+	}
+	if (savableMedia(message) === null) return null;
+	const { conversationId, messageId, senderId } = message;
+	return {
+		album: false,
+		load: async () => {
+			// The link in the page may have run out by now.
+			const fresh = await getSingleMessage({ conversationId, messageId });
+			const savable = savableMedia(fresh.message);
+			return {
+				group: chatPhotosGroup(senderId === ourProfileId ? null : peer),
+				sources:
+					savable === null
+						? []
+						: [
+								{
+									origin: messageId,
+									url: savable.url,
+									video: savable.media.type === "video",
+								},
+							],
+			};
+		},
+	};
+}
+
+let busy = false;
+
+async function toPhotos(sources: readonly VaultSource[]): Promise<void> {
+	const id = "save-to-photos";
+	const total = sources.length;
+	let failed = 0;
+	try {
+		for (const [done, { url, video }] of sources.entries()) {
+			toast.loading(
+				t("added.vault.save.running", {
+					done: formatInteger(done + 1),
+					total: formatInteger(total),
+				}),
+				{ id },
+			);
+			if (done > 0)
+				await new Promise((next) => setTimeout(next, BETWEEN_MS));
+			try {
+				await nativeVaultStore.savePhoto({ url, video });
+			} catch (error) {
+				// Without the permission none of the others can work.
+				if (
+					describeVaultError(error) ===
+					t("added.vault.errors.noPhotos")
+				)
+					throw error;
+				console.error(error);
+				failed += 1;
+			}
+		}
+	} catch (error) {
+		toast.dismiss(id);
+		throw error;
+	}
+	if (failed > 0)
+		toast.error(t("added.vault.someFailed", { count: failed }), { id });
+	else
+		toast.success(t("added.vault.photosSavedCount", { count: total }), {
+			id,
+		});
+}
+
+/** Saves all of it, or only one item, and says what came of it. */
+export async function save({
+	saving,
+	way,
+	only,
+}: {
+	saving: Saving;
+	way: SaveWay;
+	only?: string;
+}): Promise<void> {
+	if (busy) return;
+	busy = true;
+	try {
+		// Face ID first, so that nothing is loaded for a no.
+		if (way === "vault") await vault.unlock();
+		await whileWorking("added.vault.title", async () => {
+			const { group, sources } = await saving.load();
+			const wanted =
+				only === undefined
+					? sources
+					: sources.filter(({ origin }) => origin === only);
+			if (wanted.length === 0) toast.info(t("added.vault.save.nothing"));
+			else if (way === "photos") await toPhotos(wanted);
+			else reportKept(await vault.keep(group, wanted));
+		});
+	} catch (error) {
+		console.error(error);
+		toast.error(describeVaultError(error));
+	} finally {
+		busy = false;
+	}
+}

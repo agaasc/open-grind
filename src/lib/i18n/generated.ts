@@ -580,6 +580,7 @@ export interface Messages {
 	"added.vault.allThere": undefined;
 	"added.vault.backup.description": { size: string };
 	"added.vault.backup.title": undefined;
+	"added.vault.chatPhotos": undefined;
 	"added.vault.cover.description": undefined;
 	"added.vault.cover.title": undefined;
 	"added.vault.delete": undefined;
@@ -599,8 +600,6 @@ export interface Messages {
 	"added.vault.filter": undefined;
 	"added.vault.inVault": undefined;
 	"added.vault.items": { count: number };
-	"added.vault.keep.action": undefined;
-	"added.vault.keep.photo": undefined;
 	"added.vault.lock.description": undefined;
 	"added.vault.lock.title": undefined;
 	"added.vault.locked": undefined;
@@ -610,14 +609,20 @@ export interface Messages {
 	"added.vault.photosDialog.description": undefined;
 	"added.vault.photosDialog.title": undefined;
 	"added.vault.photosSaved": undefined;
+	"added.vault.photosSavedCount": { count: number };
 	"added.vault.profilePhotos": undefined;
 	"added.vault.received": undefined;
 	"added.vault.row": undefined;
 	"added.vault.save.action": undefined;
 	"added.vault.save.album": undefined;
+	"added.vault.save.albumToPhotos": undefined;
+	"added.vault.save.albumToVault": undefined;
+	"added.vault.save.button": undefined;
 	"added.vault.save.note": undefined;
 	"added.vault.save.nothing": undefined;
+	"added.vault.save.onlyUnlimited": undefined;
 	"added.vault.save.open": undefined;
+	"added.vault.save.photosNote": undefined;
 	"added.vault.save.running": { done: string; total: string };
 	"added.vault.save.some": { count: number };
 	"added.vault.saved": { count: number };

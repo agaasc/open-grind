@@ -8,6 +8,7 @@ export async function installPhotoVaultShim(page: Page): Promise<void> {
 			refuse: null as string | null,
 			letOut: [] as unknown[],
 			kept: [] as string[],
+			photos: [] as string[],
 		};
 		Object.assign(window, { __vault: log });
 		let unlocked = false;
@@ -61,6 +62,9 @@ export async function installPhotoVaultShim(page: Page): Promise<void> {
 							60,
 						),
 					);
+				case "save_photo":
+					log.photos.push(given.url);
+					return Promise.resolve(null);
 				case "write":
 					records.set(given.record, given.content);
 					return Promise.resolve(null);
