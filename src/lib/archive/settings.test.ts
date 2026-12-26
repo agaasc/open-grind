@@ -34,6 +34,7 @@ const current = {
 	revealMessageRead: false,
 	revealProfileViews: false,
 	showMatureContent: false,
+	socials: {},
 	stayOnline: true,
 	units: "metric" as const,
 };

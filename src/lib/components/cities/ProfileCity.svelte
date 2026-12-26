@@ -63,7 +63,7 @@
 			})}
 	onclick={() => (open = true)}
 	class={[
-		"mt-3 flex min-h-11 max-w-full items-center gap-2 self-start rounded-full ps-3.5 pe-4.5 text-primary",
+		"flex min-h-11 max-w-full items-center gap-2 rounded-full ps-3.5 pe-4.5 text-primary",
 		city === null
 			? "border-[1.5px] border-dashed border-primary font-medium"
 			: "bg-primary/15 font-semibold",

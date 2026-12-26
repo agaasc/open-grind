@@ -10,6 +10,7 @@
 
 	import { childSafetyReportShown } from "#lib/components/report/child-safety.ts";
 	import ProfileCity from "#lib/components/cities/ProfileCity.svelte";
+	import ProfileAccounts from "#lib/components/socials/ProfileAccounts.svelte";
 	import ProfilePhone from "#lib/components/phones/ProfilePhone.svelte";
 	import ChildSafetyReportButton from "#lib/components/report/ChildSafetyReportButton.svelte";
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
@@ -118,8 +119,17 @@
 			</div>
 		{/if}
 		{#if !ourProfile}
-			<ProfileCity {profile} />
-			<ProfilePhone {profile} ourProfileId={profileState.ourProfileId} />
+			<div class="mt-3 flex flex-wrap items-center gap-2">
+				<ProfileCity {profile} />
+				<ProfilePhone
+					{profile}
+					ourProfileId={profileState.ourProfileId}
+				/>
+				<ProfileAccounts
+					{profile}
+					ourProfileId={profileState.ourProfileId}
+				/>
+			</div>
 		{/if}
 		{#if !ourProfile && childSafetyReportShown()}
 			<ChildSafetyReportButton

@@ -9,6 +9,7 @@ import { citiesSchema, mergeCities } from "#lib/cities/model.ts";
 import { mergePhones, phonesSchema } from "#lib/phones/model.ts";
 import { mergePhrases, phrasesSchema } from "#lib/phrases/model.ts";
 import { mergePlaces, placesSchema } from "#lib/places/model.ts";
+import { mergeSocials, socialsSchema } from "#lib/socials/model.ts";
 import { deepEqual } from "#lib/util/deep-equal.ts";
 
 /** Only what means the same on another device: not where he is, no push, no language. */
@@ -26,6 +27,7 @@ const SHARED = [
 	"revealMessageRead",
 	"revealProfileViews",
 	"showMatureContent",
+	"socials",
 	"stayOnline",
 	"units",
 ] as const satisfies (keyof Preferences)[];
@@ -73,8 +75,8 @@ export function stampChanges({
 }
 
 /**
- * The later change wins, setting by setting, for cities and phone
- * numbers by person, for places by place
+ * The later change wins, setting by setting, for cities, phone
+ * numbers and social accounts by person, for places by place
  * and for saved messages one by one.
  */
 export function mergeStamped(
@@ -104,6 +106,17 @@ export function mergeStamped(
 			at: Math.max(had.at, sent.at),
 		};
 	}
+	const [kept, given] = [ours.socials, theirs.socials];
+	if (kept !== undefined && given !== undefined) {
+		const read = socialsSchema.catch({});
+		merged.socials = {
+			value: mergeSocials(
+				read.parse(kept.value),
+				read.parse(given.value),
+			),
+			at: Math.max(kept.at, given.at),
+		};
+	}
 	const [mine, others] = [ours.phrases, theirs.phrases];
 	if (mine !== undefined && others !== undefined) {
 		const read = phrasesSchema.catch({ device: {}, copies: {} });
@@ -130,7 +143,14 @@ export function mergeStamped(
  * These are encrypted on this device, so this note, which is not, only has a
  * number that changes with them.
  */
-const SEALED = ["moods", "cities", "phones", "phrases", "places"] as const;
+const SEALED = [
+	"moods",
+	"cities",
+	"phones",
+	"phrases",
+	"places",
+	"socials",
+] as const;
 
 function noted(settings: StampedSettings): StampedSettings {
 	const notes = { ...settings };
