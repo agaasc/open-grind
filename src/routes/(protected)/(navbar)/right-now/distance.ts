@@ -1,4 +1,4 @@
-import type { GridDistance } from "#lib/grid/distance-filter.ts";
+import { type GridDistance, nearByPlace } from "#lib/grid/distance-filter.ts";
 import type { RightNowFeedPost } from "./right-now-feed-state.svelte";
 
 /** So many in a row that are too far, and loading on by itself stops. */
@@ -10,17 +10,24 @@ export function postsWithin({
 	posts,
 	limit,
 	ownPostId,
+	byDistance,
 }: {
 	posts: readonly RightNowFeedPost[];
 	limit: GridDistance | null;
 	ownPostId: number | null;
+	/** Whether they come from near to far. */
+	byDistance: boolean;
 }): RightNowFeedPost[] {
+	if (limit === null) return [...posts];
+	const near = nearByPlace({
+		distances: posts.map(({ data }) => data.distance ?? null),
+		metres: limit.metres,
+	});
 	return posts.filter(
-		({ data }) =>
-			limit === null ||
+		({ data }, index) =>
 			data.id === ownPostId ||
 			(data.distance === undefined
-				? limit.hidden
+				? limit.hidden && (!byDistance || near(index))
 				: data.distance <= limit.metres),
 	);
 }
