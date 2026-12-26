@@ -1,4 +1,4 @@
-import type { PersonStatus } from "./model";
+import { type PersonStatus, type Relation, relations } from "./model";
 
 /** The same choices as when holding the star on a profile. */
 export const journalMarks = [
@@ -9,7 +9,8 @@ export const journalMarks = [
 	"dating",
 	"notForMe",
 	"notIntoMe",
-] as const satisfies (PersonStatus | "favorite" | "inJournal")[];
+	...relations,
+] as const satisfies (PersonStatus | Relation | "favorite" | "inJournal")[];
 export type JournalMark = (typeof journalMarks)[number];
 
 export type HistoryFilter = {
@@ -26,13 +27,14 @@ export const filtersHistory = (filter: HistoryFilter): boolean =>
 export type HistoryFacts = {
 	hookedUp: boolean;
 	status: PersonStatus | null;
+	relation: Relation | null;
 	inJournal: boolean;
 };
 
 /** Any of the chosen marks. */
 export function passesHistoryFilter({
 	filter,
-	facts: { hookedUp, status, inJournal },
+	facts: { hookedUp, status, relation, inJournal },
 	favorite,
 }: {
 	filter: HistoryFilter;
@@ -46,7 +48,7 @@ export function passesHistoryFilter({
 			switch (mark) {
 				case "favorite":
 					// Everyone with a status is one too, so those are left out.
-					return favorite && status === null;
+					return favorite && status === null && relation === null;
 				case "inJournal":
 					return inJournal;
 				case "met":
@@ -57,6 +59,11 @@ export function passesHistoryFilter({
 				case "notForMe":
 				case "notIntoMe":
 					return status === mark;
+				case "partner":
+				case "ex":
+				case "friend":
+				case "acquaintance":
+					return relation === mark;
 			}
 		})
 	);

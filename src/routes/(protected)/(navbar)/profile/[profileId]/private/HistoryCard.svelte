@@ -11,6 +11,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		describeBody,
+		relationNames,
 		statusNames,
 	} from "#lib/private-history/describe.ts";
 	import { averageStars, type Meeting } from "#lib/private-history/model.ts";
@@ -32,7 +33,9 @@
 	const met = $derived(meetings.filter(({ type }) => type !== "hi").length);
 	// Someone who was never met only gets the card once he has a status for it.
 	const shown = $derived(
-		meetings.length > 0 || (person !== null && person.status !== null),
+		meetings.length > 0 ||
+			(person !== null &&
+				(person.status !== null || person.relation !== null)),
 	);
 
 	let all = $state(false);
@@ -64,6 +67,12 @@
 				{t("added.private.history.onlyYou")}
 			</span>
 		</div>
+		{#if person.relation !== null}
+			<span class="flex items-center gap-2 text-sm font-medium">
+				<StatusIcon status={person.relation} named={false} />
+				{t(relationNames[person.relation])}
+			</span>
+		{/if}
 		{#if person.status !== null}
 			<div class="flex flex-col gap-1 text-sm">
 				<span class="flex items-center gap-2 font-medium">
@@ -138,7 +147,7 @@
 				})}
 			</Button>
 		{/if}
-		{#if meetings.length > 0 || ["met", "prospective", "dating"].includes(person.status ?? "")}
+		{#if meetings.length > 0 || person.relation !== null || ["met", "prospective", "dating"].includes(person.status ?? "")}
 			<Button size="lg" onclick={() => edit(null)}>
 				{t("added.private.history.add")}
 			</Button>

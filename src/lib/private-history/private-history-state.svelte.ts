@@ -11,6 +11,7 @@ import {
 	type PrivateSettings,
 	type StatusReason,
 	forType,
+	type Relation,
 } from "./model";
 import type { PickedMedia } from "#lib/platform/media-picker.ts";
 import {
@@ -40,7 +41,14 @@ export type ProfileOfPerson = {
 
 export type PersonDetails = Pick<
 	Person,
-	"name" | "phone" | "address" | "note" | "archived" | "body" | "picture"
+	| "name"
+	| "phone"
+	| "address"
+	| "note"
+	| "archived"
+	| "body"
+	| "picture"
+	| "relation"
 >;
 
 export type MeetingDraft = Omit<
@@ -195,6 +203,7 @@ export class PrivateHistoryState {
 		await this.#savePerson({
 			...person,
 			...{ status, statusAt, reason },
+			relation: person.relation ?? other.relation,
 			name: person.name || other.name,
 			phone: person.phone || other.phone,
 			address: person.address || other.address,
@@ -291,6 +300,26 @@ export class PrivateHistoryState {
 		return this.person(profileId)?.status ?? null;
 	}
 
+	/** What stands for him in the grid and the inbox. */
+	markOf(
+		profileId: number | null | undefined,
+	): PersonStatus | Relation | null {
+		if (profileId === null || profileId === undefined) return null;
+		const person = this.person(profileId);
+		if (person?.relation === "partner") return "partner";
+		return person?.status ?? person?.relation ?? null;
+	}
+
+	async setRelation({
+		profile,
+		relation,
+	}: {
+		profile: ProfileOfPerson;
+		relation: Relation | null;
+	}): Promise<void> {
+		await this.#savePerson({ ...this.#personFor(profile), relation });
+	}
+
 	/** What a filter needs to know, someone marked as met included. */
 	factsOf(profileId: number | undefined): HistoryFacts {
 		const person = profileId === undefined ? null : this.person(profileId);
@@ -299,6 +328,7 @@ export class PrivateHistoryState {
 				person !== null &&
 				(person.status === "met" || this.#met.has(person.id)),
 			status: person?.status ?? null,
+			relation: person?.relation ?? null,
 			inJournal: person !== null,
 		};
 	}

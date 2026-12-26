@@ -17,8 +17,8 @@
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { statusNames } from "#lib/private-history/describe.ts";
-	import { personStatuses } from "#lib/private-history/model.ts";
+	import { markNames } from "#lib/private-history/describe.ts";
+	import { personStatuses, relations } from "#lib/private-history/model.ts";
 	import {
 		type PeopleFilter,
 		peopleRows,
@@ -46,9 +46,9 @@
 	);
 	const options: { value: PeopleFilter; name: string }[] = $derived([
 		{ value: "all", name: t("added.private.people.all") },
-		...personStatuses.map((value) => ({
+		...[...personStatuses, ...relations].map((value) => ({
 			value,
-			name: t(statusNames[value]),
+			name: t(markNames[value]),
 		})),
 	]);
 
@@ -136,6 +136,9 @@
 								</span>
 								{#if person.status !== null}
 									<StatusIcon status={person.status} />
+								{/if}
+								{#if person.relation !== null}
+									<StatusIcon status={person.relation} />
 								{/if}
 							</span>
 							<span class="text-sm text-muted-foreground">

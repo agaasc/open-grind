@@ -11,6 +11,10 @@ export const personStatuses = [
 export const personStatusSchema = z.enum(personStatuses);
 export type PersonStatus = z.infer<typeof personStatusSchema>;
 
+/** Who he is to him, beside any status. */
+export const relations = ["partner", "ex", "friend", "acquaintance"] as const;
+export type Relation = (typeof relations)[number];
+
 export const statusReasons = [
 	"noReply",
 	"politeNo",
@@ -62,6 +66,7 @@ export const personSchema = z.object({
 	/** The photo of his album that stands for him, before the Grindr one. */
 	picture: z.string().nullable().default(null),
 	status: personStatusSchema.nullable().default(null),
+	relation: z.enum(relations).nullable().default(null),
 	statusAt: z.number().nullable().default(null),
 	reason: statusReasonSchema.nullable().default(null),
 	note: z.string().default(""),

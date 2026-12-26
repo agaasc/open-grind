@@ -686,6 +686,13 @@ export interface Messages {
 	"added.private.reason.politeNo": undefined;
 	"added.private.reason.skip": undefined;
 	"added.private.reason.title": { status: string };
+	"added.private.relation.acquaintance": undefined;
+	"added.private.relation.ex": undefined;
+	"added.private.relation.friend": undefined;
+	"added.private.relation.log": undefined;
+	"added.private.relation.logHint": undefined;
+	"added.private.relation.partner": undefined;
+	"added.private.relation.title": undefined;
 	"added.private.settings.add": undefined;
 	"added.private.settings.addGroup": undefined;
 	"added.private.settings.addPlace": undefined;

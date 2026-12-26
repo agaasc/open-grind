@@ -4,6 +4,7 @@ import {
 	type Meeting,
 	type Person,
 	type PersonStatus,
+	type Relation,
 } from "./model";
 
 export type PersonRow = {
@@ -13,7 +14,7 @@ export type PersonRow = {
 	stars: number | null;
 };
 
-export type PeopleFilter = "all" | PersonStatus;
+export type PeopleFilter = "all" | PersonStatus | Relation;
 
 /** Everyone in the history, the last met first, those never met at the end. */
 export function peopleRows({
@@ -44,9 +45,17 @@ export function peopleRows({
 		const own = byPerson.get(person.id) ?? [];
 		// Someone whose status was taken off again left nothing to list.
 		const listed =
-			own.length > 0 || person.status !== null || isKept(person);
+			own.length > 0 ||
+			person.status !== null ||
+			person.relation !== null ||
+			isKept(person);
 		if (!listed || person.archived !== archived) continue;
-		if (filter !== "all" && person.status !== filter) continue;
+		if (
+			filter !== "all" &&
+			person.status !== filter &&
+			person.relation !== filter
+		)
+			continue;
 		if (needle !== "" && !mentions({ person, meetings: own, needle })) {
 			continue;
 		}

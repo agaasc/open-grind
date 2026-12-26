@@ -27,10 +27,7 @@
 		previewLabel,
 	} from "#lib/model/messaging/message-preview.ts";
 	import { dispatchContextMenu } from "#lib/platform/context-menu-key.ts";
-	import {
-		statusColors,
-		statusNames,
-	} from "#lib/private-history/describe.ts";
+	import { markColors, statusNames } from "#lib/private-history/describe.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { firedByTouch } from "#lib/platform/touch-origin.ts";
 	import {
@@ -61,7 +58,7 @@
 	const city = $derived(cityOf(participant?.profileId));
 	const status = $derived(
 		privateHistory.settings.showInChats
-			? privateHistory.statusOf(participant?.profileId)
+			? privateHistory.markOf(participant?.profileId)
 			: null,
 	);
 	const previewText = $derived(previewLabel(preview));
@@ -193,7 +190,7 @@
 		{#snippet description()}
 			{#if status === "notForMe" || status === "notIntoMe"}
 				<span
-					class={["text-xs font-medium", statusColors[status]]}
+					class={["text-xs font-medium", markColors[status]]}
 					aria-hidden="true"
 				>
 					{t(statusNames[status])}

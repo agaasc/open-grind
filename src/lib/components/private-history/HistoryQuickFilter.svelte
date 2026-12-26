@@ -7,7 +7,7 @@
 	import { Button, buttonVariants } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
-	import { statusNames } from "#lib/private-history/describe.ts";
+	import { markNames } from "#lib/private-history/describe.ts";
 	import {
 		filtersHistory,
 		type HistoryFilter,
@@ -27,7 +27,7 @@
 	} = $props();
 
 	const NAMES = {
-		...statusNames,
+		...markNames,
 		favorite: "added.private.status.favorite",
 		inJournal: "added.private.filter.inJournal",
 	} as const;

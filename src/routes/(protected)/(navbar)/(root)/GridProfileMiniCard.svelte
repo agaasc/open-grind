@@ -53,7 +53,7 @@
 		{onlineUntil}
 		{isFavorite}
 		status={privateHistory.settings.showInGrid
-			? privateHistory.statusOf(id)
+			? privateHistory.markOf(id)
 			: null}
 		{isVisiting}
 		{hadRecentChat}
