@@ -439,6 +439,41 @@ test("logs a date and a hi without sexual details", async ({ page }) => {
 	await page.keyboard.press("Escape");
 });
 
+test("knows friends, partners, and exes, and logs a meeting from the star", async ({
+	page,
+}) => {
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await shot(page, "relation-0-top");
+	await page
+		.getByRole("menuitem", { name: "Friend", exact: true })
+		.scrollIntoViewIfNeeded();
+	await shot(page, "relation-1-menu");
+	await page.getByRole("menuitem", { name: "Friend", exact: true }).click();
+	await expect(card(page).first()).toContainText("Friend");
+	await holdStatus(page);
+	await page.getByRole("menuitem", { name: /^Log a meeting/ }).click();
+	const editor = page.getByRole("dialog", { name: "Add Meeting" });
+	await editor.getByRole("button", { name: "Said hi" }).click();
+	await editor.getByRole("button", { name: "Save" }).click();
+	await expect(editor).toBeHidden();
+	await expect(card(page).first()).toContainText("Only said hi so far");
+	await shot(page, "relation-2-card");
+	await page.goBack();
+	const tiles = page.locator(
+		'main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/"]',
+	);
+	await expect(tiles.nth(5)).toBeVisible();
+	await page.waitForTimeout(500);
+	await page.getByRole("button", { name: "Journal", exact: true }).click();
+	const sheet = page.getByRole("dialog", { name: "Journal" });
+	await sheet.getByRole("button", { name: "Friend", exact: true }).click();
+	await shot(page, "relation-3-filter");
+	await sheet.getByRole("button", { name: "Apply" }).click();
+	await expect(tiles).toHaveCount(1);
+});
+
 test("filters the grid by the history", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);

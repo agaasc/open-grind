@@ -451,6 +451,15 @@
 				"description": "Protection and what you did belong to a hookup. They are deleted when you save this as something else.",
 				"confirm": "Delete and save"
 			}
+		},
+		"relation": {
+			"title": "He is my",
+			"partner": "Partner",
+			"ex": "Ex",
+			"friend": "Friend",
+			"acquaintance": "Acquaintance",
+			"log": "Log a meeting",
+			"logHint": "Hookup, date, or just a hi"
 		}
 	},
 	"archive": {

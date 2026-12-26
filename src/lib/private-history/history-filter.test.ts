@@ -11,6 +11,7 @@ import {
 const stranger: HistoryFacts = {
 	hookedUp: false,
 	status: null,
+	relation: null,
 	inJournal: false,
 };
 const passes = (
@@ -45,6 +46,9 @@ describe("the history filter", () => {
 		expect(passes({ marks }, { favorite: true, status: "met" })).toBe(
 			false,
 		);
+		const friend = { relation: "friend", status: "met" } as const;
+		expect(passes({ marks: ["friend"] }, friend)).toBe(true);
+		expect(passes({ marks: ["ex"] }, friend)).toBe(false);
 		expect(passes({ marks: ["inJournal"] }, { inJournal: true })).toBe(
 			true,
 		);

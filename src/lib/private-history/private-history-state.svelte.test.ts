@@ -303,6 +303,21 @@ describe("statuses and meetings", () => {
 		expect(history.statusOf(7)).toBe("met");
 	});
 
+	it("knows who someone is to him, beside any status", async () => {
+		await history.setUp();
+		await history.setRelation({ profile: theo, relation: "friend" });
+		expect(history.markOf(7)).toBe("friend");
+		await history.setStatus({ profile: theo, status: "met" });
+		expect(history.markOf(7)).toBe("met");
+		expect(history.factsOf(7)).toMatchObject({
+			...{ relation: "friend", status: "met" },
+		});
+		await history.setRelation({ profile: theo, relation: "partner" });
+		expect(history.markOf(7)).toBe("partner");
+		await history.setRelation({ profile: theo, relation: null });
+		expect(history.statusOf(7)).toBe("met");
+	});
+
 	it("turns a prospective meet into a met one, but leaves dating", async () => {
 		await history.setUp();
 		await history.setStatus({ profile: theo, status: "prospective" });

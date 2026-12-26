@@ -5,6 +5,7 @@ import type {
 	Doer,
 	MeetingProtection,
 	PersonStatus,
+	Relation,
 } from "./model";
 import { PrivateHistoryError } from "./store";
 
@@ -15,6 +16,15 @@ export const statusNames = {
 	notForMe: "added.private.status.notForMe",
 	notIntoMe: "added.private.status.notIntoMe",
 } as const satisfies Record<PersonStatus, PlainMessageKey>;
+
+export const relationNames = {
+	partner: "added.private.relation.partner",
+	ex: "added.private.relation.ex",
+	friend: "added.private.relation.friend",
+	acquaintance: "added.private.relation.acquaintance",
+} as const satisfies Record<Relation, PlainMessageKey>;
+
+export const markNames = { ...statusNames, ...relationNames };
 
 export const typeNames = {
 	hookup: "added.private.type.hookup",
@@ -84,7 +94,11 @@ export const doerNames = (several: boolean): Record<Doer, PlainMessageKey> => ({
 	both: "added.private.did.both",
 });
 
-export const statusColors: Record<PersonStatus, string> = {
+export const markColors: Record<PersonStatus | Relation, string> = {
+	partner: "text-rose-400",
+	ex: "text-stone-400",
+	friend: "text-teal-300",
+	acquaintance: "text-indigo-300",
 	met: "text-green-400",
 	prospective: "text-sky-400",
 	dating: "text-pink-400",

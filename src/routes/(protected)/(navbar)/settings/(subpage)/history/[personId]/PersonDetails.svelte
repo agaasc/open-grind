@@ -7,6 +7,7 @@
 
 	import MultilineField from "#lib/components/fields/MultilineField.svelte";
 	import TextField from "#lib/components/fields/TextField.svelte";
+	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import BodyDetails from "#lib/components/private-history/BodyDetails.svelte";
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
@@ -17,8 +18,15 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { statusNames } from "#lib/private-history/describe.ts";
-	import { averageStars, type Meeting } from "#lib/private-history/model.ts";
+	import {
+		relationNames,
+		statusNames,
+	} from "#lib/private-history/describe.ts";
+	import {
+		averageStars,
+		type Meeting,
+		relations,
+	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import LinkProfile from "./LinkProfile.svelte";
@@ -169,6 +177,29 @@
 			</Button>
 		</section>
 		<PrivateAlbum {person} />
+		<section class="flex flex-col gap-2">
+			<h3 class="px-1 text-sm font-medium">
+				{t("added.private.relation.title")}
+			</h3>
+			<ChoiceChips
+				label={t("added.private.relation.title")}
+				options={relations.map((value) => ({
+					value,
+					name: t(relationNames[value]),
+				}))}
+				selected={person.relation === null ? [] : [person.relation]}
+				onToggle={(value) =>
+					run(() =>
+						privateHistory.updatePerson({
+							id: personId,
+							details: {
+								relation:
+									person.relation === value ? null : value,
+							},
+						}),
+					)}
+			/>
+		</section>
 		<BodyDetails
 			body={person.body}
 			onChange={(body) =>
