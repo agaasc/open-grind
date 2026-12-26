@@ -8,7 +8,7 @@ import {
 	type VaultGroup,
 	type VaultItem,
 } from "./model";
-import { keepableAlbum } from "./sources";
+import { albumLimit, keepableAlbum } from "./sources";
 import type { VaultStore } from "./store";
 import { VaultState } from "./vault-state.svelte";
 
@@ -127,9 +127,10 @@ describe("the photo vault", () => {
 
 describe("keeping an album from a chat", () => {
 	const peer = { profileId: 5, name: "Marco" };
+	const in20Hours = Date.now() + 20 * 3_600_000;
 	const album = (body = {}, type = "Album") =>
 		({
-			...{ type, senderId: 5, unsent: false },
+			...{ type, senderId: 5, unsent: false, timestamp: Date.now() },
 			body: {
 				...{ albumId: 7, ownerProfileId: 5, isViewable: true },
 				...{ expiresAt: null, viewableUntil: null },
@@ -151,6 +152,23 @@ describe("keeping an album from a chat", () => {
 		expect(keepableAlbum({ message: once, peer })).toBeNull();
 	});
 
+	it("takes a date for a limit only when he could have chosen it", () => {
+		const HOUR = 3_600_000;
+		const shared = 1_000 * HOUR;
+		const limit = ({ until, now }: { until: number; now: number }) =>
+			albumLimit(
+				{
+					...{ type: "Album", timestamp: shared },
+					body: { expiresAt: null, viewableUntil: shared + until },
+				} as unknown as Parameters<typeof albumLimit>[0],
+				shared + now,
+			);
+		expect(limit({ until: 24 * HOUR, now: HOUR })).toBe("DATE");
+		expect(limit({ until: HOUR / 6, now: 0 })).toBe("DATE");
+		expect(limit({ until: 48 * HOUR, now: HOUR })).toBe("INDEFINITE");
+		expect(limit({ until: 24 * HOUR, now: 30 * HOUR })).toBe("INDEFINITE");
+	});
+
 	it("understands the limit as a number too", () => {
 		const read = (expirationType: unknown) =>
 			albumExpirationSchema.parse({ expiresAt: null, expirationType })
@@ -163,7 +181,14 @@ describe("keeping an album from a chat", () => {
 	it.each([
 		["to be seen once", album({ expirationType: "ONCE" })],
 		["for a day", album({ expirationType: "ONE_DAY" })],
-		["until a time", album({ expirationType: null, expiresAt: 5 })],
+		["until a time", album({ expirationType: null, expiresAt: in20Hours })],
+		[
+			"until a time far away, but named as expiring",
+			album(
+				{ expirationType: null, expiresAt: in20Hours * 2 },
+				"ExpiringAlbumV2",
+			),
+		],
 		[
 			"with an unknown limit",
 			album({ expirationType: null }, "ExpiringAlbumV2"),

@@ -790,7 +790,7 @@
 			"tenMinutes": "Grindr says this album was shared for 10 minutes, so it can’t be saved",
 			"oneHour": "Grindr says this album was shared for 60 minutes, so it can’t be saved",
 			"oneDay": "Grindr says this album was shared for 24 hours, so it can’t be saved",
-			"endDate": "Grindr sent an end date for this album, so it can’t be saved"
+			"endDate": "Grindr says this album was shared {{shared}} and ends {{until}}, so it can’t be saved"
 		},
 		"saved_one": "{{count}} saved to the vault",
 		"saved_other": "{{count}} saved to the vault",

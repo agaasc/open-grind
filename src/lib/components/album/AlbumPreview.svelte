@@ -14,7 +14,12 @@
 	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import { stableSignedUrl } from "#lib/util/signed-url.ts";
 	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
-	import { inVault, type NoSaving, type Saving } from "#lib/vault/saving.ts";
+	import {
+		canSave,
+		inVault,
+		type NoSaving,
+		type Saving,
+	} from "#lib/vault/saving.ts";
 	import {
 		type AlbumSlide,
 		loadAlbumSlides,
@@ -62,7 +67,7 @@
 
 	let preview = $state<PreviewState>({ status: "idle" });
 	const kept = $derived(
-		saving !== undefined && typeof saving !== "string" && inVault(saving),
+		saving !== undefined && canSave(saving) && inVault(saving),
 	);
 	const covered = $derived(!ourAlbum && matureContentCovered());
 	const accessibleLabel = $derived(

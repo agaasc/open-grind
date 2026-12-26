@@ -16,7 +16,7 @@ import {
 	savingOf,
 	savingOwnAlbum,
 } from "#lib/vault/saving.ts";
-import { albumLimit } from "#lib/vault/sources.ts";
+import { albumDates, albumLimit } from "#lib/vault/sources.ts";
 import { getConversationState } from "../../conversation-state.svelte";
 
 type AlbumBody =
@@ -79,7 +79,12 @@ export class AlbumMessageState {
 			const saving = savingOf({ message, peer, ourProfileId });
 			if (saving !== null) return saving;
 			const limit = albumLimit(message);
-			if (limit !== "INDEFINITE") why = limit;
+			if (limit === "DATE")
+				why = {
+					shared: message.timestamp,
+					until: Math.min(...albumDates(message)),
+				};
+			else if (limit !== "INDEFINITE") why = limit;
 		}
 		return why;
 	}

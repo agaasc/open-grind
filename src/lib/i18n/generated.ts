@@ -765,7 +765,7 @@ export interface Messages {
 	"added.vault.save.albumToPhotos": undefined;
 	"added.vault.save.albumToVault": undefined;
 	"added.vault.save.button": undefined;
-	"added.vault.save.endDate": undefined;
+	"added.vault.save.endDate": { shared: string; until: string };
 	"added.vault.save.kept": undefined;
 	"added.vault.save.limited": undefined;
 	"added.vault.save.note": undefined;
@@ -2374,6 +2374,7 @@ export interface RichMessages {
 	"added.vault.about": { items: "placeholder"; title: "placeholder" };
 	"added.vault.backup.description": { size: "placeholder" };
 	"added.vault.photo": { number: "placeholder" };
+	"added.vault.save.endDate": { shared: "placeholder"; until: "placeholder" };
 	"added.vault.save.running": { done: "placeholder"; total: "placeholder" };
 	"added.vault.savedOn": { date: "placeholder" };
 	"added.vault.selected": { number: "placeholder" };
