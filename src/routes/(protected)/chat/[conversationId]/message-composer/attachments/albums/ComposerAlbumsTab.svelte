@@ -10,7 +10,10 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import { SelectionSet } from "#lib/util/selection.svelte.ts";
-	import type { MyAlbum } from "#lib/model/messaging/albums.ts";
+	import type {
+		AlbumExpirationType,
+		MyAlbum,
+	} from "#lib/model/messaging/albums.ts";
 	import { getConversationState } from "../../../conversation-state.svelte";
 	import type { TabSelection } from "../tabs";
 	import { AlbumShareActions } from "./album-share-actions.svelte";
@@ -18,7 +21,9 @@
 	let {
 		onClose,
 		onSelectionChange,
+		limit = "INDEFINITE",
 	}: {
+		limit?: AlbumExpirationType;
 		onClose: () => void;
 		onSelectionChange: (selection: TabSelection) => void;
 	} = $props();
@@ -97,12 +102,14 @@
 	function share({
 		albumId,
 		profileId,
+		limit,
 	}: {
 		albumId: number;
 		profileId: number;
+		limit: AlbumExpirationType;
 	}) {
 		shareActions
-			.update({ albumId, profileId, shared: true })
+			.update({ albumId, profileId, shared: true, limit })
 			.catch((err: unknown) => {
 				console.error(err);
 				toast.error(t("common.albumShare.errors.shareFailed"));
@@ -134,6 +141,8 @@
 		const target = profileId;
 		const albumIds = selected.values();
 		const submitted = mode;
+		// Closing the window puts the choice back.
+		const chosen = limit;
 		selected.clear();
 		onSelectionChange({ count: 0, action });
 		if (submitted === "unsharing") {
@@ -142,7 +151,8 @@
 			return;
 		}
 		onClose();
-		for (const albumId of albumIds) share({ albumId, profileId: target });
+		for (const albumId of albumIds)
+			share({ albumId, profileId: target, limit: chosen });
 	}
 </script>
 

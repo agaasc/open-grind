@@ -13,6 +13,8 @@ import {
 import { CHAT_MEDIA_HOST, serveImages } from "./support/media";
 import { expectNoToast } from "./support/toast";
 
+declare const process: { env: Record<string, string | undefined> };
+
 const OTHER_CONVERSATION = "/chat/100009:123456000";
 const LOCKED_ALBUM_MESSAGE = '[data-slot="locked-album"]';
 
@@ -49,6 +51,34 @@ test.describe("composer albums tab", () => {
 		await share.click();
 		await expect(page.locator(DRAWER)).toBeHidden();
 
+		await expectNoToast(page, "Couldn’t share album");
+	});
+
+	test("shares an album for a limited time", async ({ page }) => {
+		await serveImages(page, CHAT_MEDIA_HOST);
+		await openAttachments(page, { platform: "macos" });
+		await page.getByRole("tab", { name: "Albums" }).click();
+		const limit = page.getByRole("button", { name: /How long he can/ });
+		await expect(limit).toHaveCount(0);
+		await page.locator(UNSHARED_ALBUM_TILE).first().click();
+		await expect(limit).toContainText("No time limit");
+		await limit.click();
+		await expect(page.getByRole("menuitemradio")).toHaveCount(5);
+		await page.waitForTimeout(400);
+		if (process.env.SHOTS_DIR)
+			await page.screenshot({
+				path: `${process.env.SHOTS_DIR}/limit-1-menu.png`,
+			});
+		await page.getByRole("menuitemradio", { name: "10 minutes" }).click();
+		await expect(limit).toContainText("10 minutes");
+		await expect(page.getByRole("menuitemradio")).toHaveCount(0);
+		await page.waitForTimeout(400);
+		if (process.env.SHOTS_DIR)
+			await page.screenshot({
+				path: `${process.env.SHOTS_DIR}/limit-2-chosen.png`,
+			});
+		await page.getByRole("button", { name: /^Share/ }).click();
+		await expect(page.locator(DRAWER)).toBeHidden();
 		await expectNoToast(page, "Couldn’t share album");
 	});
 

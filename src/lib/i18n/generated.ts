@@ -56,6 +56,12 @@ export interface Messages {
 	"added.albumAccess.stopFailed": undefined;
 	"added.albumAccess.stopped": { name: string };
 	"added.albumAccess.stoppedUnnamed": undefined;
+	"added.albumLimit.none": undefined;
+	"added.albumLimit.once": undefined;
+	"added.albumLimit.oneDay": undefined;
+	"added.albumLimit.oneHour": undefined;
+	"added.albumLimit.tenMinutes": undefined;
+	"added.albumLimit.title": undefined;
 	"added.archive.backup.actions": { date: string };
 	"added.archive.backup.available": undefined;
 	"added.archive.backup.create": undefined;

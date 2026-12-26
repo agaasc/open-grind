@@ -888,5 +888,13 @@
 		"chatsMissing": "Older chats are still loading, so someone you texted long ago may be missing here.",
 		"cacheOff": "Turn on Chat Cache in App Settings. Without it, the app only knows the chats of the last day.",
 		"replies": "Replies"
+	},
+	"albumLimit": {
+		"title": "How long he can see it",
+		"none": "No time limit",
+		"once": "View once",
+		"tenMinutes": "10 minutes",
+		"oneHour": "60 minutes",
+		"oneDay": "24 hours"
 	}
 }

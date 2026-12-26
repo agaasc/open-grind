@@ -27,6 +27,7 @@
 	import { processMessages } from "../messages";
 	import { vaultKnown } from "#lib/vault/known.svelte.ts";
 	import { savingOf } from "#lib/vault/saving.ts";
+	import type { AlbumExpirationType } from "#lib/model/messaging/albums.ts";
 	import { albumAccessOf } from "./album-access";
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
@@ -139,15 +140,19 @@
 	async function setAlbumShared({
 		albumId,
 		shared,
+		limit,
 	}: {
 		albumId: number;
 		shared: boolean;
+		limit?: AlbumExpirationType;
 	}) {
 		const { profile } = conversationState;
 		if (!profile) return;
 		const { profileId, name } = profile;
 		try {
-			await albumShareActions.update({ albumId, profileId, shared });
+			await albumShareActions.update({
+				...{ albumId, profileId, shared, limit },
+			});
 		} catch (error) {
 			console.error(error);
 			showErrorToast({
@@ -281,6 +286,7 @@
 						void setAlbumShared({
 							albumId: album.albumId,
 							shared: true,
+							limit: album.limit,
 						})
 				: undefined}
 			{saving}
