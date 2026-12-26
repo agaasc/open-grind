@@ -294,6 +294,7 @@ export class PrivateHistoryState {
 				person !== null &&
 				(person.status === "met" || this.#met.has(person.id)),
 			status: person?.status ?? null,
+			inJournal: person !== null,
 		};
 	}
 

@@ -362,7 +362,12 @@
 			"note": "Grindr can’t filter by these, so the app checks the people it has loaded.",
 			"shown": "{{shown}} of {{checked}} loaded people",
 			"more": "Check more people",
-			"clear": "Clear filter"
+			"clear": "Clear filter",
+			"inJournal": "In my journal",
+			"hint": {
+				"favorite": "Those without any of the others",
+				"inJournal": "Everyone you have a note, status, or meeting of"
+			}
 		},
 		"album": {
 			"title": "Private album",

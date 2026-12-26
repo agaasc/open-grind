@@ -1,4 +1,8 @@
 <script lang="ts">
+	import CheckIcon from "phosphor-svelte/lib/CheckIcon";
+	import LinkIcon from "phosphor-svelte/lib/LinkIcon";
+	import StarIcon from "phosphor-svelte/lib/StarIcon";
+
 	import * as Drawer from "#lib/components/ui/drawer/index.ts";
 	import { Button, buttonVariants } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
@@ -7,10 +11,11 @@
 	import {
 		filtersHistory,
 		type HistoryFilter,
+		journalMarks,
 		NO_HISTORY_FILTER,
 	} from "#lib/private-history/history-filter.ts";
-	import { personStatuses } from "#lib/private-history/model.ts";
 	import ChoiceChips from "./ChoiceChips.svelte";
+	import StatusIcon from "./StatusIcon.svelte";
 
 	let {
 		open = $bindable(),
@@ -21,6 +26,12 @@
 		filter: HistoryFilter;
 		onapply: (filter: HistoryFilter) => void;
 	} = $props();
+
+	const NAMES = {
+		...statusNames,
+		favorite: "added.private.status.favorite",
+		inJournal: "added.private.filter.inJournal",
+	} as const;
 
 	let draft = $state.raw(NO_HISTORY_FILTER);
 	$effect(() => {
@@ -52,7 +63,10 @@
 			<Drawer.Title>{t("added.private.filter.title")}</Drawer.Title>
 			<div class="flex-1"></div>
 		</Drawer.Header>
-		<Drawer.Body class="flex flex-col gap-4 px-4 py-1" data-autofocus>
+		<Drawer.Body
+			class="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto px-4 py-1"
+			data-autofocus
+		>
 			<section class="flex flex-col gap-2">
 				{@render title(t("added.private.filter.hookups"))}
 				<ChoiceChips
@@ -68,24 +82,63 @@
 						(draft = { ...draft, hookedUp: !draft.hookedUp })}
 				/>
 			</section>
-			<section class="flex flex-col gap-2">
-				{@render title(t("added.private.filter.status"))}
-				<ChoiceChips
-					label={t("added.private.filter.status")}
-					options={personStatuses.map((value) => ({
-						value,
-						name: t(statusNames[value]),
-					}))}
-					selected={draft.statuses}
-					onToggle={(status) =>
-						(draft = {
-							...draft,
-							statuses: draft.statuses.includes(status)
-								? draft.statuses.filter((one) => one !== status)
-								: [...draft.statuses, status],
-						})}
-				/>
-			</section>
+			<div
+				role="group"
+				aria-label={t("added.private.filter.status")}
+				class="flex flex-col"
+			>
+				{#each journalMarks as mark (mark)}
+					{@const chosen = draft.marks.includes(mark)}
+					<button
+						type="button"
+						aria-pressed={chosen}
+						onclick={() =>
+							(draft = {
+								...draft,
+								marks: chosen
+									? draft.marks.filter((one) => one !== mark)
+									: [...draft.marks, mark],
+							})}
+						class="flex min-h-14 w-full items-center gap-3 border-b px-2 py-2 text-start last:border-b-0"
+					>
+						{#if mark === "favorite"}
+							<StarIcon
+								weight="fill"
+								class="size-6 shrink-0 text-favorite"
+							/>
+						{:else if mark === "inJournal"}
+							<LinkIcon weight="bold" class="size-6 shrink-0" />
+						{:else}
+							<StatusIcon
+								status={mark}
+								named={false}
+								class="size-6 shrink-0"
+							/>
+						{/if}
+						<span class="flex min-w-0 flex-1 flex-col">
+							<span class="font-medium">{t(NAMES[mark])}</span>
+							{#if mark === "favorite" || mark === "inJournal"}
+								<span class="text-sm text-muted-foreground">
+									{t(`added.private.filter.hint.${mark}`)}
+								</span>
+							{/if}
+						</span>
+						<span
+							aria-hidden="true"
+							class={[
+								"grid size-6.5 shrink-0 place-items-center rounded-full",
+								chosen
+									? "bg-primary text-primary-foreground"
+									: "border-2 border-muted-foreground/60",
+							]}
+						>
+							{#if chosen}
+								<CheckIcon weight="bold" class="size-4" />
+							{/if}
+						</span>
+					</button>
+				{/each}
+			</div>
 			<p class="px-1 text-sm text-muted-foreground">
 				{t("added.private.filter.note")}
 			</p>
