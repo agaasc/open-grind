@@ -2,7 +2,10 @@ import { getAlbumContent } from "#lib/api/messaging/albums.ts";
 import { hasNoPlaysLeft, isVideoContent } from "#lib/components/album/album.ts";
 import { demoMediaUrl } from "#lib/demo/index.ts";
 import { t } from "#lib/i18n/index.ts";
-import type { AlbumContent } from "#lib/model/messaging/albums.ts";
+import type {
+	AlbumContent,
+	AlbumExpirationType,
+} from "#lib/model/messaging/albums.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 import type { VaultGroup, VaultSource } from "./model";
 
@@ -109,17 +112,21 @@ export async function loadReceivedAlbum(
 	};
 }
 
+/** An end date alone, or nothing at all, does not name the limit. */
+export type AlbumLimit = AlbumExpirationType | "DATE" | "UNKNOWN";
+
 /**
  * Whoever shares an album once or for a limited time set that limit on
- * purpose, so those are never kept. Null when Grindr does not say.
+ * purpose, so those are never kept. What he chose counts before the dates:
+ * Grindr can send dates with an album that he shared without a limit.
  */
-export function sharedWithoutLimit({
+export function albumLimit({
 	type,
 	body: { expiresAt, viewableUntil = null, expirationType = null },
-}: Pick<AlbumShareMessage, "type" | "body">): boolean | null {
-	if (expiresAt !== null || viewableUntil !== null) return false;
-	if (expirationType !== null) return expirationType === "INDEFINITE";
-	return type === "Album" ? true : null;
+}: Pick<AlbumShareMessage, "type" | "body">): AlbumLimit {
+	if (expirationType !== null) return expirationType;
+	if (expiresAt !== null || viewableUntil !== null) return "DATE";
+	return type === "Album" ? "INDEFINITE" : "UNKNOWN";
 }
 
 /** The album in a message, if it may be kept. */
@@ -147,7 +154,7 @@ export function keepableAlbum({
 		!body.isViewable
 	)
 		return null;
-	return sharedWithoutLimit(message) === true
+	return albumLimit(message) === "INDEFINITE"
 		? {
 				albumId: body.albumId,
 				ownerProfileId: peer.profileId,

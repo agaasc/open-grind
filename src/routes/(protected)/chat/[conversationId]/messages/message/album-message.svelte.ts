@@ -16,7 +16,7 @@ import {
 	savingOf,
 	savingOwnAlbum,
 } from "#lib/vault/saving.ts";
-import { sharedWithoutLimit } from "#lib/vault/sources.ts";
+import { albumLimit } from "#lib/vault/sources.ts";
 import { getConversationState } from "../../conversation-state.svelte";
 
 type AlbumBody =
@@ -67,7 +67,7 @@ export class AlbumMessageState {
 		if (this.isOurAlbum) return savingOwnAlbum(albumId);
 		const { profile: peer, ourProfileId, messages } = this.#conversation;
 		// A reply does not tell the limit, the message that shared it does.
-		let why: NoSaving = "unknown";
+		let why: NoSaving = "UNKNOWN";
 		for (const message of messages) {
 			if (
 				(message.type !== "Album" &&
@@ -78,7 +78,8 @@ export class AlbumMessageState {
 				continue;
 			const saving = savingOf({ message, peer, ourProfileId });
 			if (saving !== null) return saving;
-			if (sharedWithoutLimit(message) === false) why = "limited";
+			const limit = albumLimit(message);
+			if (limit !== "INDEFINITE") why = limit;
 		}
 		return why;
 	}

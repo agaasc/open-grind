@@ -11,6 +11,7 @@ import { describeVaultError, reportKept } from "./describe";
 import { vaultKnown } from "./known.svelte";
 import type { VaultGroup, VaultSource } from "./model";
 import {
+	type AlbumLimit,
 	albumSources,
 	chatPhotosGroup,
 	keepableAlbum,
@@ -37,7 +38,7 @@ export type Saving = {
 };
 
 /** Why an album can not be saved. */
-export type NoSaving = "limited" | "unknown";
+export type NoSaving = "limited" | Exclude<AlbumLimit, "INDEFINITE">;
 
 export type SaveWay = "photos" | "vault";
 
