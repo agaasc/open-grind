@@ -49,6 +49,7 @@ const INFO: &str = "info";
 const FAVORITES: &str = "favorites";
 const MOODS: &str = "moods";
 const CITIES: &str = "cities";
+const PLACES: &str = "places";
 const VAULT_KNOWN: &str = "vault-known";
 const CHATS: &str = "chats";
 const CHAT_MEDIA: &str = "chat-media";
@@ -890,6 +891,17 @@ pub async fn cities_load(app: AppHandle) -> Outcome<Option<String>> {
 #[tauri::command]
 pub async fn cities_save(app: AppHandle, content: String) -> Outcome<()> {
 	save_sealed(&app, CITIES, content).await
+}
+
+/// The places he set his location to, by name.
+#[tauri::command]
+pub async fn places_load(app: AppHandle) -> Outcome<Option<String>> {
+	load_sealed(&app, PLACES).await
+}
+
+#[tauri::command]
+pub async fn places_save(app: AppHandle, content: String) -> Outcome<()> {
+	save_sealed(&app, PLACES, content).await
 }
 
 /// Which albums the vault has, for the chats to show while it is locked.

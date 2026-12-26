@@ -8,9 +8,9 @@ import { getRegionalSettings, t } from "#lib/i18n/index.ts";
 import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
 import { geohashSchema } from "#lib/model/geohash.ts";
 import { citiesSchema } from "#lib/cities/model.ts";
-import { SealedCities } from "#lib/cities/sealed.ts";
 import { moodsSchema } from "#lib/moods/model.ts";
 import { SealedMoods } from "#lib/moods/sealed.ts";
+import { placesSchema } from "#lib/places/model.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
 	languageSyncSchema,
@@ -22,6 +22,7 @@ import {
 } from "#lib/platform/regional-settings.ts";
 import { unitSystemFor, unitSystemSchema } from "#lib/util/units.ts";
 import { existsAppDataFile, readAppDataFile, writeAppDataFileAtomic } from ".";
+import { SealedRecord } from "./sealed-record";
 
 const preferencesSchema = z.object({
 	accentColor: z
@@ -54,6 +55,7 @@ const preferencesSchema = z.object({
 	gridSearchFilters: gridSearchFiltersSchema.optional(),
 	moods: moodsSchema.default({}).catch({}),
 	notificationsEnabled: z.boolean().default(false),
+	places: placesSchema.default({}).catch({}),
 	revealMessageRead: z.boolean().default(false),
 	revealProfileViews: z.boolean().default(false),
 	rightNowFeedFilters: rightNowFeedFiltersSchema.optional(),
@@ -129,14 +131,16 @@ async function withSystemUnits(
 }
 
 const sealedMoods = new SealedMoods();
-const sealedCities = new SealedCities();
+const sealedCities = new SealedRecord({ name: "cities", schema: citiesSchema });
+const sealedPlaces = new SealedRecord({ name: "places", schema: placesSchema });
 
 async function writePreferences(preferences: Preferences): Promise<void> {
 	const moods = await sealedMoods.write(preferences.moods);
 	const cities = await sealedCities.write(preferences.cities);
+	const places = await sealedPlaces.write(preferences.places);
 	await writeAppDataFileAtomic({
 		path: "preferences.data",
-		content: encode({ ...preferences, moods, cities }),
+		content: encode({ ...preferences, moods, cities, places }),
 	});
 }
 
@@ -146,7 +150,8 @@ async function readStoredPreferences(): Promise<Preferences | undefined> {
 	const stored = preferencesSchema.parse(decode(bytes));
 	const { moods, moved } = await sealedMoods.read(stored.moods);
 	const cities = await sealedCities.read(stored.cities);
-	const preferences = { ...stored, moods, cities };
+	const places = await sealedPlaces.read(stored.places);
+	const preferences = { ...stored, moods, cities, places };
 	if (moved) await writePreferences(preferences).catch(console.error);
 	return preferences;
 }

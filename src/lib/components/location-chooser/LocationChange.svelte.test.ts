@@ -40,7 +40,8 @@ const LocationChange = (await import("./LocationChange.svelte")).default;
 
 const changeLocationButton = () =>
 	screen.getByRole("button", { name: "Change location" });
-const saveButton = () => screen.getByRole("button", { name: "Save" });
+const saveButton = () =>
+	screen.getByRole("button", { name: "Use once, without saving" });
 const chooserState = () => screen.queryByRole("dialog")?.dataset.state;
 
 describe("LocationChange", () => {

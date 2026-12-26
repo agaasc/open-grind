@@ -8,6 +8,7 @@
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import type { FoundPlace } from "#lib/places/model.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { cn } from "#lib/util/utils.ts";
 
@@ -15,7 +16,7 @@
 		onpick,
 		clearsLocateButton = false,
 	}: {
-		onpick: (place: { lat: number; lon: number }) => void;
+		onpick: (place: FoundPlace) => void;
 		clearsLocateButton?: boolean;
 	} = $props();
 
@@ -53,7 +54,7 @@
 	async function pick(index: string) {
 		const place = (await places)?.[Number(index)];
 		if (!place) return;
-		onpick({ lat: place.lat, lon: place.lon });
+		onpick(place);
 		closeResults();
 		if (pickedByPointer) input?.blur();
 	}
