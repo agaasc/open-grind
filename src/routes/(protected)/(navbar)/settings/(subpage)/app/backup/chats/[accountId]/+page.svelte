@@ -12,6 +12,7 @@
 	import {
 		newestIn,
 		oldChatLink,
+		oldFaceUrl,
 		oldChats,
 	} from "#lib/old-chats/old-chats.svelte.ts";
 	import { fold } from "#lib/search/match.ts";
@@ -55,7 +56,10 @@
 	<div class="flex flex-col" data-slot="old-chats">
 		{#each found.slice(0, shown) as chat (chat.id)}
 			<ProfileItem
-				avatar={{ mediaHash: chat.photo }}
+				avatar={{
+					mediaHash: chat.photo,
+					saved: oldFaceUrl({ account: account.id, ...chat }),
+				}}
 				title={{ value: chat.name, match: null }}
 				link={oldChatLink({ account: account.id, id: chat.id })}
 			>

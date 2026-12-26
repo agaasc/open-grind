@@ -57,6 +57,19 @@ pub fn media_ids(chat: &[u8]) -> Vec<String> {
 		.collect()
 }
 
+/// His profile photo, when it was saved with the chat.
+pub fn face_id(chat: &[u8]) -> Option<String> {
+	let chat = serde_json::from_slice::<Value>(chat).ok()?;
+	Some(format!("face:{}", chat.get("face")?.as_str()?))
+}
+
+/// Everything that was kept with a chat. A profile photo always goes along.
+pub fn kept_ids(chat: &[u8], media: bool) -> Vec<String> {
+	let mut ids = if media { media_ids(chat) } else { Vec::new() };
+	ids.extend(face_id(chat));
+	ids
+}
+
 fn messages_of(chat: &Value) -> &[Value] {
 	chat.get("messages")
 		.and_then(Value::as_array)
@@ -150,6 +163,11 @@ fn merged(known: Value, incoming: Value) -> Value {
 		at(b).total_cmp(&at(a))
 	});
 	newer["messages"] = Value::Array(messages);
+	if newer.get("face").is_none() {
+		if let Some(face) = older.get("face") {
+			newer["face"] = face.clone();
+		}
+	}
 	newer
 }
 
@@ -248,14 +266,12 @@ pub async fn old_chats_take(
 		let old = OldChats::of(&app)?;
 		let chats = stored.chats(account)?;
 		for chat in &chats {
-			if media {
-				for id in media_ids(chat) {
-					if old.has_media(account, &id)? {
-						continue;
-					}
-					if let Some(content) = stored.media(account, &id) {
-						old.keep_media(account, &id, &content)?;
-					}
+			for id in kept_ids(chat, media) {
+				if old.has_media(account, &id)? {
+					continue;
+				}
+				if let Some(content) = stored.media(account, &id) {
+					old.keep_media(account, &id, &content)?;
 				}
 			}
 			old.keep(account, chat)?;
@@ -339,13 +355,14 @@ pub(crate) mod tests {
 
 	#[test]
 	fn bringing_a_chat_again_keeps_every_message_once() {
-		let known = chat(
+		let mut known = chat(
 			5,
 			json!([
 				{"id": "b", "at": 5, "media": {"type": "photo"}},
 				{"id": "a", "at": 1},
 			]),
 		);
+		known["face"] = json!("abc");
 		let incoming =
 			chat(9, json!([{"id": "c", "at": 9}, {"id": "b", "at": 5}]));
 		for both in [
@@ -357,6 +374,7 @@ pub(crate) mod tests {
 			assert_eq!(ids, ["c", "b", "a"]);
 			assert_eq!(both["name"], "at 9");
 			assert_eq!(messages_of(&both)[1]["media"]["type"], "photo");
+			assert_eq!(both["face"], "abc");
 		}
 	}
 
@@ -368,6 +386,9 @@ pub(crate) mod tests {
 		);
 		assert_eq!(media_ids(chat.to_string().as_bytes()), ["a"]);
 		assert!(media_ids(b"half").is_empty());
+		let faced = br#"{"kind":"chat","face":"abc","messages":[]}"#;
+		assert_eq!(kept_ids(faced, false), ["face:abc"]);
+		assert!(kept_ids(b"half", true).is_empty());
 		assert!(is_chat(chat.to_string().as_bytes()));
 		assert!(!is_chat(b"{\"kind\":\"state\"}"));
 	}

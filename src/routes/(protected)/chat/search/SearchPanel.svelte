@@ -273,7 +273,7 @@
 		{:else if tab === "chats"}
 			{#each chats.slice(0, ROWS_SHOWN) as chat (`${chat.account} ${chat.id}`)}
 				<ProfileItem
-					avatar={{ mediaHash: chat.photo }}
+					avatar={{ mediaHash: chat.photo, saved: chat.saved }}
 					title={{ value: chat.name, match: chat.nameMatch }}
 					link={linkTo(chat)}
 				>
@@ -307,6 +307,7 @@
 				>
 					<UserAvatar
 						mediaHash={hit.chat.photo}
+						saved={hit.chat.saved}
 						class="size-11 shrink-0 rounded-lg bg-neutral-700 *:rounded-lg"
 					/>
 					<span class="flex min-w-0 flex-1 flex-col gap-0.5">

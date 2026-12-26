@@ -18,12 +18,14 @@ import { type ChatChange, onChatChange } from "./changes";
 import {
 	type CachedChat,
 	type CachedMessage,
+	faceId,
 	isSynced,
 	mergeMessages,
 	newCachedChat,
 	savableMedia,
 	toCachedMessage,
 } from "./model";
+import { profilePhotoAddress } from "#lib/util/media.ts";
 import { Pacer } from "./pace";
 import type { ChatCacheStore } from "./store";
 
@@ -35,6 +37,7 @@ const RETRY_FIRST_MS = 60 * 1000;
 const RETRY_MOST_MS = 60 * 60 * 1000;
 const FAILURES_BEFORE_WAITING = 5;
 const MEDIA_TRIES = 3;
+const FACES_BETWEEN_SAVES = 25;
 
 export type ChatCachePhase =
 	| "opening"
@@ -77,6 +80,8 @@ export class ChatCacheState {
 	#unsaved = new Set<string>();
 	#saveScheduled = false;
 	#skipped = new Set<string>();
+	/** Chats whose profile photo could not be saved, until the next sync. */
+	#facesMissed = new Set<string>();
 	#stopNoting: () => void;
 	#wsPromises: Promise<() => void>[] = [];
 
@@ -227,6 +232,7 @@ export class ChatCacheState {
 		try {
 			await this.#findChats(generation);
 			await this.#cacheMessages(generation);
+			await this.#keepFaces(generation);
 			this.updatedAt = now();
 			await this.#saveState();
 			if (this.#skipped.size > 0) this.#waitAndRetry();
@@ -338,6 +344,7 @@ export class ChatCacheState {
 	async #cacheMessages(generation: number): Promise<void> {
 		this.phase = "caching";
 		this.#skipped.clear();
+		this.#facesMissed.clear();
 		let failuresInARow = 0;
 		for (
 			let chat = this.#nextToCache();
@@ -346,6 +353,7 @@ export class ChatCacheState {
 		) {
 			try {
 				await this.#cacheChat({ chat, generation });
+				await this.#keepFace(chat);
 				failuresInARow = 0;
 			} catch (error) {
 				if (error instanceof Interrupted || stopsEverything(error))
@@ -358,6 +366,46 @@ export class ChatCacheState {
 			await this.#save(chat);
 			this.#publish();
 			await this.#measure();
+		}
+	}
+
+	/** Profile photos of the chats that were done before. */
+	async #keepFaces(generation: number): Promise<void> {
+		const chats = [...this.#chats.values()]
+			.filter((chat) => this.#needsFace(chat))
+			.sort((a, b) => b.lastActivity - a.lastActivity);
+		for (const [index, chat] of chats.entries()) {
+			// Without a connection the others would fail as well.
+			if (this.#facesMissed.size >= FAILURES_BEFORE_WAITING) return;
+			await this.#pacer.brief();
+			this.#check(generation);
+			await this.#keepFace(chat);
+			if (index % FACES_BETWEEN_SAVES === 0) await this.#saveUnsaved();
+		}
+	}
+
+	#needsFace({ id, photo, face }: CachedChat): boolean {
+		return photo !== null && photo !== face && !this.#facesMissed.has(id);
+	}
+
+	/** A photo he took down stays saved until he has another. */
+	async #keepFace(chat: CachedChat): Promise<void> {
+		const { photo, face } = chat;
+		if (photo === null || !this.#needsFace(chat)) return;
+		try {
+			await this.#store.keepMedia({
+				id: faceId(photo),
+				url: profilePhotoAddress({ mediaHash: photo, size: "thumb" }),
+				video: false,
+			});
+			chat.face = photo;
+			this.#unsaved.add(chat.id);
+			const gone = this.#chats.has(chat.id) ? face : photo;
+			if (gone !== undefined)
+				await this.#store.removeMedia([faceId(gone)]);
+		} catch (error) {
+			console.error("Chat cache: could not save a profile photo", error);
+			this.#facesMissed.add(chat.id);
 		}
 	}
 
@@ -521,8 +569,9 @@ export class ChatCacheState {
 		return page;
 	}
 
-	#dropMedia(messages: readonly CachedMessage[]): void {
+	#dropMedia(messages: readonly CachedMessage[], face?: string): void {
 		const ids = messages.flatMap(({ id, media }) => (media ? [id] : []));
+		if (face !== undefined) ids.push(faceId(face));
 		if (ids.length === 0) return;
 		this.#store
 			.removeMedia(ids)
@@ -604,7 +653,7 @@ export class ChatCacheState {
 		const chat = this.#chats.get(id);
 		if (chat === undefined) return;
 		this.#chats.delete(id);
-		this.#dropMedia(chat.messages);
+		this.#dropMedia(chat.messages, chat.face);
 		this.#unsaved.delete(id);
 		try {
 			await this.#store.removeChat(id);

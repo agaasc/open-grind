@@ -100,7 +100,7 @@
 		},
 		"enabled": {
 			"title": "Cache chats on this device",
-			"description": "Encrypted. Deleted when you sign out, but not when you switch accounts."
+			"description": "With the profile photos of the people you wrote with. Encrypted. Deleted when you sign out, but not when you switch accounts."
 		},
 		"clearDialog": {
 			"title": "Clear cache?",
@@ -833,7 +833,7 @@
 		"row": "Read, export, and import saved chats",
 		"intro": "Read the chats of another account of yours here. They stay on this device, encrypted, also after you sign out. Nothing of them is sent to Grindr, and nobody can see it.",
 		"media": "With photos, videos, and voice messages",
-		"mediaHint": "Only those the Chat Cache has saved.",
+		"mediaHint": "Only those the Chat Cache has saved. Profile photos always come along.",
 		"here": {
 			"title": "From this device",
 			"description": "Copies what the Chat Cache of the account has saved.",

@@ -33,6 +33,8 @@ export const cachedChatSchema = z.object({
 	name: z.string(),
 	profileId: z.number().nullable(),
 	photo: z.string().nullable(),
+	/** Which profile photo of his is saved on this device, see `faceId`. */
+	face: z.string().optional(),
 	lastActivity: z.number(),
 	/** Newest first. */
 	messages: z.array(cachedMessageSchema),
@@ -49,6 +51,9 @@ export const cachedChatSchema = z.object({
 });
 
 export type CachedChat = z.infer<typeof cachedChatSchema>;
+
+/** The name a saved profile photo has among the photos of the chats. */
+export const faceId = (photo: string): string => `face:${photo}`;
 
 const cacheStateSchema = z.object({
 	kind: z.literal("state"),

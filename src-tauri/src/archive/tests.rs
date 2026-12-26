@@ -147,9 +147,14 @@ fn chats_are_read_in_a_fresh_installation_with_the_code_alone() {
 		{"id": "7:b", "at": 2, "text": "salut", "media": {"type": "photo"}},
 		{"id": "7:a", "at": 1, "text": "bonjour"},
 	]);
-	let one = chat(2, messages).to_string();
+	let mut one = chat(2, messages);
+	one["face"] = "abc".into();
+	let one = one.to_string();
 	there.keep(ACCOUNT, one.as_bytes()).unwrap();
 	there.keep_media(ACCOUNT, "7:b", b"\xFF\xD8photo").unwrap();
+	there
+		.keep_media(ACCOUNT, "face:abc", b"\xFF\xD8face")
+		.unwrap();
 	let from = stored(&dir.join("there"), [1; 32]);
 	let path = dir.join("chats");
 	let key = secret(1).archive_key();
@@ -178,6 +183,16 @@ fn chats_are_read_in_a_fresh_installation_with_the_code_alone() {
 		kept.media(ACCOUNT, "7:b").unwrap(),
 		b"\xFF\xD8photo".to_vec()
 	);
+	let face = b"\xFF\xD8face".to_vec();
+	assert_eq!(kept.media(ACCOUNT, "face:abc").unwrap(), face);
+
+	// His profile photo comes along even without the photos of the chat.
+	write_chats(&path, &key, &from, ACCOUNT, "Andreas", false).unwrap();
+	let last = old(&dir.join("last"), [8; 32]);
+	let mut bundle = open_bundle(&path).unwrap();
+	read_chats(&mut bundle, &key, &last).unwrap();
+	assert!(last.has_media(ACCOUNT, "face:abc").unwrap());
+	assert!(!last.has_media(ACCOUNT, "7:b").unwrap());
 }
 
 #[test]

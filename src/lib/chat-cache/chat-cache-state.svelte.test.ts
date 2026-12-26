@@ -38,6 +38,8 @@ let server: Server;
 let inboxPageSize: number;
 
 let photos: Set<string>;
+/** Profile photos by chat. */
+let faces: Map<string, string>;
 
 function message({ chat, n }: { chat: string; n: number }) {
 	return {
@@ -72,7 +74,11 @@ function serve() {
 						name,
 						pinned,
 						participants: [
-							{ profileId: 2, primaryMediaHash: null },
+							{
+								profileId: 2,
+								primaryMediaHash:
+									faces.get(conversationId) ?? null,
+							},
 						],
 						lastActivityTimestamp: count * 10,
 					},
@@ -172,6 +178,7 @@ function everyId(chat: string) {
 beforeEach(() => {
 	inboxPageSize = 2;
 	photos = new Set();
+	faces = new Map();
 	server = new Map([
 		["a", { name: "Nikos", count: 8 }],
 		["b", { name: "Theo", count: 4 }],
@@ -438,6 +445,49 @@ describe("control", () => {
 		expect(chats.size).toBe(0);
 		expect(cache.sizeBytes).toBe(0);
 		expect(cache.phase).toBe("paused");
+	});
+});
+
+describe("profile photos", () => {
+	it("are saved with the chats, also when no other photos are", async () => {
+		const { store, chats, media } = memoryStore();
+		await open(store).sync();
+		expect(media.kept.size).toBe(0);
+
+		// Now for chats that were done before.
+		faces = new Map([
+			["a", "one"],
+			["b", "two"],
+		]);
+		await open(store).sync();
+		expect([...media.kept].sort()).toEqual(["face:one", "face:two"]);
+		expect(chats.get("a")?.face).toBe("one");
+	});
+
+	it("make way for a new one, but outlive one that was taken down", async () => {
+		faces = new Map([
+			["a", "one"],
+			["b", "two"],
+		]);
+		const { store, chats, media } = memoryStore();
+		await open(store).sync();
+		faces = new Map([["a", "three"]]);
+		const cache = open(store);
+		await cache.sync();
+		expect([...media.kept].sort()).toEqual(["face:three", "face:two"]);
+		expect(chats.get("b")).toMatchObject({ photo: null, face: "two" });
+	});
+
+	it("are tried again later when one could not be fetched", async () => {
+		faces = new Map([["a", "one"]]);
+		const { store, media } = memoryStore();
+		media.refused.add("face:one");
+		const cache = open(store);
+		await cache.sync();
+		expect(cache.phase).toBe("done");
+		media.refused.clear();
+		await cache.sync();
+		expect([...media.kept]).toEqual(["face:one"]);
 	});
 });
 
