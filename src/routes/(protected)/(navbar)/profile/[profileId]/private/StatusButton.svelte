@@ -26,6 +26,7 @@
 
 	const HINTS = {
 		met: "added.private.statusHint.met",
+		prospective: "added.private.statusHint.prospective",
 		dating: "added.private.statusHint.dating",
 		notForMe: "added.private.statusHint.notForMe",
 		notIntoMe: "added.private.statusHint.notIntoMe",

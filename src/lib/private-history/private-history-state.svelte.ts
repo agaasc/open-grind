@@ -510,7 +510,10 @@ export class PrivateHistoryState {
 		const old = id === null ? undefined : this.#meetings.get(id);
 		for (const personId of draft.people) {
 			const person = this.#people.get(personId);
-			if (person === undefined || person.status !== null) continue;
+			if (person === undefined) continue;
+			// Once they met, he is no longer someone to meet.
+			if (person.status !== null && person.status !== "prospective")
+				continue;
 			// Only a meeting he was not in before says anything new about him.
 			if (old?.people.includes(personId)) continue;
 			await this.#savePerson({ ...person, status: "met", statusAt: now });

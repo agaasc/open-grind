@@ -25,6 +25,7 @@
 	} as const satisfies Record<StatusReason, PlainMessageKey>;
 	const OFFERED: Record<PersonStatus, StatusReason[]> = {
 		met: [],
+		prospective: [],
 		dating: [],
 		notForMe: ["notMyType", "other"],
 		notIntoMe: ["noReply", "politeNo", "ghosted", "other"],

@@ -5,6 +5,7 @@ export const journalMarks = [
 	"met",
 	"favorite",
 	"inJournal",
+	"prospective",
 	"dating",
 	"notForMe",
 	"notIntoMe",
@@ -51,6 +52,7 @@ export function passesHistoryFilter({
 				case "met":
 					// Also whoever has a meeting and another status.
 					return hookedUp;
+				case "prospective":
 				case "dating":
 				case "notForMe":
 				case "notIntoMe":

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CalendarPlusIcon from "phosphor-svelte/lib/CalendarPlusIcon";
 	import ChatSlashIcon from "phosphor-svelte/lib/ChatSlashIcon";
 	import CheckCircleIcon from "phosphor-svelte/lib/CheckCircleIcon";
 	import HeartIcon from "phosphor-svelte/lib/HeartIcon";
@@ -25,6 +26,7 @@
 
 	const icons = {
 		met: { Icon: CheckCircleIcon, weight: "fill" },
+		prospective: { Icon: CalendarPlusIcon, weight: "fill" },
 		dating: { Icon: HeartIcon, weight: "fill" },
 		notForMe: { Icon: ProhibitIcon, weight: "bold" },
 		notIntoMe: { Icon: ChatSlashIcon, weight: "bold" },

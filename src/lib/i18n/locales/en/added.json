@@ -124,6 +124,7 @@
 		"title": "Private App Settings",
 		"status": {
 			"met": "Met",
+			"prospective": "Prospective meet",
 			"dating": "Dating",
 			"notForMe": "I’m not interested",
 			"notIntoMe": "He’s not interested",
@@ -131,6 +132,7 @@
 		},
 		"statusHint": {
 			"met": "Favorite, plus meetings you log",
+			"prospective": "You want to meet him, not yet",
 			"dating": "Now or before, plus meetings",
 			"notForMe": "A reminder for when he texts again",
 			"notIntoMe": "No reply, said no, or ghosted you",
