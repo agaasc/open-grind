@@ -39,6 +39,11 @@
 </Item.Root>
 <UnitsSetting />
 <BackdropBlurSetting />
+<PreferenceSwitchSetting
+	preference="commandCenter"
+	title={t("added.commands.title")}
+	description={t("added.commands.description")}
+/>
 {#if hapticsAvailable()}
 	<PreferenceSwitchSetting
 		preference="hapticFeedback"

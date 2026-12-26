@@ -1163,5 +1163,9 @@
 		"cleared": "Saved profiles deleted",
 		"failed": "That did not work",
 		"heldSize": "{{size}}, encrypted"
+	},
+	"commands": {
+		"title": "Command window",
+		"description": "The button at the end of the filter bar in Browse"
 	}
 }

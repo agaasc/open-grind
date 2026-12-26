@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import CommandCenterTrigger from "#lib/components/command-center/CommandCenterTrigger.svelte";
 	import QuickFiltersBar from "#lib/components/filters/QuickFiltersBar.svelte";
 	import LocationChange from "#lib/components/location-chooser/LocationChange.svelte";
@@ -13,6 +14,8 @@
 	<BrowseSearchButton />
 	<LocationChange />
 	<QuickFilters bind:openFilters />
-	<CommandCenterTrigger />
+	{#if preferencesSnapshot().commandCenter}
+		<CommandCenterTrigger />
+	{/if}
 </QuickFiltersBar>
 <GridFilters bind:open={openFilters.all} />
