@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ClockIcon from "phosphor-svelte/lib/ClockIcon";
 	import { untrack } from "svelte";
+	import { SvelteSet } from "svelte/reactivity";
 
 	import { unblockUser } from "#lib/api/browse/blocks.ts";
 	import { matureContentCovered } from "#lib/components/mature-content/mature-content.ts";
@@ -31,7 +32,11 @@
 		markViewable: () => PendingViewabilityChange;
 	} = $props();
 
-	const photos = $derived(savedPhotos(saved));
+	/** Without a copy, and Grindr has it no longer. */
+	const broken = new SvelteSet<string>();
+	const photos = $derived(
+		savedPhotos(saved).filter((photo) => !broken.has(photo)),
+	);
 	const covered = $derived(matureContentCovered());
 	/** Only what was saved, so nothing is asked of Grindr. */
 	const profileState = untrack(() => {
@@ -64,6 +69,7 @@
 							alt={t("added.savedProfiles.photo", {
 								number: String(index + 1),
 							})}
+							onerror={() => broken.add(photo)}
 							class="aspect-3/4 max-h-photo w-full object-cover"
 						/>
 					</li>

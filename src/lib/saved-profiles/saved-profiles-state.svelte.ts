@@ -10,9 +10,6 @@ import type { SavedProfilesStore, SavedRecord } from "./store";
 
 const WRITE_DELAY_MS = 3000;
 const PHOTO_EVERY_MS = 400;
-/** Of a profile that was opened. */
-const MOST_PHOTOS = 5;
-
 type Photo = { profileId: number; id: string; url: string };
 
 export class SavedProfilesState {
@@ -56,6 +53,10 @@ export class SavedProfilesState {
 				}
 				this.loaded = true;
 				this.version += 1;
+				// Nobody sees them again, so what is missing comes now or never.
+				for (const profile of this.#profiles.values())
+					if (profile.gone || profile.blockedAt !== null)
+						this.#wantPhotos(profile, true);
 			},
 			(error: unknown) => {
 				this.#loading = null;
@@ -124,6 +125,7 @@ export class SavedProfilesState {
 			if (known.gone?.blocked === blocked) return;
 			this.#put({ ...known, gone: { at, blocked } });
 		}
+		this.#wantPhotos(known, true);
 		this.version += 1;
 	}
 
@@ -222,17 +224,26 @@ export class SavedProfilesState {
 				id: thumbId(hash),
 				url: profilePhotoAddress({ mediaHash: hash, size: "thumb" }),
 			})),
-			...(whole ? photos.slice(0, MOST_PHOTOS) : []).map((hash) => ({
+			...(whole ? photos : []).map((hash) => ({
 				id: hash,
 				url: profilePhotoAddress({ mediaHash: hash, size: "full" }),
 			})),
 		];
-		for (const { id, url } of wanted)
-			if (
-				!kept.includes(id) &&
-				!this.#photos.some((waiting) => waiting.id === id)
-			)
-				this.#photos.push({ profileId, id, url });
+		const missing = wanted
+			.filter(({ id }) => !kept.includes(id))
+			.map((photo) => ({ profileId, ...photo }));
+		const isIn = (list: Photo[], { id }: Photo) =>
+			list.some((one) => one.id === id);
+		// Someone who was opened comes before all those from Browse.
+		if (whole)
+			this.#photos = [
+				...missing,
+				...this.#photos.filter((one) => !isIn(missing, one)),
+			];
+		else
+			this.#photos.push(
+				...missing.filter((one) => !isIn(this.#photos, one)),
+			);
 		void this.#fetchPhotos();
 	}
 
@@ -260,7 +271,7 @@ export class SavedProfilesState {
 			return;
 		}
 		const known = this.#profiles.get(profileId);
-		if (known === undefined) return;
+		if (known === undefined || known.kept.includes(id)) return;
 		// Copies of photos he has taken down make room, unless he is gone.
 		const current = new Set(
 			known.photos.flatMap((hash) => [hash, thumbId(hash)]),
