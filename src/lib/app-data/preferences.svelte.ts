@@ -53,6 +53,11 @@ const preferencesSchema = z.object({
 	language: languageTagSchema.nullable().default(null).catch(null),
 	languageSync: languageSyncSchema.nullable().default(null).catch(null),
 	onboardingComplete: z.boolean().default(false),
+	gridDistance: z
+		.object({ metres: z.number().positive(), hidden: z.boolean() })
+		.nullable()
+		.default(null)
+		.catch(null),
 	gridSearchFilters: gridSearchFiltersSchema.optional(),
 	moods: moodsSchema.default({}).catch({}),
 	notificationsEnabled: z.boolean().default(false),

@@ -223,11 +223,12 @@ test.describe("the quick filter bars", () => {
 				name: "Change location",
 			}),
 			key: "ArrowRight",
-			stops: 12,
+			stops: 13,
 		});
 		expect(names).toEqual([
 			"Change location",
 			"All filters",
+			"Distance",
 			"Chats",
 			"City",
 			"Age",
@@ -242,7 +243,7 @@ test.describe("the quick filter bars", () => {
 		await expectVisibleArrowLoop({
 			page,
 			toolbar: quickFilters(page),
-			count: 11,
+			count: 12,
 		});
 	});
 

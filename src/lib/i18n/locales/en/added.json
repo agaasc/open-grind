@@ -1032,5 +1032,14 @@
 		"imported_one": "{{count}} message imported, only on this device",
 		"imported_other": "{{count}} messages imported, only on this device",
 		"allThere": "They are all here already"
+	},
+	"distance": {
+		"hidden": "Also show hidden distances",
+		"hiddenNote": "People who don’t show how far they are",
+		"everyone": "That is everyone within {{distance}}",
+		"nobody": "Nobody within {{distance}}",
+		"further": "Show up to {{distance}}",
+		"noLimit": "No limit",
+		"saveFailed": "Couldn’t set the distance"
 	}
 }

@@ -3,6 +3,7 @@
 	import type { Attachment } from "svelte/attachments";
 
 	import { edgeGap } from "#lib/components/feedback/refresh/scroll-geometry.ts";
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
 	import { NO_CITY, usedCities } from "#lib/cities/model.ts";
 	import { textsChoices } from "#lib/chat/texts-filter.ts";
@@ -10,6 +11,7 @@
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import AgeFilter from "#lib/components/filters/age/AgeFilterField.svelte";
 	import FilterBoolean from "#lib/components/filters/FilterBoolean.svelte";
+	import GridDistanceField from "#lib/components/filters/distance/GridDistanceField.svelte";
 	import GendersFilter from "#lib/components/filters/GendersFilter.svelte";
 	import HeightFilter from "#lib/components/filters/HeightFilter.svelte";
 	import { optionFilters } from "#lib/components/filters/option-filters.ts";
@@ -20,13 +22,17 @@
 	import WeightFilter from "#lib/components/filters/WeightFilter.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as Sheet from "#lib/components/ui/sheet/index.ts";
+	import { setGridDistance } from "#lib/grid/grid-distance.ts";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
+	import { deepEqual } from "#lib/util/deep-equal.ts";
 
 	let { open = $bindable() }: { open: boolean } = $props();
 
 	let filters = $state(gridState.filters.snapshot());
+	const setDistance = () => preferencesSnapshot().gridDistance ?? null;
+	let distance = $state.raw(untrack(setDistance));
 	let texts = $state.raw(textsFilter.grid);
 	let city = $state.raw(cityFilter.grid);
 	const used = $derived(open ? usedCities(cities()) : []);
@@ -34,6 +40,7 @@
 	$effect(() => {
 		if (open) {
 			filters = untrack(() => gridState.filters.snapshot());
+			distance = untrack(setDistance);
 			texts = untrack(() => textsFilter.grid);
 			city = untrack(() => cityFilter.grid);
 		}
@@ -83,6 +90,7 @@
 		{t("common.filters.fresh")}
 	</FilterBoolean>
 	<AgeFilter bind:checked={filters.ageEnabled} bind:value={filters.age} />
+	<GridDistanceField bind:limit={distance} />
 	<GendersFilter
 		bind:checked={filters.genderEnabled}
 		bind:value={filters.genders}
@@ -224,6 +232,8 @@
 					gridState.filters.set(filters);
 					textsFilter.grid = texts;
 					cityFilter.grid = city;
+					if (!deepEqual(distance, setDistance()))
+						void setGridDistance(distance);
 					open = false;
 				}}
 			>
