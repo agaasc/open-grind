@@ -22,6 +22,7 @@
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import LinkProfile from "./LinkProfile.svelte";
+	import PersonPhone from "./PersonPhone.svelte";
 	import PersonPicture from "./PersonPicture.svelte";
 
 	const MAX_NAME = 100;
@@ -183,10 +184,16 @@
 			maxLength={MAX_NAME}
 			bind:value={draft.name}
 		/>
-		<TextField
-			label={t("added.private.person.phone")}
-			maxLength={MAX_LINE}
-			bind:value={draft.phone}
+		<PersonPhone
+			{person}
+			onsave={(phone) =>
+				run(async () => {
+					await privateHistory.updatePerson({
+						id: personId,
+						details: { phone },
+					});
+					draft.phone = phone;
+				})}
 		/>
 		<TextField
 			label={t("added.private.person.address")}

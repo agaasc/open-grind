@@ -469,3 +469,45 @@ test("links someone by the ID of a profile", async ({ page }) => {
 	).toHaveAttribute("href", `/profile/${id}`);
 	await shot(page, "by-id-2");
 });
+
+test("fills the number of someone in the journal from the contacts", async ({
+	page,
+}) => {
+	const uncaught: string[] = [];
+	page.on("pageerror", (error) => uncaught.push(error.message));
+	await page.evaluate(() => {
+		const internals = (
+			window as unknown as {
+				__TAURI_INTERNALS__: {
+					invoke: (cmd: string, args?: unknown) => Promise<unknown>;
+				};
+			}
+		).__TAURI_INTERNALS__;
+		const next = internals.invoke;
+		internals.invoke = (cmd, args) =>
+			cmd === "contact_number_pick"
+				? Promise.resolve("(070) 174 06-33")
+				: next(cmd, args);
+	});
+	await turnOn(page);
+	await page.getByRole("link", { name: "Me", exact: true }).click();
+	await page.locator('a[href="/settings/history"]').click();
+	await page
+		.getByRole("button", { name: "Add someone not on Grindr" })
+		.click();
+	await page.getByRole("textbox", { name: "Name" }).fill("Dan");
+	await page.getByRole("button", { name: "Save" }).click();
+	const phone = page.locator('main:not([inert]) [data-slot="person-phone"]');
+	await phone.scrollIntoViewIfNeeded();
+	await expect(phone).toContainText("Add phone number");
+	await shot(page, "10-journal");
+	await phone.getByRole("button", { name: "Choose from Contacts" }).click();
+	const sheet = page.getByRole("dialog");
+	await expect(sheet.getByRole("textbox")).toHaveValue("070 174 0633");
+	await sheet.getByRole("button", { name: "Save", exact: true }).click();
+	await sheet.getByRole("textbox", { name: "Country code" }).fill("46");
+	await sheet.getByRole("button", { name: "Save", exact: true }).click();
+	await expect(phone).toContainText("+46 701 740 633");
+	await shot(page, "11-journal-saved");
+	expect(uncaught).toEqual([]);
+});
