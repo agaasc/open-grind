@@ -3,7 +3,7 @@ import { createContext } from "svelte";
 import type { ConversationState } from "../conversation-state.svelte";
 import type { MessageComposerContext } from "./message-composer-context.svelte";
 
-export type ComposerSheet = "attachments" | "stickers";
+export type ComposerSheet = "attachments" | "stickers" | "phrases";
 
 export type ComposerBinding = {
 	conversationState: () => ConversationState;

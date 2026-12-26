@@ -6,6 +6,7 @@ import {
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
 import { citiesSchema, mergeCities } from "#lib/cities/model.ts";
+import { mergePhrases, phrasesSchema } from "#lib/phrases/model.ts";
 import { mergePlaces, placesSchema } from "#lib/places/model.ts";
 import { deepEqual } from "#lib/util/deep-equal.ts";
 
@@ -18,6 +19,7 @@ const SHARED = [
 	"giphyConsent",
 	"hapticFeedback",
 	"moods",
+	"phrases",
 	"places",
 	"revealMessageRead",
 	"revealProfileViews",
@@ -68,7 +70,10 @@ export function stampChanges({
 	);
 }
 
-/** The later change wins, setting by setting, for cities by person, for places by place. */
+/**
+ * The later change wins, setting by setting, for cities by person, for places by place
+ * and for saved messages one by one.
+ */
 export function mergeStamped(
 	ours: StampedSettings,
 	theirs: StampedSettings,
@@ -88,6 +93,17 @@ export function mergeStamped(
 			at: Math.max(our.at, their.at),
 		};
 	}
+	const [mine, others] = [ours.phrases, theirs.phrases];
+	if (mine !== undefined && others !== undefined) {
+		const read = phrasesSchema.catch({ device: {}, copies: {} });
+		merged.phrases = {
+			value: mergePhrases(
+				read.parse(mine.value),
+				read.parse(others.value),
+			),
+			at: Math.max(mine.at, others.at),
+		};
+	}
 	const [here, there] = [ours.places, theirs.places];
 	if (here !== undefined && there !== undefined) {
 		const read = placesSchema.catch({});
@@ -103,7 +119,7 @@ export function mergeStamped(
  * These are encrypted on this device, so this note, which is not, only has a
  * number that changes with them.
  */
-const SEALED = ["moods", "cities", "places"] as const;
+const SEALED = ["moods", "cities", "phrases", "places"] as const;
 
 function noted(settings: StampedSettings): StampedSettings {
 	const notes = { ...settings };

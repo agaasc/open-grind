@@ -3,22 +3,19 @@ import type z from "zod";
 
 const NONE = "{}";
 
+type SealedName = "cities" | "phrases" | "places";
+
 /** Private lists that belong to the settings but are only written encrypted. */
 export class SealedRecord<T extends Record<string, unknown>> {
-	readonly #name: "cities" | "places";
+	readonly #name: SealedName;
 	readonly #schema: z.ZodType<T>;
-	#held = NONE;
+	#held: string;
 	#unread = false;
 
-	constructor({
-		name,
-		schema,
-	}: {
-		name: "cities" | "places";
-		schema: z.ZodType<T>;
-	}) {
+	constructor({ name, schema }: { name: SealedName; schema: z.ZodType<T> }) {
 		this.#name = name;
 		this.#schema = schema;
+		this.#held = JSON.stringify(schema.parse({}));
 	}
 
 	async read(stored: T): Promise<T> {

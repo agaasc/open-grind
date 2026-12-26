@@ -49,6 +49,7 @@ const INFO: &str = "info";
 const FAVORITES: &str = "favorites";
 const MOODS: &str = "moods";
 const CITIES: &str = "cities";
+const PHRASES: &str = "phrases";
 const PLACES: &str = "places";
 const VAULT_KNOWN: &str = "vault-known";
 const CHATS: &str = "chats";
@@ -891,6 +892,17 @@ pub async fn cities_load(app: AppHandle) -> Outcome<Option<String>> {
 #[tauri::command]
 pub async fn cities_save(app: AppHandle, content: String) -> Outcome<()> {
 	save_sealed(&app, CITIES, content).await
+}
+
+/// His saved messages: those only on this device, and copies per account.
+#[tauri::command]
+pub async fn phrases_load(app: AppHandle) -> Outcome<Option<String>> {
+	load_sealed(&app, PHRASES).await
+}
+
+#[tauri::command]
+pub async fn phrases_save(app: AppHandle, content: String) -> Outcome<()> {
+	save_sealed(&app, PHRASES, content).await
 }
 
 /// The places he set his location to, by name.
