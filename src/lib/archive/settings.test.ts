@@ -28,6 +28,7 @@ const current = {
 	giphyConsent: false,
 	hapticFeedback: true,
 	moods: {},
+	phrases: { device: {}, copies: {} },
 	places: {},
 	revealMessageRead: false,
 	revealProfileViews: false,

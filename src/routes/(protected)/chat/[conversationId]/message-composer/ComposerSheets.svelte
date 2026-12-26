@@ -8,6 +8,7 @@
 		getComposerSheets,
 	} from "./composer-sheets-state.svelte";
 	import { setMessageComposerContext } from "./message-composer-context.svelte";
+	import ComposerPhrasesMenu from "./phrases/ComposerPhrasesMenu.svelte";
 	import ComposerStickersMenu from "./stickers/ComposerStickersMenu.svelte";
 
 	let { conversationId }: { conversationId: string } = $props();
@@ -47,5 +48,13 @@
 		}
 		onCloseAutoFocus={(event) =>
 			sheets.returnFocusOnClose({ sheet: "stickers", event })}
+	/>
+	<ComposerPhrasesMenu
+		bind:open={
+			() => sheets.isOpen({ conversationId, sheet: "phrases" }),
+			(open) => sheets.setOpen({ conversationId, sheet: "phrases", open })
+		}
+		onCloseAutoFocus={(event) =>
+			sheets.returnFocusOnClose({ sheet: "phrases", event })}
 	/>
 {/if}

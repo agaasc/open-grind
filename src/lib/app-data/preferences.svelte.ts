@@ -10,6 +10,7 @@ import { geohashSchema } from "#lib/model/geohash.ts";
 import { citiesSchema } from "#lib/cities/model.ts";
 import { moodsSchema } from "#lib/moods/model.ts";
 import { SealedMoods } from "#lib/moods/sealed.ts";
+import { phrasesSchema } from "#lib/phrases/model.ts";
 import { placesSchema } from "#lib/places/model.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
@@ -55,6 +56,9 @@ const preferencesSchema = z.object({
 	gridSearchFilters: gridSearchFiltersSchema.optional(),
 	moods: moodsSchema.default({}).catch({}),
 	notificationsEnabled: z.boolean().default(false),
+	phrases: phrasesSchema
+		.default({ device: {}, copies: {} })
+		.catch({ device: {}, copies: {} }),
 	places: placesSchema.default({}).catch({}),
 	revealMessageRead: z.boolean().default(false),
 	revealProfileViews: z.boolean().default(false),
@@ -132,15 +136,20 @@ async function withSystemUnits(
 
 const sealedMoods = new SealedMoods();
 const sealedCities = new SealedRecord({ name: "cities", schema: citiesSchema });
+const sealedPhrases = new SealedRecord({
+	name: "phrases",
+	schema: phrasesSchema,
+});
 const sealedPlaces = new SealedRecord({ name: "places", schema: placesSchema });
 
 async function writePreferences(preferences: Preferences): Promise<void> {
 	const moods = await sealedMoods.write(preferences.moods);
 	const cities = await sealedCities.write(preferences.cities);
 	const places = await sealedPlaces.write(preferences.places);
+	const phrases = await sealedPhrases.write(preferences.phrases);
 	await writeAppDataFileAtomic({
 		path: "preferences.data",
-		content: encode({ ...preferences, moods, cities, places }),
+		content: encode({ ...preferences, moods, cities, places, phrases }),
 	});
 }
 
@@ -151,7 +160,8 @@ async function readStoredPreferences(): Promise<Preferences | undefined> {
 	const { moods, moved } = await sealedMoods.read(stored.moods);
 	const cities = await sealedCities.read(stored.cities);
 	const places = await sealedPlaces.read(stored.places);
-	const preferences = { ...stored, moods, cities, places };
+	const phrases = await sealedPhrases.read(stored.phrases);
+	const preferences = { ...stored, moods, cities, places, phrases };
 	if (moved) await writePreferences(preferences).catch(console.error);
 	return preferences;
 }

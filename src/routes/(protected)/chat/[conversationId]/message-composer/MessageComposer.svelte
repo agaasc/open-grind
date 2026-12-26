@@ -23,6 +23,7 @@
 	import ComposerReplyPreview from "./ComposerReplyPreview.svelte";
 	import ComposerSubmitButton from "./ComposerSubmitButton.svelte";
 	import { setMessageComposerContext } from "./message-composer-context.svelte";
+	import ComposerPhrasesTrigger from "./phrases/ComposerPhrasesTrigger.svelte";
 	import ComposerSendMedia from "./send-media/ComposerSendMedia.svelte";
 	import ComposerStickersTrigger from "./stickers/ComposerStickersTrigger.svelte";
 	import ComposerVoiceMessage from "./voice-message/ComposerVoiceMessage.svelte";
@@ -58,6 +59,7 @@
 	let form: HTMLFormElement | null = $state(null);
 	let textInput: HTMLTextAreaElement | null = $state(null);
 	let stickersTrigger: HTMLElement | null = $state(null);
+	let phrasesTrigger: HTMLElement | null = $state(null);
 	let attachmentsTrigger: HTMLElement | null = $state(null);
 	let voiceMessage: ReturnType<typeof ComposerVoiceMessage> | undefined =
 		$state();
@@ -156,11 +158,23 @@
 		if (!recording) textContent = text;
 	}
 
+	function takeText(text: string) {
+		if (recording) return;
+		const typed = textContent.trimEnd();
+		textContent = typed === "" ? text : `${typed} ${text}`;
+		void tick().then(() => {
+			remeasureBeforeResizeObserverCatchesUp();
+			textInput?.focus();
+		});
+	}
+
 	function focusTrigger({ sheet }: { sheet: ComposerSheet }) {
 		const trigger =
 			sheet === "attachments" && attachmentsTrigger?.isConnected
 				? attachmentsTrigger
-				: stickersTrigger;
+				: sheet === "phrases"
+					? phrasesTrigger
+					: stickersTrigger;
 		trigger?.focus();
 	}
 
@@ -169,6 +183,7 @@
 		disabled,
 		recording,
 		sendMessages: onSend,
+		takeText,
 	});
 	setMessageComposerContext(composerContext);
 	onDestroy(
@@ -227,11 +242,20 @@
 						open: true,
 					})}
 			/>
+			<ComposerPhrasesTrigger
+				bind:ref={phrasesTrigger}
+				onClick={() =>
+					sheets.setOpen({
+						conversationId,
+						sheet: "phrases",
+						open: true,
+					})}
+			/>
 		</div>
 		<div class={fadedWhileRecording}>
 			<MessageTextInput
 				placeholder={t("common.chat.writeMessage")}
-				padding="pr-[calc(--spacing(5)+var(--icon-unit)*5)] pl-[calc(--spacing(4.5)+var(--icon-unit)*5.5)] placeholder-shown:pr-[calc(--spacing(7)+var(--icon-unit)*10.5)]"
+				padding="pr-[calc(--spacing(5)+var(--icon-unit)*5)] pl-[calc(--spacing(7.5)+var(--icon-unit)*11)] placeholder-shown:pr-[calc(--spacing(7)+var(--icon-unit)*10.5)]"
 				filled={false}
 				tabindex={recording ? -1 : undefined}
 				aria-disabled={recording ? true : undefined}

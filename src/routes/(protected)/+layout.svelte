@@ -24,6 +24,7 @@
 	import { startOnlineHeartbeat } from "#lib/presence/online-heartbeat.ts";
 	import { locationFollower } from "#lib/location/follow-location.ts";
 	import { keepAppAlive } from "#lib/keep-alive/keep-alive.svelte.ts";
+	import { copyPhrases } from "#lib/phrases/phrases.svelte.ts";
 	import { guardVault } from "#lib/vault/vault.svelte.ts";
 	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { guardDeletedPages } from "#lib/util/deleted-pages.ts";
@@ -53,6 +54,12 @@
 		const profileId = ourProfileId;
 		if (profileId === null) return;
 		return untrack(() => continueFavoritesTransfer(profileId));
+	});
+
+	$effect(() => {
+		const profileId = ourProfileId;
+		if (profileId === null || !preferencesLoaded()) return;
+		return untrack(() => copyPhrases(profileId));
 	});
 
 	$effect(() => guardPrivateHistory());
