@@ -74,6 +74,10 @@ test("saves an own album, shows it, and lets photos out", async ({ page }) => {
 	await page.getByRole("button", { name: /^(Photo|Video) 1$/ }).click();
 	const actions = page.locator('.pswp [data-slot="vault-actions"]');
 	await expect(actions).toBeVisible();
+	// Those are our own.
+	await expect(actions.getByRole("button", { name: "Profile" })).toHaveCount(
+		0,
+	);
 	await page.waitForTimeout(600);
 	await shot(page, "05-photo");
 	await actions.getByRole("button", { name: "Save to Photos" }).click();
@@ -203,4 +207,22 @@ test("saves a single photo while it is open, and from its menu", async ({
 	).toBeVisible();
 	const { photos, kept } = await log(page);
 	expect([photos.length, kept.length]).toEqual([1, 1]);
+
+	await menu.getByRole("menuitem", { name: "View in vault" }).click();
+	const whose = page.locator('main:not([inert]) [data-slot="vault-profile"]');
+	await expect(whose).toHaveAttribute("href", "/profile/100002");
+	await page.waitForTimeout(700);
+	await shot(page, "16-whose");
+	await page.getByRole("button", { name: "Photo 1" }).click();
+	const actions = page.locator('.pswp [data-slot="vault-actions"]');
+	await page.waitForTimeout(600);
+	await shot(page, "17-profile");
+	await actions.getByRole("button", { name: "Profile" }).click();
+	await expect(page).toHaveURL(/\/profile\/100002/);
+	await expect(page.locator(".pswp")).toHaveCount(0);
+	await page.waitForTimeout(700);
+	await shot(page, "18-there");
+	await page.goBack();
+	await whose.click();
+	await expect(page).toHaveURL(/\/profile\/100002/);
 });

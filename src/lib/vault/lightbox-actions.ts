@@ -9,7 +9,14 @@ const HEIGHT = 84;
 /** Save, share and delete under a photo of the vault. */
 export function applyVaultActions(
 	lightbox: PhotoSwipeLightbox,
-	{ idAt }: { idAt: (index: number) => string | null },
+	{
+		idAt,
+		onprofile,
+	}: {
+		idAt: (index: number) => string | null;
+		/** Absent for what did not come from a profile. */
+		onprofile?: (() => void) | undefined;
+	},
 ): void {
 	// The questions these buttons ask hold the focus themselves.
 	lightbox.options.trapFocus = false;
@@ -23,6 +30,7 @@ export function applyVaultActions(
 				const actions = mount(VaultActions, {
 					target: element,
 					props: {
+						...(onprofile && { onprofile }),
 						ids: () => {
 							const id = idAt(pswp.currIndex);
 							return id === null ? [] : [id];

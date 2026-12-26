@@ -795,11 +795,14 @@ export interface Messages {
 	"added.vault.locked": undefined;
 	"added.vault.lockedNote": undefined;
 	"added.vault.mine": undefined;
+	"added.vault.openProfile": undefined;
 	"added.vault.photo": { number: string };
 	"added.vault.photosDialog.description": undefined;
 	"added.vault.photosDialog.title": undefined;
 	"added.vault.photosSaved": undefined;
 	"added.vault.photosSavedCount": { count: number };
+	"added.vault.profile": undefined;
+	"added.vault.profileOf": { name: string };
 	"added.vault.profilePhotos": undefined;
 	"added.vault.received": undefined;
 	"added.vault.row": undefined;
@@ -2423,6 +2426,7 @@ export interface RichMessages {
 	"added.vault.about": { items: "placeholder"; title: "placeholder" };
 	"added.vault.backup.description": { size: "placeholder" };
 	"added.vault.photo": { number: "placeholder" };
+	"added.vault.profileOf": { name: "placeholder" };
 	"added.vault.save.endDate": { shared: "placeholder"; until: "placeholder" };
 	"added.vault.save.running": { done: "placeholder"; total: "placeholder" };
 	"added.vault.savedOn": { date: "placeholder" };
