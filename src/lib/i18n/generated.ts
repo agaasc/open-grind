@@ -389,6 +389,12 @@ export interface Messages {
 	"added.private.filter.shown": { checked: string; shown: string };
 	"added.private.filter.status": undefined;
 	"added.private.filter.title": undefined;
+	"added.private.fromJournal.action": undefined;
+	"added.private.fromJournal.description": undefined;
+	"added.private.fromJournal.done": undefined;
+	"added.private.fromJournal.hint": undefined;
+	"added.private.fromJournal.otherProfile": undefined;
+	"added.private.fromJournal.title": undefined;
 	"added.private.hidden.description": undefined;
 	"added.private.hidden.show": undefined;
 	"added.private.hidden.title": undefined;

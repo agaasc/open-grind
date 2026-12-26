@@ -398,6 +398,14 @@
 				"belowAverage": "Below average",
 				"ugly": "Ugly"
 			}
+		},
+		"fromJournal": {
+			"action": "Already in my journal",
+			"hint": "Choose him from the people you have there",
+			"title": "Who is he in your journal?",
+			"description": "His meetings, notes, and photos then show on this profile. What you noted here goes to him too.",
+			"otherProfile": "Linked to another profile. Choosing him moves the link here.",
+			"done": "He is linked to this profile"
 		}
 	},
 	"archive": {

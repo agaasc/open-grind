@@ -196,6 +196,13 @@ export class PrivateHistoryState {
 			note: [...new Set([person.note, other.note])]
 				.filter((note) => note !== "")
 				.join("\n"),
+			body: {
+				size: person.body.size ?? other.body.size,
+				shape: person.body.shape ?? other.body.shape,
+				thickness: person.body.thickness ?? other.body.thickness,
+				looks: person.body.looks ?? other.body.looks,
+			},
+			archived: person.archived && other.archived,
 			media: [...person.media, ...other.media],
 		});
 		for (const meeting of this.meetingsWith(other.id)) {
@@ -432,6 +439,33 @@ export class PrivateHistoryState {
 			photo: profile.photo ?? person.photo,
 		});
 		await this.joinDoubles();
+	}
+
+	/**
+	 * Someone from the journal turns out to be behind this profile. What was
+	 * noted on the profile already goes to him, and his own status stays.
+	 */
+	async linkFromProfile({
+		personId,
+		profile,
+	}: {
+		personId: string;
+		profile: ProfileOfPerson;
+	}): Promise<void> {
+		const chosen = this.#people.get(personId);
+		if (chosen === undefined) return;
+		const before = this.person(profile.profileId);
+		await this.link({ personId, profile });
+		const person = this.person(profile.profileId);
+		if (person === null) return;
+		const known = chosen.status === null ? before : chosen;
+		await this.#savePerson({
+			...person,
+			status: known?.status ?? "met",
+			statusAt: known?.statusAt ?? this.#now(),
+			reason: known?.reason ?? null,
+			archived: false,
+		});
 	}
 
 	async unlink(personId: string): Promise<void> {
