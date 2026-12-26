@@ -153,8 +153,8 @@ export function openAlbumLightbox({
 	slides: AlbumSlide[];
 	onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 	onreact?: (slide: AlbumSlide) => void;
-	/** Absent where nothing is ever saved. */
-	saving?: Saving | NoSaving;
+	/** Asked anew with each tap. Absent where nothing is ever saved. */
+	saving?: (() => Saving | NoSaving) | undefined;
 	signal: AbortSignal;
 	onClosed: () => void;
 }): Promise<void> {
@@ -189,7 +189,7 @@ export function openAlbumLightbox({
 		configure: (lightbox) => {
 			if (saving !== undefined)
 				applySaveButton(lightbox, {
-					saving: () => saving,
+					saving,
 					originAt: (index) => {
 						const slide = slides[index];
 						return slide && String(slide.contentId);

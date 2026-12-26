@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte";
 	import ImagesIcon from "phosphor-svelte/lib/ImagesIcon";
 	import VideoIcon from "phosphor-svelte/lib/VideoIcon";
 	import type { Snippet } from "svelte";
@@ -113,7 +114,10 @@
 			slides,
 			onreply,
 			onreact,
-			saving,
+			// It changes with every message, which must not close the album.
+			saving: untrack(() => saving === undefined)
+				? undefined
+				: () => saving ?? "UNKNOWN",
 			signal: controller.signal,
 			onClosed: () => (preview = { status: "idle" }),
 		}).catch((error: unknown) => {
