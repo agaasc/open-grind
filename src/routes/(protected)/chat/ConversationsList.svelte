@@ -36,6 +36,7 @@
 	import { SelectionSet } from "#lib/util/selection.svelte.ts";
 	import type { ConversationsState } from "#lib/chat/conversations-state.svelte.ts";
 	import AlbumAccessEnd from "./AlbumAccessEnd.svelte";
+	import AlbumAccessStopAll from "./AlbumAccessStopAll.svelte";
 	import AlbumAccessLine from "./AlbumAccessLine.svelte";
 	import ConversationsPagingTail from "./ConversationsPagingTail.svelte";
 	import ConversationsSelectionBar from "./ConversationsSelectionBar.svelte";
@@ -404,6 +405,9 @@
 					data-refresh-content
 					class="min-h-overscrollable flex shrink-0 flex-col gap-1 pb-nav-clear"
 				>
+					{#if albumAccess.on}
+						<AlbumAccessStopAll />
+					{/if}
 					<div
 						bind:this={rows}
 						role="grid"

@@ -36,10 +36,7 @@ test("shows whose chats can open an album, and takes it back", async ({
 	await expect(lines).toHaveCount(people - 1);
 	const end = page.locator('[data-slot="album-access-end"]');
 	if (people > 1) {
-		await end
-			.getByRole("button", { name: /^Stop sharing with/ })
-			.last()
-			.click();
+		await page.getByRole("button", { name: /^Stop sharing with/ }).click();
 		await shot(page, "2-ask");
 		await page
 			.getByRole("alertdialog")

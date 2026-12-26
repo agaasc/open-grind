@@ -33,6 +33,7 @@ import {
 import { demoBlockedUsers, demoSetBlocked } from "./mock/blocks";
 import {
 	demoAlbumsSharedBy,
+	demoLeaveAlbum,
 	demoConversationMessages,
 	demoConversations,
 	demoDeleteConversation,
@@ -368,6 +369,10 @@ export function demoRoute({
 		segments.length === 4
 	) {
 		return ok({ profileIds: demoAlbumShares(Number(segments[2])) });
+	}
+	if (method === "PUT" && rawPath.endsWith("/shares/remove")) {
+		demoLeaveAlbum(Number(segments[2]));
+		return ok({});
 	}
 	if (
 		method === "PUT" &&

@@ -723,7 +723,9 @@
 		"stopped": "{{name}} can no longer open the album",
 		"stoppedUnnamed": "He can no longer open the album",
 		"notShared": "No longer shared",
-		"stopFailed": "Couldn’t stop sharing the album"
+		"stopFailed": "Couldn’t stop sharing the album",
+		"left": "Album removed. You no longer have access to it.",
+		"notLeft": "The message is gone, but Grindr still lets you open the album"
 	},
 	"vault": {
 		"title": "Photo Vault",

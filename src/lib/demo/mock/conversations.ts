@@ -260,6 +260,11 @@ function buildReply({
 	return { ...built, replyToMessage };
 }
 
+const givenBack = new Set<number>();
+export function demoLeaveAlbum(albumId: number): void {
+	givenBack.add(albumId);
+}
+
 /** The albums this person shares with us, as in the chat. */
 export function demoAlbumsSharedBy(profileId: number) {
 	const bodies = conversationSeeds()
@@ -272,7 +277,10 @@ export function demoAlbumsSharedBy(profileId: number) {
 				? [message.body]
 				: [],
 		)
-		.filter(({ ownerProfileId }) => ownerProfileId === profileId);
+		.filter(
+			({ albumId, ownerProfileId }) =>
+				ownerProfileId === profileId && !givenBack.has(albumId),
+		);
 	const albums = [
 		...new Map(bodies.map((body) => [body.albumId, body])).values(),
 	];
