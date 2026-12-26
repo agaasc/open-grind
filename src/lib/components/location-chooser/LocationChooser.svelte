@@ -14,6 +14,7 @@
 	import { reportLocationFailure } from "#lib/location/location-feedback.ts";
 	import { locationRequest } from "#lib/location/location-request.svelte.ts";
 	import { encodeGeohash } from "#lib/model/geohash.ts";
+	import { areaOf, type FoundPlace, type Spot } from "#lib/places/model.ts";
 	import { isMobilePlatform } from "#lib/platform/os.ts";
 	import { PIN_ZOOM } from "./constants";
 	import GeoMapPicker from "./GeoMapPicker.svelte";
@@ -22,6 +23,8 @@
 		onSubmit,
 		open = $bindable(),
 		pinPos = $bindable(),
+		onSavePlace,
+		editing = false,
 	}: {
 		onSubmit: (submission: {
 			geohash: string;
@@ -29,14 +32,21 @@
 		}) => void;
 		open: boolean;
 		pinPos?: { lat: number; lon: number } | undefined;
+		/** Offers to keep the spot under a name. */
+		onSavePlace?: (spot: Spot) => void;
+		/** Only another spot for a place that is saved already. */
+		editing?: boolean;
 	} = $props();
 
 	const gpsAvailable = isMobilePlatform();
 
 	let pendingAutoUpdate = $state<boolean | null>(null);
 	const autoUpdateLocation = $derived(
-		pendingAutoUpdate ?? preferencesSnapshot().autoUpdateLocation,
+		!editing &&
+			(pendingAutoUpdate ?? preferencesSnapshot().autoUpdateLocation),
 	);
+
+	let found: FoundPlace | null = null;
 
 	async function setAutoUpdateLocation(enabled: boolean) {
 		pendingAutoUpdate = enabled;
@@ -59,6 +69,7 @@
 	$effect(() => {
 		if (!open) return;
 		pendingAutoUpdate = null;
+		found = null;
 		autoLocation.suspend();
 		// untracked: a tracked read of the request's pending state would re-run
 		// this effect and abort the fetch it just started
@@ -76,6 +87,13 @@
 		open = false;
 		void onSubmit(submission);
 	}
+
+	function savePlace() {
+		if (!pinPos) return;
+		const { lat, lon } = pinPos;
+		open = false;
+		onSavePlace?.({ lat, lon, area: areaOf({ found, pin: pinPos }) });
+	}
 </script>
 
 {#snippet mapPicker()}
@@ -83,9 +101,28 @@
 		bind:pinPos
 		initialView={pinPos ? { ...pinPos, zoom: PIN_ZOOM } : undefined}
 		locked={autoUpdateLocation}
+		onfound={(place) => (found = place)}
 	/>
 {/snippet}
 {#snippet saveButton()}
+	{#if onSavePlace && !autoUpdateLocation}
+		<Button disabled={!pinPos} onclick={savePlace}>
+			{editing ? t("added.places.useSpot") : t("added.places.savePlace")}
+		</Button>
+		{#if !editing}
+			<Button
+				variant="secondary"
+				disabled={!pinPos}
+				onclick={onSubmitPin}
+			>
+				{t("added.places.useOnce")}
+			</Button>
+		{/if}
+	{:else}
+		{@render plainSaveButton()}
+	{/if}
+{/snippet}
+{#snippet plainSaveButton()}
 	<Button type="submit" disabled={!pinPos} onclick={onSubmitPin}>
 		{t("common.actions.save")}
 	</Button>
@@ -137,7 +174,7 @@
 				dialogClass={{ "sm:justify-between": gpsAvailable }}
 				drawerClass="pt-2"
 			>
-				{#if gpsAvailable}
+				{#if gpsAvailable && !editing}
 					{@render trackGpsAutomaticallySwitcher({
 						class: desktop ? "-ms-3" : "-ms-2.75",
 					})}

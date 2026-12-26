@@ -465,6 +465,8 @@ pub fn run() {
             archive::moods_save,
             archive::cities_load,
             archive::cities_save,
+            archive::places_load,
+            archive::places_save,
             archive::vault_known_load,
             archive::vault_known_save,
             archive::archive_chats_export,

@@ -56,6 +56,7 @@ export function keyboardDropSlot({
 
 export class GridReorderState {
 	#onReorder: (move: { from: number; to: number }) => void;
+	#byHandle: boolean;
 	#nodes = new SvelteMap<number, HTMLElement>();
 	#grid: HTMLElement | null = null;
 	#centers: Point[] = [];
@@ -80,9 +81,13 @@ export class GridReorderState {
 
 	constructor({
 		onReorder,
+		byHandle = false,
 	}: {
 		onReorder: (move: { from: number; to: number }) => void;
+		/** A handle does nothing else, so a touch lifts at once. */
+		byHandle?: boolean;
 	}) {
+		this.#byHandle = byHandle;
 		this.#onReorder = onReorder;
 	}
 
@@ -132,6 +137,11 @@ export class GridReorderState {
 			origin,
 		};
 		if (event.pointerType === "mouse") return;
+		if (this.#byHandle) {
+			this.#lift(origin);
+			if (this.dragging) playHaptic("dragStart");
+			return;
+		}
 		this.#timer = setTimeout(() => {
 			this.#timer = null;
 			this.#lift(origin);
