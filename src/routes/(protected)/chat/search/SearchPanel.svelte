@@ -18,7 +18,9 @@
 	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { oldChatLink, oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { findChats, findMessages, findPeople } from "#lib/search/find.ts";
 	import { searchNeedle } from "#lib/search/match.ts";
 	import { messageJump } from "#lib/search/message-jump.svelte.ts";
@@ -58,6 +60,8 @@
 	});
 
 	onMount(() => {
+		if (currentPlatform() === "ios")
+			oldChats.load().catch((error: unknown) => console.error(error));
 		if (scroller) scroller.scrollTop = searchState.scrollTop;
 		if (searchState.query === "") input?.focus({ preventScroll: true });
 	});
@@ -66,13 +70,19 @@
 	const chats = $derived(
 		needle === null
 			? []
-			: findChats({ chats: searchedChats(conversations), needle }),
+			: findChats({
+					chats: searchedChats(conversations, ourProfileId),
+					needle,
+				}),
 	);
 	const messages = $derived(
 		needle === null && period === null
 			? { hits: [], total: 0 }
 			: findMessages({
-					chats: chatCache()?.chats ?? [],
+					chats: [
+						...(chatCache()?.chats ?? []),
+						...oldChats.besides(ourProfileId),
+					],
 					needle,
 					period,
 					limit: MESSAGES_SHOWN,
@@ -111,7 +121,16 @@
 		close();
 	}
 
+	const linkTo = (
+		{ id, account }: { id: string; account?: number },
+		message?: string,
+	) =>
+		account === undefined
+			? `/chat/${id}`
+			: oldChatLink({ account, id, message });
+
 	function openMessage({ chat, message, match }: MessageHit) {
+		if (chat.account !== undefined) return;
 		messageJump.to({
 			conversationId: chat.id,
 			messageId: message.id,
@@ -119,6 +138,18 @@
 		});
 	}
 </script>
+
+{#snippet from(account: number | undefined)}
+	{#if account !== undefined}
+		<span class="text-xs text-primary">
+			{t("added.oldChats.from", {
+				name:
+					oldChats.account(account)?.name ||
+					t("added.oldChats.unnamed", { id: String(account) }),
+			})}
+		</span>
+	{/if}
+{/snippet}
 
 <svelte:window onkeydown={onEscape} />
 
@@ -230,11 +261,11 @@
 				</Empty.Header>
 			</Empty.Root>
 		{:else if tab === "chats"}
-			{#each chats.slice(0, ROWS_SHOWN) as chat (chat.id)}
+			{#each chats.slice(0, ROWS_SHOWN) as chat (`${chat.account} ${chat.id}`)}
 				<ProfileItem
 					avatar={{ mediaHash: chat.photo }}
 					title={{ value: chat.name, match: chat.nameMatch }}
-					link="/chat/{chat.id}"
+					link={linkTo(chat)}
 				>
 					{#snippet description()}
 						{#if chat.preview !== null}
@@ -245,6 +276,7 @@
 								/>
 							</Item.Description>
 						{/if}
+						{@render from(chat.account)}
 					{/snippet}
 					{#snippet actions()}
 						<Item.Actions
@@ -256,9 +288,9 @@
 				</ProfileItem>
 			{/each}
 		{:else if tab === "messages"}
-			{#each messages.hits as hit (`${hit.chat.id} ${hit.message.id}`)}
+			{#each messages.hits as hit (`${hit.chat.account} ${hit.chat.id} ${hit.message.id}`)}
 				<a
-					href="/chat/{hit.chat.id}"
+					href={linkTo(hit.chat, hit.message.id)}
 					data-slot="message-hit"
 					onclick={() => openMessage(hit)}
 					class="flex shrink-0 items-start gap-3 rounded-lg border-b px-1 pt-3 pb-3.5"
@@ -297,6 +329,7 @@
 								<MatchedText text="" match={hit.match} />
 							{/if}
 						</span>
+						{@render from(hit.chat.account)}
 					</span>
 				</a>
 			{/each}

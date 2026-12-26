@@ -20,6 +20,8 @@ use crate::hex::hex;
 use crate::storage::ChatCacheKeyStorage;
 
 const DIR: &str = "chat-cache";
+/// Photos, videos and voice messages of the chats, beside the records.
+const MEDIA_DIR: &str = "chat-media";
 const EXTENSION: &str = "chat";
 const FORMAT: u8 = 1;
 const KEY_LEN: usize = 32;
@@ -51,7 +53,8 @@ impl From<crate::error::AppError> for ChatCacheError {
 	}
 }
 
-struct ChatCache {
+/// One folder of sealed files per account.
+pub(crate) struct ChatCache {
 	root: PathBuf,
 }
 
@@ -60,6 +63,64 @@ impl ChatCache {
 		Ok(Self {
 			root: crate::app_data::data_dir(app)?.join(DIR),
 		})
+	}
+
+	pub(crate) fn at<R: Runtime>(
+		app: &AppHandle<R>,
+		dir: &str,
+	) -> Result<Self, tauri::Error> {
+		Ok(Self {
+			root: crate::app_data::data_dir(app)?.join(dir),
+		})
+	}
+
+	pub(crate) fn media<R: Runtime>(
+		app: &AppHandle<R>,
+	) -> Result<Self, tauri::Error> {
+		Self::at(app, MEDIA_DIR)
+	}
+
+	#[cfg(test)]
+	pub(crate) fn in_dir(root: PathBuf) -> Self {
+		Self { root }
+	}
+
+	/// Every record that opens, one by one. Deletes nothing.
+	pub(crate) fn records(
+		&self,
+		account: u64,
+		key: &Key,
+	) -> io::Result<Vec<Vec<u8>>> {
+		Ok(entries(&self.account_dir(account))?
+			.iter()
+			.filter_map(|path| {
+				open(key, &file_name(path), &fs::read(path).ok()?)
+			})
+			.collect())
+	}
+
+	pub(crate) fn read(
+		&self,
+		account: u64,
+		key: &Key,
+		record: &str,
+	) -> Option<Vec<u8>> {
+		let name = record_file(key, record);
+		let sealed = fs::read(self.account_dir(account).join(&name)).ok()?;
+		open(key, &name, &sealed)
+	}
+
+	pub(crate) fn has(&self, account: u64, key: &Key, record: &str) -> bool {
+		self.account_dir(account)
+			.join(record_file(key, record))
+			.is_file()
+	}
+
+	pub(crate) fn accounts(&self) -> io::Result<Vec<u64>> {
+		Ok(entries(&self.root)?
+			.iter()
+			.filter_map(|path| file_name(path).parse().ok())
+			.collect())
 	}
 
 	fn account_dir(&self, account: u64) -> PathBuf {
@@ -115,7 +176,7 @@ impl ChatCache {
 		Ok(json)
 	}
 
-	fn write(
+	pub(crate) fn write(
 		&self,
 		account: u64,
 		key: &Key,
@@ -140,7 +201,7 @@ impl ChatCache {
 		remove_any(&self.account_dir(account).join(record_file(key, record)))
 	}
 
-	fn size(&self, account: u64) -> io::Result<u64> {
+	pub(crate) fn size(&self, account: u64) -> io::Result<u64> {
 		Ok(entries(&self.account_dir(account))?
 			.iter()
 			.filter_map(|path| fs::metadata(path).ok())
@@ -148,7 +209,7 @@ impl ChatCache {
 			.sum())
 	}
 
-	fn clear(&self, account: u64) -> io::Result<()> {
+	pub(crate) fn clear(&self, account: u64) -> io::Result<()> {
 		remove_any(&self.account_dir(account))
 	}
 
@@ -191,7 +252,7 @@ pub(crate) fn file_name(path: &Path) -> String {
 }
 
 /// A keyed name, so that the files do not tell who the chats are with.
-fn record_file(key: &Key, record: &str) -> String {
+pub(crate) fn record_file(key: &Key, record: &str) -> String {
 	let mut digest = Sha256::new();
 	digest.update(key);
 	digest.update(record.as_bytes());
@@ -256,9 +317,11 @@ pub async fn chat_cache_load(
 	account: u64,
 ) -> Result<Response, ChatCacheError> {
 	let cache = ChatCache::of(&app)?;
+	let media = ChatCache::media(&app)?;
 	off_the_runtime(move || {
 		let key = ChatCacheKeyStorage::load_or_create()?;
 		cache.keep_known(account, others().ok())?;
+		media.keep_known(account, others().ok())?;
 		Ok(Response::new(cache.load(account, &key)?))
 	})
 	.await
@@ -299,7 +362,9 @@ pub async fn chat_cache_size(
 	account: u64,
 ) -> Result<u64, ChatCacheError> {
 	let cache = ChatCache::of(&app)?;
-	off_the_runtime(move || Ok(cache.size(account)?)).await
+	let media = ChatCache::media(&app)?;
+	off_the_runtime(move || Ok(cache.size(account)? + media.size(account)?))
+		.await
 }
 
 #[tauri::command]
@@ -315,7 +380,9 @@ pub(crate) async fn forget_chats_of<R: Runtime>(
 	account: u64,
 ) -> Result<(), ChatCacheError> {
 	let cache = ChatCache::of(app)?;
+	let media = ChatCache::media(app)?;
 	off_the_runtime(move || {
+		media.clear(account)?;
 		cache.clear(account)?;
 		forget_key_of_nothing(&cache)
 	})
@@ -328,12 +395,63 @@ pub(crate) async fn keep_only<R: Runtime>(
 	accounts: Vec<u64>,
 ) -> Result<(), ChatCacheError> {
 	let cache = ChatCache::of(app)?;
+	let media = ChatCache::media(app)?;
 	off_the_runtime(move || {
 		if accounts.is_empty() {
 			ChatCacheKeyStorage::delete();
 		}
+		media.keep_only(&accounts)?;
 		cache.keep_only(&accounts)?;
 		forget_key_of_nothing(&cache)
+	})
+	.await
+}
+
+/// Fetches a photo, a video or a voice message of a chat while its link still
+/// works, and seals it. Answers its size, 0 when it was there already.
+#[tauri::command]
+pub async fn chat_media_keep(
+	app: AppHandle,
+	account: u64,
+	id: String,
+	url: String,
+	video: bool,
+) -> Result<u64, ChatCacheError> {
+	const MAX_BYTES: usize = 100 * 1024 * 1024;
+	let media = ChatCache::media(&app)?;
+	let key =
+		off_the_runtime(|| Ok(ChatCacheKeyStorage::load_or_create()?)).await?;
+	if media.has(account, &key, &id) {
+		return Ok(0);
+	}
+	let fetcher = if video {
+		grindr::MediaFetcher::MediaPlayer
+	} else {
+		grindr::MediaFetcher::ImageLoader
+	};
+	let bytes = crate::media::download(&app, &url, fetcher, MAX_BYTES)
+		.await
+		.ok_or_else(|| ChatCacheError("media".to_owned()))?;
+	off_the_runtime(move || {
+		media.write(account, &key, &id, &bytes)?;
+		Ok(bytes.len() as u64)
+	})
+	.await
+}
+
+#[tauri::command]
+pub async fn chat_media_remove(
+	app: AppHandle,
+	account: u64,
+	ids: Vec<String>,
+) -> Result<(), ChatCacheError> {
+	let media = ChatCache::media(&app)?;
+	off_the_runtime(move || {
+		let key = ChatCacheKeyStorage::load_or_create()?;
+		for id in ids {
+			media.remove(account, &key, &id)?;
+		}
+		Ok(())
 	})
 	.await
 }

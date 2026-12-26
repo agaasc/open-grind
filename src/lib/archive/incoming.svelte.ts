@@ -23,6 +23,7 @@ export const incomingFile = new IncomingFile();
 export const INCOMING_PAGES = {
 	backup: "/settings/app/backup",
 	favorites: "/settings/app/backup/favorites",
+	chats: "/settings/app/backup/chats",
 	hookbook: "/settings/app/backup/hookbook",
 } as const satisfies Record<Incoming["kind"], string>;
 

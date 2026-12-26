@@ -159,8 +159,7 @@ fn present(
 		&NSArray::from_retained_slice(&urls),
 		None,
 	);
-	let answer: std::rc::Rc<Answer> =
-		std::rc::Rc::new(Cell::new(Some(answer)));
+	let answer: std::rc::Rc<Answer> = std::rc::Rc::new(Cell::new(Some(answer)));
 	let closed = answer.clone();
 	let finished = RcBlock::new(
 		move |_: *mut NSString,

@@ -21,6 +21,7 @@ import {
 	isSynced,
 	mergeMessages,
 	newCachedChat,
+	savableMedia,
 	toCachedMessage,
 } from "./model";
 import { Pacer } from "./pace";
@@ -33,6 +34,7 @@ const RELIST_DELAY_MS = 3000;
 const RETRY_FIRST_MS = 60 * 1000;
 const RETRY_MOST_MS = 60 * 60 * 1000;
 const FAILURES_BEFORE_WAITING = 5;
+const MEDIA_TRIES = 3;
 
 export type ChatCachePhase =
 	| "opening"
@@ -60,6 +62,7 @@ export class ChatCacheState {
 	#store: ChatCacheStore;
 	#pacer: Pacer;
 	#visible: () => boolean;
+	#media: () => boolean;
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- `revision` announces its changes
 	#chats = new Map<string, CachedChat>();
 	#listedAt: number | null = null;
@@ -83,18 +86,22 @@ export class ChatCacheState {
 		paused = false,
 		pacer = new Pacer(),
 		visible = mayWork,
+		media = () => false,
 	}: {
 		ourProfileId: number;
 		store: ChatCacheStore;
 		paused?: boolean;
 		pacer?: Pacer;
 		visible?: () => boolean;
+		/** Whether photos, videos and voice messages are saved too. */
+		media?: () => boolean;
 	}) {
 		this.ourProfileId = ourProfileId;
 		this.#store = store;
 		this.#paused = paused;
 		this.#pacer = pacer;
 		this.#visible = visible;
+		this.#media = media;
 		this.#stopNoting = onChatChange((change) => this.#note(change));
 		this.#wsPromises.push(
 			ws.on(
@@ -170,6 +177,11 @@ export class ChatCacheState {
 		if (!this.#paused) return;
 		this.#paused = false;
 		void this.sync();
+	}
+
+	/** After saving photos and videos was turned on or off. */
+	recount(): void {
+		this.#publish();
 	}
 
 	/** Stops until the next `sync()`, for when the app is being left. */
@@ -349,10 +361,14 @@ export class ChatCacheState {
 		}
 	}
 
+	#isDone(chat: CachedChat): boolean {
+		return isSynced(chat) && (!this.#media() || chat.media?.done === true);
+	}
+
 	#nextToCache(): CachedChat | undefined {
 		let next: CachedChat | undefined;
 		for (const chat of this.#chats.values()) {
-			if (isSynced(chat) || this.#skipped.has(chat.id)) continue;
+			if (this.#isDone(chat) || this.#skipped.has(chat.id)) continue;
 			if (next === undefined || chat.lastActivity > next.lastActivity)
 				next = chat;
 		}
@@ -367,12 +383,34 @@ export class ChatCacheState {
 		generation: number;
 	}): Promise<void> {
 		const target = chat.lastActivity;
+		if (this.#media() && chat.media?.done !== true) {
+			// Only a page fresh from Grindr has links that work, so the chat is
+			// read once more from its newest message. What it has stays.
+			if (chat.media === undefined || chat.complete) {
+				chat.headAt = null;
+				chat.olderKey = null;
+				chat.complete = false;
+			}
+			chat.media ??= { done: false, missed: 0, tries: 0 };
+		}
 		try {
 			await this.#cacheNewest({ chat, generation });
 			await this.#cacheOlder({ chat, generation });
 		} catch (error) {
 			if (!isGone(error)) throw error;
 			chat.complete = true;
+			if (chat.media) chat.media.missed = 0;
+		}
+		if (this.#media() && chat.media) {
+			const { done, missed, tries } = chat.media;
+			// A photo of a chat that was done gets one more reading.
+			const tried = done ? MEDIA_TRIES - 1 : tries + 1;
+			chat.media = {
+				done: missed === 0 || (!done && tried >= MEDIA_TRIES),
+				missed: 0,
+				tries: tried,
+			};
+			if (!chat.media.done) this.#skipped.add(chat.id);
 		}
 		chat.syncedTo = Math.max(chat.syncedTo, target);
 	}
@@ -456,9 +494,41 @@ export class ChatCacheState {
 			pageKey,
 		});
 		this.#check(generation);
-		return messages.map((message) =>
-			toCachedMessage({ message, ourProfileId: this.ourProfileId }),
-		);
+		const page: CachedMessage[] = [];
+		for (const message of messages) {
+			const cached = toCachedMessage({
+				message,
+				ourProfileId: this.ourProfileId,
+			});
+			const savable = this.#media() ? savableMedia(message) : null;
+			if (savable !== null) {
+				const { url, media } = savable;
+				try {
+					await this.#store.keepMedia({
+						id: message.messageId,
+						url,
+						video: media.type !== "photo",
+					});
+					cached.media = media;
+				} catch (error) {
+					console.error("Chat cache: could not save a photo", error);
+					if (chat.media) chat.media.missed += 1;
+				}
+				this.#check(generation);
+			}
+			page.push(cached);
+		}
+		return page;
+	}
+
+	#dropMedia(messages: readonly CachedMessage[]): void {
+		const ids = messages.flatMap(({ id, media }) => (media ? [id] : []));
+		if (ids.length === 0) return;
+		this.#store
+			.removeMedia(ids)
+			.catch((error: unknown) =>
+				console.error("Chat cache: could not remove a photo", error),
+			);
 	}
 
 	#note(change: ChatChange): void {
@@ -468,10 +538,7 @@ export class ChatCacheState {
 				this.#noteMessage(change.message);
 				break;
 			case "messageUnsent":
-				this.#editMessage(change, (message) => ({
-					...message,
-					text: null,
-				}));
+				this.#editMessage(change, takenBack);
 				break;
 			case "messageDeleted":
 				this.#editMessage(change, () => null);
@@ -492,7 +559,7 @@ export class ChatCacheState {
 		if (message.type === "Retract") {
 			this.#editMessage(
 				{ conversationId, messageId: message.body.targetMessageId },
-				(retracted) => ({ ...retracted, text: null }),
+				takenBack,
 			);
 			return;
 		}
@@ -526,6 +593,7 @@ export class ChatCacheState {
 		chat.messages = chat.messages.flatMap((message) => {
 			if (message.id !== messageId) return [message];
 			const edited = edit(message);
+			if (edited?.media === undefined) this.#dropMedia([message]);
 			return edited === null ? [] : [edited];
 		});
 		this.#saveSoon(conversationId);
@@ -533,7 +601,10 @@ export class ChatCacheState {
 	}
 
 	async #dropChat(id: string): Promise<void> {
-		if (!this.#chats.delete(id)) return;
+		const chat = this.#chats.get(id);
+		if (chat === undefined) return;
+		this.#chats.delete(id);
+		this.#dropMedia(chat.messages);
 		this.#unsaved.delete(id);
 		try {
 			await this.#store.removeChat(id);
@@ -595,7 +666,7 @@ export class ChatCacheState {
 		let messages = 0;
 		let oldest = Number.POSITIVE_INFINITY;
 		for (const chat of this.#chats.values()) {
-			if (isSynced(chat)) cached += 1;
+			if (this.#isDone(chat)) cached += 1;
 			messages += chat.messages.length;
 			oldest = Math.min(oldest, chat.messages.at(-1)?.at ?? oldest);
 		}
@@ -618,6 +689,10 @@ export class ChatCacheState {
 
 export function newestAt(chat: CachedChat): number {
 	return Math.max(chat.lastActivity, chat.messages[0]?.at ?? 0);
+}
+
+function takenBack({ media: _, ...message }: CachedMessage): CachedMessage {
+	return { ...message, text: null, unsent: true };
 }
 
 function isGone(error: unknown): boolean {

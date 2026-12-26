@@ -343,7 +343,8 @@ impl<D: Device> Relay<D> {
 
 	fn gated(
 		&self,
-	) -> Option<GatedServer<'_, D::Server, DirectStore<D>, DirectShutdown>> {
+	) -> Option<GatedServer<'_, D::Server, DirectStore<D>, DirectShutdown>>
+	{
 		Some(GatedServer::new(self.server?, self.kill_switch))
 	}
 }

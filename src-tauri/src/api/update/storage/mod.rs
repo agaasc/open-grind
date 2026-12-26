@@ -144,7 +144,8 @@ fn tag_is_safe(tag: &str) -> bool {
 		&& tag.len() <= 64
 		&& tag.chars().all(|c| {
 			c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '+' | '-')
-		}) && !tag.starts_with('.')
+		})
+		&& !tag.starts_with('.')
 }
 
 pub fn purge(

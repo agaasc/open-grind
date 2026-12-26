@@ -3,6 +3,14 @@ import z from "zod";
 import type { Conversation } from "#lib/model/messaging/conversations.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 
+const cachedMediaSchema = z.object({
+	type: z.enum(["photo", "video", "audio"]),
+	width: z.number().nullable(),
+	height: z.number().nullable(),
+});
+
+export type CachedMedia = z.infer<typeof cachedMediaSchema>;
+
 const cachedMessageSchema = z.object({
 	id: z.string(),
 	at: z.number(),
@@ -11,6 +19,10 @@ const cachedMessageSchema = z.object({
 	text: z.string().nullable(),
 	/** Only a reaction to a photo, which older caches do not tell. */
 	reaction: z.boolean().optional(),
+	/** Its photo, video or voice is saved on this device under its id. */
+	media: cachedMediaSchema.optional(),
+	/** Taken back by whoever sent it, so its media goes too. */
+	unsent: z.boolean().optional(),
 });
 
 export type CachedMessage = z.infer<typeof cachedMessageSchema>;
@@ -30,6 +42,10 @@ export const cachedChatSchema = z.object({
 	syncedTo: z.number(),
 	olderKey: z.string().nullable(),
 	complete: z.boolean(),
+	/** How far saving its photos and videos is. Absent when never begun. */
+	media: z
+		.object({ done: z.boolean(), missed: z.number(), tries: z.number() })
+		.optional(),
 });
 
 export type CachedChat = z.infer<typeof cachedChatSchema>;
@@ -61,6 +77,42 @@ export function messageText(message: ApiResponseMessage): string | null {
 	}
 }
 
+const NO_LIMIT = 2_147_483_647;
+
+/**
+ * What can be saved of a message, with its fresh link. Whoever sends a photo or
+ * a video to be seen once or a few times set that limit on purpose, so those
+ * are never saved. Albums have their own rules in the photo vault.
+ */
+export function savableMedia(
+	message: ApiResponseMessage,
+): { url: string; media: CachedMedia } | null {
+	if (message.unsent) return null;
+	switch (message.type) {
+		case "Image": {
+			const { url, width, height } = message.body;
+			return { url, media: { type: "photo", width, height } };
+		}
+		case "Audio":
+			return {
+				url: message.body.url,
+				media: { type: "audio", width: null, height: null },
+			};
+		case "Video":
+		case "PrivateVideo": {
+			const { url, maxViews, viewsRemaining } = message.body;
+			const unlimited =
+				(maxViews === null || maxViews >= NO_LIMIT) &&
+				(viewsRemaining === undefined || viewsRemaining >= NO_LIMIT);
+			return url === null || !unlimited
+				? null
+				: { url, media: { type: "video", width: null, height: null } };
+		}
+		default:
+			return null;
+	}
+}
+
 export function toCachedMessage({
 	message,
 	ourProfileId,
@@ -74,6 +126,7 @@ export function toCachedMessage({
 		mine: message.senderId === ourProfileId,
 		text: messageText(message),
 		...(message.type === "AlbumContentReaction" && { reaction: true }),
+		...(message.unsent && { unsent: true }),
 	};
 }
 
@@ -103,7 +156,15 @@ export function mergeMessages({
 	incoming: readonly CachedMessage[];
 }): CachedMessage[] {
 	const byId = new Map(cached.map((message) => [message.id, message]));
-	for (const message of incoming) byId.set(message.id, message);
+	for (const message of incoming) {
+		const media = byId.get(message.id)?.media;
+		byId.set(
+			message.id,
+			media === undefined || message.unsent
+				? message
+				: { media, ...message },
+		);
+	}
 	return [...byId.values()].sort((a, b) => b.at - a.at);
 }
 

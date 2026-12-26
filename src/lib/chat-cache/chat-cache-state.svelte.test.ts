@@ -37,6 +37,8 @@ type Server = Map<string, { name: string; count: number; pinned?: boolean }>;
 let server: Server;
 let inboxPageSize: number;
 
+let photos: Set<string>;
+
 function message({ chat, n }: { chat: string; n: number }) {
 	return {
 		messageId: `${chat}-${n}`,
@@ -46,6 +48,10 @@ function message({ chat, n }: { chat: string; n: number }) {
 		type: "Text",
 		unsent: false,
 		body: { text: `text ${n}` },
+		...(photos.has(`${chat}-${n}`) && {
+			type: "Image",
+			body: { url: `https://x/${chat}-${n}`, width: 3, height: 4 },
+		}),
 	};
 }
 
@@ -96,7 +102,17 @@ function serve() {
 function memoryStore() {
 	const chats = new Map<string, CachedChat>();
 	const held: { state: CacheState | null } = { state: null };
+	const media = { kept: new Set<string>(), refused: new Set<string>() };
 	const store: ChatCacheStore = {
+		keepMedia: ({ id }) => {
+			if (media.refused.has(id)) return Promise.reject(new Error("no"));
+			media.kept.add(id);
+			return Promise.resolve();
+		},
+		removeMedia: (ids) => {
+			for (const id of ids) media.kept.delete(id);
+			return Promise.resolve();
+		},
 		load: () =>
 			Promise.resolve({
 				chats: structuredClone([...chats.values()]),
@@ -121,14 +137,18 @@ function memoryStore() {
 			return Promise.resolve();
 		},
 	};
-	return { store, chats };
+	return { store, chats, media };
 }
 
 const caches: ChatCacheState[] = [];
 
 function open(
 	store: ChatCacheStore,
-	options: { paused?: boolean; visible?: () => boolean } = {},
+	options: {
+		paused?: boolean;
+		visible?: () => boolean;
+		media?: () => boolean;
+	} = {},
 ) {
 	const cache = new ChatCacheState({
 		ourProfileId: US,
@@ -151,6 +171,7 @@ function everyId(chat: string) {
 
 beforeEach(() => {
 	inboxPageSize = 2;
+	photos = new Set();
 	server = new Map([
 		["a", { name: "Nikos", count: 8 }],
 		["b", { name: "Theo", count: 4 }],
@@ -417,5 +438,65 @@ describe("control", () => {
 		expect(chats.size).toBe(0);
 		expect(cache.sizeBytes).toBe(0);
 		expect(cache.phase).toBe("paused");
+	});
+});
+
+describe("photos and videos", () => {
+	const photo = { type: "photo", width: 3, height: 4 };
+
+	it("are left alone unless they are wanted", async () => {
+		photos = new Set(["a-2"]);
+		const { store, media } = memoryStore();
+		await open(store).sync();
+		expect(media.kept.size).toBe(0);
+	});
+
+	it("are saved from chats that were cached before without them", async () => {
+		photos = new Set(["a-2", "b-4"]);
+		const { store, media } = memoryStore();
+		await open(store).sync();
+
+		const cache = open(store, { media: () => true });
+		await cache.sync();
+		expect([...media.kept].sort()).toEqual(["a-2", "b-4"]);
+		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+		expect(
+			cache.chat("a")?.messages.find(({ id }) => id === "a-2")?.media,
+		).toEqual(photo);
+		expect(cache.phase).toBe("done");
+
+		vi.clearAllMocks();
+		await open(store, { media: () => true }).sync();
+		expect(getConversationMessages).not.toHaveBeenCalled();
+	});
+
+	it("are tried again when one could not be fetched, but not forever", async () => {
+		photos = new Set(["a-2"]);
+		const { store, media } = memoryStore();
+		media.refused.add("a-2");
+		const cache = open(store, { media: () => true });
+		await cache.sync();
+		expect(cache.phase).toBe("waiting");
+		expect(cache.cached).toBe(2);
+		await cache.sync();
+		await cache.sync();
+		expect(cache.phase).toBe("done");
+		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+	});
+
+	it("go when the message is unsent", async () => {
+		photos = new Set(["b-2"]);
+		const { store, media } = memoryStore();
+		const cache = open(store, { media: () => true });
+		await cache.sync();
+		noteChatChange({
+			type: "messageUnsent",
+			conversationId: "b",
+			messageId: "b-2",
+		});
+		expect(media.kept.size).toBe(0);
+		const unsent = cache.chat("b")?.messages.find(({ id }) => id === "b-2");
+		expect(unsent).toMatchObject({ text: null, unsent: true });
+		expect(unsent?.media).toBeUndefined();
 	});
 });

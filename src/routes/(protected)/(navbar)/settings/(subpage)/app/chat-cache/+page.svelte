@@ -2,6 +2,7 @@
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import {
 		preferencesLoaded,
+		preferencesSnapshot,
 		setPreferences,
 	} from "#lib/app-data/preferences.svelte.ts";
 	import {
@@ -9,6 +10,7 @@
 		chatCacheEnabled,
 		clearChatCache,
 		pauseChatCache,
+		saveChatMedia,
 	} from "#lib/chat-cache/chat-cache.svelte.ts";
 	import {
 		describeCacheProgress,
@@ -177,6 +179,18 @@
 			saving(setPreferences({ chatCacheEnabled: checked }))
 	}
 />
+
+{#if on}
+	<SwitchField
+		title={t("added.chatCache.media.title")}
+		description={t("added.chatCache.media.description")}
+		disabled={!preferencesLoaded()}
+		bind:checked={
+			() => preferencesSnapshot().chatCacheMedia,
+			(checked: boolean) => saving(saveChatMedia(checked))
+		}
+	/>
+{/if}
 
 {#if cache && (cache.sizeBytes ?? 0) > 0}
 	<Button

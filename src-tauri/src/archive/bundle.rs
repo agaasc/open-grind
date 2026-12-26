@@ -44,7 +44,10 @@ impl Writer {
 	}
 
 	pub fn finish(self) -> io::Result<()> {
-		self.file.into_inner().map_err(|e| e.into_error())?.sync_all()
+		self.file
+			.into_inner()
+			.map_err(|e| e.into_error())?
+			.sync_all()
 	}
 }
 

@@ -313,9 +313,7 @@ async fn forget_session<R: tauri::Runtime>(
 	super::apple_oauth::forget_sign_in_profile(app).await;
 	crate::upload::staged::discard_all(app);
 	let forgotten = match accounts::others() {
-		Ok(others) => {
-			crate::chat_cache::keep_only(app, others).await.is_ok()
-		}
+		Ok(others) => crate::chat_cache::keep_only(app, others).await.is_ok(),
 		Err(_) => false,
 	};
 	if !forgotten {

@@ -116,7 +116,7 @@ test("pauses, clears, and switches off", async ({ page }) => {
 	await expect(progress).toContainText("Paused");
 	await expect(progress).toContainText("0 chats found");
 
-	await page.getByRole("switch").click();
+	await page.getByRole("switch").first().click();
 	await expect(progress).toContainText("Off");
 	await shot(page, "cache-4-off");
 });

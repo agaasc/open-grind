@@ -100,7 +100,7 @@
 		},
 		"enabled": {
 			"title": "Cache chats on this device",
-			"description": "Encrypted, text only. Deleted when you sign out."
+			"description": "Encrypted. Deleted when you sign out, but not when you switch accounts."
 		},
 		"clearDialog": {
 			"title": "Clear cache?",
@@ -111,6 +111,10 @@
 		},
 		"a11y": {
 			"progress": "Chats cached"
+		},
+		"media": {
+			"title": "Also save photos and videos",
+			"description": "Photos, videos, and voice messages of your chats, encrypted. Reads every chat once more and can take a lot of space. Those sent to be seen once or a few times are never saved, and albums belong in the Photo Vault."
 		}
 	},
 	"private": {
@@ -787,6 +791,64 @@
 		"offNote": "While this is off, chat cache, backups, sync, and moving favorites pause when you leave the app and go on when you come back.",
 		"noLocation": "Allow location for Open Grind in the Settings app first",
 		"backup": "Making a backup",
-		"restore": "Restoring a backup"
+		"restore": "Restoring a backup",
+		"exportChats": "Exporting chats",
+		"importChats": "Importing chats"
+	},
+	"oldChats": {
+		"title": "Chats from Other Accounts",
+		"row": "Read, export, and import saved chats",
+		"intro": "Read the chats of another account of yours here. They stay on this device, encrypted, also after you sign out. Nothing of them is sent to Grindr, and nobody can see it.",
+		"media": "With photos, videos, and voice messages",
+		"mediaHint": "Only those the Chat Cache has saved.",
+		"here": {
+			"title": "From this device",
+			"description": "Copies what the Chat Cache of the account has saved.",
+			"copy": "Copy its chats",
+			"copied_one": "{{count}} chat copied",
+			"copied_other": "{{count}} chats copied",
+			"none": "This account has no saved chats on this device. Switch to it and let the Chat Cache finish first.",
+			"noAccounts": "No other account is signed in on this device."
+		},
+		"file": {
+			"title": "From a file",
+			"description": "Save the chats of the account you use now, then import the file in any other installation of Open Grind. It is encrypted with your recovery code.",
+			"save": "Save this account’s chats to a file",
+			"import": "Import a file",
+			"saved": "File saved",
+			"question": "Import these chats?",
+			"explain": "They are added to those you already have here. Nothing is replaced.",
+			"start": "Import",
+			"imported_one": "{{count}} chat imported",
+			"imported_other": "{{count}} chats imported"
+		},
+		"kept": "Chats you can read here",
+		"unnamed": "Account {{id}}",
+		"count_one": "{{count}} chat",
+		"count_other": "{{count}} chats",
+		"about": "{{chats}}, {{size}}",
+		"actions": "{{name}}, options",
+		"export": "Save to a file",
+		"delete": "Delete from this device",
+		"deleteDialog": {
+			"title": "Delete these chats?",
+			"description": "The copy of the chats of {{name}} is deleted from this device. Your chats on Grindr and files you saved stay."
+		},
+		"search": "Search names",
+		"none": "Nothing found",
+		"from": "From {{name}}",
+		"readOnly": "You can only read this chat. It belongs to {{name}}.",
+		"openProfile": "Open profile",
+		"older": "Show older messages",
+		"noText": "Photo, album, or other message that was not saved",
+		"unsent": "Message unsent",
+		"photo": "Photo",
+		"video": "Video",
+		"gone": "This chat is not on this device.",
+		"banner_one": "{{count}} message from your other account",
+		"banner_other": "{{count}} messages from your other account",
+		"read": "Read",
+		"hide": "Hide",
+		"more": "Show more"
 	}
 }

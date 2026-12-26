@@ -202,11 +202,7 @@ impl<R: Reach> Folder<R> {
 		Ok(changed)
 	}
 
-	fn sync_records(
-		&self,
-		files: &Files,
-		secret: &Secret,
-	) -> io::Result<bool> {
+	fn sync_records(&self, files: &Files, secret: &Secret) -> io::Result<bool> {
 		let mut names = self.names(RECORDS_DIR)?;
 		names.extend(files.sealed_names(RECORDS_DIR)?);
 		let mut changed = false;
@@ -219,9 +215,8 @@ impl<R: Reach> Folder<R> {
 			}
 			let ours = fs::read(&here).ok();
 			let theirs = self.read(RECORDS_DIR, name)?;
-			let newer = |a: &[u8], b: &[u8]| {
-				Files::sealed_is_newer(secret, name, a, b)
-			};
+			let newer =
+				|a: &[u8], b: &[u8]| Files::sealed_is_newer(secret, name, a, b);
 			match (&ours, &theirs) {
 				(Some(ours), None) => self.write(RECORDS_DIR, name, ours)?,
 				(Some(ours), Some(theirs)) if newer(ours, theirs) => {
@@ -253,16 +248,14 @@ impl<R: Reach> Folder<R> {
 		for name in &wanted {
 			match (here.contains(name), there.contains(name)) {
 				(true, false) => {
-					let sealed =
-						fs::read(files.sealed_path(MEDIA_DIR, name))?;
+					let sealed = fs::read(files.sealed_path(MEDIA_DIR, name))?;
 					self.write(MEDIA_DIR, name, &sealed)?;
 				}
 				(false, true) => {
 					let sealed = self.read(MEDIA_DIR, name)?;
 					let key = secret.key();
-					let whole = sealed.filter(|sealed| {
-						open(&key, name, sealed).is_some()
-					});
+					let whole = sealed
+						.filter(|sealed| open(&key, name, sealed).is_some());
 					if let Some(sealed) = whole {
 						files.put_sealed(MEDIA_DIR, name, &sealed)?;
 						changed = true;

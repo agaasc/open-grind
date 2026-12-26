@@ -5,9 +5,9 @@ mod app_origin;
 #[cfg(any(mobile, target_os = "macos"))]
 mod app_settings;
 mod appearance;
-mod archive;
 #[cfg(target_os = "linux")]
 mod appimage;
+mod archive;
 #[cfg(any(target_os = "ios", test))]
 mod background_task;
 #[cfg(any(target_os = "ios", test))]
@@ -23,6 +23,7 @@ mod disguise;
 mod error;
 mod haptics;
 mod hex;
+mod keep_alive;
 #[cfg(target_os = "android")]
 mod keyboard_media;
 pub mod media;
@@ -32,9 +33,11 @@ mod media_drag;
 mod media_picker;
 #[cfg(any(desktop, target_os = "ios"))]
 mod native_strings;
+mod old_chats;
 #[cfg(any(target_os = "ios", test))]
 mod page_point;
 mod photo;
+mod photo_vault;
 #[cfg(test)]
 mod pin_support;
 mod plugin_rejection;
@@ -42,8 +45,6 @@ mod plugin_rejection;
 mod predecessor;
 #[cfg(target_os = "ios")]
 mod presenting;
-mod keep_alive;
-mod photo_vault;
 mod private_history;
 #[cfg(any(target_os = "android", test))]
 mod push_poll;
@@ -454,6 +455,13 @@ pub fn run() {
             chat_cache::chat_cache_remove,
             chat_cache::chat_cache_size,
             chat_cache::chat_cache_clear,
+            chat_cache::chat_media_keep,
+            chat_cache::chat_media_remove,
+            old_chats::old_chats_load,
+            old_chats::old_chats_take,
+            old_chats::old_chats_forget,
+            archive::archive_chats_export,
+            archive::archive_chats_import,
             private_history::private_history_state,
             private_history::private_history_set_up,
             private_history::private_history_unlock,
