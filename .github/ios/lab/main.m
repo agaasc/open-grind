@@ -68,6 +68,16 @@ static void Rename(void) {
 	button.frame = CGRectMake(60, 300, 260, 90);
 	[button addTarget:self action:@selector(pick) forControlEvents:UIControlEventTouchUpInside];
 	[self.view addSubview:button];
+	NSArray *names = @[@"CopyOut", @"MoveOut", @"Again"];
+	SEL does[] = {@selector(copyOut), @selector(moveOut), @selector(again)};
+	for (int i = 0; i < 3; i++) {
+		UIButton *more = [UIButton buttonWithType:UIButtonTypeSystem];
+		[more setTitle:names[i] forState:UIControlStateNormal];
+		more.titleLabel.font = [UIFont systemFontOfSize:40];
+		more.frame = CGRectMake(60, 400 + 100 * i, 260, 90);
+		[more addTarget:self action:does[i] forControlEvents:UIControlEventTouchUpInside];
+		[self.view addSubview:more];
+	}
 	Say([@"signed as " stringByAppendingString:Signed()]);
 }
 - (void)pick {
@@ -80,6 +90,30 @@ static void Rename(void) {
 	[self presentViewController:picker animated:YES completion:nil];
 	Say(@"opened");
 }
+- (void)hand:(BOOL)copy {
+	NSFileManager *files = NSFileManager.defaultManager;
+	NSURL *mine = [files.temporaryDirectory URLByAppendingPathComponent:copy ? @"LabCopy" : @"LabMove"];
+	[files createDirectoryAtURL:mine withIntermediateDirectories:YES attributes:nil error:nil];
+	[@"first" writeToURL:[mine URLByAppendingPathComponent:@"first.txt"] atomically:YES encoding:4 error:nil];
+	UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForExportingURLs:@[mine] asCopy:copy];
+	picker.delegate = self;
+	[self presentViewController:picker animated:YES completion:nil];
+	Say(copy ? @"copy out" : @"move out");
+}
+- (void)copyOut { [self hand:YES]; }
+- (void)moveOut { [self hand:NO]; }
+/** After a restart, only the remembered folder is left. */
+- (void)again {
+	NSData *mark = [NSUserDefaults.standardUserDefaults dataForKey:@"mark"];
+	BOOL stale = NO;
+	NSError *error = nil;
+	NSURL *url = mark ? [NSURL URLByResolvingBookmarkData:mark options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:&error] : nil;
+	BOOL scope = [url startAccessingSecurityScopedResource];
+	NSError *failed = nil;
+	BOOL wrote = [@"y" writeToURL:[url URLByAppendingPathComponent:@"again.txt"] atomically:YES encoding:4 error:&failed];
+	NSArray *held = [NSFileManager.defaultManager contentsOfDirectoryAtPath:url.path error:nil];
+	Say([NSString stringWithFormat:@"AGAIN %@ stale %d scope %d wrote %d holds %@ %@ %@", url.path, stale, scope, wrote, [held componentsJoinedByString:@","], error ?: @"", failed ?: @""]);
+}
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker { Say(@"cancelled"); }
 - (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
 	NSURL *url = urls.firstObject;
@@ -87,7 +121,8 @@ static void Rename(void) {
 	NSError *error = nil;
 	BOOL wrote = [@"x" writeToURL:[url URLByAppendingPathComponent:@"lab.txt"] atomically:YES encoding:4 error:&error];
 	NSData *mark = [url bookmarkDataWithOptions:0 includingResourceValuesForKeys:nil relativeToURL:nil error:nil];
-	Say([NSString stringWithFormat:@"GOT %lu %@ scope %d wrote %d bookmark %lu %@", (unsigned long)urls.count, url.lastPathComponent, scope, wrote, (unsigned long)mark.length, error ?: @""]);
+	if (mark) [NSUserDefaults.standardUserDefaults setObject:mark forKey:@"mark"];
+	Say([NSString stringWithFormat:@"GOT %lu %@ scope %d wrote %d bookmark %lu %@", (unsigned long)urls.count, url.path, scope, wrote, (unsigned long)mark.length, error ?: @""]);
 }
 @end
 
