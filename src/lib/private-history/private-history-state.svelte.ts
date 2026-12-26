@@ -10,6 +10,7 @@ import {
 	type PrivateRecords,
 	type PrivateSettings,
 	type StatusReason,
+	forType,
 } from "./model";
 import type { PickedMedia } from "#lib/platform/media-picker.ts";
 import {
@@ -69,7 +70,11 @@ export class PrivateHistoryState {
 		),
 	);
 	readonly #met = $derived(
-		new Set([...this.#meetings.values()].flatMap(({ people }) => people)),
+		new Set(
+			[...this.#meetings.values()].flatMap(({ type, people }) =>
+				type === "hi" ? [] : people,
+			),
+		),
 	);
 	#writes: Promise<unknown> = Promise.resolve();
 	readonly #store: PrivateHistoryStore;
@@ -508,18 +513,20 @@ export class PrivateHistoryState {
 	}): Promise<void> {
 		const now = this.#now();
 		const old = id === null ? undefined : this.#meetings.get(id);
-		for (const personId of draft.people) {
+		// To say hi is not to have met him.
+		for (const personId of draft.type === "hi" ? [] : draft.people) {
 			const person = this.#people.get(personId);
 			if (person === undefined) continue;
 			// Once they met, he is no longer someone to meet.
 			if (person.status !== null && person.status !== "prospective")
 				continue;
 			// Only a meeting he was not in before says anything new about him.
-			if (old?.people.includes(personId)) continue;
+			if (old && old.type !== "hi" && old.people.includes(personId))
+				continue;
 			await this.#savePerson({ ...person, status: "met", statusAt: now });
 		}
 		const meeting: Meeting = {
-			...draft,
+			...forType(draft),
 			kind: "meeting",
 			id: old?.id ?? crypto.randomUUID(),
 			createdAt: old?.createdAt ?? now,

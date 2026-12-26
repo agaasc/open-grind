@@ -2,6 +2,7 @@
 	import CaretLeftIcon from "phosphor-svelte/lib/CaretLeftIcon";
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 
+	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -16,7 +17,12 @@
 		shiftMonth,
 		startOnDay,
 	} from "#lib/private-history/calendar.ts";
-	import type { Meeting } from "#lib/private-history/model.ts";
+	import { typePlurals } from "#lib/private-history/describe.ts";
+	import {
+		type Meeting,
+		type MeetingType,
+		meetingTypes,
+	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 
 	const today = new Date();
@@ -34,7 +40,16 @@
 		weekdayName.format(new Date(2026, 0, 5 + day)),
 	);
 	const weeks = $derived(monthWeeks(shown));
-	const byDay = $derived(meetingsByDay(privateHistory.meetings));
+	let type = $state<MeetingType | "all">("all");
+	/** Newest first. */
+	const meetings = $derived(
+		privateHistory.meetings.filter(
+			(meeting) => type === "all" || meeting.type === type,
+		),
+	);
+	const PAGE = 30;
+	let listed = $state(PAGE);
+	const byDay = $derived(meetingsByDay(meetings));
 	const onDay = $derived((byDay.get(dayKey(chosen)) ?? []).toReversed());
 	const inMonth = $derived(
 		weeks
@@ -63,6 +78,21 @@
 </script>
 
 <div class="flex flex-col gap-4">
+	<ChoiceChips
+		label={t("added.private.type.title")}
+		options={[
+			{ value: "all" as const, name: t("added.private.people.all") },
+			...meetingTypes.map((value) => ({
+				value,
+				name: t(typePlurals[value]),
+			})),
+		]}
+		selected={[type]}
+		onToggle={(value) => {
+			type = value;
+			listed = PAGE;
+		}}
+	/>
 	<div class="flex items-center justify-between">
 		<Button
 			variant="ghost"
@@ -160,6 +190,34 @@
 	<Button size="lg" onclick={() => edit(null)}>
 		{t("added.private.calendar.add")}
 	</Button>
+	{#if meetings.length > 0}
+		<section
+			class="flex flex-col rounded-2xl border px-4 py-3"
+			data-slot="all-meetings"
+		>
+			<h3 class="font-semibold">
+				{t("added.private.type.list", {
+					total: formatInteger(meetings.length),
+				})}
+			</h3>
+			{#each meetings.slice(0, listed) as meeting (meeting.id)}
+				<div class="border-b last:border-b-0">
+					<span class="block pt-3 text-xs text-muted-foreground">
+						{formatDate({
+							date: meeting.at,
+							preset: "dayMonthYear",
+						})}
+					</span>
+					<MeetingRow {meeting} onclick={() => edit(meeting)} />
+				</div>
+			{/each}
+			{#if meetings.length > listed}
+				<Button variant="ghost" onclick={() => (listed += PAGE)}>
+					{t("added.oldChats.more")}
+				</Button>
+			{/if}
+		</section>
+	{/if}
 </div>
 <MeetingEditor
 	meeting={edited}
