@@ -71,7 +71,8 @@
 			"waiting": "Waiting",
 			"paused": "Paused",
 			"done": "All Chats Cached",
-			"off": "Off"
+			"off": "Off",
+			"profiles": "Saving Profiles"
 		},
 		"percent": "{{percent}}%",
 		"foundSoFar": "{{chats}} chats found so far",
@@ -85,7 +86,8 @@
 			"waiting": "Grindr or the connection asked for a break. Caching goes on by itself.",
 			"paused": "Nothing is downloaded until you resume.",
 			"done": "New messages are added as they arrive.",
-			"off": "Turn it on to search all your messages."
+			"off": "Turn it on to search all your messages.",
+			"profiles": "All messages are saved. Now the photo and the profile of everyone you wrote with, one after another. Nobody sees it as a visit."
 		},
 		"actions": {
 			"pause": "Pause",
@@ -100,7 +102,7 @@
 		},
 		"enabled": {
 			"title": "Cache chats on this device",
-			"description": "With the profile photos of the people you wrote with. Encrypted. Deleted when you sign out, but not when you switch accounts."
+			"description": "With the photo and the profile of the people you wrote with. Encrypted. Deleted when you sign out, but not when you switch accounts."
 		},
 		"clearDialog": {
 			"title": "Clear cache?",
@@ -115,7 +117,8 @@
 		"media": {
 			"title": "Also save photos and videos",
 			"description": "Photos, videos, and voice messages of your chats, encrypted. Reads every chat once more and can take a lot of space. Those sent to be seen once or a few times are never saved, and albums belong in the Photo Vault."
-		}
+		},
+		"profiles": "{{done}} of {{total}} profiles"
 	},
 	"private": {
 		"title": "Private App Settings",
@@ -833,7 +836,7 @@
 		"row": "Read, export, and import saved chats",
 		"intro": "Read the chats of another account of yours here. They stay on this device, encrypted, also after you sign out. Nothing of them is sent to Grindr, and nobody can see it.",
 		"media": "With photos, videos, and voice messages",
-		"mediaHint": "Only those the Chat Cache has saved. Profile photos always come along.",
+		"mediaHint": "Only those the Chat Cache has saved. Profiles and their photos always come along.",
 		"here": {
 			"title": "From this device",
 			"description": "Copies what the Chat Cache of the account has saved.",
@@ -882,7 +885,9 @@
 		"banner_other": "{{count}} messages from your other account",
 		"read": "Read",
 		"hide": "Hide",
-		"more": "Show more"
+		"more": "Show more",
+		"profile": "Saved profile",
+		"profileFrom": "As it was on {{date}}. This is a copy on this device, so he does not see that you look at it."
 	},
 	"textsFilter": {
 		"title": "Chats",

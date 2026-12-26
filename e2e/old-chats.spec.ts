@@ -34,6 +34,18 @@ async function installOldChats(page: Page) {
 			record: {
 				...{ kind: "chat", id, name, profileId, photo: null },
 				face: "abc",
+				info: {
+					at: now,
+					profile: {
+						...{
+							profileId,
+							displayName: name,
+							age: 34,
+							height: 183,
+						},
+						...{ aboutMe: "Coffee first", sexualPosition: 3 },
+					},
+				},
 				...{ lastActivity: now, messages, headAt: now, syncedTo: now },
 				...{ olderKey: null, complete: true },
 			},
@@ -141,6 +153,13 @@ test("copies the chats of another account, reads and searches them", async ({
 	await expect(page.getByText("You can only read this chat")).toHaveCount(1);
 	await expect(chat.getByRole("textbox")).toHaveCount(0);
 	await shot(page, "4-chat");
+	await page.getByRole("button", { name: "Saved profile" }).click();
+	const saved = page.locator('[data-slot="saved-profile"]');
+	await expect(saved).toContainText("Coffee first");
+	await expect(saved).toContainText("34");
+	await shot(page, "4b-profile");
+	await page.keyboard.press("Escape");
+	await expect(saved).toHaveCount(0);
 	await chat.getByRole("button", { name: "Photo" }).click();
 	await expect(page.locator(".pswp")).toHaveCount(1);
 	await page.waitForTimeout(500);

@@ -143,6 +143,7 @@ export interface Messages {
 	"added.chatCache.note.off": undefined;
 	"added.chatCache.note.opening": undefined;
 	"added.chatCache.note.paused": undefined;
+	"added.chatCache.note.profiles": undefined;
 	"added.chatCache.note.waiting": undefined;
 	"added.chatCache.percent": { percent: string };
 	"added.chatCache.phase.caching": undefined;
@@ -151,7 +152,9 @@ export interface Messages {
 	"added.chatCache.phase.off": undefined;
 	"added.chatCache.phase.opening": undefined;
 	"added.chatCache.phase.paused": undefined;
+	"added.chatCache.phase.profiles": undefined;
 	"added.chatCache.phase.waiting": undefined;
+	"added.chatCache.profiles": { done: string; total: string };
 	"added.chatCache.progress": { cached: string; messages: string; total: string };
 	"added.chatCache.row": { progress: string; size: string };
 	"added.chatCache.title": undefined;
@@ -318,6 +321,8 @@ export interface Messages {
 	"added.oldChats.older": undefined;
 	"added.oldChats.openProfile": undefined;
 	"added.oldChats.photo": undefined;
+	"added.oldChats.profile": undefined;
+	"added.oldChats.profileFrom": { date: string };
 	"added.oldChats.read": undefined;
 	"added.oldChats.readOnly": { name: string };
 	"added.oldChats.row": undefined;
@@ -2173,6 +2178,7 @@ export interface RichMessages {
 	"added.chatCache.complete": { messages: "placeholder"; total: "placeholder" };
 	"added.chatCache.foundSoFar": { chats: "placeholder" };
 	"added.chatCache.percent": { percent: "placeholder" };
+	"added.chatCache.profiles": { done: "placeholder"; total: "placeholder" };
 	"added.chatCache.progress": { cached: "placeholder"; messages: "placeholder"; total: "placeholder" };
 	"added.chatCache.row": { progress: "placeholder"; size: "placeholder" };
 	"added.favorites.about": { date: "placeholder"; noted: "placeholder" };
@@ -2194,6 +2200,7 @@ export interface RichMessages {
 	"added.oldChats.actions": { name: "placeholder" };
 	"added.oldChats.deleteDialog.description": { name: "placeholder" };
 	"added.oldChats.from": { name: "placeholder" };
+	"added.oldChats.profileFrom": { date: "placeholder" };
 	"added.oldChats.readOnly": { name: "placeholder" };
 	"added.oldChats.unnamed": { id: "placeholder" };
 	"added.private.album.deleteItem": { number: "placeholder" };

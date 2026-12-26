@@ -45,6 +45,11 @@ function cachingChats(): RunningWork | null {
 				name: "added.chatCache.title",
 				progress: { done: cache.cached, total: cache.found },
 			};
+		case "profiles":
+			return {
+				name: "added.chatCache.title",
+				progress: { done: cache.profiles, total: cache.found },
+			};
 		default:
 			return null;
 	}

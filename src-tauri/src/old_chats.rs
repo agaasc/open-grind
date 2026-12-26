@@ -163,9 +163,12 @@ fn merged(known: Value, incoming: Value) -> Value {
 		at(b).total_cmp(&at(a))
 	});
 	newer["messages"] = Value::Array(messages);
-	if newer.get("face").is_none() {
-		if let Some(face) = older.get("face") {
-			newer["face"] = face.clone();
+	for part in ["face", "info"] {
+		let lacks = newer
+			.get(part)
+			.is_none_or(|part| part.get("profile").is_some_and(Value::is_null));
+		if let (true, Some(kept)) = (lacks, older.get(part)) {
+			newer[part] = kept.clone();
 		}
 	}
 	newer
@@ -363,8 +366,13 @@ pub(crate) mod tests {
 			]),
 		);
 		known["face"] = json!("abc");
+		known["info"] = json!({"at": 1, "profile": {"age": 30}});
 		let incoming =
 			chat(9, json!([{"id": "c", "at": 9}, {"id": "b", "at": 5}]));
+		let mut gone = incoming.clone();
+		gone["info"] = json!({"at": 2, "profile": null});
+		let after = merged(known.clone(), gone);
+		assert_eq!(after["info"]["profile"]["age"], 30);
 		for both in [
 			merged(known.clone(), incoming.clone()),
 			merged(incoming, known),
@@ -375,6 +383,7 @@ pub(crate) mod tests {
 			assert_eq!(both["name"], "at 9");
 			assert_eq!(messages_of(&both)[1]["media"]["type"], "photo");
 			assert_eq!(both["face"], "abc");
+			assert_eq!(both["info"]["profile"]["age"], 30);
 		}
 	}
 

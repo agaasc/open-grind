@@ -1,6 +1,7 @@
 import z from "zod";
 
 import type { Conversation } from "#lib/model/messaging/conversations.ts";
+import { type Profile, profileSchema } from "#lib/model/users/profiles.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 
 const cachedMediaSchema = z.object({
@@ -35,6 +36,12 @@ export const cachedChatSchema = z.object({
 	photo: z.string().nullable(),
 	/** Which profile photo of his is saved on this device, see `faceId`. */
 	face: z.string().optional(),
+	/** A profile photo that could not be fetched, and how often. */
+	faceMissed: z.object({ photo: z.string(), times: z.number() }).optional(),
+	/** His profile as it was, null when Grindr showed none any more. */
+	info: z
+		.object({ at: z.number(), profile: z.unknown().nullable() })
+		.optional(),
 	lastActivity: z.number(),
 	/** Newest first. */
 	messages: z.array(cachedMessageSchema),
@@ -53,6 +60,22 @@ export const cachedChatSchema = z.object({
 export type CachedChat = z.infer<typeof cachedChatSchema>;
 
 /** The name a saved profile photo has among the photos of the chats. */
+/** What only counted at that moment is left out. */
+export const savedProfile = (profile: Profile): Profile => ({
+	...profile,
+	...{ onlineUntil: null, seen: null, lastViewed: null, distance: null },
+	...{ rightNow: "NOT_ACTIVE", rightNowText: null, rightNowPosted: null },
+	...{ rightNowThumbnailUrl: null, rightNowFullImageUrl: null },
+	...{ rightNowMedias: [], rightNowDistance: null, travelPlans: [] },
+	...{ isNew: false, isVisiting: false, unreadCount: 0 },
+});
+
+/** The saved profile, unless there is none that this version can read. */
+export function profileOf({ info }: Pick<CachedChat, "info">): Profile | null {
+	if (!info?.profile) return null;
+	return profileSchema.safeParse(info.profile).data ?? null;
+}
+
 export const faceId = (photo: string): string => `face:${photo}`;
 
 const cacheStateSchema = z.object({

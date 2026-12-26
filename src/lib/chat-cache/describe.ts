@@ -13,6 +13,21 @@ export function describeCacheSize(bytes: number): string {
 	});
 }
 
+/** How far it is, by chats or, once those are done, by their profiles. */
+export function cacheProgress(cache: ChatCacheState): {
+	done: number;
+	total: number;
+	profiles: boolean;
+} {
+	const profiles =
+		cache.cached === cache.found && cache.profiles < cache.found;
+	return {
+		done: profiles ? cache.profiles : cache.cached,
+		total: cache.found,
+		profiles,
+	};
+}
+
 export function describeCacheProgress(cache: ChatCacheState): string {
 	const counts = {
 		total: formatInteger(cache.found),
@@ -21,6 +36,12 @@ export function describeCacheProgress(cache: ChatCacheState): string {
 	if (cache.phase === "done") return t("added.chatCache.complete", counts);
 	if (!cache.listed)
 		return t("added.chatCache.foundSoFar", { chats: counts.total });
+	const { done, profiles } = cacheProgress(cache);
+	if (profiles)
+		return t("added.chatCache.profiles", {
+			done: formatInteger(done),
+			total: counts.total,
+		});
 	return t("added.chatCache.progress", {
 		...counts,
 		cached: formatInteger(cache.cached),
