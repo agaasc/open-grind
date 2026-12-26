@@ -1172,5 +1172,22 @@
 	"commands": {
 		"title": "Command window",
 		"description": "The button at the end of the filter bar in Browse"
+	},
+	"cityForAll": {
+		"title": "Set city for everyone here",
+		"count_one": "{{count}} person within 10 km has none",
+		"count_other": "{{count}} people within 10 km have none",
+		"nearest": "Nearest to where you are now",
+		"search": "Search another city",
+		"people_one": "{{count}} person gets the city",
+		"people_other": "{{count}} people get the city",
+		"get_one": "{{count}} person gets {{city}}",
+		"get_other": "{{count}} people get {{city}}",
+		"who": "Everyone loaded in Browse, up to 10 km away.",
+		"left": "Left out: {{having}} who have a city already, {{further}} further away, {{unknown}} whose distance is not known.",
+		"apply_one": "Set for {{count}} person",
+		"apply_other": "Set for {{count}} people",
+		"done_one": "{{city}} is set for {{count}} person",
+		"done_other": "{{city}} is set for {{count}} people"
 	}
 }

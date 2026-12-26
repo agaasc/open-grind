@@ -87,7 +87,9 @@
 
 <CitySearch
 	bind:open
-	name={profile.displayName}
+	title={profile.displayName
+		? t("added.city.ask", { name: profile.displayName })
+		: t("added.city.askUnnamed")}
 	current={city}
 	onchoose={(chosen) => void change(chosen)}
 />

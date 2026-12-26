@@ -8,6 +8,8 @@ export type AllowedPlaceholders = Readonly<
 const ALLOWLIST = "scripts/i18n/plural-placeholders.ts";
 
 export const ALLOWED_PLURAL_PLACEHOLDERS: AllowedPlaceholders = {
+	"added.cityForAll.done": { city: "a name, not a number" },
+	"added.cityForAll.get": { city: "a name, not a number" },
 	"feedback.sessionError.detailAfterAttempts": {
 		detail: "the error text, not a number",
 	},

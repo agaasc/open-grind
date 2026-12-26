@@ -13,10 +13,16 @@
 		open = $bindable(),
 		choice,
 		onapply,
+		onforall,
+		withoutCity = 0,
 	}: {
 		open: boolean;
 		choice: CityChoice;
 		onapply: (choice: CityChoice) => void;
+		/** Where the people shown can all be given one. */
+		onforall?: () => void;
+		/** How many of them would get it. */
+		withoutCity?: number;
 	} = $props();
 
 	let draft = $state.raw<CityChoice>(null);
@@ -117,6 +123,21 @@
 					})}
 				{/each}
 				{@render option({ key: NO_CITY, name: t("added.city.noCity") })}
+			{/if}
+			{#if onforall}
+				<Button
+					variant="secondary"
+					class="mt-3 h-auto min-h-14 shrink-0 flex-col gap-0.5 py-2.5"
+					onclick={() => {
+						open = false;
+						onforall();
+					}}
+				>
+					<span>{t("added.cityForAll.title")}</span>
+					<span class="text-sm font-normal text-muted-foreground">
+						{t("added.cityForAll.count", { count: withoutCity })}
+					</span>
+				</Button>
 			{/if}
 		</Drawer.Body>
 		<Drawer.Footer>

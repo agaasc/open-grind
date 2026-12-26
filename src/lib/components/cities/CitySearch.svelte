@@ -21,12 +21,12 @@
 
 	let {
 		open = $bindable(),
-		name,
+		title,
 		current,
 		onchoose,
 	}: {
 		open: boolean;
-		name: string | null;
+		title: string;
 		current: City | null;
 		onchoose: (city: City | null) => void;
 	} = $props();
@@ -100,9 +100,7 @@
 		>
 			<ResponsiveDialog.Header drawerClass="p-0">
 				<ResponsiveDialog.Title>
-					{name
-						? t("added.city.ask", { name })
-						: t("added.city.askUnnamed")}
+					{title}
 				</ResponsiveDialog.Title>
 			</ResponsiveDialog.Header>
 			<ResponsiveDialog.Body

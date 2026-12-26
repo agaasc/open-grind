@@ -192,6 +192,16 @@ export interface Messages {
 	"added.city.undo": undefined;
 	"added.city.used": undefined;
 	"added.city.yours": undefined;
+	"added.cityForAll.apply": { count: number };
+	"added.cityForAll.count": { count: number };
+	"added.cityForAll.done": { city: string; count: number };
+	"added.cityForAll.get": { city: string; count: number };
+	"added.cityForAll.left": { further: string; having: string; unknown: string };
+	"added.cityForAll.nearest": undefined;
+	"added.cityForAll.people": { count: number };
+	"added.cityForAll.search": undefined;
+	"added.cityForAll.title": undefined;
+	"added.cityForAll.who": undefined;
 	"added.commands.description": undefined;
 	"added.commands.title": undefined;
 	"added.distance.everyone": { distance: string };
@@ -2414,6 +2424,9 @@ export interface RichMessages {
 	"added.city.near": { total: "placeholder" };
 	"added.city.remove": { city: "placeholder" };
 	"added.city.set": { city: "placeholder" };
+	"added.cityForAll.done": { city: "placeholder"; count: "count" };
+	"added.cityForAll.get": { city: "placeholder"; count: "count" };
+	"added.cityForAll.left": { further: "placeholder"; having: "placeholder"; unknown: "placeholder" };
 	"added.distance.everyone": { distance: "placeholder" };
 	"added.distance.further": { distance: "placeholder" };
 	"added.distance.nobody": { distance: "placeholder" };
