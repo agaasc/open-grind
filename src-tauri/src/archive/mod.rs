@@ -8,6 +8,7 @@
 mod bundle;
 #[cfg(target_os = "ios")]
 pub mod documents;
+mod extras;
 mod folder;
 mod hookbook;
 #[cfg(target_os = "ios")]
@@ -35,10 +36,12 @@ use crate::private_history::{
 	blocking, change_secret, opened, stored_secret, take_over, Files, Outcome,
 	PrivateHistoryError as Error,
 };
+use crate::saved_profiles::SavedProfiles;
 use crate::storage::{
 	ArchiveKeyStorage, ArchiveSeedStorage, LocalListKeyStorage,
 };
 use bundle::{Bundle, Writer};
+use extras::{Chosen, Sizes, Stores};
 use folder::{Folder, Reach};
 
 const BACKUPS: &str = "backups";
@@ -254,6 +257,7 @@ fn write_backup(
 	settings: Option<&str>,
 	media: bool,
 	vault: Option<&Vault>,
+	extras: Option<(&Stores, &Chosen)>,
 ) -> Outcome<()> {
 	let mut writer = Writer::create(path)?;
 	add_head(&mut writer, key)?;
@@ -273,6 +277,9 @@ fn write_backup(
 	}
 	if let Some(vault) = vault {
 		vault.add_to(&mut writer, key)?;
+	}
+	if let Some((stores, chosen)) = extras {
+		extras::add(&mut writer, key, stores, chosen)?;
 	}
 	Ok(writer.finish()?)
 }
@@ -353,12 +360,47 @@ pub async fn archive_backups(app: AppHandle) -> Outcome<Vec<Backup>> {
 	blocking(move || backups.all(archive_key()?.as_ref())).await
 }
 
+fn stores_of(app: &AppHandle) -> Outcome<Stores> {
+	Ok(Stores {
+		chats: StoredChats::of(app, false)?,
+		old: StoredChats::of(app, true)?,
+		profiles: SavedProfiles::of(app)?,
+	})
+}
+
+/// What each part of a backup would add.
+#[tauri::command]
+pub async fn archive_backup_sizes(app: AppHandle) -> Outcome<Sizes> {
+	let vault = photo_vault::files_of(&app)?;
+	blocking(move || {
+		let stores = stores_of(&app)?;
+		let (chats, chat_media) = stores.chats.sizes()?;
+		let (old, old_media) = stores.old.sizes()?;
+		let mut in_vault = 0;
+		for dir in [RECORDS_DIR, MEDIA_DIR] {
+			for name in vault.sealed_names(dir)? {
+				let file = fs::metadata(vault.sealed_path(dir, &name));
+				in_vault += file.map_or(0, |file| file.len());
+			}
+		}
+		Ok(Sizes {
+			chats,
+			chat_media,
+			old_chats: old + old_media,
+			profiles: stores.profiles.size()?,
+			vault: in_vault,
+		})
+	})
+	.await
+}
+
 #[tauri::command]
 pub async fn archive_backup_create(
 	app: AppHandle,
 	settings: Option<String>,
 	media: bool,
 	vault: bool,
+	extras: Chosen,
 ) -> Outcome<Backup> {
 	let files = Files::of(&app)?;
 	let vault_files = photo_vault::files_of(&app)?;
@@ -370,9 +412,17 @@ pub async fn archive_backup_create(
 		let temp = backups.root.join(".writing");
 		let vault = if vault { Vault::of(vault_files)? } else { None };
 		let settings = settings.as_deref();
-		let written =
-			write_backup(&temp, &files, &key, settings, media, vault.as_ref())
-				.and_then(|()| Ok(fs::rename(&temp, &path)?));
+		let stores = stores_of(&app)?;
+		let written = write_backup(
+			&temp,
+			&files,
+			&key,
+			settings,
+			media,
+			vault.as_ref(),
+			Some((&stores, &extras)),
+		)
+		.and_then(|()| Ok(fs::rename(&temp, &path)?));
 		if written.is_err() {
 			fs::remove_file(&temp).ok();
 		}
@@ -397,6 +447,10 @@ pub struct Restored {
 	records: bool,
 	/// Whether the photo vault has anything new.
 	vault: bool,
+	/// How many chats came along, to read only.
+	chats: usize,
+	/// How many saved profiles are new or were seen later.
+	profiles: usize,
 }
 
 /// Adds what is in the backup. Without a code it must be of this device.
@@ -425,6 +479,8 @@ fn restore(
 					settings: settings_in(bundle, &key)?,
 					records: false,
 					vault: false,
+					chats: 0,
+					profiles: 0,
 				});
 			}
 			own_secret(files)?
@@ -454,6 +510,8 @@ fn restore(
 		settings,
 		records,
 		vault: false,
+		chats: 0,
+		profiles: 0,
 	})
 }
 
@@ -482,11 +540,21 @@ pub async fn archive_backup_restore(
 			Some(secret) => secret.archive_key(),
 			None => archive_key()?.ok_or(Error::OtherKey)?,
 		};
+		// First, because closing Face ID for the vault ends it.
+		let old = OldChats::of(&app)?;
+		let chats = extras::restore_chats(&mut bundle, &key, &old)?;
+		let saved = SavedProfiles::of(&app)?;
+		let profiles = extras::restore_profiles(&mut bundle, &key, &saved)?;
 		if bundle.part(VAULT_KEY)?.is_some() && !vault_files.set_up() {
 			photo_vault::start(&vault_files, &Secret::generate()?)?;
 		}
 		let vault = restore_vault(vault_files, &mut bundle, &key)?;
-		Ok(Restored { vault, ..restored })
+		Ok(Restored {
+			vault,
+			chats,
+			profiles,
+			..restored
+		})
 	})
 	.await
 }
@@ -748,19 +816,35 @@ fn write_chats(
 ) -> Outcome<()> {
 	let mut writer = Writer::create(path)?;
 	add_head(&mut writer, key)?;
+	add_chats(&mut writer, key, chats, account, owner, media, "")?;
+	Ok(writer.finish()?)
+}
+
+/// The chats of one account, each part with this before its name.
+fn add_chats(
+	writer: &mut Writer,
+	key: &Key,
+	chats: &StoredChats,
+	account: u64,
+	owner: &str,
+	media: bool,
+	prefix: &str,
+) -> Outcome<()> {
 	let from = old_chats::Owner::new(account, owner);
-	writer.add(CHATS_FROM, &seal(key, CHATS_FROM, &from.to_json()?)?)?;
+	let part = format!("{prefix}{CHATS_FROM}");
+	writer.add(&part, &seal(key, &part, &from.to_json()?)?)?;
 	for (index, chat) in chats.chats(account)?.into_iter().enumerate() {
-		let part = format!("{CHATS}/{index}");
+		let part = format!("{prefix}{CHATS}/{index}");
 		writer.add(&part, &seal(key, &part, &chat)?)?;
 		for id in old_chats::kept_ids(&chat, media) {
 			if let Some(content) = chats.media(account, &id) {
-				let part = format!("{CHAT_MEDIA}/{}", record_file(key, &id));
+				let name = record_file(key, &id);
+				let part = format!("{prefix}{CHAT_MEDIA}/{name}");
 				writer.add(&part, &seal(key, &part, &content)?)?;
 			}
 		}
 	}
-	Ok(writer.finish()?)
+	Ok(())
 }
 
 /// Takes the chats in a file over, to read only. Answers how many.
@@ -788,11 +872,27 @@ fn read_chats(
 	key: &Key,
 	old: &OldChats,
 ) -> Outcome<usize> {
-	let mut part = |name: &str| -> Outcome<Option<Vec<u8>>> {
-		Ok(bundle
-			.part(name)?
-			.and_then(|sealed| open(key, name, &sealed)))
-	};
+	read_chats_of(bundle, key, old, "")
+}
+
+fn sealed_part(
+	bundle: &mut Bundle,
+	key: &Key,
+	name: &str,
+) -> Outcome<Option<Vec<u8>>> {
+	Ok(bundle
+		.part(name)?
+		.and_then(|sealed| open(key, name, &sealed)))
+}
+
+fn read_chats_of(
+	bundle: &mut Bundle,
+	key: &Key,
+	old: &OldChats,
+	prefix: &str,
+) -> Outcome<usize> {
+	let mut part =
+		|name: &str| sealed_part(bundle, key, &format!("{prefix}{name}"));
 	let from = part(CHATS_FROM)?.ok_or(Error::NotArchive)?;
 	let from = old_chats::Owner::from_json(&from).ok_or(Error::NotArchive)?;
 	let mut taken = 0;

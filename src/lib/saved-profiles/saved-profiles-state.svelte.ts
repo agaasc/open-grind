@@ -65,6 +65,15 @@ export class SavedProfilesState {
 		return this.#loading;
 	}
 
+	/** After a backup brought others. */
+	async renew(): Promise<void> {
+		await this.flush();
+		for (const record of await this.#store.load())
+			if (record.kind === "profile")
+				this.#profiles.set(record.id, record);
+		this.version += 1;
+	}
+
 	get all(): SavedProfile[] {
 		void this.version;
 		return [...this.#profiles.values()].sort((a, b) => b.seenAt - a.seenAt);

@@ -48,6 +48,8 @@ const preferencesSchema = z.object({
 		.nullable()
 		.default(null)
 		.catch(null),
+	/** Parts by name, so that a new one is in it until someone says no. */
+	backupLeavesOut: z.array(z.string()).default([]).catch([]),
 	chatCacheEnabled: z.boolean().default(true),
 	chatCacheMedia: z.boolean().default(false),
 	chatCachePaused: z.boolean().default(false),

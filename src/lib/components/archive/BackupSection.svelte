@@ -6,6 +6,8 @@
 	import { toast } from "svelte-sonner";
 
 	import { archive } from "#lib/archive/archive.svelte.ts";
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
+	import { type BackupPart, chosenParts } from "#lib/archive/parts.ts";
 	import { describeArchiveError } from "#lib/archive/describe.ts";
 	import {
 		INCOMING_PAGES,
@@ -26,10 +28,17 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import BackupParts from "./BackupParts.svelte";
 	import CodeField from "./CodeField.svelte";
 	import RecoveryCodeDialog from "./RecoveryCodeDialog.svelte";
 
 	let busy = $state(false);
+	let sizes = $state.raw<Record<BackupPart, number> | null>(null);
+	const total = $derived(
+		[...chosenParts(preferencesSnapshot().backupLeavesOut)]
+			.map((part) => sizes?.[part] ?? 0)
+			.reduce((sum, size) => sum + size, 0),
+	);
 	let media = $state(true);
 	let code = $state<string | null>(null);
 	let restoring = $state.raw<Backup | null>(null);
@@ -53,10 +62,20 @@
 		() =>
 			void run(async () => {
 				await archive.load();
+				void measure();
 				const file = incomingFile.take("backup");
 				if (file !== null) await receive(file);
 			}),
 	);
+
+	/** Only for the list, so a backup can be made without it. */
+	async function measure() {
+		try {
+			sizes = await archive.sizes();
+		} catch (error) {
+			console.error(error);
+		}
+	}
 
 	async function receive({ id }: Incoming) {
 		await archive.load();
@@ -85,14 +104,21 @@
 		run(async () => {
 			const backup = restoring;
 			if (backup === null) return;
-			await whileWorking("added.keepAlive.restore", () =>
-				archive.restore({
-					id: backup.id,
-					code: backup.own ? null : typedCode,
-				}),
+			const { chats } = await whileWorking(
+				"added.keepAlive.restore",
+				() =>
+					archive.restore({
+						id: backup.id,
+						code: backup.own ? null : typedCode,
+					}),
 			);
 			restoring = null;
-			toast.success(t("added.archive.restore.done"));
+			toast.success(
+				chats === 0
+					? t("added.archive.restore.done")
+					: t("added.archive.restore.doneWithChats"),
+			);
+			void measure();
 		});
 </script>
 
@@ -106,6 +132,7 @@
 	<p class="text-sm text-muted-foreground">
 		{t("added.archive.backup.description")}
 	</p>
+	<BackupParts {sizes} disabled={busy} />
 	<!-- While it is hidden nothing may hint at it, and all is included. -->
 	{#if privateHistory.open}
 		<SwitchField
@@ -115,7 +142,11 @@
 	{/if}
 	<Button size="lg" aria-busy={busy} disabled={busy} onclick={create}>
 		{#if busy}<Spinner />{/if}
-		{t("added.archive.backup.create")}
+		{sizes === null
+			? t("added.archive.backup.create")
+			: t("added.archive.parts.create", {
+					size: describeCacheSize(total),
+				})}
 	</Button>
 	<Button
 		size="lg"

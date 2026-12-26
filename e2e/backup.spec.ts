@@ -75,6 +75,54 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 	expect(uncaught).toEqual([]);
 });
 
+test("puts only what is chosen into a backup, and remembers it", async ({
+	page,
+}) => {
+	await openBackup(page);
+	const parts = page.locator('[data-slot="backup-parts"]');
+	const part = (name: string) =>
+		parts.getByRole("button", { name: new RegExp(`^${name}`) });
+	await expect(parts.getByRole("button")).toHaveCount(6);
+	await expect(part("Photo Vault")).toHaveAttribute("aria-pressed", "true");
+	// Nothing to choose where there is nothing.
+	await expect(part("Chats from other accounts")).toHaveCount(0);
+	await shot(page, "backup-6-parts");
+	await part("Chats").first().click();
+	await expect(part("Photos and videos in chats")).toBeDisabled();
+	await part("Phone numbers").click();
+	await page.getByRole("button", { name: /^Create backup/ }).click();
+	const recovery = page.locator('[data-slot="recovery-code"]');
+	await recovery.getByRole("button", { name: "I saved it" }).click();
+	const asked = await page.evaluate(
+		() =>
+			(
+				window as unknown as {
+					__backupAsked: {
+						settings: string;
+						vault: boolean;
+						extras: Record<string, unknown>;
+					};
+				}
+			).__backupAsked,
+	);
+	expect(asked.vault).toBe(true);
+	expect(asked.extras).toMatchObject({
+		...{ chats: false, chatMedia: false, oldChats: true, profiles: true },
+		names: [],
+	});
+	expect(Object.keys(JSON.parse(asked.settings) as object)).not.toContain(
+		"phones",
+	);
+	await page.goBack();
+	await expect(parts).toHaveCount(0);
+	await page.locator('a[href="/settings/app/backup"]').click();
+	await expect(part("Chats").first()).toHaveAttribute(
+		"aria-pressed",
+		"false",
+	);
+	await shot(page, "backup-7-remembered");
+});
+
 test("joins the folder of another device with its QR code", async ({
 	page,
 }) => {

@@ -506,6 +506,7 @@ pub fn run() {
             archive::archive_code,
             archive::archive_backups,
             archive::archive_backup_create,
+            archive::archive_backup_sizes,
             archive::archive_backup_delete,
             archive::archive_backup_restore,
             archive::archive_file_import,
