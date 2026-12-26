@@ -829,8 +829,11 @@
 		"stoppedUnnamed": "He can no longer open the album",
 		"notShared": "No longer shared",
 		"stopFailed": "Couldn’t stop sharing the album",
-		"left": "Album removed. You no longer have access to it.",
-		"notLeft": "The message is gone, but Grindr still lets you open the album"
+		"left": "You no longer have access to this album",
+		"notLeft": "Grindr accepted it, but still lets you open the album. Try again in a minute.",
+		"refused": "Grindr did not remove your access",
+		"leaving": "Removing your access…",
+		"given": "You removed your access"
 	},
 	"vault": {
 		"title": "Photo Vault",
@@ -892,7 +895,7 @@
 			"remove": "Remove from vault",
 			"removed": "Removed from the vault",
 			"kept": "In your vault",
-			"removeAlbum": "Remove album",
+			"removeAlbum": "Remove my access",
 			"once": "Grindr says this album was shared to be seen once, so it can’t be saved",
 			"tenMinutes": "Grindr says this album was shared for 10 minutes, so it can’t be saved",
 			"oneHour": "Grindr says this album was shared for 60 minutes, so it can’t be saved",
@@ -1318,6 +1321,24 @@
 		"noneFiltered": "No album fits this filter",
 		"open": "Open the album of {{name}}",
 		"profile": "Open the profile of {{name}}",
-		"locked": "Grindr doesn’t open this one"
+		"locked": "Grindr doesn’t open this one",
+		"select": "Select",
+		"selectAll": "Select all",
+		"selectOne": "Select the album of {{name}}",
+		"remove": "Remove",
+		"stopSelecting": "Stop selecting",
+		"selected_one": "{{count}} selected",
+		"selected_other": "{{count}} selected",
+		"removeDialog": {
+			"title_one": "Remove your access to {{count}} album?",
+			"title_other": "Remove your access to {{count}} albums?",
+			"description": "You can no longer open them, unless they are shared with you again. The messages in your chats stay.",
+			"action": "Remove my access"
+		},
+		"removing": "Removing your access: {{done}} of {{total}}",
+		"removed_one": "You no longer have access to {{count}} album",
+		"removed_other": "You no longer have access to {{count}} albums",
+		"notRemoved_one": "{{count}} album could not be removed",
+		"notRemoved_other": "{{count}} albums could not be removed"
 	}
 }

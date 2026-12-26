@@ -29,11 +29,11 @@
 		onDelete,
 		onUnsend,
 		onStopSharing,
+		onLeaveAlbum,
 		onShareAgain,
 		onSave,
 		vaultHref,
 		onRemoveFromVault,
-		deleteLabel,
 		onRetry,
 		onCopyError,
 		onReply,
@@ -47,12 +47,12 @@
 		onDelete?: () => void;
 		onUnsend?: () => void;
 		onStopSharing?: () => void;
+		onLeaveAlbum?: () => void;
 		onShareAgain?: () => void;
 		onSave?: (way: SaveWay) => void;
 		/** Set once it is in the vault. */
 		vaultHref?: string;
 		onRemoveFromVault?: () => void;
-		deleteLabel?: string;
 		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
@@ -185,6 +185,19 @@
 				{t("added.albumAccess.stop")}
 			</Button>
 		{/if}
+		{#if onLeaveAlbum}
+			<Button
+				variant="ghost"
+				role="menuitem"
+				onclick={() => {
+					onLeaveAlbum();
+					props.onClose();
+				}}
+			>
+				<EyeSlashIcon />
+				{t("added.vault.save.removeAlbum")}
+			</Button>
+		{/if}
 		{#if onShareAgain}
 			<Button
 				variant="ghost"
@@ -250,7 +263,7 @@
 				}}
 			>
 				<TrashIcon />
-				{deleteLabel ?? t("chat.message.contextMenu.deleteForMe")}
+				{t("chat.message.contextMenu.deleteForMe")}
 			</Button>
 		{/if}
 		{#if onUnsend}

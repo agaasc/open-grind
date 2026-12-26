@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { albumFeedResponseSchema } from "#lib/model/messaging/albums.ts";
 
 const getAlbumFeed = vi.hoisted(() => vi.fn());
-vi.mock("#lib/api/messaging/albums.ts", () => ({ getAlbumFeed }));
+const { leaveAlbum, unshareAlbum } = vi.hoisted(() => ({
+	leaveAlbum: vi.fn(),
+	unshareAlbum: vi.fn(),
+}));
+vi.mock("#lib/api/messaging/albums.ts", () => ({
+	...{ getAlbumFeed, leaveAlbum, unshareAlbum, getAlbumsSharedBy: vi.fn() },
+}));
 const { AlbumFeed } = await import("./album-feed.svelte");
 
 const parsed = (albums: object[]) =>
@@ -50,6 +56,32 @@ describe("the page with shared albums", () => {
 		expect(getAlbumFeed).toHaveBeenLastCalledWith({
 			...{ isFavorite: false, isOnline: true, onlyVideo: false },
 		});
+	});
+
+	it("leaves several, and counts only what Grindr really took away", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => undefined);
+		const refusal = new Error("403");
+		leaveAlbum.mockImplementation((albumId: number) =>
+			albumId === 3 ? Promise.reject(refusal) : Promise.resolve(),
+		);
+		unshareAlbum.mockRejectedValue(new Error("403 too"));
+		getAlbumFeed.mockResolvedValue(
+			parsed([album(1), album(2), album(3), album(4)]),
+		);
+		const feed = new AlbumFeed();
+		await feed.load();
+		getAlbumFeed.mockResolvedValue(parsed([album(2), album(3), album(4)]));
+		const progress: number[] = [];
+		expect(
+			await feed.leave({
+				...{ albumIds: [1, 2, 3], ourProfileId: 9 },
+				wait: () => Promise.resolve(),
+				onProgress: (done) => progress.push(done),
+			}),
+		).toEqual({ removed: 1, failed: 2, error: refusal });
+		expect(progress).toEqual([0, 1, 2]);
+		expect(leaveAlbum).not.toHaveBeenCalledWith(4);
+		expect(feed.albums.map(({ albumId }) => albumId)).toEqual([2, 3, 4]);
 	});
 
 	it("shows a failure once and does not repeat it by itself", async () => {

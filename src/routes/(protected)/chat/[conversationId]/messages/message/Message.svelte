@@ -63,6 +63,7 @@
 		onVisible,
 		onUnsend,
 		onStopSharing,
+		onLeaveAlbum,
 		onShareAgain,
 		saving = null,
 		onRetry,
@@ -86,6 +87,8 @@
 		onVisible?: () => void;
 		onUnsend?: () => void;
 		onStopSharing?: () => void;
+		/** Takes away our access to the album of the other person. */
+		onLeaveAlbum?: () => void;
 		onShareAgain?: () => void;
 		/** What can be saved of it, null for nothing. */
 		saving?: Saving | null;
@@ -568,12 +571,7 @@
 		onRemoveFromVault={saving
 			? () => void removeFromVault(saving)
 			: undefined}
-		deleteLabel={!isOut &&
-		(message.type === "Album" ||
-			message.type === "ExpiringAlbum" ||
-			message.type === "ExpiringAlbumV2")
-			? t("added.vault.save.removeAlbum")
-			: undefined}
+		{onLeaveAlbum}
 		{onRetry}
 		{onCopyError}
 		{onReply}
