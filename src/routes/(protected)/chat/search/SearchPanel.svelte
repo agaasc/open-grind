@@ -21,7 +21,12 @@
 	import { oldChatLink, oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
-	import { findChats, findMessages, findPeople } from "#lib/search/find.ts";
+	import {
+		findChats,
+		findChatsIn,
+		findMessages,
+		findPeople,
+	} from "#lib/search/find.ts";
 	import { searchNeedle } from "#lib/search/match.ts";
 	import { messageJump } from "#lib/search/message-jump.svelte.ts";
 	import {
@@ -30,6 +35,7 @@
 		searchTabs,
 	} from "#lib/search/search-state.svelte.ts";
 	import { returnTo } from "#lib/util/history.ts";
+	import { observeIntersection } from "#lib/util/observe-intersection.ts";
 	import { formatDistance } from "#lib/util/units.ts";
 	import type { MessageHit } from "#lib/search/find.ts";
 	import CacheNotice from "./CacheNotice.svelte";
@@ -68,22 +74,30 @@
 	});
 
 	const period = $derived(searchState.period);
-	const chats = $derived(
-		needle === null
-			? []
-			: findChats({
-					chats: searchedChats(conversations, ourProfileId),
-					needle,
-				}),
-	);
+	const kept = $derived([
+		...(chatCache()?.chats ?? []),
+		...oldChats.besides(ourProfileId),
+	]);
+	const chats = $derived.by(() => {
+		if (period !== null)
+			return findChatsIn({ chats: kept, needle, period });
+		if (needle === null) return [];
+		return findChats({
+			chats: searchedChats(conversations, ourProfileId),
+			needle,
+		});
+	});
+	/** More of them follow while scrolling. */
+	let chatsShown = $state(ROWS_SHOWN);
+	$effect(() => {
+		void [needle, period];
+		chatsShown = ROWS_SHOWN;
+	});
 	const messages = $derived(
 		needle === null && period === null
 			? { hits: [], total: 0 }
 			: findMessages({
-					chats: [
-						...(chatCache()?.chats ?? []),
-						...oldChats.besides(ourProfileId),
-					],
+					chats: kept,
 					needle,
 					period,
 					limit: MESSAGES_SHOWN,
@@ -100,7 +114,7 @@
 	});
 	const tab = $derived(searchState.tab);
 	const asked = $derived(
-		needle !== null || (tab === "messages" && period !== null),
+		needle !== null || (tab !== "profiles" && period !== null),
 	);
 
 	function close() {
@@ -220,7 +234,7 @@
 				{#each searchTabs as name (name)}
 					<Tabs.Trigger value={name} class="gap-1.5 text-sm">
 						{t(`added.search.tabs.${name}`)}
-						{#if needle !== null || (name === "messages" && period !== null)}
+						{#if needle !== null || (name !== "profiles" && period !== null)}
 							<span class="text-xs font-semibold">
 								{formatInteger(counts[name])}
 							</span>
@@ -230,16 +244,7 @@
 			</Tabs.List>
 		</Tabs.Root>
 		{#if tab !== "profiles"}
-			<PeriodPicker
-				bind:period={
-					() => searchState.period,
-					(chosen) => {
-						searchState.period = chosen;
-						// Only messages have a date to search by.
-						if (chosen !== null) searchState.tab = "messages";
-					}
-				}
-			/>
+			<PeriodPicker bind:period={searchState.period} />
 		{/if}
 		{#if tab !== "profiles"}
 			<CacheNotice />
@@ -256,7 +261,7 @@
 		{#if !asked}
 			<p class="mx-6 my-16 text-center text-muted-foreground">
 				{t(
-					tab === "messages"
+					tab !== "profiles"
 						? "added.search.tooShortOrDate"
 						: "added.search.tooShort",
 				)}
@@ -271,14 +276,18 @@
 				</Empty.Header>
 			</Empty.Root>
 		{:else if tab === "chats"}
-			{#each chats.slice(0, ROWS_SHOWN) as chat (`${chat.account} ${chat.id}`)}
+			{#each chats.slice(0, chatsShown) as chat (`${chat.account} ${chat.id}`)}
 				<ProfileItem
 					avatar={{ mediaHash: chat.photo, saved: chat.saved }}
 					title={{ value: chat.name, match: chat.nameMatch }}
 					link={linkTo(chat)}
 				>
 					{#snippet description()}
-						{#if chat.preview !== null}
+						{#if chat.preview === null && period !== null}
+							<Item.Description class="italic">
+								{t("added.search.date.noText")}
+							</Item.Description>
+						{:else if chat.preview !== null}
 							<Item.Description class="wrap-anywhere">
 								<MatchedText
 									text={chat.preview}
@@ -297,6 +306,17 @@
 					{/snippet}
 				</ProfileItem>
 			{/each}
+			{#if chats.length > chatsShown}
+				{#key chatsShown}
+					<div
+						class="h-1 shrink-0"
+						use:observeIntersection={{
+							handle: () => (chatsShown += ROWS_SHOWN),
+							rootMargin: "600px",
+						}}
+					></div>
+				{/key}
+			{/if}
 		{:else if tab === "messages"}
 			{#each messages.hits as hit (`${hit.chat.account} ${hit.chat.id} ${hit.message.id}`)}
 				<a

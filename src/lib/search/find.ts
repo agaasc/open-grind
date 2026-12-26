@@ -75,6 +75,53 @@ export function findChats({
 		);
 }
 
+/**
+ * Every chat with a message from the period, the newest of those first. A word
+ * has to be in his name or in one of these messages, which is then the one
+ * shown.
+ */
+export function findChatsIn({
+	chats,
+	needle,
+	period,
+}: {
+	chats: readonly SearchableChat[];
+	needle: string | null;
+	period: Period;
+}): ChatHit[] {
+	return chats
+		.flatMap((chat): ChatHit[] => {
+			const { id, name, photo, account, saved } = chat;
+			const nameMatch = needle === null ? null : matchText(name, needle);
+			let newest: CachedMessage | null = null;
+			let matching: CachedMessage | null = null;
+			for (const message of chat.messages) {
+				if (!isWithin(message.at, period)) continue;
+				if (newest === null || message.at > newest.at) newest = message;
+				if (
+					needle !== null &&
+					foldedText(message)?.includes(needle) &&
+					(matching === null || message.at > matching.at)
+				)
+					matching = message;
+			}
+			if (newest === null) return [];
+			if (needle !== null && !nameMatch && !matching) return [];
+			const { at, text: preview } = matching ?? newest;
+			const previewMatch =
+				needle === null || preview === null
+					? null
+					: matchText(preview, needle);
+			return [
+				{
+					...{ id, name, photo, account, saved, at, preview },
+					...{ nameMatch, previewMatch },
+				},
+			];
+		})
+		.sort((a, b) => b.at - a.at);
+}
+
 const NO_MATCH: TextMatch = { before: "", hit: "", after: "" };
 
 /** Newest first. Only the first `limit` are cut up for showing. Without a

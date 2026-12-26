@@ -53,7 +53,7 @@
 			"month": "Last 30 days",
 			"year": "Last 12 months",
 			"clear": "Any date",
-			"show": "Show messages",
+			"show": "Show",
 			"day": "{{date}}",
 			"period": "{{from}} to {{to}}",
 			"since": "Since {{date}}",
