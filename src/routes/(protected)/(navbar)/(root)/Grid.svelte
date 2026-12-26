@@ -5,11 +5,17 @@
 <script lang="ts">
 	import { page } from "$app/state";
 
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import PagingSentinel from "#lib/components/shared/PagingSentinel.svelte";
 	import { passesTextsFilter } from "#lib/chat/texts-filter.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import HistoryFilterEnd from "#lib/components/private-history/HistoryFilterEnd.svelte";
+	import {
+		isPastDistance,
+		withinDistance,
+	} from "#lib/grid/distance-filter.ts";
+	import { setGridDistance } from "#lib/grid/grid-distance.ts";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
 	import { NO_CITY, passesCityFilter } from "#lib/cities/model.ts";
@@ -37,6 +43,7 @@
 		virtualGrid,
 	} from "#lib/util/virtual-grid.svelte.ts";
 	import CityElsewhere from "./CityElsewhere.svelte";
+	import DistanceEnd from "./DistanceEnd.svelte";
 	import EmptyGrid from "./EmptyGrid.svelte";
 	import { revealedGridScrollTop } from "./grid-reveal";
 	import GridCellSkeleton from "./GridCellSkeleton.svelte";
@@ -57,16 +64,35 @@
 	);
 	const textsChoice = $derived(textsFilter.grid);
 	const cityChoice = $derived(cityFilter.grid);
-	const filtering = $derived(
+	const distance = $derived(preferencesSnapshot().gridDistance ?? null);
+	const filteringByList = $derived(
 		byHistory || textsChoice !== null || cityChoice !== null,
+	);
+	const filtering = $derived(filteringByList || distance !== null);
+	// Favorites do not come from near to far.
+	const pastDistance = $derived(
+		distance !== null &&
+			!gridState.filters.current.isFavorite &&
+			isPastDistance({
+				profiles: gridState.profiles,
+				metres: distance.metres,
+			}),
 	);
 	const near = $derived(new Set(gridState.profiles.map(({ id }) => id)));
 	const profiles = $derived.by(() => {
 		if (!filtering) return gridState.profiles;
 		const texted = textsChoice === null ? null : textedProfiles();
 		const replies = textsChoice === null ? null : repliesByProfile();
+		const within =
+			distance === null
+				? null
+				: withinDistance({
+						profiles: gridState.profiles,
+						limit: distance,
+					});
 		return gridState.profiles.filter(
 			(profile) =>
+				(within?.has(profile.id) ?? true) &&
 				passesTextsFilter({
 					choice: textsChoice,
 					replied: replies?.get(profile.id) ?? null,
@@ -91,14 +117,18 @@
 	const CHECK_AT_ONCE = 300;
 	let checkedFrom = $state(0);
 	$effect.pre(() => {
-		if (filtering && (historyFilter || textsChoice || cityChoice))
+		if (
+			filtering &&
+			(historyFilter || textsChoice || cityChoice || distance)
+		)
 			checkedFrom = 0;
 	});
 	const hiddenByFilter = $derived(
 		gridState.profiles.length - profiles.length,
 	);
 	const checkingPaused = $derived(
-		filtering && hiddenByFilter - checkedFrom >= CHECK_AT_ONCE,
+		pastDistance ||
+			(filtering && hiddenByFilter - checkedFrom >= CHECK_AT_ONCE),
 	);
 
 	const empty = $derived(profiles.length === 0);
@@ -343,18 +373,29 @@
 				: ""}
 	</div>
 	{#if filtering && !gridState.loading && !gridState.error && (checkingPaused || gridState.nextPage === null)}
-		<HistoryFilterEnd
-			shown={profiles.length}
-			checked={gridState.profiles.length}
-			onmore={checkingPaused && gridState.nextPage !== null
-				? () => (checkedFrom = hiddenByFilter)
-				: null}
-			onclear={() => {
-				privateHistory.gridFilter = NO_HISTORY_FILTER;
-				textsFilter.grid = null;
-				cityFilter.grid = null;
-			}}
-		/>
+		{#if distance !== null && !filteringByList && (pastDistance || gridState.nextPage === null)}
+			<DistanceEnd
+				limit={distance}
+				{empty}
+				onchange={(limit) => void setGridDistance(limit)}
+			/>
+		{:else}
+			<HistoryFilterEnd
+				shown={profiles.length}
+				checked={gridState.profiles.length}
+				onmore={checkingPaused &&
+				!pastDistance &&
+				gridState.nextPage !== null
+					? () => (checkedFrom = hiddenByFilter)
+					: null}
+				onclear={() => {
+					privateHistory.gridFilter = NO_HISTORY_FILTER;
+					textsFilter.grid = null;
+					cityFilter.grid = null;
+					if (distance !== null) void setGridDistance(null);
+				}}
+			/>
+		{/if}
 	{/if}
 	{#if cityChoice !== null && cityChoice !== NO_CITY && !gridState.loading}
 		<CityElsewhere choice={cityChoice} {near} />

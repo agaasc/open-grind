@@ -190,6 +190,13 @@ export interface Messages {
 	"added.city.undo": undefined;
 	"added.city.used": undefined;
 	"added.city.yours": undefined;
+	"added.distance.everyone": { distance: string };
+	"added.distance.further": { distance: string };
+	"added.distance.hidden": undefined;
+	"added.distance.hiddenNote": undefined;
+	"added.distance.noLimit": undefined;
+	"added.distance.nobody": { distance: string };
+	"added.distance.saveFailed": undefined;
 	"added.favorites.about": { date: string; noted: string };
 	"added.favorites.added": undefined;
 	"added.favorites.again": undefined;
@@ -2297,6 +2304,9 @@ export interface RichMessages {
 	"added.city.near": { total: "placeholder" };
 	"added.city.remove": { city: "placeholder" };
 	"added.city.set": { city: "placeholder" };
+	"added.distance.everyone": { distance: "placeholder" };
+	"added.distance.further": { distance: "placeholder" };
+	"added.distance.nobody": { distance: "placeholder" };
 	"added.favorites.about": { date: "placeholder"; noted: "placeholder" };
 	"added.favorites.checking": { total: "placeholder" };
 	"added.favorites.dayFull": { most: "placeholder" };

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import LocationGate from "#lib/components/location-chooser/LocationGate.svelte";
 	import { registerGhostFixup } from "#lib/components/navigation/stack/screen-root.ts";
@@ -22,6 +23,7 @@
 	const indexInGrid = (profileId: number) =>
 		textsFilter.grid !== null ||
 		cityFilter.grid !== null ||
+		preferencesSnapshot().gridDistance ||
 		(privateHistory.open && filtersHistory(privateHistory.gridFilter))
 			? -1
 			: gridState.indexInProfiles(profileId);
