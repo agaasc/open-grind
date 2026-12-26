@@ -155,7 +155,7 @@
 			"kept_other": "All {{count}} meetings stay saved."
 		},
 		"history": {
-			"title": "Your History",
+			"title": "Hookup Journal",
 			"onlyYou": "Only you see this",
 			"none": "No meetings yet",
 			"met_one": "Met {{count}} time",
@@ -210,7 +210,7 @@
 			"change": "Change"
 		},
 		"intro": {
-			"title": "Keep a Private History",
+			"title": "Keep a Hookup Journal",
 			"description": "Statuses, ratings, and meetings for the people you know from Grindr. Everything is encrypted, stays on this device, and only opens with Face ID.",
 			"start": "Turn on"
 		},
@@ -227,22 +227,22 @@
 		},
 		"code": {
 			"title": "Your Recovery Code",
-			"description": "Save it in the Passwords app. You need it if Face ID changes. Without the code, nobody can open your history, not even you.",
+			"description": "Save it in the Passwords app. You need it if Face ID changes. Without the code, nobody can open your journal, not even you.",
 			"copy": "Copy code",
 			"copied": "Code copied",
 			"saved": "I saved it"
 		},
 		"settings": {
-			"on": "Private history",
+			"on": "Hookup Journal",
 			"onDescription": "Turn off to hide everything now",
 			"show": "Show",
-			"profiles": "History on profiles",
+			"profiles": "Journal on profiles",
 			"grid": "Status icons in the grid",
 			"chats": "Status in inbox and chats",
 			"privacy": "Privacy",
 			"autoHide": "Hides by itself when you close the app from the app switcher.",
 			"confirm": "Ask when I come back",
-			"confirmDescription": "Face ID each time you return to the app. If it fails, the history is hidden.",
+			"confirmDescription": "Face ID each time you return to the app. If it fails, the journal is hidden.",
 			"shake": "Shake to hide",
 			"cover": "Black screen in the app switcher",
 			"newFace": "Lock after a new face is added",
@@ -262,9 +262,9 @@
 			"remove": "Remove {{name}}",
 			"data": "Data",
 			"counts": "{{meetings}} meetings, {{people}} people",
-			"erase": "Delete all private history",
+			"erase": "Delete the whole journal",
 			"eraseDialog": {
-				"title": "Delete all private history?",
+				"title": "Delete the whole Hookup Journal?",
 				"description": "Every status, rating, and meeting on this device is deleted. This can’t be undone."
 			}
 		},
@@ -297,7 +297,7 @@
 			"others_other": "with {{count}} more people"
 		},
 		"people": {
-			"link": "Private History",
+			"link": "Hookup Journal",
 			"linkDescription": "People, ratings, and calendar",
 			"title": "People I Met",
 			"search": "Search names, notes, and tags",
@@ -327,7 +327,7 @@
 			"unarchive": "Take out of the archive",
 			"delete": "Delete permanently",
 			"deleteDialog": {
-				"title": "Delete him from your history?",
+				"title": "Delete him from your journal?",
 				"description": "His details are deleted. Meetings with others stay, without him. This can’t be undone."
 			},
 			"link": "Link to a Grindr profile",
@@ -347,7 +347,7 @@
 			"add": "Add meeting on this day"
 		},
 		"filter": {
-			"title": "History",
+			"title": "Journal",
 			"hookups": "Hookups",
 			"hookedUp": "Have hooked up",
 			"status": "Status",
@@ -433,7 +433,7 @@
 			"actions": "Backup of {{date}}, options",
 			"exported": "Copy saved",
 			"importHint": "Backups and favorites of Open Grind. You can also share such a file from another app and choose Open Grind.",
-			"importHookbook": "Backups of Hookbook work too."
+			"importHookbook": "The backup file of your old journal app works too."
 		},
 		"restore": {
 			"title": "Restore this backup?",
@@ -470,7 +470,7 @@
 			"notYet": "Not synced yet",
 			"folder": "Folder “{{folder}}”, encrypted",
 			"media": "Private photos and videos",
-			"whileShown": "The private history syncs while it is shown. App settings always sync.",
+			"whileShown": "The Hookup Journal syncs while it is open. App settings always sync.",
 			"now": "Sync now",
 			"addDevice": "Add another device",
 			"addDescription": "On the other device, open Backup and Sync, choose the same folder, and scan this code.",
@@ -532,24 +532,24 @@
 		"onlyAdds": "Only adds people. Your current favorites stay."
 	},
 	"hookbook": {
-		"title": "Import from Hookbook",
-		"locked": "The import goes into your private history, so it has to be open.",
+		"title": "Import into Hookup Journal",
+		"locked": "The import goes into your Hookup Journal, so it has to be open.",
 		"open": "Continue with Face ID",
 		"read": "Reading the file…",
 		"found": "{{meetings}} meetings and {{people}} people found, with {{media}} photos and videos.",
-		"missing": "{{total}} photos were still in iCloud when this backup was made, so they are not in it. Open Hookbook, wait until it has loaded them, and make a new backup. You can import again, nothing is added twice.",
+		"missing": "{{total}} photos were still in iCloud when this backup was made, so they are not in it. Open your old journal app, wait until it has loaded them, and make a new backup. You can import again, nothing is added twice.",
 		"new": "{{people}} people and {{meetings}} meetings are new.",
 		"nothingNew": "All of it is here already.",
 		"linked_one": "{{count}} person is linked to a Grindr profile with the same phone number.",
 		"linked_other": "{{count}} people are linked to a Grindr profile with the same phone number.",
-		"later": "You can link everyone else later, on his own page.",
-		"together": "Hookbook does not say who did what, so tags go to “Together”.",
+		"later": "You can link everyone else later: hold the star on his profile and choose “Already in my journal”.",
+		"together": "The old app does not say who did what, so tags go to “Together”.",
 		"import": "Import all",
 		"importing": "Importing… {{done}} of {{total}} photos and videos",
 		"done": "Imported",
 		"failedMedia_one": "{{count}} photo or video could not be read",
 		"failedMedia_other": "{{count}} photos or videos could not be read",
-		"delete": "The backup file of Hookbook is not encrypted. Delete it from your Files app once everything is here.",
+		"delete": "The backup file of the old app is not encrypted. Delete it from your Files app once everything is here.",
 		"show": "Show people"
 	},
 	"accounts": {
@@ -568,7 +568,7 @@
 		"about": {
 			"keychain": "Sign-ins are kept in the Keychain of this device. No password is stored.",
 			"separate": "Each account has its own chats, chat cache, and moods. Your color and filters are the same for all.",
-			"history": "Your private history is the same for all accounts.",
+			"history": "Your Hookup Journal is the same for all accounts.",
 			"push": "Notifications arrive only for the account in use."
 		},
 		"confirm": "Ask for Face ID before switching",
