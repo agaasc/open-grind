@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { goto } from "$app/navigation";
+	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
+	import UserIcon from "phosphor-svelte/lib/UserIcon";
 	import { SvelteSet } from "svelte/reactivity";
 	import { toast } from "svelte-sonner";
 
@@ -20,6 +23,13 @@
 	const chosen = new SvelteSet<string>();
 	let selecting = $state(false);
 	let shown = $state<number | null>(null);
+
+	const profileId = $derived(group?.profileId ?? null);
+
+	function openProfile() {
+		shown = null;
+		void goto(`/profile/${profileId}`);
+	}
 
 	function stopSelecting() {
 		selecting = false;
@@ -45,6 +55,7 @@
 			},
 			configure: (lightbox) =>
 				applyVaultActions(lightbox, {
+					onprofile: profileId === null ? undefined : openProfile,
 					idAt: (index) => held[index]?.id ?? null,
 				}),
 			signal: controller.signal,
@@ -98,6 +109,21 @@
 			</Button>
 		</div>
 	</div>
+	{#if profileId !== null && !selecting}
+		<a
+			href="/profile/{profileId}"
+			data-slot="vault-profile"
+			class="flex min-h-13 items-center gap-3 rounded-3xl bg-secondary px-4 font-medium"
+		>
+			<UserIcon class="size-5.5 shrink-0 text-primary" />
+			<span class="min-w-0 flex-1 truncate">
+				{group.person
+					? t("added.vault.profileOf", { name: group.person })
+					: t("added.vault.openProfile")}
+			</span>
+			<CaretRightIcon class="size-4 shrink-0 text-muted-foreground" />
+		</a>
+	{/if}
 	<ul class="grid grid-cols-3 gap-2">
 		{#each items as item, index (item.id)}
 			<li>

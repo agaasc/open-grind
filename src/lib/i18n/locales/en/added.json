@@ -830,7 +830,10 @@
 		},
 		"photosSavedCount_one": "{{count}} saved to Photos",
 		"photosSavedCount_other": "{{count}} saved to Photos",
-		"chatPhotos": "Photos I sent"
+		"chatPhotos": "Photos I sent",
+		"profile": "Profile",
+		"profileOf": "Open the profile of {{name}}",
+		"openProfile": "Open the profile"
 	},
 	"keepAlive": {
 		"title": "Background",
