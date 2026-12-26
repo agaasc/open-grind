@@ -93,6 +93,7 @@
 							passesHistoryFilter({
 								filter: historyFilter,
 								facts: privateHistory.factsOf(profileId),
+								favorite: data.favorite,
 							}))
 					);
 				})

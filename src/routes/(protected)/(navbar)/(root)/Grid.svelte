@@ -111,6 +111,8 @@
 					passesHistoryFilter({
 						filter: historyFilter,
 						facts: privateHistory.factsOf(profile.id),
+						favorite:
+							profile.type === "rendered" && profile.isFavorite,
 					})),
 		);
 	});
