@@ -126,6 +126,11 @@
 			href: CHAT_CACHE,
 		},
 		{
+			title: t("added.phones.title"),
+			description: t("added.phones.row"),
+			href: "/settings/app/phone-numbers",
+		},
+		{
 			title: t("added.archive.title"),
 			description: t("added.archive.row"),
 			href: "/settings/app/backup",
