@@ -6,6 +6,7 @@ import {
 	preferencesSnapshot,
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
+import { filtersArrived } from "#lib/app-data/persisted-filters-state.svelte.ts";
 import { citiesSchema, mergeCities } from "#lib/cities/model.ts";
 import { detailsSchema, mergeDetails } from "#lib/details/model.ts";
 import { mergeMoods, moodsSchema } from "#lib/moods/model.ts";
@@ -22,6 +23,8 @@ const SHARED = [
 	"chatCacheEnabled",
 	"cities",
 	"giphyConsent",
+	"gridDistance",
+	"gridSearchFilters",
 	"hapticFeedback",
 	"moods",
 	"phones",
@@ -30,6 +33,8 @@ const SHARED = [
 	"details",
 	"revealMessageRead",
 	"revealProfileViews",
+	"rightNowDistance",
+	"rightNowFeedFilters",
 	"showMatureContent",
 	"socials",
 	"stayOnline",
@@ -257,6 +262,7 @@ export async function adoptSettings(
 		await setPreferences(
 			Object.fromEntries(changed.map((key) => [key, merged[key]?.value])),
 		);
+		filtersArrived(changed);
 	}
 	// What the app did not accept stays as it is.
 	const now = preferencesSnapshot();

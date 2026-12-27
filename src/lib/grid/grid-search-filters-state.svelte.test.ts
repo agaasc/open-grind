@@ -8,13 +8,19 @@ const { getPreferencesMock, setPreferencesMock, getTagsMock } = vi.hoisted(
 	}),
 );
 
+const { arrived } = vi.hoisted(() => ({
+	arrived: { filters: undefined as unknown },
+}));
+
 vi.mock("#lib/api/users/tags.ts", () => ({ getTags: getTagsMock }));
 
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
 	getPreferences: getPreferencesMock,
+	preferencesSnapshot: () => ({ gridSearchFilters: arrived.filters }),
 	setPreferences: setPreferencesMock,
 }));
 
+import { filtersArrived } from "#lib/app-data/persisted-filters-state.svelte.ts";
 import { GridSearchFiltersState } from "#lib/grid/grid-search-filters-state.svelte.ts";
 import { defaultFilters } from "#lib/model/browse/grid/filters.ts";
 
@@ -129,5 +135,23 @@ describe("resolveTagKeys", () => {
 
 		await state.resolveTagKeys();
 		expect(state.value?.tags).toEqual(["hiking"]);
+	});
+});
+
+describe("filters of another device", () => {
+	it("shows them at once, and asks for the grid again", async () => {
+		getPreferencesMock.mockResolvedValue({});
+		const { state, onQueryChange } = await loadedState();
+		arrived.filters = { ...defaultFilters, ageEnabled: true };
+
+		filtersArrived(["units"]);
+		expect(onQueryChange).not.toHaveBeenCalled();
+		filtersArrived(["gridSearchFilters"]);
+
+		expect(state.value?.ageEnabled).toBe(true);
+		expect(onQueryChange).toHaveBeenCalledOnce();
+		expect(setPreferencesMock).not.toHaveBeenCalled();
+		filtersArrived(["gridSearchFilters"]);
+		expect(onQueryChange).toHaveBeenCalledOnce();
 	});
 });
