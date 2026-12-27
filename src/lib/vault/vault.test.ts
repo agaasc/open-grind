@@ -58,6 +58,35 @@ const vault = (wait = () => Promise.resolve()) =>
 	new VaultState({ store, wait });
 
 describe("the photo vault", () => {
+	it("files under him what an older version took for ours", async () => {
+		const ours = { ...group, id: "chat-mine", profileId: null };
+		const his = { ...group, id: "chat-5", person: "Marco" };
+		const first = vault();
+		await first.keep(ours, [source("m1"), source("m2"), source("mine")]);
+		await first.keep(his, [source("m2")]);
+		const doubled = written[1]!.id;
+		store.write = vi.fn((item: VaultItem) => {
+			written = written.map((one) => (one.id === item.id ? item : one));
+			return Promise.resolve();
+		});
+		const state = new VaultState({
+			store,
+			senders: () => (id) =>
+				id === "mine" ? null : { profileId: 5, name: "Marco" },
+		});
+		await state.unlock();
+		await vi.waitFor(() => expect(state.items).toHaveLength(3));
+		// The one he had already is there once, ours stays ours.
+		expect(store.remove).toHaveBeenCalledExactlyOnceWith([doubled]);
+		expect(
+			state.items.map((item) => [item.origin, item.group.profileId]),
+		).toEqual([
+			["m1", 5],
+			["mine", null],
+			["m2", 5],
+		]);
+	});
+
 	it("opens for saving, and saves nothing twice", async () => {
 		const state = vault();
 		const sources = [source("a"), source("b")];

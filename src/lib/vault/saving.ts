@@ -101,7 +101,12 @@ export function savingOf({
 	}
 	if (savableMedia(message) === null) return null;
 	const { conversationId, messageId, senderId } = message;
-	const group = chatPhotosGroup(senderId === ourProfileId ? null : peer);
+	// His profile may still be loading, or be gone. It is his all the same.
+	const group = chatPhotosGroup(
+		senderId === ourProfileId
+			? null
+			: (peer ?? { profileId: senderId, name: null }),
+	);
 	return {
 		album: false,
 		groupId: group.id,

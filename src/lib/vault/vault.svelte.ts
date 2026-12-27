@@ -1,5 +1,6 @@
 import z from "zod";
 
+import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import { keepAliveOn } from "#lib/keep-alive/allowed.ts";
 import { vaultKnown } from "./known.svelte";
 import { nativeVaultStore } from "./store";
@@ -8,6 +9,21 @@ import { VaultState } from "./vault-state.svelte";
 export const vault = new VaultState({
 	store: nativeVaultStore,
 	known: vaultKnown,
+	senders: () => {
+		const senders = new Map(
+			(chatCache()?.chats ?? []).flatMap(
+				({ profileId, name, messages }) =>
+					profileId === null
+						? []
+						: messages.flatMap(({ id, mine }) =>
+								mine
+									? []
+									: [[id, { profileId, name }] as const],
+							),
+			),
+		);
+		return (messageId) => senders.get(messageId) ?? null;
+	},
 });
 
 const MEMORY = "photo-vault";

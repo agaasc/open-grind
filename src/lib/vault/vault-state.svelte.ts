@@ -6,6 +6,7 @@ import {
 	type VaultItem,
 	type VaultSource,
 } from "./model";
+import { misfiled, type SenderOf } from "./sources";
 import type { VaultStore } from "./store";
 
 const BETWEEN_MS = 400;
@@ -31,6 +32,7 @@ export class VaultState {
 	readonly #store: VaultStore;
 	readonly #wait: () => Promise<void>;
 	readonly #known: Pick<VaultKnown, "add" | "replace"> | undefined;
+	readonly #senders: (() => SenderOf) | undefined;
 	#busy = false;
 	/** Locked for the eyes, but still saving what was started. */
 	#finishing = false;
@@ -39,15 +41,19 @@ export class VaultState {
 		store,
 		wait = () => new Promise((resolve) => setTimeout(resolve, BETWEEN_MS)),
 		known,
+		senders,
 	}: {
 		store: VaultStore;
 		wait?: () => Promise<void>;
 		/** Told of every change, to know the content while it is locked. */
 		known?: Pick<VaultKnown, "add" | "replace">;
+		/** Reads the chats on this device, to tell whose a picture is. */
+		senders?: () => SenderOf;
 	}) {
 		this.#store = store;
 		this.#wait = wait;
 		this.#known = known;
+		this.#senders = senders;
 	}
 
 	async unlock(): Promise<void> {
@@ -58,8 +64,31 @@ export class VaultState {
 			this.#known?.replace(this.items);
 			this.open = true;
 			this.#finishing = false;
+			void this.#refile();
 		} finally {
 			this.opening = false;
+		}
+	}
+
+	async #refile(): Promise<void> {
+		if (this.#senders === undefined) return;
+		try {
+			const { moved, doubles } = misfiled(this.items, this.#senders());
+			for (const item of moved) {
+				if (!this.open) return;
+				await this.#store.write(item);
+				this.items = this.items.map((one) =>
+					one.id === item.id ? item : one,
+				);
+			}
+			if (!this.open) return;
+			if (doubles.length > 0) await this.remove(doubles);
+			else if (moved.length > 0) {
+				this.#known?.replace(this.items);
+				this.changes += 1;
+			}
+		} catch (error) {
+			console.error("Could not file a picture under its sender", error);
 		}
 	}
 

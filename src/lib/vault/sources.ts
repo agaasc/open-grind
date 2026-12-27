@@ -10,7 +10,12 @@ import type {
 	AlbumExpirationType,
 } from "#lib/model/messaging/albums.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
-import { AlbumLimitedError, type VaultGroup, type VaultSource } from "./model";
+import {
+	AlbumLimitedError,
+	type VaultGroup,
+	type VaultItem,
+	type VaultSource,
+} from "./model";
 
 export const myAlbumGroupId = (albumId: number): string => `mine-${albumId}`;
 
@@ -51,6 +56,33 @@ export function chatPhotosGroup(
 		person: from?.name || null,
 		profileId: from?.profileId ?? null,
 	};
+}
+
+/** Who sent a message, when the chats on this device say it was not us. */
+export type SenderOf = (
+	messageId: string,
+) => { profileId: number; name: string | null } | null;
+
+/**
+ * An older version filed what someone sent under our own photos when his profile
+ * was not there yet. Answers what belongs to him, and what he has already.
+ */
+export function misfiled(
+	items: readonly VaultItem[],
+	senderOf: SenderOf,
+): { moved: VaultItem[]; doubles: string[] } {
+	const ours = chatPhotosGroup(null).id;
+	const filed = new Set(items.map(({ group, origin }) => group.id + origin));
+	const moved: VaultItem[] = [];
+	const doubles: string[] = [];
+	for (const item of items) {
+		const from = item.group.id === ours ? senderOf(item.origin) : null;
+		if (from === null) continue;
+		const group = chatPhotosGroup(from);
+		if (filed.has(group.id + item.origin)) doubles.push(item.id);
+		else moved.push({ ...item, group, updatedAt: Date.now() });
+	}
+	return { moved, doubles };
 }
 
 type AlbumShareMessage = Extract<
