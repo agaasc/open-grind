@@ -462,6 +462,7 @@ pub fn run() {
             chat_cache::chat_media_remove,
             old_chats::old_chats_load,
             old_chats::old_chats_take,
+            old_chats::old_chats_hand_over,
             old_chats::old_chats_forget,
             saved_profiles::saved_profiles_load,
             saved_profiles::saved_profiles_write,

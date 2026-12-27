@@ -105,6 +105,13 @@ impl Bundle {
 		Ok(Some(content))
 	}
 
+	/// How many parts there are in it.
+	pub fn count_in(&self, dir: &str) -> usize {
+		let prefix = format!("{dir}/");
+		let inside = |name: &&String| name.starts_with(&prefix);
+		self.parts.keys().filter(inside).count()
+	}
+
 	pub fn size_of(&self, dir: &str) -> u64 {
 		let prefix = format!("{dir}/");
 		self.parts
@@ -156,6 +163,8 @@ mod tests {
 		assert_eq!(read.part("proof").unwrap().unwrap(), b"p");
 		assert!(read.part("settings").unwrap().is_none());
 		assert_eq!(read.size_of("records"), 3);
+		assert_eq!(read.count_in("records"), 2);
+		assert_eq!(read.count_in("rec"), 0);
 	}
 
 	#[test]

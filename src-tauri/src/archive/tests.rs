@@ -172,7 +172,7 @@ fn chats_are_read_in_a_fresh_installation_with_the_code_alone() {
 	let key = key_of(&mut bundle, Some(&secret(1).code())).unwrap();
 	// Importing twice adds nothing twice.
 	for _ in 0..2 {
-		assert_eq!(read_chats(&mut bundle, &key, &here).unwrap(), 1);
+		assert_eq!(read_chats(&mut bundle, &key, &here).unwrap().chats, 1);
 	}
 	let kept = stored(&dir.join("here"), [9; 32]);
 	let chats = kept.chats(ACCOUNT).unwrap();
@@ -275,7 +275,8 @@ fn a_backup_holds_the_chats_and_profiles_that_were_chosen() {
 
 	let nothing = &mut write(&Chosen::default());
 	let empty = old(&dir.join("empty"), [4; 32]);
-	assert_eq!(extras::restore_chats(nothing, &key, &empty).unwrap(), 0);
+	let none = extras::restore_chats(nothing, &key, &empty).unwrap();
+	assert_eq!(none, Taken::default());
 
 	let all = &mut write(&Chosen {
 		chats: true,
@@ -292,7 +293,13 @@ fn a_backup_holds_the_chats_and_profiles_that_were_chosen() {
 	assert!(all.part(CHATS_FROM).unwrap().is_none());
 	let here = old(&dir.join("here"), [5; 32]);
 	for _ in 0..2 {
-		assert_eq!(extras::restore_chats(all, &key, &here).unwrap(), 2);
+		let taken = extras::restore_chats(all, &key, &here).unwrap();
+		let expected = Taken {
+			chats: 2,
+			media: 1,
+			missing: 0,
+		};
+		assert_eq!(taken, expected);
 	}
 	let kept = stored(&dir.join("here"), [5; 32]);
 	assert_eq!(kept.owner(ACCOUNT), "Now");
@@ -307,4 +314,55 @@ fn a_backup_holds_the_chats_and_profiles_that_were_chosen() {
 	assert!(saved.has_photo("small-x"));
 	// The same again, or an older one, changes nothing.
 	assert_eq!(extras::restore_profiles(all, &key, &saved).unwrap(), 0);
+}
+
+#[test]
+fn a_restore_says_what_it_could_not_read() {
+	const ACCOUNT: u64 = 7;
+	let dir = ScratchDir::new();
+	let cache = old(&dir.join("cache"), [1; 32]);
+	for n in 0..40 {
+		let mut one = chat(
+			n,
+			serde_json::json!([
+				{"id": format!("{n}:a"), "at": n, "media": {"type": "photo"}},
+				{"id": format!("{n}:b"), "at": n, "media": {"type": "video"}},
+			]),
+		);
+		one["id"] = format!("7:{n}").into();
+		// Some of them have the same face.
+		one["face"] = format!("face{}", n % 30).into();
+		cache.keep(ACCOUNT, one.to_string().as_bytes()).unwrap();
+		for id in [
+			format!("{n}:a"),
+			format!("{n}:b"),
+			format!("face:face{}", n % 30),
+		] {
+			cache.keep_media(ACCOUNT, &id, id.as_bytes()).unwrap();
+		}
+	}
+	let from = stored(&dir.join("cache"), [1; 32]);
+	let key = secret(1).archive_key();
+	let path = dir.join("file");
+	let mut writer = Writer::create(&path).unwrap();
+	add_chats(&mut writer, &key, &from, ACCOUNT, "Me", true, "").unwrap();
+	writer.finish().unwrap();
+
+	let here = old(&dir.join("here"), [5; 32]);
+	let mut whole = open_bundle(&path).unwrap();
+	let taken = read_chats(&mut whole, &key, &here).unwrap();
+	assert_eq!((taken.chats, taken.media, taken.missing), (40, 110, 0));
+	let kept = stored(&dir.join("here"), [5; 32]);
+	assert_eq!(kept.sizes().unwrap().1, from.sizes().unwrap().1);
+
+	// One chat and one picture are damaged, the rest still comes.
+	let mut writer = Writer::create(&path).unwrap();
+	add_chats(&mut writer, &key, &from, ACCOUNT, "Me", true, "").unwrap();
+	writer.add("chats/3", b"broken").unwrap();
+	writer.finish().unwrap();
+	let mut broken = open_bundle(&path).unwrap();
+	let there = old(&dir.join("there"), [6; 32]);
+	let taken = read_chats(&mut broken, &key, &there).unwrap();
+	assert_eq!(taken.chats, 39);
+	assert!(taken.missing >= 1);
 }

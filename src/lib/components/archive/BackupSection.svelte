@@ -24,7 +24,11 @@
 	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
-	import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
+	import {
+		formatClockTime,
+		formatDate,
+		formatInteger,
+	} from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
@@ -120,7 +124,7 @@
 		run(async () => {
 			const backup = restoring;
 			if (backup === null) return;
-			const { chats } = await whileWorking(
+			const { chats, chatMedia, missing } = await whileWorking(
 				"added.keepAlive.restore",
 				() =>
 					archive.restore({
@@ -129,11 +133,20 @@
 					}),
 			);
 			restoring = null;
-			toast.success(
-				chats === 0
-					? t("added.archive.restore.done")
-					: t("added.archive.restore.doneWithChats"),
-			);
+			toast.success(t("added.archive.restore.done"), {
+				...(chats > 0 && {
+					duration: 15_000,
+					description: t("added.archive.restore.brought", {
+						chats: formatInteger(chats),
+						files: formatInteger(chatMedia),
+					}),
+				}),
+			});
+			if (missing > 0)
+				toast.error(
+					t("added.archive.restore.missing", { count: missing }),
+					{ duration: 15_000 },
+				);
 			void measure();
 		});
 </script>
