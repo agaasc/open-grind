@@ -90,6 +90,13 @@ class ArchiveState {
 		id: string;
 		code: string | null;
 	}): Promise<{ chats: number; chatMedia: number; missing: number }> {
+		// Its chats go to those of the account in use, which lie in the cache.
+		const cache = chatCache();
+		const restore = () =>
+			nativeArchive.restore({
+				...{ id, code, media: true },
+				account: cache?.ourProfileId ?? null,
+			});
 		const {
 			settings,
 			records,
@@ -98,16 +105,11 @@ class ArchiveState {
 			chatMedia,
 			missing,
 			profiles,
-		} = await nativeArchive.restore({
-			...{ id, code, media: true },
-		});
+		} = await (cache === null ? restore() : cache.during(restore));
 		if (settings !== null) await adoptSettings(readStamped(settings));
 		await privateHistory.renew({ changed: records });
 		if (photos) await vault.renew();
-		if (chats > 0) {
-			await oldChats.reload();
-			chatCache()?.lookAgain();
-		}
+		if (chats > 0) await oldChats.reload();
 		if (profiles > 0) await savedProfiles.renew();
 		await this.load();
 		return { chats, chatMedia, missing };
