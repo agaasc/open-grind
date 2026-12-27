@@ -14,6 +14,8 @@ const WITHOUT_MEDIA = "archive-sync-without-media";
 /** Keeps this device and the shared folder the same. */
 class SyncState {
 	folder = $state<string | null>(null);
+	/** The name on the certificate, when iOS hands over no folder for it. */
+	signedAs = $state<string | null>(null);
 	/** The folder belongs to a code this device does not have yet. */
 	needsCode = $state(false);
 	running = $state(false);
@@ -23,7 +25,9 @@ class SyncState {
 	#again = false;
 
 	async load(): Promise<void> {
-		this.folder = (await nativeArchive.state()).folder;
+		const { folder, signedAs } = await nativeArchive.state();
+		this.folder = folder;
+		this.signedAs = signedAs;
 	}
 
 	setMedia(media: boolean): void {
