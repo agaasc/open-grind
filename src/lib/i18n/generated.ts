@@ -849,6 +849,7 @@ export interface Messages {
 	"added.private.settings.addPlace": undefined;
 	"added.private.settings.addTag": undefined;
 	"added.private.settings.autoHide": undefined;
+	"added.private.settings.autoHideEnhanced": undefined;
 	"added.private.settings.chats": undefined;
 	"added.private.settings.code": undefined;
 	"added.private.settings.confirm": undefined;
@@ -857,6 +858,8 @@ export interface Messages {
 	"added.private.settings.cover": undefined;
 	"added.private.settings.data": undefined;
 	"added.private.settings.dateTags": undefined;
+	"added.private.settings.enhanced": undefined;
+	"added.private.settings.enhancedDescription": undefined;
 	"added.private.settings.erase": undefined;
 	"added.private.settings.eraseDialog.description": undefined;
 	"added.private.settings.eraseDialog.title": undefined;

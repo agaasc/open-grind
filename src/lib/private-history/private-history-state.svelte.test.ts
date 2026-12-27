@@ -71,6 +71,16 @@ class FakeStore implements PrivateHistoryStore {
 		this.locked = false;
 		return Promise.resolve(this.#records());
 	};
+	staying = false;
+	reopen = async () => {
+		if (!this.staying) return Promise.resolve(null);
+		this.locked = false;
+		return Promise.resolve(this.#records());
+	};
+	stay = async (on: boolean) => {
+		this.staying = on;
+		return Promise.resolve();
+	};
 	reload = async () => {
 		this.#gate(true);
 		return Promise.resolve(this.#records());
@@ -180,32 +190,78 @@ describe("hiding", () => {
 
 		const next = start();
 		const unlock = vi.spyOn(store, "unlock");
-		// The app and the page of its settings, with one Face ID.
-		await Promise.all([next.showAgain(), next.showAgain()]);
-		expect(next.open).toBe(true);
-		expect(unlock).toHaveBeenCalledTimes(1);
+		await next.showAgain();
+		expect([next.open, store.staying]).toEqual([true, true]);
+		expect(unlock).not.toHaveBeenCalled();
 		// Signing out hides it, which is not turning it off.
 		next.hide();
 		expect(memory.on).toBe(true);
 
 		await next.show();
 		next.turnOff();
+		await settled();
 		expect([next.phase, memory.on]).toEqual(["hidden", false]);
+		expect(store.staying).toBe(false);
 		const off = start();
 		await off.showAgain();
 		expect(off.phase).toBe("checking");
 		await off.check();
+		unlock.mockClear();
 		await off.show();
-		expect(memory.on).toBe(true);
+		expect(unlock).toHaveBeenCalledTimes(1);
+		await settled();
+		expect([memory.on, store.staying]).toEqual([true, true]);
 	});
 
-	it("stays hidden for this time without Face ID, and tries at the next start", async () => {
+	it("asks once after a version that always asked", async () => {
 		await history.setUp();
+		await settled();
+		store.staying = false;
 		const memory = { on: true };
 		const next = new PrivateHistoryState({ store, memory });
-		vi.spyOn(store, "unlock").mockRejectedValueOnce(new Error("no"));
-		await expect(next.showAgain()).rejects.toThrow("no");
-		expect([next.phase, memory.on]).toEqual(["hidden", true]);
+		await next.showAgain();
+		await settled();
+		expect([next.open, store.staying]).toEqual([true, true]);
+	});
+
+	it("turns off when the app is closed, with enhanced security", async () => {
+		const memory = { on: false };
+		const start = () => new PrivateHistoryState({ store, memory });
+		const first = start();
+		await first.setUp();
+		await first.updateSettings({ enhancedSecurity: true });
+		await settled();
+		// Still there until the app is closed.
+		expect([first.open, memory.on, store.staying]).toEqual([
+			...[true, false, false],
+		]);
+		const next = start();
+		await next.showAgain();
+		expect(next.open).toBe(false);
+		await next.check();
+		await next.show();
+		await settled();
+		expect([next.open, memory.on]).toEqual([true, false]);
+		await next.updateSettings({ enhancedSecurity: false });
+		await settled();
+		expect([memory.on, store.staying]).toEqual([true, true]);
+	});
+
+	it("asks at the start as well, when it asks on coming back", async () => {
+		const memory = { on: false };
+		const start = () => new PrivateHistoryState({ store, memory });
+		await start().setUp();
+		const first = start();
+		await first.showAgain();
+		await first.updateSettings({ confirmOnReturn: true });
+		await settled();
+		const next = start();
+		const confirm = vi
+			.spyOn(store, "confirm")
+			.mockRejectedValue(new Error("no"));
+		await next.showAgain();
+		expect(confirm).toHaveBeenCalledTimes(1);
+		expect([next.open, memory.on]).toEqual([false, false]);
 	});
 
 	it("shows nothing while hidden and everything again after Face ID", async () => {

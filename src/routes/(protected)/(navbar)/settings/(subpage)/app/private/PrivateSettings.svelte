@@ -41,6 +41,11 @@
 	];
 	const PRIVACY: Row[] = [
 		{
+			key: "enhancedSecurity",
+			title: "added.private.settings.enhanced",
+			description: "added.private.settings.enhancedDescription",
+		},
+		{
 			key: "confirmOnReturn",
 			title: "added.private.settings.confirm",
 			description: "added.private.settings.confirmDescription",
@@ -130,7 +135,11 @@
 {@render heading(t("added.private.settings.show"))}
 {@render switches(SHOW)}
 {@render heading(t("added.private.settings.privacy"))}
-<p class="px-1 text-sm">{t("added.private.settings.autoHide")}</p>
+<p class="px-1 text-sm">
+	{settings.enhancedSecurity
+		? t("added.private.settings.autoHideEnhanced")
+		: t("added.private.settings.autoHide")}
+</p>
 {@render switches(PRIVACY)}
 {@render row({
 	title: t("added.private.settings.code"),

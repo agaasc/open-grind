@@ -974,8 +974,17 @@ test("is there again after every start, until it is turned off", async ({
 		);
 		await openGrid(page);
 	};
+	// Face ID would say no, and nobody asks it.
+	await page.addInitScript(() => {
+		if (sessionStorage.getItem("no-face") !== null)
+			(
+				window as unknown as { __faceId: { answers: string } }
+			).__faceId.answers = "cancelled";
+	});
+	await page.evaluate(() => sessionStorage.setItem("no-face", "1"));
 	await restart();
 	await expect(badge.first()).toBeVisible();
+	await page.evaluate(() => sessionStorage.removeItem("no-face"));
 	await openAppSettings(page);
 	await holdTitle(page);
 	await expectTitle(page, "Private App Settings");
@@ -994,6 +1003,18 @@ test("is there again after every start, until it is turned off", async ({
 	await expectTitle(page, "Private App Settings");
 	await restart();
 	await expect(badge.first()).toBeVisible();
+
+	await openAppSettings(page);
+	await holdTitle(page);
+	await expectTitle(page, "Private App Settings");
+	const enhanced = page.getByRole("switch", { name: /^Enhanced security/ });
+	await enhanced.click();
+	await enhanced.scrollIntoViewIfNeeded();
+	await expect(page.getByText(/^Turns off when the app is/)).toBeVisible();
+	await shot(page, "always-2-enhanced");
+	await restart();
+	await page.waitForTimeout(1500);
+	await expect(badge).toHaveCount(0);
 });
 
 test("shows in the journal who is linked to a profile", async ({ page }) => {
