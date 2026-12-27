@@ -22,6 +22,10 @@ on:
         description: "Demo build (fake data, no Grindr API) for testing screens"
         type: boolean
         default: false
+      own_keys:
+        description: "A second copy with a key storage of its own. Not published, only kept as an artifact for a day"
+        type: boolean
+        default: false
       vitest_paths:
         description: "Space separated test paths for our own changes (empty = none)"
         type: string
@@ -36,6 +40,7 @@ concurrency:
 
 env:
   OPEN_GRIND_DEMO: ${{ inputs.demo && '1' || '0' }}
+  OPEN_GRIND_OWN_KEYS: ${{ inputs.own_keys && '1' || '' }}
 
 jobs:
   js-checks:
@@ -134,6 +139,7 @@ jobs:
           "$tools/sign-adhoc.sh" "ipa-work/Payload/Open Grind.app"
           version="$(jq -r .version src-tauri/tauri.conf.json)"
           suffix=""; if [ "${{ inputs.demo }}" = "true" ]; then suffix="-demo"; fi
+          if [ "${{ inputs.own_keys }}" = "true" ]; then suffix="${suffix}-second-copy"; fi
           sha="$(git rev-parse HEAD)"
           name="OpenGrind-${version}-${sha::7}${suffix}-unsigned.ipa"
           (cd ipa-work && zip -qry "../$name" Payload)
@@ -154,7 +160,18 @@ jobs:
           test ! -d "$app/PlugIns"
           lipo -info "$app/Open Grind"
 
+      # Installed over the usual app it would not find its keys, so it is never
+      # offered as a release.
+      - name: Keep the second copy for a day
+        if: ${{ inputs.own_keys }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: second-copy
+          path: ${{ steps.package.outputs.name }}
+          retention-days: 1
+
       - name: Publish as a release asset
+        if: ${{ !inputs.own_keys }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
