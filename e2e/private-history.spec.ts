@@ -619,7 +619,7 @@ test("shows what he keeps of someone right on the profile", async ({
 	await expect(album.getByRole("button", { name: /^Open item/ })).toHaveCount(
 		1,
 	);
-	await details.getByRole("link", { name: "Open Grindr profile" }).click();
+	await details.getByRole("link", { name: "Open profile" }).click();
 	const own = details.locator('[data-slot="own-media"]');
 	const pictures = own.getByRole("button", { name: /^Their photo/ });
 	await expect(pictures).toHaveCount(1);
@@ -870,9 +870,7 @@ test("links someone by the ID of a profile", async ({ page }) => {
 	await page.getByRole("textbox", { name: "Name" }).fill("Marco Milan");
 	await page.getByRole("button", { name: "Save" }).click();
 	await expectTitle(page, "Details");
-	await page
-		.getByRole("button", { name: "Link to a Grindr profile" })
-		.click();
+	await page.getByRole("button", { name: "Link a profile" }).click();
 	const search = page.getByRole("textbox", { name: "Name or profile ID" });
 	const found = page.locator('[data-slot="profile-by-id"]');
 	await search.fill(` ${id} `);
@@ -1016,4 +1014,57 @@ test("is there again after every start, until it is turned off", async ({
 	await expectTitle(page, "Private App Settings");
 	await restart();
 	await expect(badge.first()).toBeVisible();
+});
+
+test("shows in the journal who is linked to a profile", async ({ page }) => {
+	const uncaught: string[] = [];
+	page.on("pageerror", (error) => uncaught.push(error.message));
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	await expect(card(page).first()).toBeVisible();
+	await page.goBack();
+	await page.getByRole("link", { name: "Me", exact: true }).click();
+	await page.locator('a[href="/settings/history"]').click();
+	await expectTitle(page, "People I Met");
+	const here = page.locator("main:not([inert])");
+	await page
+		.getByRole("button", { name: "Add someone not on Grindr" })
+		.click();
+	await page.getByRole("textbox", { name: "Name" }).fill("Dan");
+	await page.getByRole("button", { name: "Save" }).click();
+	await expectTitle(page, "Details");
+	const none = here.locator('[data-slot="no-linked-profile"]');
+	await expect(none).toContainText("No profile linked");
+	await expect(
+		none.getByRole("button", { name: "Link a profile" }),
+	).toBeVisible();
+	await shot(page, "linked-1-none");
+	await page.goBack();
+	await expectTitle(page, "People I Met");
+	const people = here.locator('[data-slot="private-people"] li');
+	await expect(people).toHaveCount(2);
+	const linked = people.filter({ hasText: /On Grindr as / });
+	await expect(linked).toHaveCount(1);
+	await expect(linked.locator('[data-slot="link-mark"]')).toBeVisible();
+	const dan = people.filter({ hasText: "Dan" });
+	await expect(dan).toContainText("No profile linked");
+	await expect(dan.locator('[data-slot="link-mark"]')).toHaveCount(0);
+	await shot(page, "linked-2-list");
+	await page.getByRole("button", { name: "On Grindr", exact: true }).click();
+	await expect(people).toHaveCount(1);
+	await expect(dan).toHaveCount(0);
+	await linked.getByRole("link").click();
+	await expectTitle(page, "Details");
+	const profile = here.locator('[data-slot="linked-profile"]');
+	await expect(profile).toContainText(/ m|km/);
+	await shot(page, "linked-3-card");
+	await expect(profile.getByRole("link", { name: "Chat" })).toHaveAttribute(
+		"href",
+		/^\/chat\/\d+:\d+$/,
+	);
+	await profile.getByRole("link", { name: "Open profile" }).click();
+	await expect(page).toHaveURL(/\/profile\/\d+/);
+	expect(uncaught).toEqual([]);
 });

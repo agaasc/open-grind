@@ -7,6 +7,7 @@ import type {
 	PersonStatus,
 	Relation,
 } from "./model";
+import type { GoneProfile } from "./linked-profile";
 import { PrivateHistoryError } from "./store";
 
 export const statusNames = {
@@ -25,6 +26,13 @@ export const relationNames = {
 } as const satisfies Record<Relation, PlainMessageKey>;
 
 export const markNames = { ...statusNames, ...relationNames };
+
+/** Why Grindr shows a linked profile no longer. */
+export const goneNames = {
+	us: "added.private.people.goneUs",
+	them: "added.private.people.goneThem",
+	nobody: "added.private.people.gone",
+} as const satisfies Record<GoneProfile, PlainMessageKey>;
 
 export const typeNames = {
 	hookup: "added.private.type.hookup",

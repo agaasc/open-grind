@@ -6,10 +6,12 @@
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 	import UserPlusIcon from "phosphor-svelte/lib/UserPlusIcon";
+	import { onMount } from "svelte";
 	import { toast } from "svelte-sonner";
 
 	import TextField from "#lib/components/fields/TextField.svelte";
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
+	import LinkMark from "#lib/components/private-history/LinkMark.svelte";
 	import PersonPhoto from "#lib/components/private-history/PersonPhoto.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -17,7 +19,12 @@
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { markNames } from "#lib/private-history/describe.ts";
+	import { oldChats } from "#lib/old-chats/old-chats.svelte.ts";
+	import {
+		type LinkedProfile,
+		linkedProfiles,
+	} from "#lib/private-history/linked-profile.ts";
+	import { goneNames, markNames } from "#lib/private-history/describe.ts";
 	import { personStatuses, relations } from "#lib/private-history/model.ts";
 	import {
 		type PeopleFilter,
@@ -34,11 +41,16 @@
 	let newName = $state("");
 	let saving = $state(false);
 
+	onMount(() => {
+		oldChats.load().catch((error: unknown) => console.error(error));
+	});
+	const profileOf = $derived(linkedProfiles());
 	const rows = $derived(
 		peopleRows({
 			people: privateHistory.people,
 			meetings: privateHistory.meetings,
 			...{ filter, query, archived },
+			isGone: (profileId) => profileOf(profileId).gone !== null,
 		}),
 	);
 	const inArchive = $derived(
@@ -46,12 +58,21 @@
 	);
 	const options: { value: PeopleFilter; name: string }[] = $derived([
 		{ value: "all", name: t("added.private.people.all") },
+		{ value: "linked", name: t("added.private.people.linked") },
 		{ value: "noProfile", name: t("added.private.who.filter") },
 		...[...personStatuses, ...relations].map((value) => ({
 			value,
 			name: t(markNames[value]),
 		})),
 	]);
+
+	function aboutLink(profile: LinkedProfile | null): string {
+		if (profile === null) return t("added.private.people.notLinked");
+		if (profile.gone !== null) return t(goneNames[profile.gone]);
+		return profile.name
+			? t("added.private.people.linkedAs", { name: profile.name })
+			: t("added.private.people.linked");
+	}
 
 	async function add() {
 		if (saving || newName.trim() === "") return;
@@ -116,6 +137,10 @@
 	{:else}
 		<ul class="flex flex-col" data-slot="private-people">
 			{#each rows as { person, meetings, last, stars } (person.id)}
+				{@const profile =
+					person.profileId === null
+						? null
+						: profileOf(person.profileId)}
 				<li class="border-b last:border-b-0">
 					<a
 						href={resolve(
@@ -124,11 +149,16 @@
 						)}
 						class="flex items-center gap-3 py-3"
 					>
-						<PersonPhoto
-							name={person.name}
-							photo={person.photo}
-							own={person}
-						/>
+						<span class="relative shrink-0">
+							<PersonPhoto
+								name={person.name}
+								photo={person.photo}
+								own={person}
+							/>
+							{#if profile !== null}
+								<LinkMark gone={profile.gone !== null} />
+							{/if}
+						</span>
 						<span class="flex min-w-0 flex-1 flex-col">
 							<span class="flex items-center gap-1.5 font-medium">
 								<span class="truncate" translate="no">
@@ -143,30 +173,35 @@
 								{/if}
 							</span>
 							<span class="text-sm text-muted-foreground">
-								{#if last !== null}
-									{t("added.private.people.last", {
-										date: formatDate({
-											date: last,
-											preset: "monthDayYear",
-										}),
-									})}
-								{:else}
-									{t("added.private.history.none")}
-								{/if}
-							</span>
-							<span class="text-xs text-muted-foreground">
 								{[
-									meetings > 0
-										? t("added.private.people.meetings", {
-												count: meetings,
-											})
-										: "",
-									person.profileId === null
-										? t("added.private.people.notOnGrindr")
-										: "",
-								]
-									.filter((part) => part !== "")
-									.join(", ")}
+									last === null
+										? t("added.private.history.none")
+										: t("added.private.people.last", {
+												date: formatDate({
+													date: last,
+													preset: "monthDayYear",
+												}),
+											}),
+									...(meetings > 0
+										? [
+												t(
+													"added.private.people.meetings",
+													{ count: meetings },
+												),
+											]
+										: []),
+								].join(", ")}
+							</span>
+							<span
+								data-slot="person-link"
+								class={[
+									"truncate text-xs",
+									profile !== null && profile.gone === null
+										? "text-primary"
+										: "text-muted-foreground",
+								]}
+							>
+								{aboutLink(profile)}
 							</span>
 						</span>
 						{#if stars !== null}
