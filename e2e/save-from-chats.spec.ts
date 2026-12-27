@@ -79,3 +79,17 @@ test("saves from all chats, or only from some", async ({ page }) => {
 	});
 	await shot(page, "7-stopped");
 });
+
+test("offers it only in a chat in which he sent something", async ({
+	page,
+}) => {
+	const button = page.getByRole("button", { name: "Save from this chat" });
+	await page.goto(DEMO_CONVERSATION);
+	await expect(button).toBeVisible();
+	await page.goto("/chat/100009:123456000");
+	await expect(
+		page.locator('main:not([inert]) [data-slot="message"]').first(),
+	).toBeVisible();
+	await page.waitForTimeout(1000);
+	await expect(button).toHaveCount(0);
+});

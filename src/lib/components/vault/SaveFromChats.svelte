@@ -49,6 +49,8 @@
 		chats.filter(({ conversationId }) => !without.has(conversationId)),
 	);
 
+	const hasOld = $derived(chosen.some(({ old }) => old !== undefined));
+
 	const numbers = $derived({
 		chosen: formatInteger(chosen.length),
 		total: formatInteger(chats.length),
@@ -135,6 +137,7 @@
 									<UserAvatar
 										mediaHash={chat.photo}
 										profileId={chat.profileId}
+										saved={chat.old?.face}
 										class="size-12 shrink-0 overflow-hidden rounded-xl"
 									/>
 									<span class="flex min-w-0 flex-1 flex-col">
@@ -152,7 +155,9 @@
 											{formatDate({
 												date: chat.lastActivity,
 												preset: "monthDayYear",
-											})}
+											})}{chat.old?.account
+												? ` · ${chat.old.account}`
+												: ""}
 										</span>
 									</span>
 									<Checkbox
@@ -260,6 +265,7 @@
 					</div>
 					<p class="text-sm text-muted-foreground">
 						{t("added.vault.fromChats.note")}
+						{#if hasOld}{t("added.vault.fromChats.noteOld")}{/if}
 					</p>
 					<Button
 						size="lg"

@@ -1073,6 +1073,7 @@ export interface Messages {
 	"added.vault.fromChats.kind.videos": undefined;
 	"added.vault.fromChats.noChats": undefined;
 	"added.vault.fromChats.note": undefined;
+	"added.vault.fromChats.noteOld": undefined;
 	"added.vault.fromChats.nothing": undefined;
 	"added.vault.fromChats.result.albums": undefined;
 	"added.vault.fromChats.result.failed": undefined;
