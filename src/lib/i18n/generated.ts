@@ -393,6 +393,7 @@ export interface Messages {
 	"added.keptChat.read": undefined;
 	"added.keptChat.subtitle": undefined;
 	"added.moods.active": undefined;
+	"added.moods.added": undefined;
 	"added.moods.change": undefined;
 	"added.moods.changing": undefined;
 	"added.moods.delete": undefined;
@@ -415,6 +416,7 @@ export interface Messages {
 	"added.moods.name": undefined;
 	"added.moods.namePlaceholder": undefined;
 	"added.moods.new": undefined;
+	"added.moods.noProfileName": undefined;
 	"added.moods.now": { name: string };
 	"added.moods.onlyYou": undefined;
 	"added.moods.photos": { count: number };
@@ -422,6 +424,8 @@ export interface Messages {
 	"added.moods.photosHint": undefined;
 	"added.moods.photosTitle": undefined;
 	"added.moods.preview": undefined;
+	"added.moods.profileName": undefined;
+	"added.moods.profileNameField": undefined;
 	"added.moods.result.back": undefined;
 	"added.moods.result.gone": { count: number };
 	"added.moods.result.inReview": { count: number };
@@ -447,7 +451,7 @@ export interface Messages {
 	"added.moods.whole.bring": undefined;
 	"added.moods.whole.description": undefined;
 	"added.moods.whole.elsewhere": undefined;
-	"added.moods.whole.name": undefined;
+	"added.moods.whole.nameHint": undefined;
 	"added.moods.whole.replace": undefined;
 	"added.moods.whole.save": undefined;
 	"added.moods.whole.saved": undefined;

@@ -132,7 +132,9 @@
 						.filter((hash) => !removed.includes(hash)),
 				},
 			});
-			toast.success(t("added.moods.saved"));
+			toast.success(
+				t(saved === null ? "added.moods.added" : "added.moods.saved"),
+			);
 		}, t("added.moods.saveFailed"));
 
 	const remove = () =>
@@ -173,7 +175,7 @@
 		</ProfileFormSection>
 		<ProfileFormSection title={t("settings.profile.sections.about")}>
 			<TextField
-				label={t("settings.profile.fields.displayName")}
+				label={t("added.moods.profileNameField")}
 				bind:value={form.displayName}
 				maxLength={fieldLimits.displayName}
 				placeholder={t("settings.profile.placeholders.displayName")}
