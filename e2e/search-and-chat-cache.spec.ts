@@ -116,7 +116,7 @@ test("pauses, clears, and switches off", async ({ page }) => {
 	await expect(progress).toContainText("Paused");
 	await expect(progress).toContainText("0 chats found");
 
-	await page.getByRole("switch").click();
+	await page.getByRole("switch").first().click();
 	await expect(progress).toContainText("Off");
 	await shot(page, "cache-4-off");
 });
@@ -146,4 +146,37 @@ test.describe("on a tablet", () => {
 		).toBeVisible();
 		await shot(page, "search-5-tablet");
 	});
+});
+
+test("finds messages by their date, also without a word", async ({ page }) => {
+	test.setTimeout(180_000);
+	await openInbox(page);
+	await openChatCacheScreen(page);
+	await expect(
+		page.locator('[data-slot="chat-cache-progress"]'),
+	).toContainText("All Chats Cached", { timeout: CACHED_MS });
+	await page.goto("/chat");
+	await searchButton(page).click();
+	await page.getByRole("tab", { name: /Messages/ }).click();
+	await expect(page.getByText(/or choose a date/)).toBeVisible();
+	await page.getByRole("button", { name: "Any date" }).click();
+	const dialog = page.getByRole("dialog");
+	await expect(dialog.getByText("Last 7 days")).toBeVisible();
+	await page.waitForTimeout(500);
+	await shot(page, "date-1-choose");
+	await dialog.getByRole("button", { name: "Last 12 months" }).click();
+	const hit = page.locator('[data-slot="message-hit"]');
+	await expect(hit.first()).toBeVisible({ timeout: 30_000 });
+	const inAYear = await hit.count();
+	await page.waitForTimeout(500);
+	await shot(page, "date-2-year");
+
+	await page.locator('[data-slot="period-picker"] button').first().click();
+	await dialog.getByLabel("To", { exact: true }).fill("2001-01-02");
+	await dialog.getByLabel("From", { exact: true }).fill("2001-01-01");
+	await dialog.getByRole("button", { name: "Show messages" }).click();
+	await expect(hit).toHaveCount(0);
+	await page.getByRole("button", { name: "Any date" }).click();
+	await expect(page.getByText(/or choose a date/)).toBeVisible();
+	expect(inAYear).toBeGreaterThan(5);
 });

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { albumExpirationSchema } from "#lib/model/messaging/albums.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 import {
 	groupItems,
@@ -7,7 +8,7 @@ import {
 	type VaultGroup,
 	type VaultItem,
 } from "./model";
-import { keepableAlbum } from "./sources";
+import { albumLimit, keepableAlbum } from "./sources";
 import type { VaultStore } from "./store";
 import { VaultState } from "./vault-state.svelte";
 
@@ -49,6 +50,7 @@ beforeEach(() => {
 		remove: vi.fn(() => Promise.resolve()),
 		startOver: vi.fn(),
 		letOut: vi.fn(),
+		savePhoto: vi.fn(),
 	};
 });
 
@@ -90,6 +92,20 @@ describe("the photo vault", () => {
 		expect(state.items).toEqual([]);
 	});
 
+	it("finishes a save behind a locked screen, then forgets the key", async () => {
+		const state: VaultState = vault(() => {
+			state.lock({ finish: true });
+			expect(store.lock).not.toHaveBeenCalled();
+			return Promise.resolve();
+		});
+		expect(await state.keep(group, [source("a"), source("b")])).toEqual({
+			...{ saved: 2, failed: 0 },
+		});
+		expect(state.open).toBe(false);
+		expect(state.items).toEqual([]);
+		expect(store.lock).toHaveBeenCalledOnce();
+	});
+
 	it("saves nothing when Face ID says no", async () => {
 		vi.mocked(store.open).mockRejectedValue(new Error("no"));
 		await expect(vault().keep(group, [source("a")])).rejects.toThrow();
@@ -111,9 +127,10 @@ describe("the photo vault", () => {
 
 describe("keeping an album from a chat", () => {
 	const peer = { profileId: 5, name: "Marco" };
+	const in20Hours = Date.now() + 20 * 3_600_000;
 	const album = (body = {}, type = "Album") =>
 		({
-			...{ type, senderId: 5, unsent: false },
+			...{ type, senderId: 5, unsent: false, timestamp: Date.now() },
 			body: {
 				...{ albumId: 7, ownerProfileId: 5, isViewable: true },
 				...{ expiresAt: null, viewableUntil: null },
@@ -128,10 +145,76 @@ describe("keeping an album from a chat", () => {
 		});
 	});
 
+	it("goes by what he chose when Grindr sends dates with it", () => {
+		const dates = { expiresAt: 5, viewableUntil: 9 };
+		expect(keepableAlbum({ message: album(dates), peer })).not.toBeNull();
+		const once = album({ ...dates, expirationType: "ONCE" });
+		expect(keepableAlbum({ message: once, peer })).toBeNull();
+	});
+
+	it("takes a date for a limit only when he could have chosen it", () => {
+		const HOUR = 3_600_000;
+		const shared = 1_000 * HOUR;
+		const limit = ({ until, now }: { until: number; now: number }) =>
+			albumLimit(
+				{
+					...{ type: "Album", timestamp: shared },
+					body: { expiresAt: null, viewableUntil: shared + until },
+				} as unknown as Parameters<typeof albumLimit>[0],
+				shared + now,
+			);
+		expect(limit({ until: 24 * HOUR, now: HOUR })).toBe("DATE");
+		expect(limit({ until: HOUR / 6, now: 0 })).toBe("DATE");
+		expect(limit({ until: 48 * HOUR, now: HOUR })).toBe("INDEFINITE");
+		expect(limit({ until: 24 * HOUR, now: 30 * HOUR })).toBe("INDEFINITE");
+	});
+
+	it("is not misled by a date that moves along with the clock", () => {
+		const MINUTE = 60_000;
+		const shared = 1_000_000 * MINUTE;
+		const limit = (now: number, until = now + 10) =>
+			albumLimit(
+				{
+					...{ type: "Album", timestamp: shared },
+					body: {
+						expiresAt: null,
+						viewableUntil: shared + until * MINUTE,
+					},
+				} as unknown as Parameters<typeof albumLimit>[0],
+				shared + now * MINUTE,
+			);
+		expect(limit(250)).toBe("INDEFINITE");
+		expect(limit(266)).toBe("INDEFINITE");
+		// Looked at a while after the chat was loaded.
+		expect(limit(265, 260)).toBe("INDEFINITE");
+		// These could be what he chose.
+		expect([limit(0), limit(50), limit(5, 10)]).toEqual([
+			...["DATE", "DATE", "DATE"],
+		]);
+		expect(limit(24 * 60 - 10)).toBe("DATE");
+		expect(limit(60, 600)).toBe("DATE");
+	});
+
+	it("understands the limit as a number too", () => {
+		const read = (expirationType: unknown) =>
+			albumExpirationSchema.parse({ expiresAt: null, expirationType })
+				.expirationType;
+		expect([0, 1, 4].map(read)).toEqual(["INDEFINITE", "ONCE", "ONE_DAY"]);
+		expect(read("ONE_HOUR")).toBe("ONE_HOUR");
+		expect(read(9)).toBeNull();
+	});
+
 	it.each([
 		["to be seen once", album({ expirationType: "ONCE" })],
 		["for a day", album({ expirationType: "ONE_DAY" })],
-		["until a time", album({ expiresAt: 5 })],
+		["until a time", album({ expirationType: null, expiresAt: in20Hours })],
+		[
+			"until a time far away, but named as expiring",
+			album(
+				{ expirationType: null, expiresAt: in20Hours * 2 },
+				"ExpiringAlbumV2",
+			),
+		],
 		[
 			"with an unknown limit",
 			album({ expirationType: null }, "ExpiringAlbumV2"),

@@ -6,6 +6,7 @@ import {
 	unshareAlbum,
 } from "#lib/api/messaging/albums.ts";
 import { albumShares } from "#lib/chat/album-shares.svelte.ts";
+import type { AlbumExpirationType } from "#lib/model/messaging/albums.ts";
 import { Generation } from "#lib/util/generation.ts";
 
 export class AlbumShareActions {
@@ -38,16 +39,23 @@ export class AlbumShareActions {
 		albumId,
 		profileId,
 		shared,
+		limit = "INDEFINITE",
 	}: {
 		albumId: number;
 		profileId: number;
 		shared: boolean;
+		/** How long he can open it. */
+		limit?: AlbumExpirationType;
 	}): Promise<void> {
 		const wasShared =
 			albumShares.isSharedWith({ albumId, profileId }) ?? false;
 		albumShares.set({ albumId, profileId, shared });
 		try {
-			if (shared) await shareAlbum({ albumId, profileIds: [profileId] });
+			if (shared)
+				await shareAlbum({
+					...{ albumId, profileIds: [profileId] },
+					expirationType: limit,
+				});
 			else await unshareAlbum({ albumId, profileIds: [profileId] });
 		} catch (err) {
 			albumShares.set({ albumId, profileId, shared: wasShared });

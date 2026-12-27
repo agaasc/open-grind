@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import LocationGate from "#lib/components/location-chooser/LocationGate.svelte";
 	import { registerGhostFixup } from "#lib/components/navigation/stack/screen-root.ts";
@@ -6,6 +7,8 @@
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { cityFilter } from "#lib/cities/cities.svelte.ts";
+	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
@@ -16,9 +19,12 @@
 	let gridContainer: HTMLElement | null = $state(null);
 	let grid: ReturnType<typeof Grid> | undefined = $state();
 
-	/** -1 while a history filter leaves people out: their places differ. */
+	/** -1 while one of our filters leaves people out: their places differ. */
 	const indexInGrid = (profileId: number) =>
-		privateHistory.open && filtersHistory(privateHistory.gridFilter)
+		textsFilter.grid !== null ||
+		cityFilter.grid !== null ||
+		preferencesSnapshot().gridDistance ||
+		(privateHistory.open && filtersHistory(privateHistory.gridFilter))
 			? -1
 			: gridState.indexInProfiles(profileId);
 

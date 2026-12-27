@@ -39,7 +39,16 @@ async function installAccounts(page: Page) {
 					);
 					return Promise.resolve(null);
 				}
+				case "push_helper_state":
+					return Promise.resolve({
+						state: sessionStorage.getItem("helper") ?? "paired",
+					});
+				case "push_helper_turn_on":
+					sessionStorage.setItem("helper", "paired");
+					return Promise.resolve({ state: "paired" });
 				case "switch_account":
+					sessionStorage.setItem("helper", "off");
+				// falls through
 				case "set_account_aside":
 					sessionStorage.setItem(
 						"calls",
@@ -96,7 +105,16 @@ test("switches, removes, and adds accounts", async ({ page }) => {
 		.poll(() => page.evaluate(() => sessionStorage.getItem("calls")))
 		.toContain('"switch_account",{"profileId":42');
 	await page.waitForURL("**/");
+	const ask = page.locator('[data-slot="ask-fast-mode"]');
+	await expect(ask).toContainText("Notifications for this account?");
+	await shot(page, "3-notifications");
+	await ask.getByRole("button", { name: "Turn on" }).click();
+	await expect(
+		page.getByText("Delivered by Open Grind Notifications"),
+	).toBeVisible();
+	await page.reload();
 	await expect(
 		page.getByRole("link", { name: "Me", exact: true }),
 	).toBeVisible();
+	await expect(ask).toHaveCount(0);
 });

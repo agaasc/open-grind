@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ImageSquareIcon from "phosphor-svelte/lib/ImageSquareIcon";
 	import ShareIcon from "phosphor-svelte/lib/ExportIcon";
+	import UserIcon from "phosphor-svelte/lib/UserIcon";
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
 	import { toast } from "svelte-sonner";
 
@@ -15,11 +16,14 @@
 
 	let {
 		ids,
+		onprofile,
 		ondone = () => {},
 		class: className,
 	}: {
 		/** Which ones, asked for when a button is tapped. */
 		ids: () => string[];
+		/** Opens the profile they came from. */
+		onprofile?: () => void;
 		ondone?: () => void;
 		class?: import("svelte/elements").ClassValue;
 	} = $props();
@@ -61,7 +65,17 @@
 
 <div class={className} data-slot="vault-actions">
 	{#if asking === null}
-		<div class="grid grid-cols-3 gap-1">
+		<div class="grid auto-cols-fr grid-flow-col gap-1">
+			{#if onprofile}
+				<Button
+					variant="ghost"
+					class="h-auto flex-col gap-1.5 py-2.5"
+					onclick={onprofile}
+				>
+					<UserIcon class="size-6" />
+					{t("added.vault.profile")}
+				</Button>
+			{/if}
 			<Button
 				variant="ghost"
 				class="h-auto flex-col gap-1.5 py-2.5"

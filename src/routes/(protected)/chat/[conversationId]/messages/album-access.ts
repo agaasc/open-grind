@@ -1,7 +1,13 @@
 import { albumShares } from "#lib/chat/album-shares.svelte.ts";
+import type { AlbumExpirationType } from "#lib/model/messaging/albums.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
 
-type AlbumAccess = { albumId: number; shared: boolean };
+type AlbumAccess = {
+	albumId: number;
+	shared: boolean;
+	/** How it was shared, so that sharing it again never gives more. */
+	limit: AlbumExpirationType;
+};
 
 /** Whether the other person can open the album that this message of ours shared. */
 export function albumAccessOf({
@@ -21,7 +27,8 @@ export function albumAccessOf({
 		default:
 			return null;
 	}
-	const { albumId, ownerProfileId, isViewable } = message.body;
+	const { albumId, ownerProfileId, isViewable, expirationType } =
+		message.body;
 	if (
 		message.unsent ||
 		peerProfileId === null ||
@@ -31,6 +38,9 @@ export function albumAccessOf({
 		return null;
 	return {
 		albumId,
+		limit:
+			expirationType ??
+			(message.type === "Album" ? "INDEFINITE" : "ONCE"),
 		shared:
 			albumShares.isSharedWith({ albumId, profileId: peerProfileId }) ??
 			isViewable,

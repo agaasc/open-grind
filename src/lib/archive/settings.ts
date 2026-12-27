@@ -5,16 +5,24 @@ import {
 	preferencesSnapshot,
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
+import { citiesSchema, mergeCities } from "#lib/cities/model.ts";
+import { mergePhones, phonesSchema } from "#lib/phones/model.ts";
+import { mergePhrases, phrasesSchema } from "#lib/phrases/model.ts";
+import { mergePlaces, placesSchema } from "#lib/places/model.ts";
 import { deepEqual } from "#lib/util/deep-equal.ts";
 
-/** Only what means the same on another device: no location, no push, no language. */
+/** Only what means the same on another device: not where he is, no push, no language. */
 const SHARED = [
 	"accentColor",
 	"backdropBlurQuality",
 	"chatCacheEnabled",
+	"cities",
 	"giphyConsent",
 	"hapticFeedback",
 	"moods",
+	"phones",
+	"phrases",
+	"places",
 	"revealMessageRead",
 	"revealProfileViews",
 	"showMatureContent",
@@ -64,7 +72,11 @@ export function stampChanges({
 	);
 }
 
-/** The later change wins, setting by setting. */
+/**
+ * The later change wins, setting by setting, for cities and phone
+ * numbers by person, for places by place
+ * and for saved messages one by one.
+ */
 export function mergeStamped(
 	ours: StampedSettings,
 	theirs: StampedSettings,
@@ -76,23 +88,88 @@ export function mergeStamped(
 			merged[key] = their;
 		}
 	}
+	const [our, their] = [ours.cities, theirs.cities];
+	if (our !== undefined && their !== undefined) {
+		const read = citiesSchema.catch({});
+		merged.cities = {
+			value: mergeCities(read.parse(our.value), read.parse(their.value)),
+			at: Math.max(our.at, their.at),
+		};
+	}
+	const [had, sent] = [ours.phones, theirs.phones];
+	if (had !== undefined && sent !== undefined) {
+		const read = phonesSchema.catch({});
+		merged.phones = {
+			value: mergePhones(read.parse(had.value), read.parse(sent.value)),
+			at: Math.max(had.at, sent.at),
+		};
+	}
+	const [mine, others] = [ours.phrases, theirs.phrases];
+	if (mine !== undefined && others !== undefined) {
+		const read = phrasesSchema.catch({ device: {}, copies: {} });
+		merged.phrases = {
+			value: mergePhrases(
+				read.parse(mine.value),
+				read.parse(others.value),
+			),
+			at: Math.max(mine.at, others.at),
+		};
+	}
+	const [here, there] = [ours.places, theirs.places];
+	if (here !== undefined && there !== undefined) {
+		const read = placesSchema.catch({});
+		merged.places = {
+			value: mergePlaces(read.parse(here.value), read.parse(there.value)),
+			at: Math.max(here.at, there.at),
+		};
+	}
 	return merged;
+}
+
+/**
+ * These are encrypted on this device, so this note, which is not, only has a
+ * number that changes with them.
+ */
+const SEALED = ["moods", "cities", "phones", "phrases", "places"] as const;
+
+function noted(settings: StampedSettings): StampedSettings {
+	const notes = { ...settings };
+	for (const key of SEALED) {
+		const setting = notes[key];
+		if (setting !== undefined && typeof setting.value !== "string")
+			notes[key] = { ...setting, value: fingerprint(setting.value) };
+	}
+	return notes;
+}
+
+function fingerprint(value: unknown): string {
+	const text = JSON.stringify(value) ?? "";
+	let [a, b] = [0x811c9dc5, 0x1000193];
+	for (let index = 0; index < text.length; index++) {
+		const code = text.charCodeAt(index);
+		a = Math.imul(a ^ code, 2654435761);
+		b = Math.imul(b ^ code, 1597334677);
+	}
+	return `${text.length}.${a >>> 0}.${b >>> 0}`;
 }
 
 function remember(settings: StampedSettings): void {
 	try {
-		localStorage.setItem(MEMORY, JSON.stringify(settings));
+		localStorage.setItem(MEMORY, JSON.stringify(noted(settings)));
 	} catch (error) {
 		console.error(error);
 	}
 }
 
 export function ownSettings(now = Date.now()): StampedSettings {
-	const settings = stampChanges({
-		current: preferencesSnapshot(),
-		seen: readStamped(localStorage.getItem(MEMORY)),
-		now,
-	});
+	const current = preferencesSnapshot();
+	const seen = readStamped(localStorage.getItem(MEMORY));
+	for (const key of SEALED) {
+		const known = seen[key];
+		if (known?.value === fingerprint(current[key]))
+			known.value = current[key];
+	}
+	const settings = stampChanges({ current, seen, now });
 	remember(settings);
 	return settings;
 }
@@ -122,3 +199,12 @@ export async function adoptSettings(
 	remember(accepted);
 	return accepted;
 }
+
+/** An older version noted the moods themselves. */
+function forgetNotedMoods(): void {
+	if (typeof localStorage === "undefined") return;
+	const seen = readStamped(localStorage.getItem(MEMORY));
+	if (seen.moods !== undefined && typeof seen.moods.value !== "string")
+		remember(seen);
+}
+forgetNotedMoods();

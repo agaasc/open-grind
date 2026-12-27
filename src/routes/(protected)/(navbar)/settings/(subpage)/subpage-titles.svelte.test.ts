@@ -5,7 +5,7 @@ import { createRawSnippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { currentPage } = vi.hoisted(() => ({
-	currentPage: { route: { id: "" } },
+	currentPage: { route: { id: "" }, url: new URL("http://localhost/") },
 }));
 
 vi.mock("$app/state", () => ({ page: currentPage }));
@@ -37,6 +37,7 @@ const TITLES: Record<string, string> = {
 	"/app/security": "Security",
 	"/app/discreet-icon": "Discreet App Icon",
 	"/app/chat-cache": "Chat Cache",
+	"/app/phone-numbers": "Phone Numbers",
 	"/app/color": "Color",
 	"/accounts": "Accounts",
 	"/vault": "Photo Vault",
@@ -44,9 +45,13 @@ const TITLES: Record<string, string> = {
 	"/vault/[groupId]": "Photo Vault",
 	"/moods": "Mood Board",
 	"/moods/[moodId]": "Edit Mood",
+	"/app/background": "Background",
 	"/app/backup": "Backup and Sync",
+	"/app/backup/chats": "Chats from Other Accounts",
+	"/app/backup/chats/[accountId]": "Chats from Other Accounts",
+	"/app/backup/chats/[accountId]/[chatId]": "Chats from Other Accounts",
 	"/app/backup/favorites": "Move Favorites",
-	"/app/backup/hookbook": "Import from Hookbook",
+	"/app/backup/hookbook": "Import into Hookup Journal",
 	"/app/private": "Private App Settings",
 	"/app/updates": "Updates",
 	"/app/credits": "Credits & Licenses",

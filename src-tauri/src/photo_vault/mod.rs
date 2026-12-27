@@ -194,10 +194,9 @@ pub async fn photo_vault_keep(
 	} else {
 		MediaFetcher::ImageLoader
 	};
-	let bytes =
-		crate::media::download(&app, &url, fetcher, MAX_BYTES as usize)
-			.await
-			.ok_or(Error::Failed)?;
+	let bytes = crate::media::download(&app, &url, fetcher, MAX_BYTES as usize)
+		.await
+		.ok_or(Error::Failed)?;
 	let size = bytes.len() as u64;
 	let ready = ready(&app, bytes.to_vec()).await?;
 	// Locked in the meantime: then nothing of it may stay either.
@@ -249,12 +248,10 @@ pub async fn photo_vault_remove(
 pub async fn photo_vault_start_over(app: AppHandle) -> Outcome<()> {
 	let files = files_of(&app)?;
 	let root = crate::app_data::data_dir(&app)?.join(DIR);
-	blocking(move || {
-		match own_secret(&files) {
-			Err(Error::KeyLost) => Ok(remove_any(&root)?),
-			Err(error) => Err(error),
-			Ok(_) => Err(Error::AlreadySetUp),
-		}
+	blocking(move || match own_secret(&files) {
+		Err(Error::KeyLost) => Ok(remove_any(&root)?),
+		Err(error) => Err(error),
+		Ok(_) => Err(Error::AlreadySetUp),
 	})
 	.await
 }
@@ -310,6 +307,20 @@ pub(crate) fn drop_leaving<R: Runtime>(app: &AppHandle<R>) {
 	}
 }
 
+fn write_copy(
+	dir: &std::path::Path,
+	number: usize,
+	bytes: &[u8],
+) -> Outcome<Copy> {
+	let kind = crate::private_history::media::content_type(bytes);
+	let path = dir.join(format!("photo-{number}.{}", extension(kind)));
+	fs::write(&path, bytes)?;
+	Ok(Copy {
+		path,
+		video: kind.starts_with("video/"),
+	})
+}
+
 fn unseal(files: &Files, dir: &PathBuf, ids: &[String]) -> Outcome<Vec<Copy>> {
 	let secret = opened()?;
 	remove_any(dir)?;
@@ -318,14 +329,7 @@ fn unseal(files: &Files, dir: &PathBuf, ids: &[String]) -> Outcome<Vec<Copy>> {
 		.enumerate()
 		.map(|(index, id)| {
 			let bytes = files.read_media(&secret, id).ok_or(Error::Failed)?;
-			let kind = crate::private_history::media::content_type(&bytes);
-			let name = format!("photo-{}.{}", index + 1, extension(kind));
-			let path = dir.join(name);
-			fs::write(&path, &bytes)?;
-			Ok(Copy {
-				path,
-				video: kind.starts_with("video/"),
-			})
+			write_copy(dir, index + 1, &bytes)
 		})
 		.collect()
 }
@@ -357,6 +361,42 @@ pub async fn photo_vault_let_out(
 		Err(error) => Err(error),
 	};
 	remove_any(&dir)?;
+	done
+}
+
+/// Fetches one photo or video from Grindr and hands it to the Photos app. The
+/// vault has no part in it, so it may stay locked.
+#[tauri::command]
+pub async fn photo_vault_save_photo(
+	app: AppHandle,
+	url: String,
+	video: bool,
+) -> Outcome<()> {
+	let fetcher = if video {
+		MediaFetcher::MediaPlayer
+	} else {
+		MediaFetcher::ImageLoader
+	};
+	let bytes = crate::media::download(&app, &url, fetcher, MAX_BYTES as usize)
+		.await
+		.ok_or(Error::Failed)?;
+	let dir = leaving(&app)?.join(uuid::Uuid::new_v4().to_string());
+	let written = {
+		let dir = dir.clone();
+		blocking(move || {
+			fs::create_dir_all(&dir)?;
+			write_copy(&dir, 1, &bytes)
+		})
+		.await
+	};
+	let done = match written {
+		#[cfg(target_os = "ios")]
+		Ok(copy) => ios::save_to_photos(vec![copy]).await,
+		#[cfg(not(target_os = "ios"))]
+		Ok(_) => Ok(()),
+		Err(error) => Err(error),
+	};
+	fs::remove_dir_all(&dir).ok();
 	done
 }
 

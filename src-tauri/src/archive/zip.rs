@@ -117,9 +117,8 @@ impl Zip {
 			.iter()
 			.find(|entry| {
 				let path = Path::new(&entry.name);
-				let in_dir = path
-					.parent()
-					.is_some_and(|parent| parent.ends_with(dir));
+				let in_dir =
+					path.parent().is_some_and(|parent| parent.ends_with(dir));
 				in_dir
 					&& path.file_stem().is_some_and(|name| {
 						name.to_string_lossy().eq_ignore_ascii_case(stem)

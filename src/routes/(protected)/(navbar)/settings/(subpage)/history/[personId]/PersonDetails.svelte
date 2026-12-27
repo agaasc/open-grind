@@ -10,7 +10,6 @@
 	import BodyDetails from "#lib/components/private-history/BodyDetails.svelte";
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
-	import PersonPhoto from "#lib/components/private-history/PersonPhoto.svelte";
 	import PrivateAlbum from "#lib/components/private-history/PrivateAlbum.svelte";
 	import Stars from "#lib/components/private-history/Stars.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
@@ -23,6 +22,8 @@
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import LinkProfile from "./LinkProfile.svelte";
+	import PersonPhone from "./PersonPhone.svelte";
+	import PersonPicture from "./PersonPicture.svelte";
 
 	const MAX_NAME = 100;
 	const MAX_LINE = 200;
@@ -98,12 +99,7 @@
 {#if person !== null}
 	<div class="flex flex-col gap-5">
 		<div class="flex items-center gap-4">
-			<PersonPhoto
-				name={person.name}
-				photo={person.photo}
-				own={person}
-				class="size-20"
-			/>
+			<PersonPicture {person} />
 			<div class="flex min-w-0 flex-col gap-1">
 				<h2 class="truncate text-xl font-semibold" translate="no">
 					{person.name || t("added.private.with.unnamed")}
@@ -188,10 +184,16 @@
 			maxLength={MAX_NAME}
 			bind:value={draft.name}
 		/>
-		<TextField
-			label={t("added.private.person.phone")}
-			maxLength={MAX_LINE}
-			bind:value={draft.phone}
+		<PersonPhone
+			{person}
+			onsave={(phone) =>
+				run(async () => {
+					await privateHistory.updatePerson({
+						id: personId,
+						details: { phone },
+					});
+					draft.phone = phone;
+				})}
 		/>
 		<TextField
 			label={t("added.private.person.address")}

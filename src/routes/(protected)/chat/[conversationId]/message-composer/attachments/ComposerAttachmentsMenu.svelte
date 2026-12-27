@@ -18,6 +18,8 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { decodeGeohash } from "#lib/model/geohash.ts";
 	import type { Coordinates } from "#lib/location/location-request.svelte.ts";
+	import type { AlbumExpirationType } from "#lib/model/messaging/albums.ts";
+	import AlbumLimitMenu from "./albums/AlbumLimitMenu.svelte";
 	import ComposerAlbumsTab from "./albums/ComposerAlbumsTab.svelte";
 	import ComposerLocationTab from "./location/ComposerLocationTab.svelte";
 	import ComposerMediaTab from "./media/ComposerMediaTab.svelte";
@@ -44,6 +46,7 @@
 	let tabs = $state<Partial<Record<Tab, SelectionTab | null>>>({});
 	let selections = $state<Partial<Record<Tab, TabSelection>>>({});
 	let expiring = $state(false);
+	let albumLimit = $state<AlbumExpirationType>("INDEFINITE");
 	let locationPin: Coordinates | undefined = $state();
 
 	const selection = $derived(selections[selectedTab]);
@@ -61,6 +64,7 @@
 		}
 		selections = {};
 		expiring = false;
+		albumLimit = "INDEFINITE";
 	});
 </script>
 
@@ -93,6 +97,7 @@
 			>
 				<ComposerAlbumsTab
 					bind:this={tabs.albums}
+					limit={albumLimit}
 					onSelectionChange={(albumSelection) =>
 						(selections.albums = albumSelection)}
 					onClose={() => (open = false)}
@@ -150,6 +155,8 @@
 							{t("chat.composer.attachments.expiring.off")}
 						{/if}
 					</Toggle>
+				{:else if selectedTab === "albums" && selection?.action === "share"}
+					<AlbumLimitMenu bind:limit={albumLimit} />
 				{/if}
 			{/snippet}
 		</MediaSheetActions>

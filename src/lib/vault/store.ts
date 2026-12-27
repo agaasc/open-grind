@@ -23,6 +23,8 @@ export type VaultStore = {
 	cover(enabled: boolean): Promise<void>;
 	/** Fetches one from Grindr and seals it. */
 	keep(options: { id: string; source: VaultSource }): Promise<KeptFile>;
+	/** Fetches one from Grindr, straight into the Photos app. */
+	savePhoto(source: { url: string; video: boolean }): Promise<void>;
 	write(item: VaultItem): Promise<void>;
 	remove(ids: string[]): Promise<void>;
 	startOver(): Promise<void>;
@@ -45,6 +47,7 @@ export const nativeVaultStore: VaultStore = {
 	cover: (enabled) => call("photo_vault_cover", { enabled }),
 	keep: async ({ id, source: { url, video } }) =>
 		keptSchema.parse(await call("photo_vault_keep", { id, url, video })),
+	savePhoto: (source) => call("photo_vault_save_photo", source),
 	write: (item) =>
 		call("photo_vault_write", {
 			record: recordOf(item.id),

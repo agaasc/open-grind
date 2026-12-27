@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from "svelte";
+	import { onMount, tick } from "svelte";
 	import { toast } from "svelte-sonner";
 
 	import { ProfileOutOfReachError } from "#lib/api/api-error.ts";
@@ -25,8 +25,9 @@
 	} from "../conversation-state.svelte";
 	import { AlbumShareActions } from "../message-composer/attachments/albums/album-share-actions.svelte";
 	import { processMessages } from "../messages";
-	import { keepReceivedAlbum } from "#lib/vault/keep-album.ts";
-	import { keepableAlbum } from "#lib/vault/sources.ts";
+	import { vaultKnown } from "#lib/vault/known.svelte.ts";
+	import { savingOf } from "#lib/vault/saving.ts";
+	import type { AlbumExpirationType } from "#lib/model/messaging/albums.ts";
 	import { albumAccessOf } from "./album-access";
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
@@ -68,6 +69,8 @@
 		followScroll: "last-visible",
 		consumeAtEdge: ["left", "right"],
 	});
+
+	onMount(() => void vaultKnown.load());
 
 	$effect(() => {
 		roving.activeKey ??= messageIds.at(-1) ?? null;
@@ -137,15 +140,19 @@
 	async function setAlbumShared({
 		albumId,
 		shared,
+		limit,
 	}: {
 		albumId: number;
 		shared: boolean;
+		limit?: AlbumExpirationType;
 	}) {
 		const { profile } = conversationState;
 		if (!profile) return;
 		const { profileId, name } = profile;
 		try {
-			await albumShareActions.update({ albumId, profileId, shared });
+			await albumShareActions.update({
+				...{ albumId, profileId, shared, limit },
+			});
 		} catch (error) {
 			console.error(error);
 			showErrorToast({
@@ -212,8 +219,12 @@
 					peerProfileId: conversationState.profile?.profileId ?? null,
 				})
 			: null}
-		{@const keepable = delivered
-			? keepableAlbum({ message, peer: conversationState.profile })
+		{@const saving = delivered
+			? savingOf({
+					message,
+					peer: conversationState.profile,
+					ourProfileId: conversationState.ourProfileId,
+				})
 			: null}
 		<Message
 			{message}
@@ -275,11 +286,10 @@
 						void setAlbumShared({
 							albumId: album.albumId,
 							shared: true,
+							limit: album.limit,
 						})
 				: undefined}
-			onKeep={keepable
-				? () => void keepReceivedAlbum(keepable)
-				: undefined}
+			{saving}
 			onRetry={conversationState.resendable(message.messageId)}
 			onCopyError={message.status === "error"
 				? () => void promptCopyError(message.sendError).catch(() => {})

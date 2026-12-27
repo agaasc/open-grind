@@ -8,6 +8,7 @@ pub(super) const ARCHIVE_SEED: &str = "archive-seed";
 pub(super) const OTHER_ACCOUNTS: &str = "other-accounts";
 #[cfg(not(target_os = "ios"))]
 pub(super) const PHOTO_VAULT_KEY: &str = "photo-vault-key";
+pub(super) const OLD_CHATS_KEY: &str = "old-chats-key";
 pub(super) const LOCAL_LIST_KEY: &str = "local-list-key";
 
 use crate::api::auth::accounts::OtherAccount;
@@ -346,6 +347,19 @@ impl PhotoVaultKeyStorage {
 
 	pub fn save(secret: &[u8]) -> Result<(), AppError> {
 		save_secret(PHOTO_VAULT_KEY, secret)
+	}
+}
+
+/// For the chats of other accounts that were brought here to read.
+pub struct OldChatsKeyStorage;
+
+impl OldChatsKeyStorage {
+	pub fn load() -> Result<Option<Vec<u8>>, AppError> {
+		load_secret(OLD_CHATS_KEY)
+	}
+
+	pub fn save(key: &[u8]) -> Result<(), AppError> {
+		save_secret(OLD_CHATS_KEY, key)
 	}
 }
 

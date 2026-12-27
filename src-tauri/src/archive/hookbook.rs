@@ -189,8 +189,7 @@ fn links(
 	};
 	let mut rows = connection
 		.prepare(&format!("SELECT \"{of}\", \"{to}\" FROM \"{table}\""))?;
-	let pairs =
-		rows.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+	let pairs = rows.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
 	for pair in pairs {
 		let (of, to) = pair?;
 		links.entry(of).or_default().push(to);
@@ -315,7 +314,8 @@ fn read_database(connection: &Connection, zip: &Zip) -> Outcome<Hookbook> {
 				note,
 				archived: row
 					.get::<_, Option<i64>>("ZISARCHIVED")?
-					.unwrap_or(0) != 0,
+					.unwrap_or(0)
+					!= 0,
 				added_at: time(row, "ZDATEADDED"),
 				assets,
 			},
@@ -346,8 +346,7 @@ fn read_database(connection: &Connection, zip: &Zip) -> Outcome<Hookbook> {
 			}
 		}
 		let own_place = text(row, "OWNPLACE");
-		let party: i64 =
-			row.get::<_, Option<i64>>("ZPARTYSIZE")?.unwrap_or(1);
+		let party: i64 = row.get::<_, Option<i64>>("ZPARTYSIZE")?.unwrap_or(1);
 		let ids: Vec<String> = there
 			.iter()
 			.filter_map(|key| Some(partners.get(key)?.id.clone()))
@@ -427,11 +426,20 @@ mod tests {
 		let path = dir.join("export.hookbookarchive");
 		let database = fs::read(database).unwrap();
 		let zip = zipped(&[
-			("X/backup.json", b"{\"omittedAvatarCount\":2,\"omittedMediaCount\":1}"),
+			(
+				"X/backup.json",
+				b"{\"omittedAvatarCount\":2,\"omittedMediaCount\":1}",
+			),
 			("X/CoreData/HookBookDatabase.sqlite", &database),
 			("X/Assets/Avatars/avatar-1.jpg", b"\xFF\xD8face"),
-			("X/Assets/Media/00000000-0000-0000-0000-0000000000b5.mov", b"video"),
-			("X/Assets/Media/00000000-0000-0000-0000-0000000000B6.jpg", b"\xFF\xD8two"),
+			(
+				"X/Assets/Media/00000000-0000-0000-0000-0000000000b5.mov",
+				b"video",
+			),
+			(
+				"X/Assets/Media/00000000-0000-0000-0000-0000000000B6.jpg",
+				b"\xFF\xD8two",
+			),
 		]);
 		fs::write(&path, zip).unwrap();
 		path

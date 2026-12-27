@@ -9,6 +9,8 @@
 	import UsersThreeIcon from "phosphor-svelte/lib/UsersThreeIcon";
 
 	import { childSafetyReportShown } from "#lib/components/report/child-safety.ts";
+	import ProfileCity from "#lib/components/cities/ProfileCity.svelte";
+	import ProfilePhone from "#lib/components/phones/ProfilePhone.svelte";
 	import ChildSafetyReportButton from "#lib/components/report/ChildSafetyReportButton.svelte";
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
 	import { t } from "#lib/i18n/index.ts";
@@ -114,6 +116,10 @@
 				{/if}
 				<Height {height} {weight} {bodyType} />
 			</div>
+		{/if}
+		{#if !ourProfile}
+			<ProfileCity {profile} />
+			<ProfilePhone {profile} ourProfileId={profileState.ourProfileId} />
 		{/if}
 		{#if !ourProfile && childSafetyReportShown()}
 			<ChildSafetyReportButton

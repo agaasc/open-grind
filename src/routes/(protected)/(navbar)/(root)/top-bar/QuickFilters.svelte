@@ -2,12 +2,25 @@
 	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
 
 	import { genderFilterFlag } from "#lib/api/feature-flags-state.svelte.ts";
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import AgeQuickFilter from "#lib/components/filters/age/AgeQuickFilter.svelte";
 	import PositionQuickFilter from "#lib/components/filters/position/PositionQuickFilter.svelte";
+	import { cityFilter } from "#lib/cities/cities.svelte.ts";
+	import CityChip from "#lib/components/cities/CityChip.svelte";
+	import CityQuickFilter from "#lib/components/cities/CityQuickFilter.svelte";
+	import { textsChoices } from "#lib/chat/texts-filter.ts";
+	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
+	import TextsQuickFilter from "#lib/components/filters/TextsQuickFilter.svelte";
 	import HistoryQuickFilter from "#lib/components/private-history/HistoryQuickFilter.svelte";
+	import {
+		closestMaxDistanceStep,
+		maxDistanceLabel,
+	} from "#lib/components/filters/distance/distance-steps.ts";
+	import GridDistanceQuickFilter from "#lib/components/filters/distance/GridDistanceQuickFilter.svelte";
 	import { quickFilterChips } from "#lib/components/filters/quick-filter-chips.svelte.ts";
 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
 	import QuickFilterToggle from "#lib/components/filters/QuickFilterToggle.svelte";
+	import { setGridDistance } from "#lib/grid/grid-distance.ts";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
@@ -21,6 +34,11 @@
 
 	const chips = quickFilterChips();
 
+	let distanceOpen = $state(false);
+	const units = $derived(preferencesSnapshot().units);
+	const distance = $derived(preferencesSnapshot().gridDistance ?? null);
+	let cityOpen = $state(false);
+	let textsOpen = $state(false);
 	let historyOpen = $state(false);
 
 	const filters = $derived(gridState.filters.current);
@@ -42,6 +60,51 @@
 >
 	<SlidersHorizontalIcon />
 </QuickFilterButton>
+<QuickFilterButton
+	active={distance !== null}
+	drawerOpen={distanceOpen}
+	onclick={() => (distanceOpen = true)}
+	{@attach chips.chip("distance")}
+>
+	{distance === null
+		? t("common.filters.distance.label")
+		: maxDistanceLabel({
+				step: closestMaxDistanceStep({ ...distance, units }),
+				units,
+			})}
+</QuickFilterButton>
+<GridDistanceQuickFilter
+	bind:open={distanceOpen}
+	limit={distance}
+	onapply={(limit) => void setGridDistance(limit)}
+/>
+<QuickFilterButton
+	active={textsFilter.grid !== null}
+	drawerOpen={textsOpen}
+	onclick={() => (textsOpen = true)}
+	{@attach chips.chip("texts")}
+>
+	{t("added.textsFilter.title")}
+</QuickFilterButton>
+<TextsQuickFilter
+	bind:open={textsOpen}
+	choices={textsChoices}
+	choice={textsFilter.grid}
+	onapply={(choice) => (textsFilter.grid = choice)}
+/>
+<QuickFilterButton
+	active={cityFilter.grid !== null}
+	drawerOpen={cityOpen}
+	onclick={() => (cityOpen = true)}
+	{@attach chips.chip("city")}
+>
+	<CityChip choice={cityFilter.grid} />
+</QuickFilterButton>
+<CityQuickFilter
+	bind:open={cityOpen}
+	choice={cityFilter.grid}
+	onapply={(choice) => (cityFilter.grid = choice)}
+/>
 {#if privateHistory.open}
 	<QuickFilterButton
 		active={filtersHistory(privateHistory.gridFilter)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from "svelte";
 	import ImagesIcon from "phosphor-svelte/lib/ImagesIcon";
 	import VideoIcon from "phosphor-svelte/lib/VideoIcon";
 	import type { Snippet } from "svelte";
@@ -12,6 +13,13 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import { stableSignedUrl } from "#lib/util/signed-url.ts";
+	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
+	import {
+		canSave,
+		inVault,
+		type NoSaving,
+		type Saving,
+	} from "#lib/vault/saving.ts";
 	import {
 		type AlbumSlide,
 		loadAlbumSlides,
@@ -32,7 +40,7 @@
 		onexpired,
 		onreply,
 		onreact,
-		onkeep,
+		saving,
 		children,
 	}: {
 		albumId: number;
@@ -47,8 +55,7 @@
 		attach?: Attachment<HTMLElement>;
 		onexpired?: () => Promise<void>;
 		onreact?: (slide: AlbumSlide) => void;
-		/** Without a slide it is the whole album. */
-		onkeep?: (slide?: AlbumSlide) => void;
+		saving?: Saving | NoSaving;
 		onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 		children?: Snippet;
 	} = $props();
@@ -59,6 +66,9 @@
 		| { status: "open"; slides: AlbumSlide[] };
 
 	let preview = $state<PreviewState>({ status: "idle" });
+	const kept = $derived(
+		saving !== undefined && canSave(saving) && inVault(saving),
+	);
 	const covered = $derived(!ourAlbum && matureContentCovered());
 	const accessibleLabel = $derived(
 		label ?? t("media.album.preview.a11y.open"),
@@ -109,7 +119,10 @@
 			slides,
 			onreply,
 			onreact,
-			onkeep,
+			// It changes with every message, which must not close the album.
+			saving: untrack(() => saving === undefined)
+				? undefined
+				: () => saving ?? "UNKNOWN",
 			signal: controller.signal,
 			onClosed: () => (preview = { status: "idle" }),
 		}).catch((error: unknown) => {
@@ -126,6 +139,15 @@
 </script>
 
 {#snippet content()}
+	{#if kept}
+		<span
+			class="absolute end-2 top-2 z-1 rounded-full bg-card p-1.5"
+			data-slot="in-vault"
+		>
+			<VaultIcon weight="fill" class="size-4 text-primary" />
+			<span class="sr-only">{t("added.vault.save.kept")}</span>
+		</span>
+	{/if}
 	<MediaImage
 		src={proxyMediaUrl(shownCoverUrl)}
 		onload={() => (loadedCoverUrl = shownCoverUrl)}

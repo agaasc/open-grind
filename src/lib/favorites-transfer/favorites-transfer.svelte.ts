@@ -8,6 +8,7 @@ import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 import { nativeArchive } from "#lib/archive/native.ts";
 import { getGrid } from "#lib/grid/grid.ts";
 import { gridState } from "#lib/grid/grid-state.svelte.ts";
+import { mayWork } from "#lib/keep-alive/allowed.ts";
 import { transferSchema } from "./model";
 import { FavoritesTransfer } from "./transfer-state.svelte";
 
@@ -80,7 +81,7 @@ export function continueFavoritesTransfer(ourProfileId: number): () => void {
 	const step = async () => {
 		try {
 			await favoritesTransfer.load();
-			if (document.visibilityState === "visible") {
+			if (mayWork()) {
 				await favoritesTransfer.step({
 					ourProfileId,
 					nearby: new Set(gridState.profiles.map(({ id }) => id)),

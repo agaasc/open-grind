@@ -135,12 +135,20 @@ impl Files {
 		self.media(secret, id).0.is_file()
 	}
 
-	pub(crate) fn read_media(&self, secret: &Secret, id: &str) -> Option<Bytes> {
+	pub(crate) fn read_media(
+		&self,
+		secret: &Secret,
+		id: &str,
+	) -> Option<Bytes> {
 		let (path, name) = self.media(secret, id);
 		open(&secret.key(), &name, &fs::read(path).ok()?).map(Bytes::from)
 	}
 
-	pub(crate) fn remove_media(&self, secret: &Secret, id: &str) -> io::Result<()> {
+	pub(crate) fn remove_media(
+		&self,
+		secret: &Secret,
+		id: &str,
+	) -> io::Result<()> {
 		remove_any(&self.media(secret, &format!("{id}{SMALL}")).0)?;
 		remove_any(&self.media(secret, id).0)
 	}
@@ -236,8 +244,12 @@ mod tests {
 	#[test]
 	fn media_comes_back_and_goes_with_its_small_copy() {
 		let (_dir, files) = files();
-		files.write_media(&secret(1), "a", b"\xFF\xD8photo").unwrap();
-		files.write_media(&secret(1), "a.small", b"\xFF\xD8").unwrap();
+		files
+			.write_media(&secret(1), "a", b"\xFF\xD8photo")
+			.unwrap();
+		files
+			.write_media(&secret(1), "a.small", b"\xFF\xD8")
+			.unwrap();
 		let read = files.read_media(&secret(1), "a").unwrap();
 		assert_eq!(read.as_ref(), b"\xFF\xD8photo");
 		assert!(files.read_media(&secret(2), "a").is_none());
@@ -248,7 +260,9 @@ mod tests {
 	#[test]
 	fn media_is_not_readable_on_disk() {
 		let (_dir, files) = files();
-		files.write_media(&secret(1), "a", b"\xFF\xD8photo").unwrap();
+		files
+			.write_media(&secret(1), "a", b"\xFF\xD8photo")
+			.unwrap();
 		let [path] = &entries(&files.root.join(MEDIA)).unwrap()[..] else {
 			panic!("one file");
 		};

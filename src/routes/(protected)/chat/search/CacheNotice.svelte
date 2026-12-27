@@ -10,6 +10,7 @@
 	const notices: Record<Exclude<ChatCachePhase, "done">, PlainMessageKey> = {
 		opening: "added.search.cache.opening",
 		finding: "added.search.cache.finding",
+		profiles: "added.search.cache.caching",
 		caching: "added.search.cache.caching",
 		waiting: "added.search.cache.waiting",
 		paused: "added.search.cache.paused",

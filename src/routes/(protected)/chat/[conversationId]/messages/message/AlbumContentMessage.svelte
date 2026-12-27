@@ -46,6 +46,7 @@
 			attach={singleClick}
 			onreact={album.canReply ? album.react : undefined}
 			onreply={album.canReply ? album.reply : undefined}
+			saving={album.saving}
 		/>
 	{:else}
 		<div

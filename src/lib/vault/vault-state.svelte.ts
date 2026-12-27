@@ -1,3 +1,4 @@
+import type { VaultKnown } from "./known.svelte";
 import {
 	type FilledGroup,
 	groupItems,
@@ -29,17 +30,24 @@ export class VaultState {
 	readonly groups: FilledGroup[] = $derived(groupItems(this.items));
 	readonly #store: VaultStore;
 	readonly #wait: () => Promise<void>;
+	readonly #known: Pick<VaultKnown, "add" | "replace"> | undefined;
 	#busy = false;
+	/** Locked for the eyes, but still saving what was started. */
+	#finishing = false;
 
 	constructor({
 		store,
 		wait = () => new Promise((resolve) => setTimeout(resolve, BETWEEN_MS)),
+		known,
 	}: {
 		store: VaultStore;
 		wait?: () => Promise<void>;
+		/** Told of every change, to know the content while it is locked. */
+		known?: Pick<VaultKnown, "add" | "replace">;
 	}) {
 		this.#store = store;
 		this.#wait = wait;
+		this.#known = known;
 	}
 
 	async unlock(): Promise<void> {
@@ -47,7 +55,9 @@ export class VaultState {
 		this.opening = true;
 		try {
 			this.items = await this.#store.open();
+			this.#known?.replace(this.items);
 			this.open = true;
+			this.#finishing = false;
 		} finally {
 			this.opening = false;
 		}
@@ -55,13 +65,25 @@ export class VaultState {
 
 	/** Everything again, after a sync or a restore added some. */
 	async renew(): Promise<void> {
-		if (this.open) this.items = await this.#store.open();
+		if (!this.open) return;
+		this.items = await this.#store.open();
+		this.#known?.replace(this.items);
 	}
 
-	lock(): void {
+	/** With `finish` a save that runs goes on, and the key goes after it. */
+	lock({ finish = false }: { finish?: boolean } = {}): void {
 		if (!this.open) return;
 		this.open = false;
 		this.items = [];
+		if (finish && this.#busy) {
+			this.#finishing = true;
+			return;
+		}
+		this.#forgetKey();
+	}
+
+	#forgetKey(): void {
+		this.#finishing = false;
 		this.#store.lock().catch((error: unknown) => console.error(error));
 	}
 
@@ -94,7 +116,7 @@ export class VaultState {
 					...{ done, total: missing.length, bytes },
 				};
 				if (done > 0) await this.#wait();
-				if (!this.open) {
+				if (!this.open && !this.#finishing) {
 					result.failed += missing.length - done;
 					break;
 				}
@@ -110,6 +132,7 @@ export class VaultState {
 		} finally {
 			this.#busy = false;
 			this.progress = null;
+			if (this.#finishing) this.#forgetKey();
 		}
 		return result;
 	}
@@ -134,6 +157,7 @@ export class VaultState {
 		};
 		await this.#store.write(item);
 		if (this.open) this.items = [...this.items, item];
+		this.#known?.add(item);
 		this.changes += 1;
 		return item;
 	}
@@ -142,11 +166,13 @@ export class VaultState {
 		await this.#store.remove([...ids]);
 		const gone = new Set(ids);
 		this.items = this.items.filter(({ id }) => !gone.has(id));
+		this.#known?.replace(this.items);
 		this.changes += 1;
 	}
 
 	async startOver(): Promise<void> {
 		await this.#store.startOver();
+		this.#known?.replace([]);
 	}
 
 	letOut(ids: readonly string[], way: "photos" | "share"): Promise<boolean> {

@@ -30,13 +30,13 @@ mod private_file;
 #[cfg(any(target_os = "ios", test))]
 mod sealed;
 
-#[cfg(not(target_os = "ios"))]
-pub use entries::{PhotoVaultKeyStorage, PrivateHistoryKeyStorage};
 pub use entries::{
 	ArchiveKeyStorage, ArchiveSeedStorage, AuthStorage, ChatCacheKeyStorage,
-	DeviceStorage, LocalListKeyStorage, OtherAccountsStorage,
-	SigningKeyStorage,
+	DeviceStorage, LocalListKeyStorage, OldChatsKeyStorage,
+	OtherAccountsStorage, SigningKeyStorage,
 };
+#[cfg(not(target_os = "ios"))]
+pub use entries::{PhotoVaultKeyStorage, PrivateHistoryKeyStorage};
 pub use fallback::remember_sign_out;
 #[cfg(target_os = "ios")]
 pub use install_key::init_install_key;
@@ -70,7 +70,7 @@ const STARTUP_PROBE: &str = "startup-probe";
 	target_os = "ios",
 	all(target_os = "macos", feature = "keychain")
 ))]
-const ACCOUNTS: [&str; 10] = [
+const ACCOUNTS: [&str; 11] = [
 	entries::SESSION,
 	entries::DEVICE_INFO,
 	entries::SIGNING_KEY,
@@ -79,6 +79,7 @@ const ACCOUNTS: [&str; 10] = [
 	entries::ARCHIVE_KEY,
 	entries::ARCHIVE_SEED,
 	entries::LOCAL_LIST_KEY,
+	entries::OLD_CHATS_KEY,
 	entries::OTHER_ACCOUNTS,
 	STARTUP_PROBE,
 ];

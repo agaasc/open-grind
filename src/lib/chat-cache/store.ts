@@ -11,6 +11,13 @@ export type ChatCacheStore = {
 	saveChat(chat: CachedChat): Promise<void>;
 	saveState(state: CacheState): Promise<void>;
 	removeChat(id: string): Promise<void>;
+	/** Fetches it from Grindr and seals it, once. */
+	keepMedia(options: {
+		id: string;
+		url: string;
+		video: boolean;
+	}): Promise<void>;
+	removeMedia(ids: string[]): Promise<void>;
 	size(): Promise<number>;
 	clear(): Promise<void>;
 };
@@ -36,6 +43,11 @@ export function nativeChatCacheStore(account: number): ChatCacheStore {
 		saveState: (state) => write({ record: STATE_RECORD, content: state }),
 		removeChat: (id) =>
 			invoke<void>("chat_cache_remove", { account, record: id }),
+		keepMedia: async (options) => {
+			await invoke("chat_media_keep", { account, ...options });
+		},
+		removeMedia: (ids) =>
+			invoke<void>("chat_media_remove", { account, ids }),
 		size: () => invoke<number>("chat_cache_size", { account }),
 		clear: () => invoke<void>("chat_cache_clear", { account }),
 	};

@@ -18,6 +18,7 @@
 	} from "#lib/hookbook/convert.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { Hookbook } from "#lib/hookbook/model.ts";
 
@@ -112,37 +113,38 @@
 		});
 
 	const importAll = () =>
-		run(async () => {
-			if (converted === null || settings === null || fileId === null)
-				return;
-			const id = fileId;
-			const { people, meetings } = converted;
-			const media = missingMedia;
-			mediaDone = 0;
-			failedMedia = 0;
-			await privateHistory.updateSettings(settings);
-			await privateHistory.addRecords({ people, meetings });
-			for (const { personId, mediaId, asset } of media) {
-				if (!privateHistory.open) return;
-				try {
-					await privateHistory.keepMedia({
-						personId,
-						id: mediaId,
-						seal: () =>
-							nativeArchive.addHookbookMedia({
-								...{ id, asset, media: mediaId },
-							}),
-					});
-				} catch (error) {
-					console.error(error);
-					failedMedia += 1;
-				}
-				mediaDone += 1;
+		whileWorking("added.hookbook.title", () => run(importFile));
+
+	async function importFile() {
+		if (converted === null || settings === null || fileId === null) return;
+		const id = fileId;
+		const { people, meetings } = converted;
+		const media = missingMedia;
+		mediaDone = 0;
+		failedMedia = 0;
+		await privateHistory.updateSettings(settings);
+		await privateHistory.addRecords({ people, meetings });
+		for (const { personId, mediaId, asset } of media) {
+			if (!privateHistory.open) return;
+			try {
+				await privateHistory.keepMedia({
+					personId,
+					id: mediaId,
+					seal: () =>
+						nativeArchive.addHookbookMedia({
+							...{ id, asset, media: mediaId },
+						}),
+				});
+			} catch (error) {
+				console.error(error);
+				failedMedia += 1;
 			}
-			await privateHistory.joinDoubles();
-			finished = true;
-			toast.success(t("added.hookbook.done"));
-		});
+			mediaDone += 1;
+		}
+		await privateHistory.joinDoubles();
+		finished = true;
+		toast.success(t("added.hookbook.done"));
+	}
 </script>
 
 <section class="flex flex-col gap-4 rounded-2xl border p-5">

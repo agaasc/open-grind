@@ -3,11 +3,19 @@
 
 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
 	import QuickFilterToggle from "#lib/components/filters/QuickFilterToggle.svelte";
+	import { albumAccess } from "#lib/albums/album-access.svelte.ts";
+	import { cityFilter } from "#lib/cities/cities.svelte.ts";
+	import CityChip from "#lib/components/cities/CityChip.svelte";
+	import CityQuickFilter from "#lib/components/cities/CityQuickFilter.svelte";
+	import { inboxTextsChoices } from "#lib/chat/texts-filter.ts";
+	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
+	import TextsQuickFilter from "#lib/components/filters/TextsQuickFilter.svelte";
 	import HistoryQuickFilter from "#lib/components/private-history/HistoryQuickFilter.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import type { ConversationFilters } from "#lib/chat/conversation-filters.svelte.ts";
@@ -33,6 +41,10 @@
 	const CHIPS = $derived([
 		"search",
 		"favorites",
+		"texts",
+		"city",
+		"albums",
+		"date",
 		...(privateHistory.open ? (["history"] as const) : []),
 		"unread",
 		"online",
@@ -49,7 +61,13 @@
 
 	const values = $derived(filters.value);
 
-	let open = $state({ history: false, distance: false, position: false });
+	let open = $state({
+		texts: false,
+		city: false,
+		history: false,
+		distance: false,
+		position: false,
+	});
 </script>
 
 <ProgressiveBlur
@@ -82,6 +100,40 @@
 				<StarIcon weight={values.favorites ? "fill" : "bold"} />
 			</QuickFilterToggle>
 		</div>
+		<QuickFilterButton
+			active={textsFilter.inbox !== null}
+			drawerOpen={open.texts}
+			onclick={() => (open.texts = true)}
+			{@attach chips.item("texts")}
+		>
+			{t("added.textsFilter.replies")}
+		</QuickFilterButton>
+		<QuickFilterButton
+			active={cityFilter.inbox !== null}
+			drawerOpen={open.city}
+			onclick={() => (open.city = true)}
+			{@attach chips.item("city")}
+		>
+			<CityChip choice={cityFilter.inbox} />
+		</QuickFilterButton>
+		<div class="flex w-fit items-center">
+			<QuickFilterToggle
+				bind:pressed={
+					() => albumAccess.on, (on) => albumAccess.toggle(on)
+				}
+				{@attach chips.item("albums")}
+			>
+				{t("added.albumList.title")}
+			</QuickFilterToggle>
+		</div>
+		<QuickFilterButton
+			active={false}
+			drawerOpen={false}
+			onclick={() => searchState.showByDate()}
+			{@attach chips.item("date")}
+		>
+			{t("added.search.date.button")}
+		</QuickFilterButton>
 		{#if privateHistory.open}
 			<QuickFilterButton
 				active={filtersHistory(privateHistory.inboxFilter)}
@@ -137,9 +189,19 @@
 	</div>
 </ProgressiveBlur>
 
+<TextsQuickFilter
+	bind:open={open.texts}
+	choices={inboxTextsChoices}
+	choice={textsFilter.inbox}
+	onapply={(choice) => (textsFilter.inbox = choice)}
+/>
+<CityQuickFilter
+	bind:open={open.city}
+	choice={cityFilter.inbox}
+	onapply={(choice) => (cityFilter.inbox = choice)}
+/>
 <HistoryQuickFilter
 	bind:open={open.history}
-	inbox
 	filter={privateHistory.inboxFilter}
 	onapply={(filter) => (privateHistory.inboxFilter = filter)}
 />

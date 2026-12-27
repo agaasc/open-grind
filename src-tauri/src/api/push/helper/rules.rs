@@ -201,7 +201,7 @@ mod tests {
 			);
 			assert_eq!(
 				plist_strings(plist, "UIBackgroundModes"),
-				["fetch", "remote-notification"]
+				["fetch", "location", "remote-notification"]
 			);
 		}
 	}
@@ -284,10 +284,11 @@ mod tests {
 						view,
 					});
 					let expected = missing
-						&& !installed && matches!(
-						view,
-						HelperView::Paired | HelperView::PairAgain
-					);
+						&& !installed
+						&& matches!(
+							view,
+							HelperView::Paired | HelperView::PairAgain
+						);
 					assert_eq!(
 						shown == HelperState::Missing,
 						expected,

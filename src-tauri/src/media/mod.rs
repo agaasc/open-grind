@@ -48,6 +48,7 @@ pub const SCHEME: &str = "ogmedia";
 
 const PRIVATE: &str = "/p";
 const VAULT: &str = "/k";
+const OLD_CHATS: &str = "/o";
 const MAX_MEDIA_BYTES: usize = 16 * 1024 * 1024;
 const MAX_SHOWN_IMAGE_BYTES: usize = match HOST {
 	Host::AndroidWebView => MAX_MEDIA_BYTES,
@@ -213,6 +214,9 @@ async fn answer<R: Runtime>(
 			serve_private(read.await, range, is_head)
 		} else if let Some(id) = path.strip_prefix(VAULT) {
 			let read = crate::photo_vault::read(app, id.to_owned());
+			serve_private(read.await, range, is_head)
+		} else if let Some(id) = path.strip_prefix(OLD_CHATS) {
+			let read = crate::old_chats::read(app, id.to_owned());
 			serve_private(read.await, range, is_head)
 		} else {
 			serve(app, decode_target(path), range, is_head).await
