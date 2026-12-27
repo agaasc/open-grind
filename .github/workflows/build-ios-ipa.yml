@@ -40,7 +40,6 @@ concurrency:
 
 env:
   OPEN_GRIND_DEMO: ${{ inputs.demo && '1' || '0' }}
-  OPEN_GRIND_OWN_KEYS: ${{ inputs.own_keys && '1' || '' }}
 
 jobs:
   js-checks:
@@ -120,7 +119,7 @@ jobs:
         # Upstream's own build command also refuses incomplete translations,
         # which only matters for its releases, so the frontend is built directly.
         run: |
-          bun tauri ios build --no-sign --archive-only --ci \
+          bun tauri ios build --no-sign --archive-only --ci ${{ inputs.own_keys && '--features own-keys' || '' }} \
             --config '{"build":{"beforeBuildCommand":"bun run patch-deps && bunx vite build"}}'
 
       - name: Package the unsigned IPA
@@ -159,6 +158,12 @@ jobs:
           test ! -d "$app/_CodeSignature"
           test ! -d "$app/PlugIns"
           lipo -info "$app/Open Grind"
+          # Two copies must never share their keys, and the usual app has to find its own.
+          for service in app photo-vault private-history account-switch; do
+            found="$(LC_ALL=C grep -a -c "org.opengrind.$service.second" "$app/Open Grind" || true)"
+            echo "$service: own keys $found"
+            if [ "${{ inputs.own_keys }}" = "true" ]; then test "$found" -gt 0; else test "$found" = 0; fi
+          done
 
       # Installed over the usual app it would not find its keys, so it is never
       # offered as a release.
