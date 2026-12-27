@@ -35,8 +35,8 @@ use crate::private_history::media::{add_media, AddedMedia};
 use crate::private_history::merge::{Source, MEDIA_DIR, RECORDS_DIR};
 use crate::private_history::secret::Secret;
 use crate::private_history::{
-	blocking, change_secret, opened, stored_secret, take_over, Files, Outcome,
-	PrivateHistoryError as Error,
+	blocking, change_secret, in_turn, opened, stored_secret, take_over, Files,
+	Outcome, PrivateHistoryError as Error,
 };
 use crate::saved_profiles::SavedProfiles;
 use crate::storage::{
@@ -1023,12 +1023,16 @@ fn local_list_key() -> Outcome<Key> {
 	Ok(key)
 }
 
+/// Not the line of the journal and the vault: a sync stands in that one for as
+/// long as iCloud takes, and no setting could be saved in the meantime.
+static SEALED_LISTS: Mutex<()> = Mutex::new(());
+
 async fn load_sealed(
 	app: &AppHandle,
 	name: &'static str,
 ) -> Outcome<Option<String>> {
 	let path = crate::app_data::data_dir(app)?.join(name);
-	blocking(move || {
+	in_turn(&SEALED_LISTS, move || {
 		let sealed = match fs::read(path) {
 			Ok(sealed) => sealed,
 			Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -1048,7 +1052,7 @@ async fn save_sealed(
 	content: String,
 ) -> Outcome<()> {
 	let dir = crate::app_data::data_dir(app)?;
-	blocking(move || {
+	in_turn(&SEALED_LISTS, move || {
 		fs::create_dir_all(&dir)?;
 		let sealed = seal(&local_list_key()?, name, content.as_bytes())?;
 		let temp = dir.join(format!(".{name}"));

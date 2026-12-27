@@ -228,9 +228,16 @@ pub(crate) async fn blocking<T: Send + 'static>(
 	work: impl FnOnce() -> Outcome<T> + Send + 'static,
 ) -> Outcome<T> {
 	static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+	in_turn(&ONE_AT_A_TIME, work).await
+}
+
+/// The same for work that has its own line to stand in.
+pub(crate) async fn in_turn<T: Send + 'static>(
+	line: &'static Mutex<()>,
+	work: impl FnOnce() -> Outcome<T> + Send + 'static,
+) -> Outcome<T> {
 	tauri::async_runtime::spawn_blocking(move || {
-		let _turn =
-			ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
+		let _turn = line.lock().unwrap_or_else(PoisonError::into_inner);
 		work()
 	})
 	.await?
