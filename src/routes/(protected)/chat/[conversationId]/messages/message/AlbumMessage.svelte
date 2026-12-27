@@ -50,6 +50,7 @@
 		onreply={album.canReply ? album.reply : undefined}
 		onreact={album.canReply ? album.react : undefined}
 		saving={album.saving}
+		sharedAt={album.sharedAt}
 	>
 		{@render media.adornments?.()}
 	</AlbumPreview>
