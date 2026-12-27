@@ -24,11 +24,18 @@ use security_framework::passwords::{
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use super::{is_unlocked, Outcome, PrivateHistoryError, Protection};
+use crate::storage::per_copy;
 use crate::uikit::{observe, with_webview, Observer};
 
-const SERVICE: &str = "org.opengrind.private-history";
+const SERVICE: &str = per_copy(
+	"org.opengrind.private-history",
+	"org.opengrind.private-history.second",
+);
 const ACCOUNT: &str = if cfg!(demo) { "demo" } else { "secret" };
-const SWITCH_SERVICE: &str = "org.opengrind.account-switch";
+const SWITCH_SERVICE: &str = per_copy(
+	"org.opengrind.account-switch",
+	"org.opengrind.account-switch.second",
+);
 const SHAKEN: &str = "private-history-shaken";
 
 const ITEM_NOT_FOUND: i32 = -25300;
