@@ -28,6 +28,7 @@ use tauri::{AppHandle, Runtime};
 
 use crate::chat_cache::{entries, file_name, open, remove_any, seal};
 use crate::error::AppError;
+use crate::storage::StayingKeyStorage;
 use secret::Secret;
 
 const DIR: &str = "private-history";
@@ -295,6 +296,41 @@ pub async fn private_history_unlock(app: AppHandle) -> Outcome<Response> {
 	.await
 }
 
+/// Whether it opens at the next start without Face ID.
+#[tauri::command]
+pub async fn private_history_stay(on: bool) -> Outcome<()> {
+	static LINE: Mutex<()> = Mutex::new(());
+	in_turn(&LINE, move || {
+		if on {
+			Ok(StayingKeyStorage::save(opened()?.as_bytes())?)
+		} else {
+			Ok(StayingKeyStorage::delete()?)
+		}
+	})
+	.await
+}
+
+/// Every record without asking, or nothing when it may not stay on.
+#[tauri::command]
+pub async fn private_history_reopen(app: AppHandle) -> Outcome<Response> {
+	let files = Files::of(&app)?;
+	blocking(move || {
+		let staying = StayingKeyStorage::load()?
+			.and_then(|secret| Secret::from_bytes(&secret));
+		let Some(secret) = staying else {
+			return Err(PrivateHistoryError::Locked);
+		};
+		if !files.set_up() || !files.opens_with(&secret)? {
+			StayingKeyStorage::delete()?;
+			return Err(PrivateHistoryError::Locked);
+		}
+		let records = files.load(&secret)?;
+		*unlocked() = Some(secret);
+		Ok(Response::new(records))
+	})
+	.await
+}
+
 /// Stores the key again from the recovery code.
 #[tauri::command]
 pub async fn private_history_recover(
@@ -347,6 +383,9 @@ pub(crate) fn change_secret(
 			current_biometrics_only: true,
 		},
 	)?;
+	if StayingKeyStorage::load()?.is_some() {
+		StayingKeyStorage::save(to.as_bytes())?;
+	}
 	let mut unlocked = unlocked();
 	if unlocked.is_some() {
 		*unlocked = Some(to.clone());
@@ -444,6 +483,7 @@ pub async fn private_history_erase(app: AppHandle) -> Outcome<()> {
 		*unlocked() = None;
 		media::forget();
 		vault::delete()?;
+		StayingKeyStorage::delete()?;
 		crate::archive::forget()
 	})
 	.await

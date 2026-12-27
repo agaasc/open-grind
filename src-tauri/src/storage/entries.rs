@@ -5,6 +5,7 @@ pub(super) const CHAT_CACHE_KEY: &str = "chat-cache-key";
 pub(super) const PRIVATE_HISTORY_KEY: &str = "private-history-key";
 pub(super) const ARCHIVE_KEY: &str = "archive-key";
 pub(super) const ARCHIVE_SEED: &str = "archive-seed";
+pub(super) const STAYING_KEY: &str = "staying-key";
 pub(super) const OTHER_ACCOUNTS: &str = "other-accounts";
 #[cfg(not(target_os = "ios"))]
 pub(super) const PHOTO_VAULT_KEY: &str = "photo-vault-key";
@@ -304,6 +305,24 @@ fn delete_secret(name: &str) -> Result<(), AppError> {
 	match super::entry(name)?.delete_credential() {
 		Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
 		Err(e) => Err(AppError::Auth(e.to_string())),
+	}
+}
+
+/// The secret of the private history without Face ID, only while the person lets
+/// it stay on. Turning it off deletes this one.
+pub struct StayingKeyStorage;
+
+impl StayingKeyStorage {
+	pub fn load() -> Result<Option<Vec<u8>>, AppError> {
+		load_secret(STAYING_KEY)
+	}
+
+	pub fn save(secret: &[u8]) -> Result<(), AppError> {
+		save_secret(STAYING_KEY, secret)
+	}
+
+	pub fn delete() -> Result<(), AppError> {
+		delete_secret(STAYING_KEY)
 	}
 }
 

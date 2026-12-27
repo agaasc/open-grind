@@ -178,6 +178,15 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					setUp = true;
 					unlocked = true;
 					return Promise.resolve(code);
+				case "stay":
+					if (given.on) sessionStorage.setItem("staying", "1");
+					else sessionStorage.removeItem("staying");
+					return Promise.resolve(null);
+				case "reopen":
+					if (sessionStorage.getItem("staying") === null)
+						return refuse("locked");
+					unlocked = true;
+					return Promise.resolve(all());
 				case "reload":
 				case "unlock":
 					unlocked = true;

@@ -1331,12 +1331,16 @@ pub async fn archive_folder_forget(app: AppHandle) -> Outcome<()> {
 	Ok(remove_any(&known_folder_file(&app)?)?)
 }
 
+/// Nor do these wait in the line of the journal: iCloud can take long, and the
+/// journal opens at the start of the app, just when they are read.
+static SHARED_SETTINGS: Mutex<()> = Mutex::new(());
+
 /// The app settings another device left there.
 #[tauri::command]
 pub async fn archive_folder_settings(
 	app: AppHandle,
 ) -> Outcome<Option<String>> {
-	blocking(move || {
+	in_turn(&SHARED_SETTINGS, move || {
 		let shared = open_shared(&app)?;
 		let key = archive_key()?.ok_or(Error::OtherKey)?;
 		shared.claim(&key)?;
@@ -1350,7 +1354,7 @@ pub async fn archive_folder_save_settings(
 	app: AppHandle,
 	settings: String,
 ) -> Outcome<()> {
-	blocking(move || {
+	in_turn(&SHARED_SETTINGS, move || {
 		let shared = open_shared(&app)?;
 		let key = archive_key()?.ok_or(Error::OtherKey)?;
 		shared.claim(&key)?;
