@@ -64,6 +64,17 @@ export const nativeVaultStore: VaultStore = {
 		z.boolean().parse(await call("photo_vault_let_out", options)),
 };
 
+const roomSchema = z.object({
+	sizes: z.array(z.number()),
+	free: z.number().nullable(),
+});
+
+/** How large pictures on this device are, 0 for one that is not there. */
+export const roomFor = async (
+	items: { account: number; message: string }[],
+): Promise<z.infer<typeof roomSchema>> =>
+	roomSchema.parse(await call("photo_vault_room", { items }));
+
 /** Answers only while the vault is open. */
 export function vaultMediaUrl({
 	id,

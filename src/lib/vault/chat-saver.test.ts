@@ -194,7 +194,7 @@ describe("saving from chats", () => {
 				(group: VaultGroup, sources: readonly VaultSource[]) => {
 					kept.push([group, sources]);
 					return Promise.resolve({
-						...{ saved: sources.length, failed: 0 },
+						...{ saved: sources.length, failed: 0, bytes: 0 },
 					});
 				},
 			),
@@ -293,7 +293,7 @@ describe("saving from chats", () => {
 		expect(saver.running).toBe(false);
 		vault.keep.mockImplementationOnce(() => {
 			saver.stop();
-			return Promise.resolve({ saved: 1, failed: 0 });
+			return Promise.resolve({ saved: 1, failed: 0, bytes: 0 });
 		});
 		await saver.run(job);
 		expect(saver.result).toMatchObject({ photos: 1, stopped: true });

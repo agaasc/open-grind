@@ -205,6 +205,32 @@ export function albumsOf({
 	};
 }
 
+/** Every message of a chat, newest first, page by page. */
+export async function readChat({
+	conversationId,
+	load,
+	wait,
+	stopped,
+}: {
+	conversationId: string;
+	load: typeof getConversationMessages;
+	wait: () => Promise<void>;
+	stopped: () => boolean;
+}): Promise<ApiResponseMessage[]> {
+	const messages = new Map<string, ApiResponseMessage>();
+	let pageKey: string | undefined;
+	while (!stopped()) {
+		await wait();
+		const page = await load({ conversationId, pageKey });
+		const oldest = page.messages.at(-1)?.messageId;
+		if (oldest === undefined || oldest === pageKey) break;
+		for (const message of page.messages)
+			messages.set(message.messageId, message);
+		pageKey = oldest;
+	}
+	return [...messages.values()].sort((a, b) => b.timestamp - a.timestamp);
+}
+
 /** Saves what others sent in whole chats into the vault. */
 export class ChatSaver {
 	running = $state(false);
@@ -247,19 +273,11 @@ export class ChatSaver {
 		this.#stop = true;
 	}
 
-	async #read(conversationId: string): Promise<ApiResponseMessage[]> {
-		const messages = new Map<string, ApiResponseMessage>();
-		let pageKey: string | undefined;
-		while (!this.#stop) {
-			await this.#wait();
-			const page = await this.#messages({ conversationId, pageKey });
-			const oldest = page.messages.at(-1)?.messageId;
-			if (oldest === undefined || oldest === pageKey) break;
-			for (const message of page.messages)
-				messages.set(message.messageId, message);
-			pageKey = oldest;
-		}
-		return [...messages.values()].sort((a, b) => b.timestamp - a.timestamp);
+	#read(conversationId: string): Promise<ApiResponseMessage[]> {
+		return readChat({
+			...{ conversationId, load: this.#messages, wait: this.#wait },
+			stopped: () => this.#stop,
+		});
 	}
 
 	async #keep(

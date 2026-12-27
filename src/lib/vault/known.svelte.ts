@@ -57,6 +57,11 @@ export class VaultKnown {
 		);
 	}
 
+	/** How many of an album, or of one person's pictures. */
+	count(group: string): number {
+		return this.#groups.get(group)?.origins.length ?? 0;
+	}
+
 	/** How many photos and videos this person sent or shared. */
 	countFrom(profileId: number): number {
 		return [...this.#groups.values()]

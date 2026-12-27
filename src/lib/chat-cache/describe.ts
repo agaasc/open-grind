@@ -7,8 +7,14 @@ export function describeCacheSize(bytes: number): string {
 	const kilobytes = Math.ceil(bytes / 1024);
 	if (kilobytes < 100)
 		return formatNumber({ value: kilobytes, preset: "sizeKilobytes" });
+	const megabytes = bytes / BYTES_PER_MEGABYTE;
+	if (megabytes >= 1000)
+		return formatNumber({
+			value: megabytes / 1024,
+			preset: "sizeGigabytes",
+		});
 	return formatNumber({
-		value: bytes / BYTES_PER_MEGABYTE,
+		value: megabytes,
 		preset: "sizeMegabytes",
 	});
 }

@@ -155,6 +155,11 @@ impl StoredChats {
 		self.media.read(account, &self.key, id)
 	}
 
+	/// How large one picture or video is, 0 when it is not here.
+	pub fn media_size(&self, account: u64, id: &str) -> u64 {
+		self.media.size_of(account, &self.key, id)
+	}
+
 	/// How much of the pictures is in the other one too.
 	pub fn media_also_in(&self, other: &Self) -> Outcome<u64> {
 		let theirs = other.accounts()?;

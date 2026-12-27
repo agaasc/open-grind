@@ -5,6 +5,7 @@
 	import VideoCameraIcon from "phosphor-svelte/lib/VideoCameraIcon";
 	import WarningCircleIcon from "phosphor-svelte/lib/WarningCircleIcon";
 	import { toast } from "svelte-sonner";
+	import { goto } from "$app/navigation";
 	import { page } from "$app/state";
 
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -12,7 +13,7 @@
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { KINDS } from "#lib/vault/chat-saver.svelte.ts";
-	import { chatSaver } from "#lib/vault/save-from-chats.svelte.ts";
+	import { chatSaver, importAll } from "#lib/vault/save-from-chats.svelte.ts";
 
 	const rows = $derived.by(() => {
 		const { result } = chatSaver;
@@ -66,6 +67,55 @@
 				label: t("added.vault.fromChats.stop"),
 				onClick: () => chatSaver.stop(),
 			},
+		});
+	});
+
+	const IMPORT_TOAST = "importing-everything";
+	const importing = $derived.by(() => {
+		const { phase } = importAll;
+		switch (phase.name) {
+			case "idle":
+				return null;
+			case "counting":
+				return {
+					title: t("added.vault.importAll.counting"),
+					description: t("added.vault.importAll.countingAt", {
+						at: formatInteger(phase.at),
+						total: formatInteger(phase.total),
+					}),
+				};
+			case "ready":
+				return { title: t("added.vault.importAll.ready"), ready: true };
+			case "saving": {
+				const total = phase.plan.photos + phase.plan.videos;
+				return {
+					title: t("added.vault.importAll.saving", {
+						done: formatInteger(Math.min(importAll.done, total)),
+						total: formatInteger(total),
+					}),
+				};
+			}
+		}
+	});
+
+	$effect(() => {
+		if (importing === null || !elsewhere) {
+			toast.dismiss(IMPORT_TOAST);
+			return;
+		}
+		const { title, description, ready = false } = importing;
+		const show = ready ? toast.info : toast.loading;
+		show(title, {
+			...{ id: IMPORT_TOAST, duration: Infinity, description },
+			action: ready
+				? {
+						label: t("added.vault.importAll.open"),
+						onClick: () => void goto("/settings/vault"),
+					}
+				: {
+						label: t("added.vault.importAll.stop"),
+						onClick: () => importAll.stop(),
+					},
 		});
 	});
 
