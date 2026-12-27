@@ -45,7 +45,7 @@ export type VaultSource = {
 	origin: string;
 	url: string;
 	video: boolean;
-	/** On this device already, with the chat of another account. */
+	/** On this device already, with the chats of this account. */
 	saved?: { account: number; message: string };
 };
 

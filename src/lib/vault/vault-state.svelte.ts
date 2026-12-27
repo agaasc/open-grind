@@ -19,7 +19,11 @@ export type VaultProgress = {
 };
 
 /** What came of saving several, the ones that were there before left out. */
-export type KeepResult = { saved: number; failed: number };
+export type KeepResult = {
+	saved: number;
+	failed: number;
+	bytes: number;
+};
 
 export class VaultState {
 	open = $state(false);
@@ -116,6 +120,11 @@ export class VaultState {
 		this.#store.lock().catch((error: unknown) => console.error(error));
 	}
 
+	/** Saving something now, and anything else has to wait for it. */
+	get busy(): boolean {
+		return this.#busy;
+	}
+
 	holds(group: string, origin: string): boolean {
 		return this.items.some(
 			(item) => item.group.id === group && item.origin === origin,
@@ -130,9 +139,9 @@ export class VaultState {
 		group: VaultGroup,
 		sources: readonly VaultSource[],
 	): Promise<KeepResult> {
-		if (this.#busy) return { saved: 0, failed: 0 };
+		if (this.#busy) return { saved: 0, failed: 0, bytes: 0 };
 		this.#busy = true;
-		const result = { saved: 0, failed: 0 };
+		const result = { saved: 0, failed: 0, bytes: 0 };
 		try {
 			await this.unlock();
 			const missing = sources
@@ -153,6 +162,7 @@ export class VaultState {
 				try {
 					const item = await this.#keepOne({ group, source, order });
 					bytes += item.size;
+					result.bytes = bytes;
 					result.saved += 1;
 				} catch (error) {
 					console.error(error);

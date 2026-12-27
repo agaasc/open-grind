@@ -24,7 +24,7 @@ describe("an album of the vault that is opened", () => {
 		const unlock = vi.spyOn(vault, "unlock").mockResolvedValue();
 		const keep = vi
 			.spyOn(vault, "keep")
-			.mockResolvedValue({ saved: 1, failed: 0 });
+			.mockResolvedValue({ saved: 1, failed: 0, bytes: 0 });
 		const same = album(5, ["1"]);
 		await same.open();
 		// Nothing new, so nobody has to ask Face ID.

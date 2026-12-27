@@ -307,3 +307,57 @@ test("the filter by texts knows the chats of another account", async ({
 	await expect(them(stranger)).toHaveCount(1);
 	await shot(page, "f1-replied");
 });
+
+test("imports everything into the vault after telling its size", async ({
+	page,
+}) => {
+	const uncaught: string[] = [];
+	page.on("pageerror", (error) => uncaught.push(error.message));
+	await openPage(page);
+	await installPhotoVaultShim(page);
+	await page.getByRole("button", { name: "Copy its chats" }).click();
+	await expect(page.getByText("2 chats copied")).toBeVisible();
+	await page.goto("/settings/vault");
+	const row = page.getByRole("button", { name: /^Import everything/ });
+	const saved = () =>
+		page.evaluate(
+			() =>
+				(window as unknown as { __vault: { kept: string[] } }).__vault
+					.kept.length,
+		);
+	await expect(row).toBeVisible();
+	await page.waitForTimeout(8000);
+	await shot(page, "i1-row");
+	await row.click();
+	const progress = page.locator('[data-slot="import-all-progress"]');
+	await expect(progress).toContainText("nothing is saved yet");
+	await page.waitForTimeout(1500);
+	await shot(page, "i2-counting");
+	const question = page.locator('[data-slot="import-all-question"]');
+	await expect(question).toBeVisible({ timeout: 60_000 });
+	await expect(page.getByText("Import everything?")).toBeVisible();
+	await expect(
+		question.locator('[data-slot="import-all-size"]'),
+	).toContainText("MB");
+	await expect(question.locator('[data-kind="photos"]')).toContainText(
+		/[1-9]/,
+	);
+	await shot(page, "i3-question");
+	expect(await saved()).toBe(0);
+	await question.getByRole("button", { name: "Not now" }).click();
+	await expect(question).toHaveCount(0);
+	expect(await saved()).toBe(0);
+
+	await row.click();
+	await expect(question).toBeVisible({ timeout: 60_000 });
+	await question.getByRole("button", { name: "Import", exact: true }).click();
+	await expect(progress).toContainText(/Importing \d+ of \d+/);
+	await page.waitForTimeout(1500);
+	await shot(page, "i4-importing");
+	const done = page.locator('[data-slot="saved-from-chats"]');
+	await expect(done).toBeVisible({ timeout: 60_000 });
+	await shot(page, "i5-done");
+	expect(await saved()).toBeGreaterThan(2);
+	await done.getByRole("button", { name: "Done" }).click();
+	expect(uncaught).toEqual([]);
+});
