@@ -6,6 +6,7 @@
 	import { albumFeed } from "#lib/albums/album-feed.svelte.ts";
 	import { sharedWithUs } from "#lib/chat/shared-with-us.svelte.ts";
 	import AlbumPreview from "#lib/components/album/AlbumPreview.svelte";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import type { FeedAlbum } from "#lib/model/messaging/albums.ts";
 	import { proxyMediaUrl } from "#lib/util/media.ts";
@@ -29,7 +30,8 @@
 
 	const { albumId, ownerProfileId } = $derived(album);
 	const name = $derived(
-		album.profile?.name || t("added.private.with.unnamed"),
+		nameFor(album.ownerProfileId, album.profile?.name) ??
+			t("added.private.with.unnamed"),
 	);
 	const isNew = $derived(albumFeed.isNew(album));
 	const online = $derived((album.profile?.onlineUntil ?? 0) > Date.now());

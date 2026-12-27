@@ -17,6 +17,7 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import type { RenderedGridProfile } from "#lib/grid/grid.ts";
 	import {
@@ -100,9 +101,10 @@
 	);
 	const titleName = $derived.by(() => {
 		if (showsErrorScreen) return null;
-		return profile === null
-			? (row?.displayName ?? null)
-			: profile.displayName;
+		return nameFor(
+			profileState.profileId,
+			profile === null ? row?.displayName : profile.displayName,
+		);
 	});
 	const medias = $derived(
 		(gone !== null && saved !== null ? savedMedias(saved) : null) ??

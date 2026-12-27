@@ -5,6 +5,7 @@
 	import TapIcon from "#lib/components/profile/TapIcon.svelte";
 	import RelativeTimeDynamic from "#lib/components/shared/RelativeTimeDynamic.svelte";
 	import * as Item from "#lib/components/ui/item/index.ts";
+	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 	import type { TapProfile } from "#lib/model/interest/tap-profile.ts";
 
 	let { tap }: { tap: TapProfile } = $props();
@@ -17,7 +18,8 @@
 <ProfileItem
 	avatar={{ mediaHash: tap.profileImageMediaHash }}
 	title={{
-		value: tap.displayName,
+		value: nameFor(tap.profileId, tap.displayName),
+		also: nameBehind(tap.profileId, tap.displayName),
 		badge: tap.isFavorite ? favorite : undefined,
 	}}
 	onlineUntil={tap.onlineUntil}

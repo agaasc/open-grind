@@ -21,7 +21,8 @@ export function chosenParts(leftOut: readonly string[]): Set<BackupPart> {
 	return chosen;
 }
 
-const isNumbers = (key: string) => key === "phones" || key === "socials";
+const isNumbers = (key: string) =>
+	["details", "phones", "socials"].includes(key);
 
 /** The settings that belong to the chosen parts, null for none. */
 export function settingsFor({

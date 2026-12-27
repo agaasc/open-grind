@@ -3,7 +3,13 @@ import type z from "zod";
 
 const NONE = "{}";
 
-type SealedName = "cities" | "phones" | "phrases" | "places" | "socials";
+type SealedName =
+	| "cities"
+	| "details"
+	| "phones"
+	| "phrases"
+	| "places"
+	| "socials";
 
 /** Private lists that belong to the settings but are only written encrypted. */
 export class SealedRecord<T extends Record<string, unknown>> {

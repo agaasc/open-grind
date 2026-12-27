@@ -6,6 +6,7 @@ import {
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
 import { citiesSchema, mergeCities } from "#lib/cities/model.ts";
+import { detailsSchema, mergeDetails } from "#lib/details/model.ts";
 import { mergePhones, phonesSchema } from "#lib/phones/model.ts";
 import { mergePhrases, phrasesSchema } from "#lib/phrases/model.ts";
 import { mergePlaces, placesSchema } from "#lib/places/model.ts";
@@ -24,6 +25,7 @@ const SHARED = [
 	"phones",
 	"phrases",
 	"places",
+	"details",
 	"revealMessageRead",
 	"revealProfileViews",
 	"showMatureContent",
@@ -76,7 +78,7 @@ export function stampChanges({
 
 /**
  * The later change wins, setting by setting, for cities, phone
- * numbers and social accounts by person, for places by place
+ * numbers, social accounts and details by person, for places by place
  * and for saved messages one by one.
  */
 export function mergeStamped(
@@ -117,6 +119,17 @@ export function mergeStamped(
 			at: Math.max(kept.at, given.at),
 		};
 	}
+	const [noted, learned] = [ours.details, theirs.details];
+	if (noted !== undefined && learned !== undefined) {
+		const read = detailsSchema.catch({});
+		merged.details = {
+			value: mergeDetails(
+				read.parse(noted.value),
+				read.parse(learned.value),
+			),
+			at: Math.max(noted.at, learned.at),
+		};
+	}
 	const [mine, others] = [ours.phrases, theirs.phrases];
 	if (mine !== undefined && others !== undefined) {
 		const read = phrasesSchema.catch({ device: {}, copies: {} });
@@ -146,6 +159,7 @@ export function mergeStamped(
 const SEALED = [
 	"moods",
 	"cities",
+	"details",
 	"phones",
 	"phrases",
 	"places",

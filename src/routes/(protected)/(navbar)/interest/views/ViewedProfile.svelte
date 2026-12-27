@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ProfileMiniCard from "#lib/components/profile/ProfileMiniCard.svelte";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import type { ViewerProfile } from "#lib/model/interest/views.ts";
 
 	let {
@@ -13,7 +14,7 @@
 <div {...attributes}>
 	<ProfileMiniCard
 		mediaHash={view.profileImageMediaHash}
-		displayName={view.displayName}
+		displayName={nameFor(view.profileId, view.displayName)}
 		distance={view.distance}
 		onlineUntil={view.onlineUntil}
 		isFavorite={view.isFavorite}

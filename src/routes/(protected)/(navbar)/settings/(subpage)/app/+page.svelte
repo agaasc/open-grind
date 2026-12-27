@@ -131,6 +131,11 @@
 			href: "/settings/app/phone-numbers",
 		},
 		{
+			title: t("added.names.title"),
+			description: t("added.names.row"),
+			href: "/settings/app/names",
+		},
+		{
 			title: t("added.savedProfiles.title"),
 			description: t("added.savedProfiles.menu"),
 			href: "/settings/app/saved-profiles",
