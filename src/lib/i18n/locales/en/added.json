@@ -598,7 +598,7 @@
 			"notYet": "Not synced yet",
 			"folder": "Folder “{{folder}}”, encrypted",
 			"media": "Private photos and videos",
-			"whileShown": "The Meets Journal syncs while it is open. App settings always sync.",
+			"whileShown": "The Meets Journal syncs while it is open. App settings and the filters in Browse and Right Now always sync.",
 			"now": "Sync now",
 			"period": {
 				"title": "How often",

@@ -8,12 +8,22 @@ import { deepEqual } from "#lib/util/deep-equal.ts";
 import {
 	getPreferences,
 	type Preferences,
+	preferencesSnapshot,
 	setPreferences,
 } from "./preferences.svelte";
 
 type FiltersKey = "gridSearchFilters" | "rightNowFeedFilters";
 
 type Filters<Key extends FiltersKey> = NonNullable<Preferences[Key]>;
+
+/** Those that show filters now, by what they keep them under. */
+const shown = new Map<FiltersKey, { takeOver: () => void }>();
+
+/** The settings hold filters of another device. */
+export function filtersArrived(keys: readonly string[]): void {
+	for (const [key, filters] of shown)
+		if (keys.includes(key)) filters.takeOver();
+}
 
 export class PersistedFiltersState<Key extends FiltersKey> {
 	value: Filters<Key> | null = $state(null);
@@ -41,6 +51,14 @@ export class PersistedFiltersState<Key extends FiltersKey> {
 		this.#labels = labels;
 		this.#onQueryChange = onQueryChange;
 		this.ready = this.#load();
+		shown.set(key, this);
+	}
+
+	takeOver(): void {
+		const value = preferencesSnapshot()[this.#key] ?? this.#defaults;
+		if (deepEqual(this.value, value)) return;
+		this.value = { ...value };
+		this.#onQueryChange();
 	}
 
 	get current(): Filters<Key> {
