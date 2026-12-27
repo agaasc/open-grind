@@ -104,15 +104,25 @@ static void Rename(void) {
 - (void)moveOut { [self hand:NO]; }
 /** After a restart, only the remembered folder is left. */
 - (void)again {
-	NSData *mark = [NSUserDefaults.standardUserDefaults dataForKey:@"mark"];
-	BOOL stale = NO;
-	NSError *error = nil;
-	NSURL *url = mark ? [NSURL URLByResolvingBookmarkData:mark options:0 relativeToURL:nil bookmarkDataIsStale:&stale error:&error] : nil;
+	NSUserDefaults *kept = NSUserDefaults.standardUserDefaults;
+	NSDictionary *marks = [kept dictionaryForKey:@"marks"];
+	for (NSString *kind in marks) {
+		for (NSNumber *how in @[@0, @(1 << 8), @((1 << 8) | (1 << 9)), @(1 << 15)]) {
+			BOOL stale = NO;
+			NSError *error = nil;
+			NSURL *url = [NSURL URLByResolvingBookmarkData:marks[kind] options:how.unsignedIntegerValue relativeToURL:nil bookmarkDataIsStale:&stale error:&error];
+			[self use:url named:[NSString stringWithFormat:@"mark %@ how %@ stale %d %ld", kind, how, stale, (long)error.code]];
+		}
+	}
+	if ([kept stringForKey:@"path"]) [self use:[NSURL fileURLWithPath:[kept stringForKey:@"path"] isDirectory:YES] named:@"plain path"];
+}
+- (void)use:(NSURL *)url named:(NSString *)name {
 	BOOL scope = [url startAccessingSecurityScopedResource];
 	NSError *failed = nil;
-	BOOL wrote = [@"y" writeToURL:[url URLByAppendingPathComponent:@"again.txt"] atomically:YES encoding:4 error:&failed];
-	NSArray *held = [NSFileManager.defaultManager contentsOfDirectoryAtPath:url.path error:nil];
-	Say([NSString stringWithFormat:@"AGAIN %@ stale %d scope %d wrote %d holds %@ %@ %@", url.path, stale, scope, wrote, [held componentsJoinedByString:@","], error ?: @"", failed ?: @""]);
+	BOOL wrote = url && [@"y" writeToURL:[url URLByAppendingPathComponent:@"again.txt"] atomically:NO encoding:4 error:&failed];
+	NSArray *held = url ? [NSFileManager.defaultManager contentsOfDirectoryAtPath:url.path error:nil] : nil;
+	Say([NSString stringWithFormat:@"AGAIN %@ url %d scope %d wrote %d holds %@ %ld", name, url != nil, scope, wrote, [held componentsJoinedByString:@","], (long)failed.code]);
+	if (scope) [url stopAccessingSecurityScopedResource];
 }
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)picker { Say(@"cancelled"); }
 - (void)documentPicker:(UIDocumentPickerViewController *)picker didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
@@ -121,7 +131,16 @@ static void Rename(void) {
 	NSError *error = nil;
 	BOOL wrote = [@"x" writeToURL:[url URLByAppendingPathComponent:@"lab.txt"] atomically:YES encoding:4 error:&error];
 	NSData *mark = [url bookmarkDataWithOptions:0 includingResourceValuesForKeys:nil relativeToURL:nil error:nil];
-	if (mark) [NSUserDefaults.standardUserDefaults setObject:mark forKey:@"mark"];
+	NSMutableDictionary *marks = [NSMutableDictionary dictionary];
+	NSUInteger kinds[] = {0, 1 << 9, 1 << 10, 1 << 29, (1 << 9) | (1 << 29)};
+	for (int i = 0; i < 5; i++) {
+		NSError *no = nil;
+		NSData *one = [url bookmarkDataWithOptions:kinds[i] includingResourceValuesForKeys:nil relativeToURL:nil error:&no];
+		if (one) marks[@(kinds[i]).stringValue] = one;
+		else Say([NSString stringWithFormat:@"no mark %lu %@", kinds[i], no]);
+	}
+	[NSUserDefaults.standardUserDefaults setObject:marks forKey:@"marks"];
+	[NSUserDefaults.standardUserDefaults setObject:url.path forKey:@"path"];
 	Say([NSString stringWithFormat:@"GOT %lu %@ scope %d wrote %d bookmark %lu %@", (unsigned long)urls.count, url.path, scope, wrote, (unsigned long)mark.length, error ?: @""]);
 }
 @end

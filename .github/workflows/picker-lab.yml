@@ -13,6 +13,9 @@ jobs:
   lab:
     runs-on: macos-26
     timeout-minutes: 60
+    strategy:
+      matrix:
+        one: [other, same]
     env:
       OG_SIMULATOR: og-ios-test
     steps:
@@ -45,7 +48,7 @@ jobs:
       - name: Pick a folder with each
         run: |
           mkdir -p shots
-          for one in other same wild; do
+          for one in ${{ matrix.one }}; do
             id=org.example.lab.$one
             sed "s#SHOTS#$PWD/shots/$one#g; s#APPID#$id#g" .github/ios/lab/steps.json > steps.json
             since="$(date '+%Y-%m-%d %H:%M:%S')"
@@ -58,6 +61,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: picker-lab
+          name: picker-lab-${{ matrix.one }}
           path: shots
           retention-days: 3

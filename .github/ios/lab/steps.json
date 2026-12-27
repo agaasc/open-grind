@@ -12,23 +12,8 @@
   "tap": "CopyOut"
  },
  {
-  "wait": 10,
-  "screenshot": "SHOTS-copy1.png",
-  "tree": "SHOTS-copy1.txt"
- },
- {
-  "tapIfPresent": "Browse"
- },
- {
-  "wait": 3
- },
- {
-  "tapIfPresent": "On My iPhone"
- },
- {
-  "wait": 4,
-  "screenshot": "SHOTS-copy2.png",
-  "tree": "SHOTS-copy2.txt"
+  "wait": 12,
+  "screenshot": "SHOTS-1.png"
  },
  {
   "tapAt": [
@@ -38,7 +23,16 @@
  },
  {
   "wait": 8,
-  "screenshot": "SHOTS-copy3.png"
+  "screenshot": "SHOTS-2.png"
+ },
+ {
+  "wait": 2
+ },
+ {
+  "tap": "Again"
+ },
+ {
+  "wait": 4
  },
  {
   "launch": true
@@ -50,59 +44,6 @@
   "tap": "Again"
  },
  {
-  "wait": 3
- },
- {
-  "app": "APPID"
- },
- {
-  "launch": true
- },
- {
-  "wait": 3
- },
- {
-  "tap": "MoveOut"
- },
- {
-  "wait": 10,
-  "screenshot": "SHOTS-move1.png",
-  "tree": "SHOTS-move1.txt"
- },
- {
-  "tapIfPresent": "Browse"
- },
- {
-  "wait": 3
- },
- {
-  "tapIfPresent": "On My iPhone"
- },
- {
-  "wait": 4,
-  "screenshot": "SHOTS-move2.png",
-  "tree": "SHOTS-move2.txt"
- },
- {
-  "tapAt": [
-   0.865,
-   0.125
-  ]
- },
- {
-  "wait": 8,
-  "screenshot": "SHOTS-move3.png"
- },
- {
-  "launch": true
- },
- {
-  "wait": 3
- },
- {
-  "tap": "Again"
- },
- {
-  "wait": 3
+  "wait": 4
  }
 ]
