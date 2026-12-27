@@ -314,6 +314,11 @@ export class PrivateHistoryState {
 		return person?.status ?? person?.relation ?? null;
 	}
 
+	/** In place of the star, wherever people are shown outside the inbox. */
+	gridMarkOf(profileId: number | null): PersonStatus | Relation | null {
+		return this.settings.showInGrid ? this.markOf(profileId) : null;
+	}
+
 	async setRelation({
 		profile,
 		relation,

@@ -928,3 +928,50 @@ test("fills the number of someone in the journal from the contacts", async ({
 	await shot(page, "11-journal-saved");
 	expect(uncaught).toEqual([]);
 });
+
+test("shows the status in place of the star in Interest and on the profile", async ({
+	page,
+}) => {
+	await turnOn(page);
+	const here = page.locator("main:not([inert])");
+	const mark = (id: string) =>
+		here.locator(
+			`a[href="/profile/${id}"] [data-slot="private-status"]:visible`,
+		);
+	const first = async () => {
+		const people = here.locator('a[href^="/profile/"]:visible');
+		await expect(people.first()).toBeVisible();
+		await page.waitForTimeout(700);
+		return people.first();
+	};
+	await page
+		.getByRole("link", { name: /^Interest/ })
+		.first()
+		.click();
+	for (const [tab, choice, status] of [
+		["Taps", /^Friend/, "friend"],
+		["Views", /^I’m not interested/, "notForMe"],
+	] as const) {
+		await page
+			.getByRole("tab", { name: tab })
+			.or(page.getByRole("link", { name: tab, exact: true }))
+			.first()
+			.click();
+		const person = await first();
+		const id = (await person.getAttribute("href"))!.split("/")[2]!;
+		await person.click();
+		await statusButton(page).waitFor();
+		await page.waitForTimeout(600);
+		await holdStatus(page);
+		await page.getByRole("menuitem", { name: choice }).click();
+		const skip = page.getByRole("button", { name: "Skip" });
+		if (status === "notForMe") await skip.click();
+		await expect(
+			statusButton(page).locator('[data-slot="private-status"]'),
+		).toHaveAttribute("data-status", status);
+		await shot(page, `star-1-${status}`);
+		await page.goBack();
+		await expect(mark(id).first()).toHaveAttribute("data-status", status);
+		await shot(page, `star-2-${status}`);
+	}
+});

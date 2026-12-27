@@ -54,9 +54,7 @@
 		{unread}
 		{onlineUntil}
 		{isFavorite}
-		status={privateHistory.settings.showInGrid
-			? privateHistory.markOf(id)
-			: null}
+		status={privateHistory.gridMarkOf(id)}
 		{isVisiting}
 		{hadRecentChat}
 		{rightNow}
