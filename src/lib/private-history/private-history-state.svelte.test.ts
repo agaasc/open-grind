@@ -556,3 +556,63 @@ describe("records", () => {
 		});
 	});
 });
+
+describe("someone who is blocked", () => {
+	const profileOf = (profileId: number) => ({
+		...{ profileId, name: `N${profileId}`, photo: null },
+	});
+	async function opened() {
+		const store = new FakeStore();
+		const state = new PrivateHistoryState({ store });
+		await state.setUp();
+		return { store, state };
+	}
+
+	it("is marked, whatever he was, and his meetings stay", async () => {
+		const { state } = await opened();
+		await state.setStatus({ profile: theo, status: "dating" });
+		const { id } = state.person(7)!;
+		await state.saveMeeting({
+			id: null,
+			draft: { ...draft, people: [id] },
+		});
+		await state.noteBlocked(theo);
+		expect(state.statusOf(7)).toBe("notForMe");
+		expect(state.meetingsWith(id)).toHaveLength(1);
+		await state.setStatus({
+			...{ profile: theo, status: "notIntoMe", reason: "ghosted" },
+		});
+		await state.noteBlocked(theo);
+		expect(state.person(7)).toMatchObject({
+			...{ status: "notIntoMe", reason: "ghosted" },
+		});
+	});
+
+	it("is found later when it was hidden, but not from before", async () => {
+		const { store, state } = await opened();
+		const look = (of: PrivateHistoryState, blocked: number[]) =>
+			of.lookAtBlocks({ account: 1, blocked, profileOf });
+		await look(state, [3, 4]);
+		expect(state.people).toEqual([]);
+		state.hide();
+		await look(state, [3, 4, 7]);
+		expect(state.people).toEqual([]);
+
+		const later = new PrivateHistoryState({ store });
+		await later.show();
+		await look(later, [3, 4, 7]);
+		expect(later.people).toMatchObject([
+			{ name: "N7", status: "notForMe" },
+		]);
+		// What he chooses afterwards counts.
+		await later.setStatus({ profile: profileOf(7), status: "met" });
+		await look(later, [3, 4, 7]);
+		expect(later.statusOf(7)).toBe("met");
+		// Another account has a list of its own.
+		await later.lookAtBlocks({ account: 2, blocked: [9], profileOf });
+		expect(later.statusOf(9)).toBeNull();
+		await look(later, [4]);
+		await look(later, [4, 7]);
+		expect(later.statusOf(7)).toBe("notForMe");
+	});
+});

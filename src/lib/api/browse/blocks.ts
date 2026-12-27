@@ -44,6 +44,16 @@ export class BlockDidNotStickError extends Error {
 	}
 }
 
+const blockListeners = new Set<(profileId: number) => void>();
+
+/** Tells of each block that was made here just now. */
+export function onBlocked(listener: (profileId: number) => void): () => void {
+	blockListeners.add(listener);
+	return () => {
+		blockListeners.delete(listener);
+	};
+}
+
 const blockAttempts = new Map<number, object>();
 registerAccountCache({ reset: () => blockAttempts.clear() });
 
@@ -69,6 +79,7 @@ export async function blockUser({
 		if (!blocking.some((blocked) => blocked.profileId === profileId))
 			throw new BlockDidNotStickError();
 		announceMissing({ profileId, by: "us" });
+		for (const listener of blockListeners) listener(profileId);
 		markProfileUnviewable(profileId);
 	} catch (error) {
 		if (!superseded()) throw error;
