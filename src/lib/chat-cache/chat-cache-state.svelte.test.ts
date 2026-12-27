@@ -181,6 +181,7 @@ function open(
 		visible?: () => boolean;
 		media?: () => boolean;
 		keepClosed?: (chat: CachedChat) => Promise<void>;
+		keepRestored?: (chat: CachedChat) => Promise<void>;
 	} = {},
 ) {
 	const cache = new ChatCacheState({
@@ -711,9 +712,41 @@ describe("chats from a backup", () => {
 		expect(cache.chat("a")?.complete).toBe(false);
 		pages = Number.NEGATIVE_INFINITY;
 		for (const [id, chat] of kept) brought.set(id, chat);
-		cache.lookAgain();
+		await cache.during(() => Promise.resolve());
 		await vi.waitFor(() => expect(cache.phase).toBe("done"));
 		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+	});
+
+	it("goes on with the chats a restore puts among its own", async () => {
+		const { store, chats } = memoryStore();
+		const kept: string[] = [];
+		const cache = open(store, {
+			keepRestored: ({ id }) => {
+				kept.push(id);
+				return Promise.resolve();
+			},
+		});
+		const from = memoryStore();
+		const other = open(from.store);
+		await other.sync();
+		getConversationMessages.mockClear();
+		await cache.during(() => {
+			for (const [id, chat] of from.chats)
+				chats.set(id, { ...structuredClone(chat), restored: true });
+			const gone = structuredClone(from.chats.get("a")!);
+			chats.set("gone", {
+				...{ ...gone, id: "gone", lastActivity: 1, restored: true },
+				messages: gone.messages.map((one) => ({ ...one, at: 1 })),
+			});
+			return Promise.resolve();
+		});
+		await vi.waitFor(() => expect(cache.phase).toBe("done"));
+		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+		expect(cache.chat("a")?.restored).toBeUndefined();
+		expect(getConversationMessages).not.toHaveBeenCalled();
+		// Grindr does not list it, so a copy stays with those to read.
+		expect(kept).toEqual(["gone"]);
+		expect(cache.chat("gone")).toBeUndefined();
 	});
 
 	it("reads a chat again when its photos did not come along", async () => {

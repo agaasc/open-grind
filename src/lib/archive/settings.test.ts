@@ -177,3 +177,55 @@ describe("moods", () => {
 		expect(ownSettings(40).moods?.at).toBe(30);
 	});
 });
+
+describe("two devices and one folder", () => {
+	const at = 5;
+	const both = (one: object, other: object) => [one, other] as const;
+	const phone = {
+		accentColor: { value: "#112233", at },
+		moods: { value: { "1": [mood("work"), mood("night")] }, at: 0 },
+		units: { value: "imperial", at: 0 },
+		stayOnline: { value: false, at: 9 },
+	};
+	const tablet = {
+		accentColor: { value: null, at: 0 },
+		moods: { value: { "1": [mood("beach")] }, at: 7 },
+		units: { value: "metric", at: 0 },
+		stayOnline: { value: true, at: 3 },
+	};
+
+	it.each([both(phone, tablet), both(tablet, phone)])(
+		"end up the same, whoever comes first",
+		(first, second) => {
+			let folder = readStamped(null);
+			const sync = (device: object) => {
+				folder = mergeStamped(device, folder);
+				return structuredClone(folder);
+			};
+			const devices = [structuredClone(first), structuredClone(second)];
+			for (let round = 0; round < 2; round++)
+				for (const [index, device] of devices.entries())
+					devices[index] = sync(device);
+			expect(devices[0]).toEqual(devices[1]);
+			expect(names(folder)?.toSorted()).toEqual([
+				...["beach", "night", "work"],
+			]);
+			expect(folder.accentColor?.value).toBe("#112233");
+			expect(folder.units?.value).toBe("imperial");
+			expect(folder.stayOnline?.value).toBe(false);
+			// Then nothing changes any more.
+			const before = JSON.stringify(folder);
+			for (const device of devices) sync(device);
+			expect(JSON.stringify(folder)).toBe(before);
+		},
+	);
+
+	it("a mood deleted on one goes from the other", () => {
+		const has = { moods: { value: { "1": [mood("a"), mood("b")] }, at } };
+		const gone = {
+			moods: { value: deletedMood(has.moods.value, "1", "a"), at: 6 },
+		};
+		const folder = mergeStamped(gone, has);
+		expect(names(mergeStamped(has, folder))).toEqual(["b"]);
+	});
+});

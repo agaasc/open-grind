@@ -275,7 +275,7 @@ fn a_backup_holds_the_chats_and_profiles_that_were_chosen() {
 
 	let nothing = &mut write(&Chosen::default());
 	let empty = old(&dir.join("empty"), [4; 32]);
-	let none = extras::restore_chats(nothing, &key, &empty).unwrap();
+	let none = extras::restore_chats(nothing, &key, &reading(&empty)).unwrap();
 	assert_eq!(none, Taken::default());
 
 	let all = &mut write(&Chosen {
@@ -293,7 +293,7 @@ fn a_backup_holds_the_chats_and_profiles_that_were_chosen() {
 	assert!(all.part(CHATS_FROM).unwrap().is_none());
 	let here = old(&dir.join("here"), [5; 32]);
 	for _ in 0..2 {
-		let taken = extras::restore_chats(all, &key, &here).unwrap();
+		let taken = extras::restore_chats(all, &key, &reading(&here)).unwrap();
 		let expected = Taken {
 			chats: 2,
 			media: 1,
@@ -314,6 +314,153 @@ fn a_backup_holds_the_chats_and_profiles_that_were_chosen() {
 	assert!(saved.has_photo("small-x"));
 	// The same again, or an older one, changes nothing.
 	assert_eq!(extras::restore_profiles(all, &key, &saved).unwrap(), 0);
+}
+
+/// A device where nobody is signed in.
+fn reading(old: &OldChats) -> extras::Places<'_> {
+	extras::Places {
+		old,
+		cache: old,
+		accounts: Vec::new(),
+		current: None,
+	}
+}
+
+type Everything = Vec<(u64, String, serde_json::Value, Vec<Vec<u8>>)>;
+
+/// Every chat of every account with every picture, to compare two devices.
+fn everything(chats: &StoredChats) -> Everything {
+	let mut all = Vec::new();
+	for account in chats.accounts().unwrap() {
+		for chat in chats.chats(account).unwrap() {
+			let mut media = Vec::new();
+			for id in old_chats::kept_ids(&chat, true) {
+				media.push(chats.media(account, &id).expect("a picture"));
+			}
+			let mut chat: serde_json::Value =
+				serde_json::from_slice(&chat).unwrap();
+			chat.as_object_mut().unwrap().remove("restored");
+			let id = chat["id"].as_str().unwrap().to_owned();
+			all.push((account, id, chat, media));
+		}
+	}
+	all.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+	all
+}
+
+/// A chat with a photo and a face, read to its start.
+fn whole_chat(store: &OldChats, account: u64, n: u64) {
+	let mut one = chat(
+		n,
+		serde_json::json!([
+			{"id": format!("{account}:{n}a"), "at": n, "text": "salut"},
+			{"id": format!("{account}:{n}b"), "at": n, "media": {"type": "photo"}},
+		]),
+	);
+	one["id"] = format!("{account}:{n}").into();
+	one["face"] = format!("{account}f{n}").into();
+	one["complete"] = true.into();
+	one["syncedTo"] = n.into();
+	one["media"] = serde_json::json!({"done": true, "missed": 0, "tries": 1});
+	store.keep(account, one.to_string().as_bytes()).unwrap();
+	for id in [format!("{account}:{n}b"), format!("face:{account}f{n}")] {
+		store.keep_media(account, &id, id.as_bytes()).unwrap();
+	}
+}
+
+/// The phone has its own chats, those of a second account that is signed in,
+/// and chats that were imported, some of them of its own account.
+#[test]
+fn the_other_device_has_everything_in_the_same_place() {
+	const OWN: u64 = 7;
+	const SECOND: u64 = 8;
+	const IMPORTED: u64 = 9;
+	for older_version in [false, true] {
+		let dir = ScratchDir::new();
+		let (_a, history) = files();
+		let cache = old(&dir.join("a-cache"), [1; 32]);
+		let copies = old(&dir.join("a-old"), [2; 32]);
+		for n in 1..=30 {
+			whole_chat(&cache, OWN, n);
+			whole_chat(&cache, SECOND, n);
+			whole_chat(&copies, IMPORTED, n);
+		}
+		for n in 1..=5 {
+			whole_chat(&copies, OWN, n);
+		}
+		let stores = Stores {
+			chats: stored(&dir.join("a-cache"), [1; 32]),
+			old: stored(&dir.join("a-old"), [2; 32]),
+			profiles: SavedProfiles::in_dir(&dir.join("profiles"), [3; 32]),
+		};
+		let key = secret(1).archive_key();
+		let path = dir.join("backup");
+		if older_version {
+			// It did not mark them and saved every picture for each place.
+			let mut writer = Writer::create(&path).unwrap();
+			for (index, (from, account)) in [
+				(&stores.chats, OWN),
+				(&stores.chats, SECOND),
+				(&stores.old, OWN),
+				(&stores.old, IMPORTED),
+			]
+			.into_iter()
+			.enumerate()
+			{
+				let me = old_chats::Owner::new(account, "");
+				let prefix = format!("{index}:");
+				let added = &mut HashSet::new();
+				add_chats(&mut writer, &key, from, &me, true, &prefix, added)
+					.unwrap();
+			}
+			writer.finish().unwrap();
+		} else {
+			let chosen = Chosen {
+				chats: true,
+				chat_media: true,
+				old_chats: true,
+				..Chosen::default()
+			};
+			let extras = Some((&stores, &chosen));
+			write_backup(&path, &history, &key, None, false, None, extras)
+				.unwrap();
+		}
+
+		let there = old(&dir.join("b-cache"), [4; 32]);
+		let there_old = old(&dir.join("b-old"), [5; 32]);
+		// What an earlier restore put in the wrong place.
+		for n in 1..=30 {
+			whole_chat(&there_old, OWN, n);
+		}
+		// One that only this device has stays.
+		whole_chat(&there_old, OWN, 99);
+		let places = extras::Places {
+			old: &there_old,
+			cache: &there,
+			accounts: vec![SECOND, OWN],
+			current: Some(OWN),
+		};
+		let mut bundle = open_bundle(&path).unwrap();
+		for _ in 0..2 {
+			let taken =
+				extras::restore_chats(&mut bundle, &key, &places).unwrap();
+			assert_eq!((taken.chats, taken.missing), (95, 0));
+		}
+		let own = everything(&stored(&dir.join("b-cache"), [4; 32]));
+		assert_eq!(own.len(), 60);
+		assert!(own == everything(&stores.chats), "{older_version}");
+		let mut others = everything(&stored(&dir.join("b-old"), [5; 32]));
+		others.retain(|(_, id, ..)| id != "7:99");
+		assert_eq!(others.len(), 35);
+		assert!(others == everything(&stores.old), "{older_version}");
+		assert!(there_old.has(OWN, "7:99"));
+
+		// Signed in to another account, they are all there to read.
+		let elsewhere = old(&dir.join("c-old"), [6; 32]);
+		extras::restore_chats(&mut bundle, &key, &reading(&elsewhere)).unwrap();
+		let read = everything(&stored(&dir.join("c-old"), [6; 32]));
+		assert_eq!(read.len(), 90);
+	}
 }
 
 #[test]
@@ -368,7 +515,8 @@ fn a_chat_that_is_there_twice_is_saved_once_and_stays_read() {
 
 	let here = old(&dir.join("here"), [5; 32]);
 	let mut bundle = open_bundle(&path).unwrap();
-	let taken = extras::restore_chats(&mut bundle, &key, &here).unwrap();
+	let taken =
+		extras::restore_chats(&mut bundle, &key, &reading(&here)).unwrap();
 	assert_eq!(taken.missing, 0);
 	let kept = stored(&dir.join("here"), [5; 32]);
 	for id in ["7:a", "7:b"] {

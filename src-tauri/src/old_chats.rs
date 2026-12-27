@@ -77,7 +77,7 @@ fn messages_of(chat: &Value) -> &[Value] {
 		.map_or(&[], Vec::as_slice)
 }
 
-fn chat_id(record: &[u8]) -> Option<String> {
+pub fn chat_id(record: &[u8]) -> Option<String> {
 	let record = serde_json::from_slice::<Value>(record).ok()?;
 	Some(record.get("id")?.as_str()?.to_owned())
 }
@@ -85,6 +85,14 @@ fn chat_id(record: &[u8]) -> Option<String> {
 fn is_chat(record: &[u8]) -> bool {
 	serde_json::from_slice::<Value>(record)
 		.is_ok_and(|record| record["kind"] == "chat")
+}
+
+/// Marks one that Grindr may not list any more, so that it is not dropped.
+pub fn as_restored(chat: &[u8]) -> Outcome<Vec<u8>> {
+	let mut chat: Value =
+		serde_json::from_slice(chat).map_err(|_| Error::NotArchive)?;
+	chat["restored"] = true.into();
+	serde_json::to_vec(&chat).map_err(|_| Error::Failed)
 }
 
 /// The chats of accounts on this device, or those that were brought here.
@@ -256,6 +264,56 @@ impl OldChats {
 			media: ChatCache::at(app, MEDIA_DIR)?,
 			key: device_key()?,
 		})
+	}
+
+	/// The chats of the accounts on this device, to add to them the same way.
+	pub fn cache_of<R: Runtime>(app: &AppHandle<R>) -> Outcome<Self> {
+		Ok(Self {
+			records: ChatCache::at(app, CACHE_DIR)?,
+			media: ChatCache::media(app)?,
+			key: ChatCacheKeyStorage::load_or_create()?,
+		})
+	}
+
+	pub fn has(&self, account: u64, id: &str) -> bool {
+		self.records.has(account, &self.key, id)
+	}
+
+	pub fn media(&self, account: u64, id: &str) -> Option<Vec<u8>> {
+		self.media.read(account, &self.key, id)
+	}
+
+	/// Forgets those that the other one has with everything in them.
+	pub fn forget_doubles(
+		&self,
+		account: u64,
+		other: &Self,
+		ids: &HashSet<String>,
+	) -> Outcome<()> {
+		for id in ids {
+			let read = |chats: &Self| {
+				let chat = chats.records.read(account, &chats.key, id)?;
+				let parsed: Value = serde_json::from_slice(&chat).ok()?;
+				let said: HashSet<String> = messages_of(&parsed)
+					.iter()
+					.map(|message| message["id"].to_string())
+					.collect();
+				Some((said, kept_ids(&chat, true)))
+			};
+			let (Some((ours, media)), Some((theirs, _))) =
+				(read(self), read(other))
+			else {
+				continue;
+			};
+			let there = |id: &String| {
+				!self.media.has(account, &self.key, id)
+					|| other.media.has(account, &other.key, id)
+			};
+			if ours.is_subset(&theirs) && media.iter().all(there) {
+				self.forget(account, id)?;
+			}
+		}
+		Ok(())
 	}
 
 	pub fn keep_owner(&self, owner: &Owner) -> Outcome<()> {

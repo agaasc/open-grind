@@ -71,6 +71,8 @@ export const nativeArchive = {
 		id: string;
 		code: string | null;
 		media: boolean;
+		/** The one whose chats are cached here, for its own chats. */
+		account: number | null;
 	}) => restoredSchema.parse(await call("archive_backup_restore", options)),
 	/** Any file of this app. Null when the person closed the sheet. */
 	importFile: async () =>

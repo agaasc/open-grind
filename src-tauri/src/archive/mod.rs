@@ -543,6 +543,8 @@ pub async fn archive_backup_restore(
 	id: String,
 	code: Option<String>,
 	media: bool,
+	// The one in use, absent while its chats are not cached.
+	account: Option<u64>,
 ) -> Outcome<Restored> {
 	let files = Files::of(&app)?;
 	let vault_files = photo_vault::files_of(&app)?;
@@ -557,7 +559,20 @@ pub async fn archive_backup_restore(
 		};
 		// First, because closing Face ID for the vault ends it.
 		let old = OldChats::of(&app)?;
-		let taken = extras::restore_chats(&mut bundle, &key, &old)?;
+		let cache = OldChats::cache_of(&app)?;
+		let mut accounts = Vec::new();
+		if let Some(account) = account {
+			// Not knowing the others only leaves their chats to read.
+			accounts = crate::api::auth::accounts::others().unwrap_or_default();
+			accounts.push(account);
+		}
+		let places = extras::Places {
+			old: &old,
+			cache: &cache,
+			accounts,
+			current: account,
+		};
+		let taken = extras::restore_chats(&mut bundle, &key, &places)?;
 		let saved = SavedProfiles::of(&app)?;
 		let profiles = extras::restore_profiles(&mut bundle, &key, &saved)?;
 		if bundle.part(VAULT_KEY)?.is_some() && !vault_files.set_up() {
@@ -903,7 +918,14 @@ fn read_chats(
 	key: &Key,
 	old: &OldChats,
 ) -> Outcome<Taken> {
-	read_chats_of(bundle, key, old, "")
+	Ok(read_chats_of(bundle, key, &To::Old(old, old), "")?.0)
+}
+
+/// Where the chats of a file go.
+pub enum To<'a> {
+	Cache(&'a OldChats),
+	/// The second one may have the pictures that are saved only once.
+	Old(&'a OldChats, &'a OldChats),
 }
 
 /// What came out of a file, and how much of it did not.
@@ -927,9 +949,10 @@ fn sealed_part(
 fn read_chats_of(
 	bundle: &mut Bundle,
 	key: &Key,
-	old: &OldChats,
+	to: &To,
 	prefix: &str,
-) -> Outcome<Taken> {
+) -> Outcome<(Taken, HashSet<String>)> {
+	let (To::Cache(chats_here) | To::Old(chats_here, _)) = to;
 	let chats = bundle.count_in(&format!("{prefix}{CHATS}"));
 	let media = bundle.count_in(&format!("{prefix}{CHAT_MEDIA}"));
 	let mut part =
@@ -937,6 +960,7 @@ fn read_chats_of(
 	let from = part(CHATS_FROM)?.ok_or(Error::NotArchive)?;
 	let from = old_chats::Owner::from_json(&from).ok_or(Error::NotArchive)?;
 	let mut taken = 0;
+	let mut ids = HashSet::new();
 	let mut pictures = HashSet::new();
 	for index in 0..chats {
 		// One that is damaged does not keep the others out.
@@ -946,28 +970,46 @@ fn read_chats_of(
 		// The pictures first: a stop halfway leaves no chat without them.
 		for id in old_chats::kept_ids(&chat, true) {
 			let name = record_file(key, &id);
-			if !old.has_media(from.account, &id)? {
+			if !chats_here.has_media(from.account, &id)? {
 				let content = part(&format!("{CHAT_MEDIA}/{name}"))?;
 				let Some(content) = content else {
+					// It came with the same chat of the account itself.
+					if let To::Old(old, other) = to {
+						if let Some(content) = other.media(from.account, &id) {
+							old.keep_media(from.account, &id, &content)?;
+						}
+					}
 					continue;
 				};
-				old.keep_media(from.account, &id, &content)?;
+				chats_here.keep_media(from.account, &id, &content)?;
 			}
 			pictures.insert(name);
 		}
-		old.keep(from.account, &chat)?;
+		let Some(id) = old_chats::chat_id(&chat) else {
+			continue;
+		};
+		if matches!(to, To::Cache(_)) && !chats_here.has(from.account, &id) {
+			let chat = old_chats::as_restored(&chat)?;
+			chats_here.keep(from.account, &chat)?;
+		} else {
+			chats_here.keep(from.account, &chat)?;
+		}
+		ids.insert(id);
 		taken += 1;
 	}
-	old.keep_owner(&from)?;
+	if matches!(to, To::Old(..)) {
+		chats_here.keep_owner(&from)?;
+	}
 	let lost = (chats - taken) + media.saturating_sub(pictures.len());
 	if lost > 0 {
 		tracing::warn!("[archive] {lost} parts of a file stay shut");
 	}
-	Ok(Taken {
+	let taken = Taken {
 		chats: taken,
 		media: pictures.len(),
 		missing: lost,
-	})
+	};
+	Ok((taken, ids))
 }
 
 fn local_list_key() -> Outcome<Key> {
