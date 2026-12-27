@@ -171,6 +171,28 @@ test("keeps an album from a chat, but none with a time limit", async ({
 	await menu.getByRole("menuitem", { name: "Add new ones to vault" }).click();
 	await expect(page.getByText("Already in the vault").last()).toBeVisible();
 	await kept.click({ button: "right" });
+	await menu.getByRole("menuitem", { name: "View in vault" }).click();
+	const inside = page.getByRole("button", { name: /^(Photo|Video) \d/ });
+	await expect(inside.first()).toBeVisible();
+	const all = await inside.count();
+	await page.getByRole("button", { name: "Select", exact: true }).click();
+	await inside.first().click();
+	await page.getByRole("button", { name: "Delete" }).click();
+	await page
+		.locator('[data-slot="vault-question"]')
+		.getByRole("button", { name: "Delete" })
+		.click();
+	await expect(inside).toHaveCount(all - 1);
+	await page.goBack();
+	// Opening the album brings it up to date by itself, with all there is.
+	await page.waitForTimeout(700);
+	await kept.click();
+	await expect(page.locator(".pswp--open")).toBeVisible();
+	await expect(page.getByText(/^1 new one of this album/)).toBeVisible();
+	await shot(page, "19-updated");
+	await page.locator(".pswp__button--close").click();
+	await expect(page.locator(".pswp")).toHaveCount(0);
+	await kept.click({ button: "right" });
 	await menu.getByRole("menuitem", { name: "Remove from vault" }).click();
 	await expect(page.getByText("Removed from the vault")).toBeVisible();
 	await expect(page.locator('[data-slot="in-vault"]')).toHaveCount(0);

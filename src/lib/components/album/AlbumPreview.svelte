@@ -19,7 +19,10 @@
 		inVault,
 		type NoSaving,
 		type Saving,
+		updateInVault,
 	} from "#lib/vault/saving.ts";
+	import { now } from "#lib/util/clock.ts";
+	import { hasNoPlaysLeft } from "./album";
 	import {
 		type AlbumSlide,
 		loadAlbumSlides,
@@ -82,6 +85,16 @@
 		stableSignedUrl({ latest: coverUrl, loaded: loadedCoverUrl }),
 	);
 
+	function bringUpToDate(slides: AlbumSlide[]) {
+		if (!kept || saving === undefined || !canSave(saving)) return;
+		void updateInVault({
+			saving,
+			origins: slides
+				.filter((slide) => !hasNoPlaysLeft(slide))
+				.map(({ contentId }) => String(contentId)),
+		});
+	}
+
 	function open(event: MouseEvent & { currentTarget: HTMLElement }) {
 		if (preview.status !== "idle") return;
 		if (!event.currentTarget.matches(":focus-visible"))
@@ -92,7 +105,8 @@
 	$effect(() => {
 		if (preview.status !== "loading") return;
 		const controller = new AbortController();
-		const since = untrack(() => sharedAt);
+		// One in the vault is asked for anew, or what is new would be missed.
+		const since = untrack(() => (kept ? now() : sharedAt));
 		const loading =
 			since === undefined
 				? loadAlbumSlides(albumId)
@@ -104,6 +118,7 @@
 					slides.length === 0
 						? { status: "idle" }
 						: { status: "open", slides };
+				untrack(() => bringUpToDate(slides));
 			})
 			.catch((error: unknown) => {
 				if (controller.signal.aborted) return;

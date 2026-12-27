@@ -829,6 +829,7 @@ export interface Messages {
 	"added.vault.save.some": { count: number };
 	"added.vault.save.tenMinutes": undefined;
 	"added.vault.save.unknown": undefined;
+	"added.vault.save.updated": { count: number };
 	"added.vault.save.view": undefined;
 	"added.vault.saved": { count: number };
 	"added.vault.savedOn": { date: string };
