@@ -32,6 +32,18 @@ it("saves a single photo with a fresh link, his and ours apart", async () => {
 	expect(ours.group).toMatchObject({ id: "chat-mine", source: "mine" });
 });
 
+it("knows whose photo it is before his profile is there", async () => {
+	const photo = { url: "old", width: 1, height: 1 };
+	getSingleMessage.mockResolvedValue({ message: message("Image", photo) });
+	const his = savingOf({
+		...{ message: message("Image", photo), peer: null },
+		ourProfileId: US,
+	});
+	expect(his?.groupId).toBe("chat-2");
+	const { group } = await his!.load();
+	expect(group).toMatchObject({ source: "received", profileId: 2 });
+});
+
 it("offers nothing for what has a limit", () => {
 	const album = {
 		...{ albumId: 5, ownerProfileId: 2, isViewable: true },
