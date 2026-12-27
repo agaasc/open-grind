@@ -67,7 +67,7 @@ export type ReceivedAlbum = {
 export const receivedAlbumGroupId = (albumId: number): string =>
 	`received-${albumId}`;
 
-function receivedGroup({
+export function receivedAlbumGroup({
 	album: { albumId, ownerProfileId, person },
 	title,
 }: {
@@ -121,7 +121,7 @@ export async function loadReceivedAlbum(
 	if (limit && limit !== "INDEFINITE") throw new AlbumLimitedError(limit);
 	const { albumName, content } = await getAlbumContent(album.albumId);
 	return {
-		group: receivedGroup({ album, title: albumName }),
+		group: receivedAlbumGroup({ album, title: albumName }),
 		sources: albumSources(content),
 	};
 }

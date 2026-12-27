@@ -8,6 +8,7 @@
 	import FlagIcon from "phosphor-svelte/lib/FlagIcon";
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
 	import DownloadSimpleIcon from "phosphor-svelte/lib/DownloadSimpleIcon";
+	import ImagesIcon from "phosphor-svelte/lib/ImagesIcon";
 	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
 	import WarningCircleIcon from "phosphor-svelte/lib/WarningCircleIcon";
 	import type { ComponentProps } from "svelte";
@@ -30,6 +31,7 @@
 		onUnsend,
 		onStopSharing,
 		onLeaveAlbum,
+		onSaveAll,
 		onShareAgain,
 		onSave,
 		vaultHref,
@@ -48,6 +50,7 @@
 		onUnsend?: () => void;
 		onStopSharing?: () => void;
 		onLeaveAlbum?: () => void;
+		onSaveAll?: () => void;
 		onShareAgain?: () => void;
 		onSave?: (way: SaveWay) => void;
 		/** Set once it is in the vault. */
@@ -252,6 +255,19 @@
 					{t("added.vault.save.remove")}
 				</Button>
 			{/if}
+		{/if}
+		{#if onSaveAll}
+			<Button
+				variant="ghost"
+				role="menuitem"
+				onclick={() => {
+					props.onClose();
+					onSaveAll();
+				}}
+			>
+				<ImagesIcon />
+				{t("added.vault.fromChats.titleOne")}
+			</Button>
 		{/if}
 		{#if onDelete}
 			<Button
