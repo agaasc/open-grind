@@ -134,6 +134,7 @@
 								>
 									<UserAvatar
 										mediaHash={chat.photo}
+										profileId={chat.profileId}
 										class="size-12 shrink-0 overflow-hidden rounded-xl"
 									/>
 									<span class="flex min-w-0 flex-1 flex-col">

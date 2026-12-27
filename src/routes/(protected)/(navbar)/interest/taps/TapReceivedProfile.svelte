@@ -16,7 +16,10 @@
 {/snippet}
 
 <ProfileItem
-	avatar={{ mediaHash: tap.profileImageMediaHash }}
+	avatar={{
+		mediaHash: tap.profileImageMediaHash,
+		profileId: tap.profileId,
+	}}
 	title={{
 		value: nameFor(tap.profileId, tap.displayName),
 		also: nameBehind(tap.profileId, tap.displayName),

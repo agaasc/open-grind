@@ -2,7 +2,24 @@ import z from "zod";
 
 const ids = z.array(z.number());
 
-/** What Edit Profile has, in the shape of a profile. */
+/** The middle in parts of the picture, and how far into it. */
+const cropSchema = z.object({
+	x: z.number(),
+	y: z.number(),
+	zoom: z.number(),
+});
+export type Crop = z.infer<typeof cropSchema>;
+
+/** Copies of its own, both as base64, so that no vault has to be open. */
+const ownPictureSchema = z.object({
+	full: z.string(),
+	/** The square for lists and chats. */
+	face: z.string(),
+	crop: cropSchema,
+});
+export type OwnPicture = z.infer<typeof ownPictureSchema>;
+
+/** What Edit Profile has, in the shape of a profile, and a picture. */
 export const givenDetailsSchema = z
 	.object({
 		displayName: z.string(),
@@ -26,10 +43,12 @@ export const givenDetailsSchema = z
 		lastTestedDate: z.number(),
 		sexualHealth: ids,
 		vaccines: ids,
+		picture: ownPictureSchema,
 	})
 	.partial();
 export type GivenDetails = z.infer<typeof givenDetailsSchema>;
-export type DetailKey = keyof GivenDetails;
+/** Those that are told in words. */
+export type DetailKey = Exclude<keyof GivenDetails, "picture">;
 
 const ownDetailsSchema = z.object({
 	given: givenDetailsSchema,
@@ -49,7 +68,7 @@ export type Details = z.infer<typeof detailsSchema>;
 
 /** Null takes one back. */
 export type DetailChanges = {
-	[Key in DetailKey]?: GivenDetails[Key] | null;
+	[Key in keyof GivenDetails]?: GivenDetails[Key] | null;
 };
 
 export function applyChanges({
@@ -86,7 +105,7 @@ export function mergeDetails(ours: Details, theirs: Details): Details {
 		for (const [key, when] of Object.entries(their.at)) {
 			if (when <= (at[key] ?? -1)) continue;
 			at[key] = when;
-			const value = their.given[key as DetailKey];
+			const value = their.given[key as keyof GivenDetails];
 			if (value === undefined) delete given[key];
 			else given[key] = value;
 		}

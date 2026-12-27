@@ -269,6 +269,17 @@ pub(crate) async fn read<R: Runtime>(
 	.ok()?
 }
 
+/// One photo itself, for making a small copy of it that needs no Face ID.
+#[tauri::command]
+pub async fn photo_vault_photo(
+	app: AppHandle,
+	id: String,
+) -> Outcome<tauri::ipc::Response> {
+	opened()?;
+	let (_, bytes) = read(&app, id).await.ok_or(Error::Failed)?;
+	Ok(tauri::ipc::Response::new(bytes.to_vec()))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Way {

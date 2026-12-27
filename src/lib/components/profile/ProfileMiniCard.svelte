@@ -14,6 +14,7 @@
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import BackdropBlur from "#lib/components/shared/BackdropBlur.svelte";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
+	import { ownFace } from "#lib/details/picture.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
 	import { profileMediaUrl } from "#lib/util/media.ts";
@@ -24,6 +25,7 @@
 
 	let {
 		mediaHash = null,
+		profileId = null,
 		displayName = null,
 		age = null,
 		distance = null,
@@ -42,6 +44,7 @@
 		overlay,
 	}: {
 		mediaHash?: string | null;
+		profileId?: number | null;
 		displayName?: string | null;
 		age?: number | null;
 		distance?: number | null;
@@ -68,7 +71,8 @@
 			!matureContentCovered() &&
 			mediaHash !== null &&
 			loadedMediaHash === mediaHash
-			? profileMediaUrl({ mediaHash, size: "thumb" })
+			? (ownFace(profileId) ??
+					profileMediaUrl({ mediaHash, size: "thumb" }))
 			: null,
 	);
 </script>
@@ -82,6 +86,7 @@
 	<div class="absolute size-full bg-stone-700">
 		<UserAvatar
 			{mediaHash}
+			{profileId}
 			saved={saved?.photo ?? null}
 			class="size-full"
 			size="xl"

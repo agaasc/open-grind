@@ -14,6 +14,7 @@
 <div {...attributes}>
 	<ProfileMiniCard
 		mediaHash={view.profileImageMediaHash}
+		profileId={view.profileId}
 		displayName={nameFor(view.profileId, view.displayName)}
 		distance={view.distance}
 		onlineUntil={view.onlineUntil}

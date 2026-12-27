@@ -119,6 +119,7 @@
 {#snippet person({ owner }: FoundPhone)}
 	<UserAvatar
 		mediaHash={owner.photo}
+		profileId={owner.profileId}
 		class="size-12 shrink-0 overflow-hidden rounded-full"
 	/>
 {/snippet}

@@ -43,6 +43,10 @@
 			{letter}
 		</div>
 	{:else}
-		<UserAvatar mediaHash={photo} class="size-full" />
+		<UserAvatar
+			mediaHash={photo}
+			profileId={own?.profileId}
+			class="size-full"
+		/>
 	{/if}
 </div>

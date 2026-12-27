@@ -24,6 +24,7 @@
 	}: {
 		avatar: {
 			mediaHash: string | null;
+			profileId?: number | null | undefined;
 			saved?: string | null;
 			overlay?: import("svelte").Snippet;
 			link?: string;
@@ -65,6 +66,7 @@
 		<Avatar.Root class="size-20 after:rounded-xl">
 			<UserAvatar
 				mediaHash={avatar.mediaHash}
+				profileId={avatar.profileId}
 				saved={avatar.saved}
 				class="size-20 rounded-xl bg-neutral-700 *:rounded-xl"
 			/>
