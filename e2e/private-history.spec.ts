@@ -615,11 +615,11 @@ test("shows what he keeps of someone right on the profile", async ({
 	);
 	await details.getByRole("link", { name: "Open Grindr profile" }).click();
 	const own = details.locator('[data-slot="own-media"]');
-	const pictures = own.getByRole("button", { name: /^Your photo/ });
+	const pictures = own.getByRole("button", { name: /^Their photo/ });
 	await expect(pictures).toHaveCount(1);
 	await own.scrollIntoViewIfNeeded();
 	await shot(page, "own-1-locked");
-	await own.getByRole("button", { name: "Show those in the vault" }).click();
+	await own.getByRole("button", { name: /^Show \d+ from the vault/ }).click();
 	await expect(pictures).toHaveCount(2);
 	await expect(own).toContainText("Vault");
 	await shot(page, "own-2-all");

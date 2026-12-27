@@ -57,11 +57,11 @@ export class VaultKnown {
 		);
 	}
 
-	/** Something that this person sent or shared. */
-	hasFrom(profileId: number): boolean {
-		return [...this.#groups.values()].some(
-			(group) => group.profileId === profileId,
-		);
+	/** How many photos and videos this person sent or shared. */
+	countFrom(profileId: number): number {
+		return [...this.#groups.values()]
+			.filter((group) => group.profileId === profileId)
+			.reduce((sum, { origins }) => sum + origins.length, 0);
 	}
 
 	#hold({ group, origin }: Held): void {

@@ -43,13 +43,13 @@ it("knows whose photos are in there, except from an older version", async () => 
 	const known = new VaultKnown();
 	await known.load();
 	expect(known.has("old", "9")).toBe(true);
-	expect(known.hasFrom(1)).toBe(false);
+	expect(known.countFrom(1)).toBe(0);
 	known.add(held("a", "1"));
-	expect(known.hasFrom(1)).toBe(true);
+	expect(known.countFrom(1)).toBe(1);
 	await vi.waitFor(() => expect(file).toContain('"a"'));
 	const later = new VaultKnown();
 	await later.load();
-	expect(later.hasFrom(1)).toBe(true);
-	expect(later.hasFrom(2)).toBe(false);
+	expect(later.countFrom(1)).toBe(1);
+	expect(later.countFrom(2)).toBe(0);
 	expect(later.has("old", "9")).toBe(true);
 });
