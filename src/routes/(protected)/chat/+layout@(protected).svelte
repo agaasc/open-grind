@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { page } from "$app/state";
 	import { onDestroy, untrack } from "svelte";
 	import type { Attachment } from "svelte/attachments";
@@ -166,7 +167,7 @@
 							{covered}
 							ourProfileId={data.ourProfileId}
 						/>
-					{:else if albumFeed.shown}
+					{:else if albumFeed.shown && extra("albumsTab")}
 						<AlbumFeedPage {covered} />
 					{:else}
 						<ConversationsList
@@ -209,7 +210,7 @@
 			>
 				{#if searchState.open}
 					<SearchPanel ourProfileId={data.ourProfileId} />
-				{:else if albumFeed.shown}
+				{:else if albumFeed.shown && extra("albumsTab")}
 					<AlbumFeedPage class="pe-0.75" />
 				{:else}
 					<ConversationsList class="pe-0.75" />

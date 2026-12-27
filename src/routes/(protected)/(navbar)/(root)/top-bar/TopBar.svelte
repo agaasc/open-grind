@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra, isOriginal } from "#lib/extras/extras.svelte.ts";
 	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import CommandCenterTrigger from "#lib/components/command-center/CommandCenterTrigger.svelte";
 	import QuickFiltersBar from "#lib/components/filters/QuickFiltersBar.svelte";
@@ -11,10 +12,12 @@
 </script>
 
 <QuickFiltersBar>
-	<BrowseSearchButton />
+	{#if extra("search")}
+		<BrowseSearchButton />
+	{/if}
 	<LocationChange />
 	<QuickFilters bind:openFilters />
-	{#if preferencesSnapshot().commandCenter}
+	{#if isOriginal() || preferencesSnapshot().commandCenter}
 		<CommandCenterTrigger />
 	{/if}
 </QuickFiltersBar>

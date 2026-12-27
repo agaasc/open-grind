@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 
 import { registerAccountCache } from "#lib/api/account-caches.ts";
@@ -12,6 +13,7 @@ class SharedWithUs {
 
 	/** Those that can be opened now. */
 	by(profileId: number): SharedAlbum[] {
+		if (!extra("albumsTab")) return [];
 		return (this.#albums.get(profileId) ?? []).filter(
 			({ albumViewable }) => albumViewable,
 		);
@@ -40,7 +42,7 @@ class SharedWithUs {
 	}
 
 	hasLeft(albumId: number): boolean {
-		return this.#left.has(albumId);
+		return extra("albumsTab") && this.#left.has(albumId);
 	}
 
 	clear(): void {

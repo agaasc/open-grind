@@ -33,7 +33,7 @@
 		open: boolean;
 		pinPos?: { lat: number; lon: number } | undefined;
 		/** Offers to keep the spot under a name. */
-		onSavePlace?: (spot: Spot) => void;
+		onSavePlace?: ((spot: Spot) => void) | undefined;
 		/** Only another spot for a place that is saved already. */
 		editing?: boolean;
 	} = $props();

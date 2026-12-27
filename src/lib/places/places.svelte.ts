@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import {
 	preferencesSnapshot,
 	setPreferences,
@@ -22,7 +23,8 @@ export type Whereabouts = {
 
 const places = (): Places => preferencesSnapshot().places ?? {};
 
-export const savedPlaces = (): SavedPlace[] => listPlaces(places());
+export const savedPlaces = (): SavedPlace[] =>
+	extra("places") ? listPlaces(places()) : [];
 
 export function whereabouts(): Whereabouts {
 	const { geohash, autoUpdateLocation } = preferencesSnapshot();
@@ -30,7 +32,7 @@ export function whereabouts(): Whereabouts {
 }
 
 export const currentPlace = (): SavedPlace | null =>
-	placeAt({ places: places(), ...whereabouts() });
+	extra("places") ? placeAt({ places: places(), ...whereabouts() }) : null;
 
 export async function goTo(there: Whereabouts): Promise<void> {
 	// A fix that is still on its way must not move it again.

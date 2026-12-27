@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { anyExtra, extra, isOriginal } from "#lib/extras/extras.svelte.ts";
 	import { onMount, untrack } from "svelte";
 
 	import SavedFromChats from "#lib/components/vault/SavedFromChats.svelte";
@@ -57,38 +58,47 @@
 	$effect(() => {
 		const profileId = ourProfileId;
 		if (profileId === null || !preferencesLoaded()) return;
+		if (!extra("savedProfiles")) return;
 		return untrack(() => startSavedProfiles(profileId));
 	});
 
 	$effect(() => {
 		const profileId = ourProfileId;
 		if (profileId === null || !preferencesLoaded()) return;
+		if (!extra("socials")) return;
 		return untrack(() => startKeepingAccounts(profileId));
 	});
 
 	$effect(() => {
 		const profileId = ourProfileId;
-		if (profileId === null) return;
+		if (profileId === null || !extra("favorites")) return;
 		return untrack(() => continueFavoritesTransfer(profileId));
 	});
 
 	$effect(() => {
 		const profileId = ourProfileId;
 		if (profileId === null || !preferencesLoaded()) return;
+		if (!extra("phrases")) return;
 		return untrack(() => copyPhrases(profileId));
 	});
 
 	$effect(() => guardPrivateHistory());
 	$effect(() => {
 		const profileId = ourProfileId;
-		if (profileId === null) return;
+		if (profileId === null || isOriginal()) return;
 		return untrack(() => followBlocks(profileId));
 	});
 	$effect(() => guardVault());
 	$effect(() => keepAppAlive());
-	$effect(() => locationFollower.start());
-	$effect(() => keepInSync());
-	$effect(() => untrack(() => watchArrivedFiles()));
+	$effect(() =>
+		extra("autoLocation") ? locationFollower.start() : undefined,
+	);
+	$effect(() => (extra("sync") ? keepInSync() : undefined));
+	$effect(() =>
+		anyExtra("backup", "favorites", "oldChats")
+			? untrack(() => watchArrivedFiles())
+			: undefined,
+	);
 	$effect(() => startOnlineHeartbeat());
 	$effect(() => retryBrokenMediaWhenOnline());
 	$effect(() => listenForMedia());
@@ -113,10 +123,12 @@
 	{@render children()}
 </ScreenStack>
 <PrivateCover />
-{#if ourProfileId !== null}
+{#if ourProfileId !== null && extra("accounts")}
 	<AskFastMode />
 {/if}
-<SavedFromChats />
+{#if extra("saveFromChats")}
+	<SavedFromChats />
+{/if}
 <CommandCenter />
 <ChildSafetyBar />
 <MediaDropOverlay />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { untrack } from "svelte";
 
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
@@ -151,7 +152,7 @@
 		onclose={() => (albumsOf = null)}
 	/>
 {/if}
-{#if conversationState.profile && !leaving}
+{#if conversationState.profile && !leaving && extra("details")}
 	<ChatDetails
 		profileId={conversationState.profile.profileId}
 		{ourProfileId}

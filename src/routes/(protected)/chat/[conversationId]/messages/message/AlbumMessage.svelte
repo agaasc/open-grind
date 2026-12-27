@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import AlbumPreview from "#lib/components/album/AlbumPreview.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import type { AlbumMessage } from "#lib/model/messaging/messages.ts";
@@ -49,7 +50,7 @@
 		onexpired={renewMedia}
 		onreply={album.canReply ? album.reply : undefined}
 		onreact={album.canReply ? album.react : undefined}
-		saving={album.saving}
+		saving={extra("vault") ? album.saving : undefined}
 		sharedAt={album.sharedAt}
 	>
 		{@render media.adornments?.()}
@@ -61,7 +62,7 @@
 		{@attach media.attach}
 	>
 		<LockedMedia class={media.cornerClass} />
-		{#if album.isOurAlbum}
+		{#if album.isOurAlbum && extra("stopSharing")}
 			<span
 				class="absolute inset-x-2 bottom-3 text-center text-sm text-balance text-muted-foreground"
 			>

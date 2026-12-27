@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import {
 	accountScoped,
 	registerAccountCache,
@@ -44,7 +45,7 @@ registerAccountCache({
 });
 
 export function chatCacheEnabled(): boolean {
-	return preferencesSnapshot().chatCacheEnabled;
+	return extra("chatCache") && preferencesSnapshot().chatCacheEnabled;
 }
 
 /** Null while the cache is off or nobody is signed in. */

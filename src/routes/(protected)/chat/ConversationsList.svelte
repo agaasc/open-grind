@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { afterNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import { onDestroy, tick } from "svelte";
@@ -90,7 +91,7 @@
 		),
 	);
 	const placed = $derived(
-		positions.length === 0
+		positions.length === 0 || !extra("details")
 			? conversations.entries
 			: byPosition({
 					entries: conversations.entries,
@@ -414,7 +415,7 @@
 			]}
 			onscroll={() => (conversations.scrollY = container?.scrollTop ?? 0)}
 		>
-			{#if !selecting}
+			{#if !selecting && extra("albumsTab")}
 				<InboxTabs />
 			{/if}
 			{#if blockedChats.choice !== null && ourProfileId !== null}

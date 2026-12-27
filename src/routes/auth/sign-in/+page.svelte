@@ -1,4 +1,5 @@
 <script>
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import AccountsOnDevice from "./AccountsOnDevice.svelte";
@@ -6,7 +7,11 @@
 </script>
 
 <PageTitle page={t("auth.signIn.title")} />
-<div class="m-auto flex w-full flex-col gap-6">
-	<AccountsOnDevice />
+{#if extra("accounts")}
+	<div class="m-auto flex w-full flex-col gap-6">
+		<AccountsOnDevice />
+		<SignInForm />
+	</div>
+{:else}
 	<SignInForm />
-</div>
+{/if}

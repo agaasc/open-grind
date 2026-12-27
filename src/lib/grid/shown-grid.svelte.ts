@@ -1,4 +1,3 @@
-import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 import { passesTextsFilter } from "#lib/chat/texts-filter.ts";
 import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
@@ -14,6 +13,7 @@ import {
 } from "#lib/private-history/texted.svelte.ts";
 import { isPastDistance, withinDistance } from "./distance-filter";
 import type { GridProfile } from "./grid";
+import { gridLimit } from "./grid-distance";
 import { gridState } from "./grid-state.svelte";
 
 /** Without a stop, a filter that fits nobody would load the whole grid. */
@@ -28,7 +28,7 @@ class ShownGrid {
 	readonly #byHistory = $derived(
 		privateHistory.open && filtersHistory(this.#historyFilter),
 	);
-	readonly distance = $derived(preferencesSnapshot().gridDistance ?? null);
+	readonly distance = $derived(gridLimit());
 	readonly filteringByList = $derived(
 		this.#byHistory ||
 			textsFilter.grid !== null ||

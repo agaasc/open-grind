@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import {
 	preferencesSnapshot,
 	setPreferences,
@@ -14,6 +15,10 @@ import {
 } from "./model";
 
 const details = (): Details => preferencesSnapshot().details ?? {};
+
+/** Only for showing: what is written goes on from all there is. */
+const shownOf = (profileId: number): OwnDetails["given"] =>
+	extra("details") ? known(profileId).given : {};
 
 export type Owner = {
 	profileId: number;
@@ -35,12 +40,12 @@ export const ownNameOf = (
 ): string | null =>
 	profileId === null || profileId === undefined
 		? null
-		: (known(profileId).given.displayName ?? null);
+		: (shownOf(profileId).displayName ?? null);
 
 export const givenTo = (
 	profileId: number | null | undefined,
 ): OwnDetails["given"] =>
-	profileId === null || profileId === undefined ? {} : known(profileId).given;
+	profileId === null || profileId === undefined ? {} : shownOf(profileId);
 
 /** His profile with what we know, all but the name and the picture. */
 export function withDetails(profile: Profile): Profile {

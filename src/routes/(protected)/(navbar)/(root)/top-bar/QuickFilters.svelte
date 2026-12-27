@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
 
 	import { genderFilterFlag } from "#lib/api/feature-flags-state.svelte.ts";
@@ -22,7 +23,7 @@
 	import { quickFilterChips } from "#lib/components/filters/quick-filter-chips.svelte.ts";
 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
 	import QuickFilterToggle from "#lib/components/filters/QuickFilterToggle.svelte";
-	import { setGridDistance } from "#lib/grid/grid-distance.ts";
+	import { gridLimit, setGridDistance } from "#lib/grid/grid-distance.ts";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
@@ -38,7 +39,7 @@
 
 	let distanceOpen = $state(false);
 	const units = $derived(preferencesSnapshot().units);
-	const distance = $derived(preferencesSnapshot().gridDistance ?? null);
+	const distance = $derived(gridLimit());
 	let cityOpen = $state(false);
 	let cityForAllOpen = $state(false);
 	let textsOpen = $state(false);
@@ -63,57 +64,63 @@
 >
 	<SlidersHorizontalIcon />
 </QuickFilterButton>
-<QuickFilterButton
-	active={distance !== null}
-	drawerOpen={distanceOpen}
-	onclick={() => (distanceOpen = true)}
-	{@attach chips.chip("distance")}
->
-	{distance === null
-		? t("common.filters.distance.label")
-		: maxDistanceLabel({
-				step: closestMaxDistanceStep({ ...distance, units }),
-				units,
-			})}
-</QuickFilterButton>
-<GridDistanceQuickFilter
-	bind:open={distanceOpen}
-	limit={distance}
-	onapply={(limit) => void setGridDistance(limit)}
-/>
-<QuickFilterButton
-	active={textsFilter.grid !== null}
-	drawerOpen={textsOpen}
-	onclick={() => (textsOpen = true)}
-	{@attach chips.chip("texts")}
->
-	{t("added.textsFilter.title")}
-</QuickFilterButton>
-<TextsQuickFilter
-	bind:open={textsOpen}
-	choices={textsChoices}
-	choice={textsFilter.grid}
-	onapply={(choice) => (textsFilter.grid = choice)}
-/>
-<QuickFilterButton
-	active={cityFilter.grid !== null}
-	drawerOpen={cityOpen}
-	onclick={() => (cityOpen = true)}
-	{@attach chips.chip("city")}
->
-	<CityChip choice={cityFilter.grid} />
-</QuickFilterButton>
-<CityQuickFilter
-	bind:open={cityOpen}
-	choice={cityFilter.grid}
-	onapply={(choice) => (cityFilter.grid = choice)}
-	onforall={() => (cityForAllOpen = true)}
-	withoutCity={cityOpen
-		? peopleForCity({ profiles: gridState.profiles, cities: cities() })
-				.people.length
-		: 0}
-/>
-<CityForEveryone bind:open={cityForAllOpen} profiles={gridState.profiles} />
+{#if extra("distance")}
+	<QuickFilterButton
+		active={distance !== null}
+		drawerOpen={distanceOpen}
+		onclick={() => (distanceOpen = true)}
+		{@attach chips.chip("distance")}
+	>
+		{distance === null
+			? t("common.filters.distance.label")
+			: maxDistanceLabel({
+					step: closestMaxDistanceStep({ ...distance, units }),
+					units,
+				})}
+	</QuickFilterButton>
+	<GridDistanceQuickFilter
+		bind:open={distanceOpen}
+		limit={distance}
+		onapply={(limit) => void setGridDistance(limit)}
+	/>
+{/if}
+{#if extra("replies")}
+	<QuickFilterButton
+		active={textsFilter.grid !== null}
+		drawerOpen={textsOpen}
+		onclick={() => (textsOpen = true)}
+		{@attach chips.chip("texts")}
+	>
+		{t("added.textsFilter.title")}
+	</QuickFilterButton>
+	<TextsQuickFilter
+		bind:open={textsOpen}
+		choices={textsChoices}
+		choice={textsFilter.grid}
+		onapply={(choice) => (textsFilter.grid = choice)}
+	/>
+{/if}
+{#if extra("city")}
+	<QuickFilterButton
+		active={cityFilter.grid !== null}
+		drawerOpen={cityOpen}
+		onclick={() => (cityOpen = true)}
+		{@attach chips.chip("city")}
+	>
+		<CityChip choice={cityFilter.grid} />
+	</QuickFilterButton>
+	<CityQuickFilter
+		bind:open={cityOpen}
+		choice={cityFilter.grid}
+		onapply={(choice) => (cityFilter.grid = choice)}
+		onforall={() => (cityForAllOpen = true)}
+		withoutCity={cityOpen
+			? peopleForCity({ profiles: gridState.profiles, cities: cities() })
+					.people.length
+			: 0}
+	/>
+	<CityForEveryone bind:open={cityForAllOpen} profiles={gridState.profiles} />
+{/if}
 {#if privateHistory.open}
 	<QuickFilterButton
 		active={filtersHistory(privateHistory.gridFilter)}

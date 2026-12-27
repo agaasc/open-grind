@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import type { CachedChat, CachedMessage } from "#lib/chat-cache/model.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
@@ -98,6 +99,7 @@ export async function keptConversation({
 	conversationId: string;
 	ourProfileId: number;
 }): Promise<KeptConversation | null> {
+	if (!extra("gone")) return null;
 	const copy = () =>
 		oldChats
 			.account(ourProfileId)

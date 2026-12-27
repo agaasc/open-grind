@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import z from "zod";
 
@@ -85,6 +86,7 @@ class OldChats {
 
 	/** Those of accounts other than the one in use. */
 	besides(ourProfileId: number): OldChat[] {
+		if (!extra("oldChats")) return [];
 		return this.accounts
 			.filter(({ id }) => id !== ourProfileId)
 			.flatMap(({ id, chats }) =>
