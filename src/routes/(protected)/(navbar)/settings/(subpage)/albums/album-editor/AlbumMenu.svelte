@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import DotsThreeVerticalIcon from "phosphor-svelte/lib/DotsThreeVerticalIcon";
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
 	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
@@ -83,10 +84,12 @@
 		{/snippet}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end">
-		<DropdownMenu.Item onSelect={() => (savingToVault = true)}>
-			<VaultIcon class="size-5" />
-			{t("added.vault.save.action")}
-		</DropdownMenu.Item>
+		{#if extra("vault")}
+			<DropdownMenu.Item onSelect={() => (savingToVault = true)}>
+				<VaultIcon class="size-5" />
+				{t("added.vault.save.action")}
+			</DropdownMenu.Item>
+		{/if}
 		<DropdownMenu.Item
 			variant="destructive"
 			onSelect={() => (confirming = true)}

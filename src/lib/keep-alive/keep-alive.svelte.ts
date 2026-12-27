@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { invoke } from "@tauri-apps/api/core";
 import { SvelteMap } from "svelte/reactivity";
 
@@ -94,6 +95,7 @@ export function keepAppAlive(): () => void {
 	if (__DEMO__ || !keepAliveOffered()) return () => undefined;
 	return $effect.root(() => {
 		const wanted = $derived.by(() => {
+			if (!extra("background")) return false;
 			switch (preferencesSnapshot().keepAlive) {
 				case "off":
 					return false;

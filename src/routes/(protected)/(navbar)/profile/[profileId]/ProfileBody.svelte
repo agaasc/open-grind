@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { anyExtra, extra } from "#lib/extras/extras.svelte.ts";
 	import CameraIcon from "phosphor-svelte/lib/CameraIcon";
 	import EyesIcon from "phosphor-svelte/lib/EyesIcon";
 	import GlobeStandIcon from "phosphor-svelte/lib/GlobeStandIcon";
@@ -197,40 +198,53 @@
 				<Height {height} {weight} {bodyType} />
 			</div>
 		{/if}
-		{#if !ourProfile}
+		{#if !ourProfile && anyExtra("details", "city", "phones", "socials")}
 			<div class="mt-3 flex flex-wrap items-center gap-2">
-				<ProfileName
-					profile={official}
-					ourProfileId={profileState.ourProfileId}
-					note={profileState.note?.notes ?? null}
-					bind:using={usingName}
-				/>
-				<ProfileCity {profile} />
-				<ProfilePhone
-					{profile}
-					ourProfileId={profileState.ourProfileId}
-				/>
-				<ProfileAccounts
-					{profile}
-					ourProfileId={profileState.ourProfileId}
-				/>
-				<button
-					type="button"
-					data-slot="edit-details"
-					onclick={() => (detailing = true)}
-					class="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-dashed border-primary ps-3.5 pe-4.5 font-medium text-primary"
-				>
-					<PencilSimpleIcon weight="bold" class="size-5 shrink-0" />
-					{detailed || tastes.length > 0
-						? t("added.details.edit")
-						: t("added.details.add")}
-				</button>
-				<DetailsSheet
-					bind:open={detailing}
-					profile={official}
-					ourProfileId={profileState.ourProfileId}
-					note={profileState.note?.notes ?? null}
-				/>
+				{#if extra("details")}
+					<ProfileName
+						profile={official}
+						ourProfileId={profileState.ourProfileId}
+						note={profileState.note?.notes ?? null}
+						bind:using={usingName}
+					/>
+				{/if}
+				{#if extra("city")}
+					<ProfileCity {profile} />
+				{/if}
+				{#if extra("phones")}
+					<ProfilePhone
+						{profile}
+						ourProfileId={profileState.ourProfileId}
+					/>
+				{/if}
+				{#if extra("socials")}
+					<ProfileAccounts
+						{profile}
+						ourProfileId={profileState.ourProfileId}
+					/>
+				{/if}
+				{#if extra("details")}
+					<button
+						type="button"
+						data-slot="edit-details"
+						onclick={() => (detailing = true)}
+						class="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-dashed border-primary ps-3.5 pe-4.5 font-medium text-primary"
+					>
+						<PencilSimpleIcon
+							weight="bold"
+							class="size-5 shrink-0"
+						/>
+						{detailed || tastes.length > 0
+							? t("added.details.edit")
+							: t("added.details.add")}
+					</button>
+					<DetailsSheet
+						bind:open={detailing}
+						profile={official}
+						ourProfileId={profileState.ourProfileId}
+						note={profileState.note?.notes ?? null}
+					/>
+				{/if}
 			</div>
 		{/if}
 		{#if !ourProfile && childSafetyReportShown()}

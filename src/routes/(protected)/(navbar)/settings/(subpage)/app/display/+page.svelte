@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra, isOriginal } from "#lib/extras/extras.svelte.ts";
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 
 	import {
@@ -23,27 +24,31 @@
 		description={t("settings.app.showMatureContent.description")}
 	/>
 {/if}
-<Item.Root variant="outline">
-	{#snippet child({ props })}
-		<a href="/settings/app/color" {...props}>
-			<Item.Content>
-				<Item.Title>{t("added.accent.title")}</Item.Title>
-				<Item.Description>{t("added.accent.row")}</Item.Description>
-			</Item.Content>
-			<Item.Actions>
-				<span class="size-6 rounded-full bg-primary"></span>
-				<CaretRightIcon class="size-4" />
-			</Item.Actions>
-		</a>
-	{/snippet}
-</Item.Root>
+{#if extra("color")}
+	<Item.Root variant="outline">
+		{#snippet child({ props })}
+			<a href="/settings/app/color" {...props}>
+				<Item.Content>
+					<Item.Title>{t("added.accent.title")}</Item.Title>
+					<Item.Description>{t("added.accent.row")}</Item.Description>
+				</Item.Content>
+				<Item.Actions>
+					<span class="size-6 rounded-full bg-primary"></span>
+					<CaretRightIcon class="size-4" />
+				</Item.Actions>
+			</a>
+		{/snippet}
+	</Item.Root>
+{/if}
 <UnitsSetting />
 <BackdropBlurSetting />
-<PreferenceSwitchSetting
-	preference="commandCenter"
-	title={t("added.commands.title")}
-	description={t("added.commands.description")}
-/>
+{#if !isOriginal()}
+	<PreferenceSwitchSetting
+		preference="commandCenter"
+		title={t("added.commands.title")}
+		description={t("added.commands.description")}
+	/>
+{/if}
 {#if hapticsAvailable()}
 	<PreferenceSwitchSetting
 		preference="hapticFeedback"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isOriginal } from "#lib/extras/extras.svelte.ts";
 	import FunnelIcon from "phosphor-svelte/lib/FunnelIcon";
 	import MagnifyingGlassIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
 	import MapPinIcon from "phosphor-svelte/lib/MapPinIcon";
@@ -37,7 +38,8 @@
 	onMount(() => {
 		return tinykeys(window, {
 			[commandCenterKeybinding]: (event) => {
-				if (!preferencesSnapshot().commandCenter) return;
+				if (!isOriginal() && !preferencesSnapshot().commandCenter)
+					return;
 				event.preventDefault();
 				commandCenterState.open = true;
 			},

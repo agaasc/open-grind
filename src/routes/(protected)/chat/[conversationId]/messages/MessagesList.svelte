@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { onMount, tick } from "svelte";
 	import { toast } from "svelte-sonner";
 
@@ -236,7 +237,7 @@
 				? conversationState.lastReadTimestamp === message.timestamp
 				: null}
 		{@const album =
-			delivered && live
+			delivered && live && extra("stopSharing")
 				? albumAccessOf({
 						message,
 						ourProfileId: conversationState.ourProfileId,
@@ -245,7 +246,7 @@
 					})
 				: null}
 		{@const received =
-			delivered && live
+			delivered && live && extra("albumsTab")
 				? receivedAlbumOf({
 						message,
 						ourProfileId: conversationState.ourProfileId,
@@ -318,10 +319,10 @@
 							shared: false,
 						})
 				: undefined}
-			onSaveAll={saving && !isOut
+			onSaveAll={saving && !isOut && extra("saveFromChats")
 				? () => (thisChat.asking = true)
 				: undefined}
-			onAddDetails={isOut || message.unsent
+			onAddDetails={isOut || message.unsent || !extra("details")
 				? undefined
 				: (text) => {
 						detailsFromChat.quote = text;

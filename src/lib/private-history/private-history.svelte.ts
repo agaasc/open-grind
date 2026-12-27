@@ -1,3 +1,4 @@
+import { isOriginal } from "#lib/extras/extras.svelte.ts";
 import { listen } from "@tauri-apps/api/event";
 
 import { untrack } from "svelte";
@@ -33,6 +34,7 @@ onSignOut(async () => {
  * shake and asks again when the app comes back.
  */
 export function guardPrivateHistory(): () => void {
+	if (isOriginal()) return () => undefined;
 	let started = false;
 	const watch = () => {
 		if (document.visibilityState === "hidden") privateHistory.leave();

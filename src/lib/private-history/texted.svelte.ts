@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import type { CachedChat } from "#lib/chat-cache/model.ts";
 import { type OldAccount, oldChats } from "#lib/old-chats/old-chats.svelte.ts";
@@ -20,6 +21,8 @@ function whoWrote(
 	return all;
 }
 
+const NONE: readonly OldAccount[] = [];
+
 let read: { accounts: readonly OldAccount[]; wrote: Map<number, Wrote> } = {
 	...{ accounts: [], wrote: new Map() },
 };
@@ -28,7 +31,7 @@ let read: { accounts: readonly OldAccount[]; wrote: Map<number, Wrote> } = {
 function everyone(): Map<number, Wrote> {
 	// Read from the device once, and whoever asked hears when they are there.
 	oldChats.load().catch((error: unknown) => console.error(error));
-	const { accounts } = oldChats;
+	const accounts = extra("oldChats") ? oldChats.accounts : NONE;
 	// They hardly ever change, and there can be very many messages in them.
 	if (read.accounts !== accounts)
 		read = {

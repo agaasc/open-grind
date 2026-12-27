@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import FolderOpenIcon from "phosphor-svelte/lib/FolderOpenIcon";
 	import ImageIcon from "phosphor-svelte/lib/ImageIcon";
 	import NavigationArrowIcon from "phosphor-svelte/lib/NavigationArrowIcon";
@@ -155,7 +156,7 @@
 							{t("chat.composer.attachments.expiring.off")}
 						{/if}
 					</Toggle>
-				{:else if selectedTab === "albums" && selection?.action === "share"}
+				{:else if selectedTab === "albums" && selection?.action === "share" && extra("albumLimit")}
 					<AlbumLimitMenu bind:limit={albumLimit} />
 				{/if}
 			{/snippet}

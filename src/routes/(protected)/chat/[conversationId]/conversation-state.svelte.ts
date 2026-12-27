@@ -1,5 +1,6 @@
 /* eslint max-lines: ["error", { "max": 606, "skipBlankLines": true, "skipComments": true }] -- Keep the fetch snapshot beside its reconciliation. */
 
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { createContext } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 
@@ -71,7 +72,7 @@ function isGone(conversationId: string, ourProfileId: number): boolean {
 		.split(":")
 		.map((id) => savedProfiles.of(Number(id)))
 		.find((one) => one !== null && one.id !== ourProfileId);
-	return Boolean(saved && (saved.gone ?? saved.blockedAt));
+	return Boolean(extra("gone") && saved && (saved.gone ?? saved.blockedAt));
 }
 
 function asSent(message: ApiResponseMessage): OptimisticMessage {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 
 	import BackupSection from "#lib/components/archive/BackupSection.svelte";
@@ -8,10 +9,12 @@
 	import { currentPlatform } from "#lib/platform/os.ts";
 </script>
 
-{#if currentPlatform() === "ios"}
+{#if currentPlatform() === "ios" && extra("sync")}
 	<SyncSection />
 {/if}
-<BackupSection />
+{#if extra("backup")}
+	<BackupSection />
+{/if}
 {#snippet link({
 	href,
 	title,
@@ -36,13 +39,17 @@
 	</Item.Root>
 {/snippet}
 
-{@render link({
-	href: "/settings/app/backup/favorites",
-	title: t("added.favorites.title"),
-	description: t("added.favorites.row"),
-})}
-{@render link({
-	href: "/settings/app/backup/chats",
-	title: t("added.oldChats.title"),
-	description: t("added.oldChats.row"),
-})}
+{#if extra("favorites")}
+	{@render link({
+		href: "/settings/app/backup/favorites",
+		title: t("added.favorites.title"),
+		description: t("added.favorites.row"),
+	})}
+{/if}
+{#if extra("oldChats")}
+	{@render link({
+		href: "/settings/app/backup/chats",
+		title: t("added.oldChats.title"),
+		description: t("added.oldChats.row"),
+	})}
+{/if}

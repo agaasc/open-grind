@@ -57,6 +57,7 @@ const SUBSCREENS_WITHOUT_NOTIFICATIONS = SUBSCREENS.filter(
 );
 /** Only iOS stops an app that is not in front. */
 const BACKGROUND = { name: "Background", href: "/settings/app/background" };
+const EXTRAS = { name: "Extra Features", href: "/settings/app/extras" };
 const UPDATES = { name: "Updates", href: "/settings/app/updates" };
 const ABOUT = [
 	{ name: "Privacy policy", href: PRIVACY_POLICY },
@@ -174,7 +175,7 @@ describe("the app settings menu", () => {
 	it("lists Language, the subscreens, then the privacy policy and the credits, under no headings", async () => {
 		const screen = await opened({ capability: FDROID_BUILD });
 
-		expect(rows()).toEqual([...SUBSCREENS, UPDATES, ...ABOUT]);
+		expect(rows()).toEqual([...SUBSCREENS, EXTRAS, UPDATES, ...ABOUT]);
 		expect(screen.queryAllByRole("heading")).toEqual([]);
 	}, 60_000);
 
@@ -188,7 +189,11 @@ describe("the app settings menu", () => {
 
 			expect(groups()).toEqual([
 				["Language English"],
-				[...SUBSCREENS.slice(1).map(({ name }) => name), ...updates],
+				[
+					...SUBSCREENS.slice(1).map(({ name }) => name),
+					EXTRAS.name,
+					...updates,
+				],
 				ABOUT.map(({ name }) => name),
 			]);
 		},
@@ -216,7 +221,7 @@ describe("the app settings menu", () => {
 		async ({ capability, platform }) => {
 			await opened({ capability, platform });
 
-			expect(rows()).toEqual([...SUBSCREENS, UPDATES, ...ABOUT]);
+			expect(rows()).toEqual([...SUBSCREENS, EXTRAS, UPDATES, ...ABOUT]);
 		},
 		60_000,
 	);
@@ -237,7 +242,7 @@ describe("the app settings menu", () => {
 		async ({ capability, platform }) => {
 			await opened({ capability, platform });
 
-			expect(rows()).toEqual([...SUBSCREENS, ...ABOUT]);
+			expect(rows()).toEqual([...SUBSCREENS, EXTRAS, ...ABOUT]);
 		},
 		60_000,
 	);
@@ -311,6 +316,7 @@ describe("the app settings menu", () => {
 				"Names from Favorites": "Find them in your favorite notes",
 				"Saved Profiles": "From Browse, also when they are gone",
 				"Backup and Sync": "iCloud Drive, backup files",
+				"Extra Features": "30 of 30 on",
 			});
 			for (const [name, description] of Object.entries(expected)) {
 				expect(
@@ -330,6 +336,7 @@ describe("the app settings menu", () => {
 		expect(rows()).toEqual([
 			...SUBSCREENS_WITHOUT_NOTIFICATIONS,
 			BACKGROUND,
+			EXTRAS,
 			...ABOUT,
 		]);
 		expect(descriptions()).toEqual({
@@ -341,6 +348,7 @@ describe("the app settings menu", () => {
 			"Names from Favorites": "Find them in your favorite notes",
 			"Saved Profiles": "From Browse, also when they are gone",
 			"Backup and Sync": "iCloud Drive, backup files",
+			"Extra Features": "30 of 30 on",
 			Background: "Keep the app running for long work",
 		});
 		expect(
@@ -356,7 +364,12 @@ describe("the app settings menu", () => {
 		await opened({ capability: FOREIGN_SIGNER, platform: "ios" });
 
 		await vi.waitFor(() => {
-			expect(rows()).toEqual([...SUBSCREENS, BACKGROUND, ...ABOUT]);
+			expect(rows()).toEqual([
+				...SUBSCREENS,
+				BACKGROUND,
+				EXTRAS,
+				...ABOUT,
+			]);
 		});
 		expect(descriptions()).toMatchObject({ Notifications: "Fast Mode" });
 	}, 60_000);
@@ -365,7 +378,7 @@ describe("the app settings menu", () => {
 		iosDelivery.deliversDirectlyOnIos.mockReturnValue(true);
 		await opened({ capability: FOREIGN_SIGNER, platform: "ios" });
 
-		expect(rows()).toEqual([...SUBSCREENS, BACKGROUND, ...ABOUT]);
+		expect(rows()).toEqual([...SUBSCREENS, BACKGROUND, EXTRAS, ...ABOUT]);
 		expect(descriptions()).toMatchObject({
 			Notifications: "Push notifications, categories",
 		});
@@ -385,14 +398,14 @@ describe("the app settings menu", () => {
 
 		await setLocale({ locale: "en-XA" });
 
-		expect(titles).toHaveLength(SUBSCREENS.length + 1 + ABOUT.length);
+		expect(titles).toHaveLength(SUBSCREENS.length + 2 + ABOUT.length);
 		for (const title of titles) {
 			expect(title.textContent.trim()).toMatch(PSEUDO_MESSAGE);
 		}
 		const described = document.querySelectorAll(
 			'[data-slot="item-description"]',
 		);
-		expect(described).toHaveLength(9);
+		expect(described).toHaveLength(10);
 		for (const description of described) {
 			expect(description.textContent.trim()).toMatch(PSEUDO_MESSAGE);
 		}
@@ -416,6 +429,7 @@ describe("the app settings menu on iOS", () => {
 		expect(rows()).toEqual([
 			...SUBSCREENS_WITHOUT_NOTIFICATIONS,
 			BACKGROUND,
+			EXTRAS,
 			...ABOUT,
 		]);
 		expect(screen.queryByRole("link", { name: "Updates" })).toBeNull();

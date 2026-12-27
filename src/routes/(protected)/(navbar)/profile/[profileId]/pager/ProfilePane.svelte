@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import ArrowClockwiseIcon from "phosphor-svelte/lib/ArrowClockwiseIcon";
 	import { untrack } from "svelte";
 
@@ -64,6 +65,7 @@
 	const saved = $derived(savedProfiles.of(profileState.profileId));
 	/** Who took it away, null while Grindr shows it. */
 	const goneBy = $derived.by(() => {
+		if (!extra("gone")) return null;
 		if (error instanceof BlockedProfileError)
 			return error.blockedByUs ? "us" : "them";
 		return error instanceof ProfileUnavailableError ? "nobody" : null;

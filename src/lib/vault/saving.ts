@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { toast } from "svelte-sonner";
 
 import { getAlbumContent } from "#lib/api/messaging/albums.ts";
@@ -82,7 +83,7 @@ export function savingOf({
 	peer: Peer;
 	ourProfileId: number;
 }): Saving | null {
-	if (message.unsent) return null;
+	if (message.unsent || !extra("vault")) return null;
 	switch (message.type) {
 		case "Album":
 		case "ExpiringAlbum":

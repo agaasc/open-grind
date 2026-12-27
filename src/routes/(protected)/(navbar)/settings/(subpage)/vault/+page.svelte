@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
 	import StackPlusIcon from "phosphor-svelte/lib/StackPlusIcon";
@@ -127,7 +128,7 @@
 		<SavingFromChats />
 	{:else if importAll.working}
 		<ImportAllProgress />
-	{:else}
+	{:else if extra("saveFromChats")}
 		<button
 			type="button"
 			class="flex min-h-19 items-center gap-3.5 rounded-2xl border px-4 py-2.5 text-start"

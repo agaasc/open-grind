@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import type { Attachment } from "svelte/attachments";
 
 /** How far outside the scroller a row still counts as near. */
@@ -95,6 +96,6 @@ function farRowsOf(scroller: Element): FarRows {
 export const skipWhenFar =
 	(scroller: string): Attachment<HTMLElement> =>
 	(row) => {
-		const found = row.closest(scroller);
+		const found = extra("typing") ? row.closest(scroller) : null;
 		return found === null ? undefined : farRowsOf(found).add(row);
 	};
