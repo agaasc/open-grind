@@ -33,7 +33,7 @@ mod sealed;
 pub use entries::{
 	ArchiveKeyStorage, ArchiveSeedStorage, AuthStorage, ChatCacheKeyStorage,
 	DeviceStorage, LocalListKeyStorage, OldChatsKeyStorage,
-	OtherAccountsStorage, SigningKeyStorage,
+	OtherAccountsStorage, SigningKeyStorage, StayingKeyStorage,
 };
 #[cfg(not(target_os = "ios"))]
 pub use entries::{PhotoVaultKeyStorage, PrivateHistoryKeyStorage};
@@ -72,7 +72,7 @@ const STARTUP_PROBE: &str = "startup-probe";
 	target_os = "ios",
 	all(target_os = "macos", feature = "keychain")
 ))]
-const ACCOUNTS: [&str; 11] = [
+const ACCOUNTS: [&str; 12] = [
 	entries::SESSION,
 	entries::DEVICE_INFO,
 	entries::SIGNING_KEY,
@@ -80,6 +80,7 @@ const ACCOUNTS: [&str; 11] = [
 	entries::PRIVATE_HISTORY_KEY,
 	entries::ARCHIVE_KEY,
 	entries::ARCHIVE_SEED,
+	entries::STAYING_KEY,
 	entries::LOCAL_LIST_KEY,
 	entries::OLD_CHATS_KEY,
 	entries::OTHER_ACCOUNTS,

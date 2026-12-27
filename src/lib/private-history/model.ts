@@ -195,6 +195,8 @@ export const settingsSchema = z.object({
 	showInGrid: z.boolean().default(true),
 	showInChats: z.boolean().default(true),
 	confirmOnReturn: z.boolean().default(false),
+	/** Closing the app turns it off. */
+	enhancedSecurity: z.boolean().default(false),
 	shakeToHide: z.boolean().default(true),
 	coverInSwitcher: z.boolean().default(true),
 	allowPasscode: z.boolean().default(true),

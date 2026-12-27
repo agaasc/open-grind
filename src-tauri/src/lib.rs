@@ -492,6 +492,8 @@ pub fn run() {
             private_history::private_history_state,
             private_history::private_history_set_up,
             private_history::private_history_unlock,
+            private_history::private_history_stay,
+            private_history::private_history_reopen,
             private_history::private_history_recover,
             private_history::private_history_lock,
             private_history::private_history_confirm,

@@ -94,6 +94,7 @@ export class PrivateHistoryState {
 	readonly #now: () => number;
 	readonly #memory: OnMemory;
 	#showing: Promise<void> | null = null;
+	#staying: Promise<void> = Promise.resolve();
 
 	constructor({
 		store,
@@ -156,17 +157,38 @@ export class PrivateHistoryState {
 		return this.#showing;
 	}
 
-	/** At every start of the app, unless he turned it off. */
+	/**
+	 * At every start of the app, unless he turned it off. It asks nothing, only
+	 * someone who wants to be asked on coming back is asked here as well.
+	 */
 	async showAgain(): Promise<void> {
 		if (!this.#memory.on) return;
 		await this.check();
-		if (this.phase === "hidden") await this.show();
+		if (this.phase !== "hidden") return;
+		const records = await this.#store.reopen();
+		if (records === null) {
+			// From a version that always asked. After that one time it stays.
+			await this.show();
+			return;
+		}
+		if (this.phase !== "hidden" || !this.#memory.on) return;
+		this.#show(records);
+		this.leave();
+		await this.comeBack();
 	}
 
-	/** By the switch or a shake. It stays off until he shows it again. */
+	/** By the switch or a shake. Only Face ID turns it on again. */
 	turnOff(): void {
-		this.#memory.on = false;
+		this.#stay(false);
 		this.hide();
+	}
+
+	/** One after another, so that the last word counts. */
+	#stay(on: boolean): void {
+		this.#memory.on = on;
+		this.#staying = this.#staying
+			.then(() => this.#store.stay(on))
+			.catch((error: unknown) => console.error(error));
 	}
 
 	async #unlock(): Promise<void> {
@@ -297,7 +319,7 @@ export class PrivateHistoryState {
 			await this.#store.confirm();
 			this.covered = false;
 		} catch {
-			this.hide();
+			this.turnOff();
 		}
 	}
 
@@ -671,6 +693,8 @@ export class PrivateHistoryState {
 		await this.#write(settings);
 		if (!this.open) return;
 		this.settings = settings;
+		if (change.enhancedSecurity !== undefined)
+			this.#stay(!settings.enhancedSecurity);
 		await this.#store.cover(settings.coverInSwitcher);
 	}
 
@@ -688,7 +712,7 @@ export class PrivateHistoryState {
 		for (const meeting of meetings) this.#meetings.set(meeting.id, meeting);
 		this.settings = settings;
 		this.phase = "open";
-		this.#memory.on = true;
+		this.#stay(!settings.enhancedSecurity);
 		void this.#store.cover(settings.coverInSwitcher).catch(() => undefined);
 	}
 
