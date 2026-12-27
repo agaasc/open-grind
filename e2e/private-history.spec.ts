@@ -516,33 +516,13 @@ test("notes what someone is into, only while the journal is open", async ({
 	await expect(tiles.nth(5)).toBeVisible();
 	await page.waitForTimeout(500);
 	await page.getByRole("button", { name: "All filters" }).click();
-	const filter = page.locator('[data-slot="tastes-filter"]');
-	await filter.getByRole("button", { name: "Feet", exact: true }).click();
-	const bareback = filter.getByRole("button", { name: /Bareback/ });
-	await bareback.click();
-	await bareback.click();
-	await filter.scrollIntoViewIfNeeded();
+	const filters = page.getByRole("dialog", { name: "Filters" });
+	await expect(filters.getByText("Tags", { exact: true })).toBeVisible();
+	// What he adds belongs to the profile, there are no notes beside it.
+	await expect(page.getByText(/My notes|my kinks/)).toHaveCount(0);
 	await shot(page, "taste-4-filter");
 	await page.getByRole("button", { name: "Apply" }).click();
-	await expect(tiles).toHaveCount(1);
-	await page.getByRole("button", { name: "Clear filter" }).click();
 	await expect(tiles.nth(5)).toBeVisible();
-
-	await page.locator('nav a[href="/chat"]').click();
-	await page
-		.getByRole("toolbar", { name: /onversation|nbox|hat/ })
-		.getByRole("button", { name: "Journal", exact: true })
-		.click();
-	const journal = page.getByRole("dialog", { name: "Journal" });
-	await journal
-		.locator('[data-slot="tastes-filter"]')
-		.scrollIntoViewIfNeeded();
-	await journal.getByText("Likes at least one of my kinks").click();
-	await shot(page, "taste-5-inbox");
-	await journal.getByRole("button", { name: "Apply" }).click();
-	await expect(
-		page.locator('main:not([inert]) [data-slot="history-filter-end"]'),
-	).toBeVisible();
 
 	await openAppSettings(page);
 	await holdTitle(page);
