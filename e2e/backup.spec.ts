@@ -139,6 +139,15 @@ test("joins the folder of another device with its QR code", async ({
 	await section.getByRole("button", { name: "Scan QR code" }).click();
 	await expect(section).toContainText("Synced");
 	await expect(section).not.toContainText(/private/i);
+	const often = section.getByRole("button", { name: /How often/ });
+	await expect(often).toContainText("Every hour");
+	await often.click();
+	await expect(page.getByRole("menuitemradio")).toHaveCount(6);
+	await page.waitForTimeout(400);
+	await shot(page, "sync-4-period");
+	await page.getByRole("menuitemradio", { name: "Every 6 hours" }).click();
+	await expect(often).toContainText("Every 6 hours");
+	await page.waitForTimeout(400);
 	await shot(page, "sync-2-joined");
 	await section.getByRole("button", { name: "Add another device" }).click();
 	await expect(

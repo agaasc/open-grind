@@ -170,6 +170,14 @@ export interface Messages {
 	"added.archive.sync.notYet": undefined;
 	"added.archive.sync.now": undefined;
 	"added.archive.sync.otherName": { name: string };
+	"added.archive.sync.period.byHand": undefined;
+	"added.archive.sync.period.change": undefined;
+	"added.archive.sync.period.day": undefined;
+	"added.archive.sync.period.hour": undefined;
+	"added.archive.sync.period.note": undefined;
+	"added.archive.sync.period.quarter": undefined;
+	"added.archive.sync.period.sixHours": undefined;
+	"added.archive.sync.period.title": undefined;
 	"added.archive.sync.qr": undefined;
 	"added.archive.sync.qrWarning": undefined;
 	"added.archive.sync.running": undefined;
