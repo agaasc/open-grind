@@ -36,7 +36,7 @@
 	<MoodForm
 		{tags}
 		{current}
-		medias={profile.medias}
+		{profile}
 		saved={saved ?? null}
 		ourProfileId={data.ourProfileId}
 	/>

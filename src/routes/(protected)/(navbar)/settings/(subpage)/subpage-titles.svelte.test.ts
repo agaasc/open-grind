@@ -47,6 +47,7 @@ const TITLES: Record<string, string> = {
 	"/vault/settings": "Vault Settings",
 	"/vault/[groupId]": "Photo Vault",
 	"/moods": "Mood Board",
+	"/moods/new": "New mood",
 	"/moods/[moodId]": "Edit Mood",
 	"/app/background": "Background",
 	"/app/backup": "Backup and Sync",

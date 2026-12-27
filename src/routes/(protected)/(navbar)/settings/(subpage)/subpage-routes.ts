@@ -159,6 +159,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.moods.title",
 		back: "/settings",
 	},
+	[`${base}/moods/new`]: {
+		title: "added.moods.new",
+		back: "/settings/moods",
+	},
 	[`${base}/moods/[moodId]`]: {
 		title: "added.moods.edit",
 		back: "/settings/moods",

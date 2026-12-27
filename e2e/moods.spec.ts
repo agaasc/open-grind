@@ -25,14 +25,15 @@ test("prepares moods, edits one, and changes the profile to it", async ({
 	await page.locator('a[href="/settings/moods"]').click();
 	await shot(page, "1-empty");
 	await page.getByRole("button", { name: /^Start with Bottom/ }).click();
-	const moods = page.getByRole("group", { name: "Your moods" });
-	await expect(moods.getByRole("button")).toHaveCount(3);
-	await moods.getByRole("button", { name: "Top" }).click();
-	const preview = page.locator('[data-slot="mood-preview"]');
-	await expect(preview).toContainText("Top");
+	const moods = page.locator('[data-slot="mood"]');
+	await expect(moods).toHaveCount(3);
 	await shot(page, "2-board");
+	await page.getByRole("button", { name: "Preview of Top" }).click();
+	const preview = page.getByRole("dialog");
+	await expect(preview).toContainText("Your profile is not changed.");
+	await shot(page, "2b-preview");
 
-	await preview.getByRole("link", { name: "Edit" }).click();
+	await preview.getByRole("button", { name: "Edit" }).click();
 	const form = page.locator('[data-slot="mood-form"]');
 	await form
 		.getByRole("textbox", { name: /^Name on Grindr/ })
@@ -45,16 +46,36 @@ test("prepares moods, edits one, and changes the profile to it", async ({
 		.getByRole("switch", { name: /Set the Browse filters/ })
 		.scrollIntoViewIfNeeded();
 	await shot(page, "3b-grid");
+
+	// Looked at before it is saved, and nothing is lost by that.
+	await form.getByRole("button", { name: "Preview" }).click();
+	await expect(preview).toContainText("In charge today.");
+	await preview.getByRole("button", { name: "Edit" }).click();
+	await expect(
+		form.getByRole("textbox", { name: /^Name on Grindr/ }),
+	).toHaveValue("In charge");
 	await form.getByRole("button", { name: "Save mood" }).click();
 
-	await moods.getByRole("button", { name: "Top" }).click();
-	await expect(preview).toContainText("In charge");
-	await page.getByRole("button", { name: "Use Top now" }).click();
-	await expect(page.getByText("On your profile now")).toBeVisible();
+	await expect(moods.filter({ hasText: "In charge" })).toHaveCount(1);
+	await page.getByRole("button", { name: "Preview of Top" }).click();
+	await preview.getByRole("button", { name: "What changes" }).click();
+	const changes = preview.locator('[data-slot="mood-changes"]');
+	await expect(changes).toContainText("Name on Grindr");
+	await expect(changes).toContainText("In charge today.");
+	await expect(changes).toContainText("Browse shows");
+	await expect(changes).not.toContainText("Tags");
+	await expect(preview).toContainText(/Stays the same: .*Tags/);
+	await shot(page, "3c-changes");
+	await expect(page.getByText("On now")).toHaveCount(0);
+	await preview.getByRole("button", { name: "Use Top" }).click();
+	await expect(moods.filter({ hasText: "On now" })).toContainText("Top");
 	await shot(page, "4-used");
-	await expect(page.locator('[data-slot="mood-grid"]')).toContainText(
-		"Bottom",
-	);
+	await page.getByRole("button", { name: "Preview of Top" }).click();
+	await expect(preview).toContainText("On your profile now");
+	await expect(preview.getByRole("button", { name: /^Use/ })).toHaveCount(0);
+	await shot(page, "4b-on");
+	await page.keyboard.press("Escape");
+	await expect(preview).toHaveCount(0);
 	await page.getByRole("link", { name: "Browse", exact: true }).click();
 	await page.getByRole("button", { name: "Position", exact: true }).click();
 	const positions = page.getByRole("dialog", { name: "Position" });
@@ -113,23 +134,27 @@ test("saves the whole profile, and takes one over from another account", async (
 	await expect(
 		page.getByText("Mood added. Your profile stays as it is."),
 	).toBeVisible();
-	await expect(
-		page.locator('[data-slot="mood-preview"]').getByRole("heading"),
-	).toHaveText("Everyday");
+	const moods = page.locator('[data-slot="mood"]');
+	await expect(moods).toHaveCount(1);
+	await expect(moods).toContainText("Everyday");
 	// It looks like the profile, but nobody put it on.
-	await expect(page.getByText("On your profile now")).toHaveCount(0);
-	await expect(
-		page.getByRole("button", { name: "Use Everyday now" }),
-	).toBeVisible();
+	await expect(page.getByText("On now")).toHaveCount(0);
 	await shot(page, "whole-2-saved");
 
 	await elsewhere.getByRole("button", { name: "Take over" }).click();
-	const preview = page.locator('[data-slot="mood-preview"]');
+	await expect(moods).toHaveCount(2);
+	await expect(elsewhere).toHaveCount(0);
+	await page.getByRole("button", { name: "Preview of Old me" }).click();
+	const preview = page.getByRole("dialog");
+	await expect(preview).toContainText("Alexandros, 38");
 	await expect(preview).toContainText("Since 2019");
 	await expect(preview.locator('img[src^="data:image"]')).toHaveCount(1);
-	await expect(elsewhere).toHaveCount(0);
 	await shot(page, "whole-3-taken");
-	await page.getByRole("button", { name: "Use Old me now" }).click();
+	await preview.getByRole("button", { name: "What changes" }).click();
+	await expect(preview).toContainText("Also changes");
+	await expect(preview).toContainText("Height");
+	await shot(page, "whole-3b-changes");
+	await preview.getByRole("button", { name: "Use Old me" }).click();
 	await expect(page.getByRole("alertdialog")).toContainText(
 		"Replace your whole profile?",
 	);
@@ -142,16 +167,17 @@ test("a new mood is only added to the list", async ({ page }) => {
 	await page.getByRole("link", { name: "Me", exact: true }).click();
 	await page.waitForTimeout(500);
 	await page.locator('a[href="/settings/moods"]').click();
-	await page.getByRole("link", { name: "New", exact: true }).click();
+	await page.getByRole("link", { name: "New mood", exact: true }).click();
 	const form = page.locator('[data-slot="mood-form"]');
 	await form.getByRole("textbox", { name: /^Mood name/ }).fill("iPad Test");
 	await form.getByRole("button", { name: "Save mood" }).click();
-	const moods = page.getByRole("group", { name: "Your moods" });
-	await expect(moods.getByRole("button")).toHaveCount(1);
-	await expect(page.getByText("On your profile now")).toHaveCount(0);
+	const moods = page.locator('[data-slot="mood"]');
+	await expect(moods).toHaveCount(1);
+	await expect(page.getByText("On now")).toHaveCount(0);
 	await shot(page, "added");
-	await page.getByRole("button", { name: "Use iPad Test now" }).click();
-	await expect(page.getByText("On your profile now")).toBeVisible();
+	await page.getByRole("button", { name: "Preview of iPad Test" }).click();
+	await page.getByRole("button", { name: "Use iPad Test" }).click();
+	await expect(moods).toContainText("On now");
 	expect(
 		await page.evaluate(() =>
 			Object.keys(localStorage).some((key) =>
