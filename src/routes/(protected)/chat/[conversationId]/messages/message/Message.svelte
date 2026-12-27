@@ -1,3 +1,9 @@
+<script lang="ts" module>
+	import { skipWhenFar } from "#lib/util/skip-far-rows.ts";
+
+	const skipFar = skipWhenFar('[data-slot="messages-scroller"]');
+</script>
+
 <script lang="ts">
 	import ArrowBendUpLeftIcon from "phosphor-svelte/lib/ArrowBendUpLeftIcon";
 	import DotsThreeIcon from "phosphor-svelte/lib/DotsThreeIcon";
@@ -425,7 +431,10 @@
 	</MessageWrapper>
 {/snippet}
 
-<div class={["relative z-1 flex flex-col gap-0.5", { "mt-3": firstInStack }]}>
+<div
+	class={["relative z-1 flex flex-col gap-0.5", { "mt-3": firstInStack }]}
+	{@attach skipFar}
+>
 	{#if firstInStack && dayStart !== undefined}
 		<MessageDateGroup {dayStart} />
 	{/if}

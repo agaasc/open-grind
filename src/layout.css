@@ -612,6 +612,11 @@ textarea,
 	contain-intrinsic-block-size: auto var(--offscreen-block-size);
 }
 
+/* A row of a chat that is far away, with the height it had, see skip-far-rows.ts */
+[data-far-row] {
+	content-visibility: auto;
+}
+
 [data-covered] {
 	content-visibility: hidden;
 }
