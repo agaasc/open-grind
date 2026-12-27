@@ -7,7 +7,10 @@ import { backdropBlurQualitySchema } from "#lib/blur/quality.ts";
 import { getRegionalSettings, t } from "#lib/i18n/index.ts";
 import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
 import { geohashSchema } from "#lib/model/geohash.ts";
+import { citiesSchema } from "#lib/cities/model.ts";
+import { SealedCities } from "#lib/cities/sealed.ts";
 import { moodsSchema } from "#lib/moods/model.ts";
+import { SealedMoods } from "#lib/moods/sealed.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
 	languageSyncSchema,
@@ -37,11 +40,14 @@ const preferencesSchema = z.object({
 		.default(null)
 		.catch(null),
 	chatCacheEnabled: z.boolean().default(true),
+	chatCacheMedia: z.boolean().default(false),
 	chatCachePaused: z.boolean().default(false),
+	cities: citiesSchema.default({}).catch({}),
 	confirmAccountSwitch: z.boolean().default(false),
 	geohash: geohashSchema.nullable().default(null),
 	giphyConsent: z.boolean().default(false),
 	hapticFeedback: z.boolean().default(true),
+	keepAlive: z.enum(["off", "work", "always"]).default("off").catch("off"),
 	language: languageTagSchema.nullable().default(null).catch(null),
 	languageSync: languageSyncSchema.nullable().default(null).catch(null),
 	onboardingComplete: z.boolean().default(false),
@@ -122,17 +128,27 @@ async function withSystemUnits(
 	});
 }
 
+const sealedMoods = new SealedMoods();
+const sealedCities = new SealedCities();
+
 async function writePreferences(preferences: Preferences): Promise<void> {
+	const moods = await sealedMoods.write(preferences.moods);
+	const cities = await sealedCities.write(preferences.cities);
 	await writeAppDataFileAtomic({
 		path: "preferences.data",
-		content: encode(preferences),
+		content: encode({ ...preferences, moods, cities }),
 	});
 }
 
 async function readStoredPreferences(): Promise<Preferences | undefined> {
 	if (!(await existsAppDataFile("preferences.data"))) return undefined;
 	const bytes = await readAppDataFile("preferences.data");
-	return preferencesSchema.parse(decode(bytes));
+	const stored = preferencesSchema.parse(decode(bytes));
+	const { moods, moved } = await sealedMoods.read(stored.moods);
+	const cities = await sealedCities.read(stored.cities);
+	const preferences = { ...stored, moods, cities };
+	if (moved) await writePreferences(preferences).catch(console.error);
+	return preferences;
 }
 
 async function readFromDisk(): Promise<Preferences> {

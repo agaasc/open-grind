@@ -10,19 +10,15 @@
 		NO_HISTORY_FILTER,
 	} from "#lib/private-history/history-filter.ts";
 	import { personStatuses } from "#lib/private-history/model.ts";
-	import { knowsEveryChat } from "#lib/private-history/texted.svelte.ts";
 	import ChoiceChips from "./ChoiceChips.svelte";
 
 	let {
 		open = $bindable(),
 		filter,
-		inbox = false,
 		onapply,
 	}: {
 		open: boolean;
 		filter: HistoryFilter;
-		/** Everyone in the inbox was texted, so there it is not asked. */
-		inbox?: boolean;
 		onapply: (filter: HistoryFilter) => void;
 	} = $props();
 
@@ -72,39 +68,6 @@
 						(draft = { ...draft, hookedUp: !draft.hookedUp })}
 				/>
 			</section>
-			{#if !inbox}
-				<section class="flex flex-col gap-2">
-					{@render title(t("added.private.filter.texts"))}
-					<ChoiceChips
-						label={t("added.private.filter.texts")}
-						options={[
-							{
-								value: "yes",
-								name: t("added.private.filter.texted"),
-							},
-							{
-								value: "no",
-								name: t("added.private.filter.notTexted"),
-							},
-						]}
-						selected={draft.texted === null
-							? []
-							: [draft.texted ? "yes" : "no"]}
-						onToggle={(value) => {
-							const texted = value === "yes";
-							draft = {
-								...draft,
-								texted: draft.texted === texted ? null : texted,
-							};
-						}}
-					/>
-					{#if draft.texted !== null && !knowsEveryChat()}
-						<p class="px-1 text-sm text-destructive" role="status">
-							{t("added.private.filter.chatsMissing")}
-						</p>
-					{/if}
-				</section>
-			{/if}
 			<section class="flex flex-col gap-2">
 				{@render title(t("added.private.filter.status"))}
 				<ChoiceChips

@@ -6,6 +6,7 @@
 
 	import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 	import {
+		cacheProgress,
 		describeCacheProgress,
 		describeCacheSize,
 	} from "#lib/chat-cache/describe.ts";
@@ -14,6 +15,7 @@
 	import { Progress } from "#lib/components/ui/progress/index.ts";
 	import { hapticsAvailable } from "#lib/haptics.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
+	import { keepAliveOffered } from "#lib/keep-alive/allowed.ts";
 	import { currentPlatform } from "#lib/platform/os.ts";
 	import { helperState } from "#lib/push/helper.ts";
 	import { deliversDirectlyOnIos } from "#lib/push/ios-delivery.svelte.ts";
@@ -128,6 +130,15 @@
 			description: t("added.archive.row"),
 			href: "/settings/app/backup",
 		},
+		...(keepAliveOffered()
+			? [
+					{
+						title: t("added.keepAlive.title"),
+						description: t("added.keepAlive.row"),
+						href: "/settings/app/background",
+					},
+				]
+			: []),
 		...(updateSettingsOffered()
 			? [
 					{
@@ -201,7 +212,7 @@
 				{@render rowContent({ title, description, id })}
 				{#if href === CHAT_CACHE && cache?.listed && cache.phase !== "done"}
 					<Progress
-						value={cache.cached}
+						value={cacheProgress(cache).done}
 						max={cache.found}
 						class="h-1.5 basis-full"
 						aria-hidden="true"

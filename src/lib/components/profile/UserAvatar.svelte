@@ -9,25 +9,32 @@
 
 	let {
 		mediaHash,
+		saved = null,
 		own = false,
 		class: className = "size-80",
 		size = "md",
 		onload,
 	}: {
 		mediaHash: string | null;
+		/** A copy on this device, which is there when the original is gone. */
+		saved?: string | null;
 		own?: boolean;
 		class?: import("svelte/elements").ClassValue;
 		size?: "md" | "lg" | "xl";
 		onload?: (image: HTMLImageElement) => void;
 	} = $props();
 
+	const src = $derived(
+		saved ??
+			(mediaHash ? profileMediaUrl({ mediaHash, size: "thumb" }) : null),
+	);
 	const covered = $derived(!own && matureContentCovered());
 </script>
 
 <div class={["relative", className]}>
-	{#if mediaHash}
+	{#if src}
 		<MediaImage
-			src={profileMediaUrl({ mediaHash, size: "thumb" })}
+			{src}
 			class="h-full w-full"
 			imgClass={[
 				"bg-neutral-600",

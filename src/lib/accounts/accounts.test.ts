@@ -5,10 +5,14 @@ const calls = vi.hoisted(() => ({
 	releaseAccount: vi.fn(),
 	getProfile: vi.fn(),
 	signedInProfileId: vi.fn(),
+	noteFastMode: vi.fn(),
 	confirm: false,
 }));
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: calls.invoke }));
+vi.mock("./fast-mode-after-switch", () => ({
+	noteFastMode: calls.noteFastMode,
+}));
 vi.mock("#lib/api/sign-out.ts", () => ({
 	releaseAccount: calls.releaseAccount,
 }));
@@ -58,6 +62,7 @@ describe("several accounts", () => {
 
 	it("releases the account in use, switches, and starts over", async () => {
 		await switchAccount({ to: 2, current: 1 });
+		expect(calls.noteFastMode).toHaveBeenCalledBefore(calls.releaseAccount);
 		expect(calls.releaseAccount).toHaveBeenCalledOnce();
 		expect(calls.invoke).toHaveBeenCalledWith("switch_account", {
 			profileId: 2,

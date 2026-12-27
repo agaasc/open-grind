@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LinkIcon from "phosphor-svelte/lib/LinkIcon";
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 	import { toast } from "svelte-sonner";
 
@@ -19,6 +20,7 @@
 		type LongPressHandlers,
 		menuPressHandlers,
 	} from "#lib/util/long-press.ts";
+	import ChooseFromJournal from "./ChooseFromJournal.svelte";
 	import { profileOfPerson } from "./status-profile";
 	import StatusReasonDialog from "./StatusReasonDialog.svelte";
 
@@ -48,6 +50,16 @@
 	let button: HTMLButtonElement | null = $state(null);
 	let open = $state(false);
 	let heldOpen = false;
+	let choosing = $state(false);
+	/** Once he has meetings here, he is in the journal already. */
+	const canChoose = $derived.by(() => {
+		const known = privateHistory.person(profile.profileId);
+		return (
+			privateHistory.people.some(({ id }) => id !== known?.id) &&
+			(known === null ||
+				privateHistory.meetingsWith(known.id).length === 0)
+		);
+	});
 	let askingWhy = $state(false);
 	let why = $state<PersonStatus>("notIntoMe");
 
@@ -181,9 +193,28 @@
 						</span>
 					</span>
 				</DropdownMenu.Item>
+				{#if canChoose}
+					<DropdownMenu.Item
+						class="min-h-14"
+						onclick={() => (choosing = true)}
+					>
+						<LinkIcon weight="bold" class="size-6 shrink-0" />
+						<span class="flex flex-col">
+							<span>{t("added.private.fromJournal.action")}</span>
+							<span class="text-xs font-normal opacity-70">
+								{t("added.private.fromJournal.hint")}
+							</span>
+						</span>
+					</DropdownMenu.Item>
+				{/if}
 			{/if}
 		{/each}
 	</DropdownMenu.Content>
 </DropdownMenu.Root>
 
+<ChooseFromJournal
+	profile={person}
+	bind:open={choosing}
+	onlinked={() => void keepFavorite()}
+/>
 <StatusReasonDialog profile={person} status={why} bind:open={askingWhy} />

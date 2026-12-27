@@ -12,6 +12,7 @@ import {
 import { accountPreferencesUpdateSchema } from "#lib/model/settings/account.ts";
 import type { InboxFilterRequest } from "#lib/api/messaging/conversations.ts";
 import type { FavoriteNote } from "#lib/model/users/favorites.ts";
+import { demoPlaces } from "./mock/places";
 import {
 	demoAddToAlbum,
 	demoAlbumContent,
@@ -487,7 +488,7 @@ export function demoRoute({
 		return ok({});
 	}
 	if (method === "GET" && rawPath === "/v3/places/search") {
-		return ok({ places: [] });
+		return ok({ places: demoPlaces(params.get("placeName") ?? "") });
 	}
 	if (rawPath === "/v3/me/prefs/settings") {
 		if (method === "PUT") {

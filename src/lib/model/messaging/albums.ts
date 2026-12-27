@@ -33,12 +33,22 @@ export const albumExpirationTypeSchema = z.enum(
 	Object.keys(AlbumExpiration) as (keyof typeof AlbumExpiration)[],
 );
 
+/** Grindr says it by name or by number. */
+const receivedExpirationTypeSchema = z.union([
+	albumExpirationTypeSchema,
+	z
+		.enum(AlbumExpiration)
+		.transform(
+			(number) => albumExpirationTypeSchema.options[number] ?? "ONCE",
+		),
+]);
+
 export type AlbumExpirationType = z.infer<typeof albumExpirationTypeSchema>;
 
 export const albumExpirationSchema = z.object({
 	expiresAt: unixTimestampMsSchema.nullable(),
 	expirationType: knownValueOrNull({
-		value: albumExpirationTypeSchema,
+		value: receivedExpirationTypeSchema,
 		label: "album expirationType",
 	}).optional(),
 });

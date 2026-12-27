@@ -18,7 +18,9 @@
 	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { oldChatLink, oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
+	import { currentPlatform } from "#lib/platform/os.ts";
 	import { findChats, findMessages, findPeople } from "#lib/search/find.ts";
 	import { searchNeedle } from "#lib/search/match.ts";
 	import { messageJump } from "#lib/search/message-jump.svelte.ts";
@@ -32,6 +34,7 @@
 	import type { MessageHit } from "#lib/search/find.ts";
 	import CacheNotice from "./CacheNotice.svelte";
 	import MatchedText from "./MatchedText.svelte";
+	import PeriodPicker from "./PeriodPicker.svelte";
 	import ProfileSearchTools from "./ProfileSearchTools.svelte";
 	import { searchedChats, searchedPeople } from "./search-sources.svelte";
 
@@ -57,21 +60,32 @@
 	});
 
 	onMount(() => {
+		if (currentPlatform() === "ios")
+			oldChats.load().catch((error: unknown) => console.error(error));
 		if (scroller) scroller.scrollTop = searchState.scrollTop;
-		if (searchState.query === "") input?.focus({ preventScroll: true });
+		if (searchState.query === "" && !searchState.askDate)
+			input?.focus({ preventScroll: true });
 	});
 
+	const period = $derived(searchState.period);
 	const chats = $derived(
 		needle === null
 			? []
-			: findChats({ chats: searchedChats(conversations), needle }),
+			: findChats({
+					chats: searchedChats(conversations, ourProfileId),
+					needle,
+				}),
 	);
 	const messages = $derived(
-		needle === null
+		needle === null && period === null
 			? { hits: [], total: 0 }
 			: findMessages({
-					chats: chatCache()?.chats ?? [],
+					chats: [
+						...(chatCache()?.chats ?? []),
+						...oldChats.besides(ourProfileId),
+					],
 					needle,
+					period,
 					limit: MESSAGES_SHOWN,
 				}),
 	);
@@ -85,6 +99,9 @@
 		profiles: people.length,
 	});
 	const tab = $derived(searchState.tab);
+	const asked = $derived(
+		needle !== null || (tab === "messages" && period !== null),
+	);
 
 	function close() {
 		const { origin } = searchState;
@@ -105,7 +122,16 @@
 		close();
 	}
 
+	const linkTo = (
+		{ id, account }: { id: string; account?: number },
+		message?: string,
+	) =>
+		account === undefined
+			? `/chat/${id}`
+			: oldChatLink({ account, id, message });
+
 	function openMessage({ chat, message, match }: MessageHit) {
+		if (chat.account !== undefined) return;
 		messageJump.to({
 			conversationId: chat.id,
 			messageId: message.id,
@@ -113,6 +139,18 @@
 		});
 	}
 </script>
+
+{#snippet from(account: number | undefined)}
+	{#if account !== undefined}
+		<span class="text-xs text-primary">
+			{t("added.oldChats.from", {
+				name:
+					oldChats.account(account)?.name ||
+					t("added.oldChats.unnamed", { id: String(account) }),
+			})}
+		</span>
+	{/if}
+{/snippet}
 
 <svelte:window onkeydown={onEscape} />
 
@@ -182,7 +220,7 @@
 				{#each searchTabs as name (name)}
 					<Tabs.Trigger value={name} class="gap-1.5 text-sm">
 						{t(`added.search.tabs.${name}`)}
-						{#if needle !== null}
+						{#if needle !== null || (name === "messages" && period !== null)}
 							<span class="text-xs font-semibold">
 								{formatInteger(counts[name])}
 							</span>
@@ -191,6 +229,18 @@
 				{/each}
 			</Tabs.List>
 		</Tabs.Root>
+		{#if tab !== "profiles"}
+			<PeriodPicker
+				bind:period={
+					() => searchState.period,
+					(chosen) => {
+						searchState.period = chosen;
+						// Only messages have a date to search by.
+						if (chosen !== null) searchState.tab = "messages";
+					}
+				}
+			/>
+		{/if}
 		{#if tab !== "profiles"}
 			<CacheNotice />
 		{/if}
@@ -203,9 +253,13 @@
 		class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-4 pb-[calc(var(--safe-area-bottom)+--spacing(6))]"
 		onscroll={() => (searchState.scrollTop = scroller?.scrollTop ?? 0)}
 	>
-		{#if needle === null}
+		{#if !asked}
 			<p class="mx-6 my-16 text-center text-muted-foreground">
-				{t("added.search.tooShort")}
+				{t(
+					tab === "messages"
+						? "added.search.tooShortOrDate"
+						: "added.search.tooShort",
+				)}
 			</p>
 		{:else if counts[tab] === 0}
 			<Empty.Root class="flex-none">
@@ -217,11 +271,11 @@
 				</Empty.Header>
 			</Empty.Root>
 		{:else if tab === "chats"}
-			{#each chats.slice(0, ROWS_SHOWN) as chat (chat.id)}
+			{#each chats.slice(0, ROWS_SHOWN) as chat (`${chat.account} ${chat.id}`)}
 				<ProfileItem
-					avatar={{ mediaHash: chat.photo }}
+					avatar={{ mediaHash: chat.photo, saved: chat.saved }}
 					title={{ value: chat.name, match: chat.nameMatch }}
-					link="/chat/{chat.id}"
+					link={linkTo(chat)}
 				>
 					{#snippet description()}
 						{#if chat.preview !== null}
@@ -232,6 +286,7 @@
 								/>
 							</Item.Description>
 						{/if}
+						{@render from(chat.account)}
 					{/snippet}
 					{#snippet actions()}
 						<Item.Actions
@@ -243,15 +298,16 @@
 				</ProfileItem>
 			{/each}
 		{:else if tab === "messages"}
-			{#each messages.hits as hit (`${hit.chat.id} ${hit.message.id}`)}
+			{#each messages.hits as hit (`${hit.chat.account} ${hit.chat.id} ${hit.message.id}`)}
 				<a
-					href="/chat/{hit.chat.id}"
+					href={linkTo(hit.chat, hit.message.id)}
 					data-slot="message-hit"
 					onclick={() => openMessage(hit)}
 					class="flex shrink-0 items-start gap-3 rounded-lg border-b px-1 pt-3 pb-3.5"
 				>
 					<UserAvatar
 						mediaHash={hit.chat.photo}
+						saved={hit.chat.saved}
 						class="size-11 shrink-0 rounded-lg bg-neutral-700 *:rounded-lg"
 					/>
 					<span class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -276,8 +332,15 @@
 									{t("added.search.you")}
 								</span>
 							{/if}
-							<MatchedText text="" match={hit.match} />
+							{#if hit.message.text === null}
+								<span class="text-muted-foreground italic">
+									{t("added.search.date.noText")}
+								</span>
+							{:else}
+								<MatchedText text="" match={hit.match} />
+							{/if}
 						</span>
+						{@render from(hit.chat.account)}
 					</span>
 				</a>
 			{/each}

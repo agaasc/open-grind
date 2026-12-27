@@ -14,7 +14,7 @@ export type Backup = z.infer<typeof backupSchema>;
 
 const incomingSchema = z.object({
 	id: z.string(),
-	kind: z.enum(["backup", "favorites", "hookbook"]),
+	kind: z.enum(["backup", "favorites", "hookbook", "chats"]),
 	own: z.boolean(),
 });
 /** A file from outside that is copied in and not used yet. */
@@ -28,6 +28,7 @@ const stateSchema = z.object({
 const restoredSchema = z.object({
 	settings: z.string().nullable(),
 	records: z.boolean(),
+	vault: z.boolean().default(false),
 });
 
 /** Everything here is sealed and opened outside the page. */
@@ -36,8 +37,11 @@ export const nativeArchive = {
 	code: async () => z.string().parse(await call("archive_code")),
 	backups: async () =>
 		z.array(backupSchema).parse(await call("archive_backups")),
-	create: async (options: { settings: string; media: boolean }) =>
-		backupSchema.parse(await call("archive_backup_create", options)),
+	create: async (options: {
+		settings: string;
+		media: boolean;
+		vault: boolean;
+	}) => backupSchema.parse(await call("archive_backup_create", options)),
 	remove: (id: string) => call<null>("archive_backup_delete", { id }),
 	restore: async (options: {
 		id: string;
@@ -51,6 +55,17 @@ export const nativeArchive = {
 		z.string().parse(await call("archive_favorites_open", options)),
 	exportFavorites: async (options: { content: string; name: string }) =>
 		z.boolean().parse(await call("archive_favorites_export", options)),
+	/** False when the person closed the sheet. */
+	exportChats: async (options: {
+		account: number;
+		owner: string;
+		name: string;
+		media: boolean;
+		/** Chats that were brought here before, not those of the cache. */
+		old: boolean;
+	}) => z.boolean().parse(await call("archive_chats_export", options)),
+	importChats: async (options: { id: string; code: string | null }) =>
+		z.number().parse(await call("archive_chats_import", options)),
 	/** A file that another app shared, once. */
 	arrived: async () =>
 		incomingSchema.nullable().parse(await call("archive_arrived_take")),
@@ -87,6 +102,9 @@ export const nativeArchive = {
 	/** Answers whether this device has anything new. */
 	syncFolder: async (media: boolean) =>
 		z.boolean().parse(await call("archive_folder_sync", { media })),
+	/** Only while the photo vault is open. */
+	syncVault: async () =>
+		z.boolean().parse(await call("archive_folder_sync_vault")),
 	/** Null when the person closed the camera. */
 	scan: async () =>
 		z

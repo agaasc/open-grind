@@ -16,6 +16,7 @@
 	import ProfileLink from "./ProfileLink.svelte";
 	import SignOutButton from "./SignOutButton.svelte";
 	import Socials from "./Socials.svelte";
+	import VaultLink from "./VaultLink.svelte";
 
 	const { data }: import("./$types").PageProps = $props();
 
@@ -24,6 +25,7 @@
 		"moods",
 		...(privateHistory.open ? ["history"] : []),
 		"albums",
+		"vault",
 		"accounts",
 		"account",
 		"app",
@@ -67,6 +69,7 @@
 					ourProfileId={data.ourProfileId}
 					{@attach links.item("albums")}
 				/>
+				<VaultLink {@attach links.item("vault")} />
 				<span role="separator"></span>
 				<AccountsLink {@attach links.item("accounts")} />
 				<AccountSettingsLink {@attach links.item("account")} />

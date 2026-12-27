@@ -32,6 +32,12 @@
 		if (!photos.ok) found.push(t("added.moods.result.photosFailed"));
 		if (photos.gone > 0)
 			found.push(t("added.moods.result.gone", { count: photos.gone }));
+		if (photos.refused > 0)
+			found.push(
+				t("added.moods.result.refusedPhotos", {
+					count: photos.refused,
+				}),
+			);
 		if (photos.ok && photos.inReview > 0)
 			found.push(
 				t("added.moods.result.inReview", { count: photos.inReview }),

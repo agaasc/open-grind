@@ -4,6 +4,7 @@ import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 import { currentPlatform } from "#lib/platform/os.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { PrivateHistoryError } from "#lib/private-history/store.ts";
+import { vault, vaultSettings } from "#lib/vault/vault.svelte.ts";
 import { nativeArchive } from "./native";
 import { adoptSettings, readStamped } from "./settings";
 
@@ -90,9 +91,13 @@ class SyncState {
 		const theirs = await nativeArchive.folderSettings();
 		const merged = JSON.stringify(await adoptSettings(readStamped(theirs)));
 		if (merged !== theirs) await nativeArchive.saveFolderSettings(merged);
-		if (!privateHistory.open) return;
-		const changed = await nativeArchive.syncFolder(this.media);
-		if (changed) await privateHistory.renew({ changed });
+		if (privateHistory.open) {
+			const changed = await nativeArchive.syncFolder(this.media);
+			if (changed) await privateHistory.renew({ changed });
+		}
+		if (vault.open && vaultSettings().sync && vault.progress === null) {
+			if (await nativeArchive.syncVault()) await vault.renew();
+		}
 	}
 }
 
@@ -112,6 +117,7 @@ export function keepInSync(): () => void {
 	const stop = $effect.root(() => {
 		$effect(() => {
 			void [privateHistory.open, privateHistory.changes];
+			void [vault.open, vault.changes, vaultSettings().sync];
 			void preferencesSnapshot();
 			const timer = setTimeout(
 				() => untrack(() => void sharedFolder.sync()),

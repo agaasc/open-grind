@@ -7,8 +7,13 @@
 
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import PagingSentinel from "#lib/components/shared/PagingSentinel.svelte";
+	import { passesTextsFilter } from "#lib/chat/texts-filter.ts";
+	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import HistoryFilterEnd from "#lib/components/private-history/HistoryFilterEnd.svelte";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
+	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
+	import { NO_CITY, passesCityFilter } from "#lib/cities/model.ts";
+	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { visibleBand } from "#lib/platform/reveal-keyboard-focus.ts";
 	import {
@@ -17,7 +22,10 @@
 		passesHistoryFilter,
 	} from "#lib/private-history/history-filter.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
-	import { textedProfiles } from "#lib/private-history/texted.svelte.ts";
+	import {
+		repliesByProfile,
+		textedProfiles,
+	} from "#lib/private-history/texted.svelte.ts";
 	import {
 		gridColumns,
 		RovingFocusState,
@@ -28,6 +36,7 @@
 		readGridMetrics,
 		virtualGrid,
 	} from "#lib/util/virtual-grid.svelte.ts";
+	import CityElsewhere from "./CityElsewhere.svelte";
 	import EmptyGrid from "./EmptyGrid.svelte";
 	import { revealedGridScrollTop } from "./grid-reveal";
 	import GridCellSkeleton from "./GridCellSkeleton.svelte";
@@ -43,30 +52,47 @@
 	let wrapper: HTMLElement | null = null;
 
 	const historyFilter = $derived(privateHistory.gridFilter);
-	const filtering = $derived(
+	const byHistory = $derived(
 		privateHistory.open && filtersHistory(historyFilter),
 	);
+	const textsChoice = $derived(textsFilter.grid);
+	const cityChoice = $derived(cityFilter.grid);
+	const filtering = $derived(
+		byHistory || textsChoice !== null || cityChoice !== null,
+	);
+	const near = $derived(new Set(gridState.profiles.map(({ id }) => id)));
 	const profiles = $derived.by(() => {
 		if (!filtering) return gridState.profiles;
-		const texted = historyFilter.texted === null ? null : textedProfiles();
-		return gridState.profiles.filter((profile) =>
-			passesHistoryFilter({
-				filter: historyFilter,
-				facts: {
-					...privateHistory.factsOf(profile.id),
+		const texted = textsChoice === null ? null : textedProfiles();
+		const replies = textsChoice === null ? null : repliesByProfile();
+		return gridState.profiles.filter(
+			(profile) =>
+				passesTextsFilter({
+					choice: textsChoice,
+					replied: replies?.get(profile.id) ?? null,
 					texted:
 						(texted?.has(profile.id) ?? false) ||
 						(profile.type === "rendered" &&
 							profile.hasChattedInLast24Hrs),
-				},
-			}),
+				}) &&
+				passesCityFilter({
+					choice: cityChoice,
+					cities: cities(),
+					profileId: profile.id,
+				}) &&
+				(!byHistory ||
+					passesHistoryFilter({
+						filter: historyFilter,
+						facts: privateHistory.factsOf(profile.id),
+					})),
 		);
 	});
 	// Without a stop, a filter that fits nobody would load the whole grid.
 	const CHECK_AT_ONCE = 300;
 	let checkedFrom = $state(0);
 	$effect.pre(() => {
-		if (filtering && historyFilter) checkedFrom = 0;
+		if (filtering && (historyFilter || textsChoice || cityChoice))
+			checkedFrom = 0;
 	});
 	const hiddenByFilter = $derived(
 		gridState.profiles.length - profiles.length,
@@ -215,6 +241,11 @@
 	{@attach roving.container}
 	class="relative flex flex-1 flex-col"
 >
+	{#if cityChoice !== null && cityChoice !== NO_CITY && !empty}
+		<h2 class="pb-2 font-semibold">
+			{t("added.city.near", { total: formatInteger(profiles.length) })}
+		</h2>
+	{/if}
 	{#if empty && !gridState.loading && gridState.error}
 		<div class="flex flex-1 p-4">
 			<ApiErrorDisplay
@@ -318,8 +349,15 @@
 			onmore={checkingPaused && gridState.nextPage !== null
 				? () => (checkedFrom = hiddenByFilter)
 				: null}
-			onclear={() => (privateHistory.gridFilter = NO_HISTORY_FILTER)}
+			onclear={() => {
+				privateHistory.gridFilter = NO_HISTORY_FILTER;
+				textsFilter.grid = null;
+				cityFilter.grid = null;
+			}}
 		/>
+	{/if}
+	{#if cityChoice !== null && cityChoice !== NO_CITY && !gridState.loading}
+		<CityElsewhere choice={cityChoice} {near} />
 	{/if}
 	{#if gridState.nextPage !== 0 && gridState.nextPage !== null && !checkingPaused}
 		{#if gridState.paging.failure}

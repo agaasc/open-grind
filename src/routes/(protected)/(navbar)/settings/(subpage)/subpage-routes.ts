@@ -71,6 +71,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.chatCache.title",
 		back: "/settings/app",
 	},
+	[`${base}/app/background`]: {
+		title: "added.keepAlive.title",
+		back: "/settings/app",
+	},
 	[`${base}/app/backup`]: {
 		title: "added.archive.title",
 		back: "/settings/app",
@@ -78,6 +82,18 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 	[`${base}/app/backup/favorites`]: {
 		title: "added.favorites.title",
 		back: "/settings/app/backup",
+	},
+	[`${base}/app/backup/chats`]: {
+		title: "added.oldChats.title",
+		back: "/settings/app/backup",
+	},
+	[`${base}/app/backup/chats/[accountId]`]: {
+		title: "added.oldChats.title",
+		back: "/settings/app/backup/chats",
+	},
+	[`${base}/app/backup/chats/[accountId]/[chatId]`]: {
+		title: "added.oldChats.title",
+		back: "/settings/app/backup/chats",
 	},
 	[`${base}/app/backup/hookbook`]: {
 		title: "added.hookbook.title",
@@ -110,6 +126,18 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 	[`${base}/accounts`]: {
 		title: "added.accounts.title",
 		back: "/settings",
+	},
+	[`${base}/vault`]: {
+		title: "added.vault.title",
+		back: "/settings",
+	},
+	[`${base}/vault/settings`]: {
+		title: "added.vault.settings",
+		back: "/settings/vault",
+	},
+	[`${base}/vault/[groupId]`]: {
+		title: "added.vault.title",
+		back: "/settings/vault",
 	},
 	[`${base}/moods`]: {
 		title: "added.moods.title",

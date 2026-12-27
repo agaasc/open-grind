@@ -5,6 +5,7 @@ import type { PickedMedia } from "#lib/platform/media-picker.ts";
 import {
 	averageStars,
 	defaultSettings,
+	meetingSchema,
 	type PrivateRecord,
 	readPrivateRecords,
 	recordKey,
@@ -148,6 +149,12 @@ async function meet(
 }
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+const meetingWith = (id: string) =>
+	meetingSchema.parse({
+		...{ kind: "meeting", id: "m9", at: 5, people: [id] },
+		...{ did: {}, createdAt: 5, updatedAt: 5 },
+	});
 
 describe("hiding", () => {
 	it("starts new, opens after set-up, and stays hidden after a restart", async () => {
@@ -357,6 +364,19 @@ describe("statuses and meetings", () => {
 		expect(store.media.size).toBe(0);
 	});
 
+	it("forgets a profile picture deleted from the album", async () => {
+		await history.setUp();
+		const personId = await history.addPerson("Dan");
+		await history.addMedia({ personId, media: picked });
+		const picture = await history.addMedia({ personId, media: picked });
+		await history.updatePerson({ id: personId, details: { picture } });
+		const other = history.personById(personId)!.media[0]!.id;
+		await history.removeMedia({ personId, mediaId: other });
+		expect(history.personById(personId)!.picture).toBe(picture);
+		await history.removeMedia({ personId, mediaId: picture });
+		expect(history.personById(personId)!.picture).toBeNull();
+	});
+
 	it("keeps no photo of someone deleted while it was copied", async () => {
 		await history.setUp();
 		const personId = await history.addPerson("Dan");
@@ -364,6 +384,25 @@ describe("statuses and meetings", () => {
 		await history.addMedia({ personId, media: picked });
 		await removed;
 		expect(store.media.size).toBe(0);
+	});
+
+	it("gives a profile to someone in the journal, with all of both", async () => {
+		await history.setUp();
+		await history.setStatus({ profile: theo, status: "met", note: "Tall" });
+		clock = 200;
+		const marco = await history.addPerson("Marco");
+		await history.updatePerson({ id: marco, details: { phone: "1" } });
+		await history.addRecords({
+			people: [],
+			meetings: [meetingWith(marco)],
+		});
+		await history.linkFromProfile({ personId: marco, profile: theo });
+		expect(history.personCount).toBe(1);
+		const person = history.person(7)!;
+		expect(person).toMatchObject({
+			...{ phone: "1", note: "Tall", status: "met", archived: false },
+		});
+		expect(history.meetingsWith(person.id)).toHaveLength(1);
 	});
 
 	it("joins the same person added on two devices", async () => {

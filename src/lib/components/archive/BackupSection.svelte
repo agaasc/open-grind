@@ -24,6 +24,7 @@
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import CodeField from "./CodeField.svelte";
 	import RecoveryCodeDialog from "./RecoveryCodeDialog.svelte";
@@ -68,7 +69,9 @@
 
 	const create = () =>
 		run(async () => {
-			const first = await archive.create({ media });
+			const first = await whileWorking("added.keepAlive.backup", () =>
+				archive.create({ media }),
+			);
 			toast.success(t("added.archive.backup.created"));
 			if (first) code = await nativeArchive.code();
 		});
@@ -82,10 +85,12 @@
 		run(async () => {
 			const backup = restoring;
 			if (backup === null) return;
-			await archive.restore({
-				id: backup.id,
-				code: backup.own ? null : typedCode,
-			});
+			await whileWorking("added.keepAlive.restore", () =>
+				archive.restore({
+					id: backup.id,
+					code: backup.own ? null : typedCode,
+				}),
+			);
 			restoring = null;
 			toast.success(t("added.archive.restore.done"));
 		});

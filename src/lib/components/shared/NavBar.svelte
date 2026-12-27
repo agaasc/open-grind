@@ -10,6 +10,7 @@
 	import { getProfile, onProfileEdit } from "#lib/api/users/profiles.ts";
 	import { getOrCreateConversationsState } from "#lib/chat/conversations-context.svelte.ts";
 	import BrokenUserAvatar from "#lib/components/profile/BrokenUserAvatar.svelte";
+	import { holdToOpenPrivate } from "#lib/private-history/hold-to-open.ts";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import SplashIcon from "#lib/components/right-now/SplashIcon.svelte";
 	import { fitNavbarTabs } from "#lib/components/shared/navbar-tab-fit.ts";
@@ -141,6 +142,8 @@
 		label: '[data-slot="navbar-tab-label"]',
 		linePx: 16,
 	});
+
+	const holdMe = holdToOpenPrivate();
 
 	function tabNavigation({
 		href,
@@ -280,6 +283,7 @@
 				},
 			]}
 			{@attach tabs.item("me")}
+			{@attach holdMe}
 		>
 			{#await myProfilePhotos then photos}
 				{@const mainPhoto = photos[0] as

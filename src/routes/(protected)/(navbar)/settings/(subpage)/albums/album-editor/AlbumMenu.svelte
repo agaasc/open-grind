@@ -1,15 +1,21 @@
 <script lang="ts">
 	import DotsThreeVerticalIcon from "phosphor-svelte/lib/DotsThreeVerticalIcon";
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
+	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
 	import { toast } from "svelte-sonner";
 
 	import { getMyAlbumsState } from "#lib/albums/my-albums-state.svelte.ts";
 	import { showErrorToast } from "#lib/api/error-toast.ts";
-	import { deleteAlbum } from "#lib/api/messaging/albums.ts";
+	import { deleteAlbum, getAlbumContent } from "#lib/api/messaging/albums.ts";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
+	import SaveToVaultDialog, {
+		type Savable,
+	} from "#lib/components/vault/SaveToVaultDialog.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import { proxyMediaUrl } from "#lib/util/media.ts";
+	import { albumSources, myAlbumGroup } from "#lib/vault/sources.ts";
 	import { leaveDeletedPages } from "#lib/util/deleted-pages.ts";
 
 	let {
@@ -19,6 +25,24 @@
 	}: { albumId: number; ourProfileId: number; saving?: boolean } = $props();
 
 	let confirming = $state(false);
+	let savingToVault = $state(false);
+
+	async function savable(): Promise<Savable> {
+		const album = await getAlbumContent(albumId);
+		const thumbs = new Map(
+			album.content.map(({ contentId, thumbUrl }) => [
+				String(contentId),
+				proxyMediaUrl(thumbUrl),
+			]),
+		);
+		return {
+			group: myAlbumGroup(album),
+			items: albumSources(album.content).map((source) => ({
+				...source,
+				thumb: thumbs.get(source.origin) ?? "",
+			})),
+		};
+	}
 	let deleting = $state(false);
 
 	async function remove() {
@@ -59,6 +83,10 @@
 		{/snippet}
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content align="end">
+		<DropdownMenu.Item onSelect={() => (savingToVault = true)}>
+			<VaultIcon class="size-5" />
+			{t("added.vault.save.action")}
+		</DropdownMenu.Item>
 		<DropdownMenu.Item
 			variant="destructive"
 			onSelect={() => (confirming = true)}
@@ -68,6 +96,7 @@
 		</DropdownMenu.Item>
 	</DropdownMenu.Content>
 </DropdownMenu.Root>
+<SaveToVaultDialog bind:open={savingToVault} load={savable} />
 <AlertDialog.Root bind:open={confirming}>
 	<AlertDialog.Content>
 		<AlertDialog.Header>
