@@ -395,7 +395,8 @@ export class ChatCacheState {
 	}): Promise<void> {
 		const media = this.#media();
 		const whole = chat.complete && (!media || chat.media?.done === true);
-		if (whole || this.#askedKept.has(chat.id)) return;
+		if (whole && !this.#needsProfile(chat)) return;
+		if (this.#askedKept.has(chat.id)) return;
 		this.#askedKept.add(chat.id);
 		try {
 			const kept = await this.#store.kept({ id: chat.id, media });
@@ -429,6 +430,7 @@ export class ChatCacheState {
 			chat !== undefined;
 			chat = this.#nextProfile()
 		) {
+			await this.#useKept({ chat, generation });
 			if (this.#needsInfo(chat)) {
 				await this.#turn(generation);
 				await this.#keepInfo(chat);

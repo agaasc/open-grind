@@ -214,6 +214,12 @@ impl ChatCache {
 			.sum())
 	}
 
+	/// How large one of them is, 0 when it is not here.
+	pub(crate) fn size_of(&self, account: u64, key: &Key, record: &str) -> u64 {
+		let path = self.account_dir(account).join(record_file(key, record));
+		fs::metadata(path).map_or(0, |file| file.len())
+	}
+
 	pub(crate) fn clear(&self, account: u64) -> io::Result<()> {
 		remove_any(&self.account_dir(account))
 	}

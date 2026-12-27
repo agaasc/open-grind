@@ -44,6 +44,63 @@ export type Mood = z.infer<typeof moodSchema>;
 export const moodsSchema = z.record(z.string(), z.array(moodSchema));
 export type Moods = z.infer<typeof moodsSchema>;
 
+/** Beside the accounts: empty moods that stand for the deleted ones. */
+const DELETED = "deleted";
+const deletedId = (owner: string, id: string) => `${owner}:${id}`;
+
+const without = (moods: Moods, owner: string, id: string): Mood[] =>
+	(moods[DELETED] ?? []).filter((mood) => mood.id !== deletedId(owner, id));
+
+/** Other devices learn that it is gone, and do not bring it back. */
+export function deletedMood(moods: Moods, owner: string, id: string): Moods {
+	const mark: Mood = {
+		...{ id: deletedId(owner, id), name: "", photos: [], displayName: "" },
+		...{ aboutMe: "", sexualPosition: null, lookingFor: [] },
+		profileTags: [],
+	};
+	return {
+		...moods,
+		[owner]: (moods[owner] ?? []).filter((mood) => mood.id !== id),
+		[DELETED]: [...without(moods, owner, id), mark],
+	};
+}
+
+export function savedMood(moods: Moods, owner: string, mood: Mood): Moods {
+	const known = moods[owner] ?? [];
+	const saved = {
+		...moods,
+		[owner]: known.some(({ id }) => id === mood.id)
+			? known.map((one) => (one.id === mood.id ? mood : one))
+			: [...known, mood],
+	};
+	if (moods[DELETED] !== undefined)
+		saved[DELETED] = without(moods, owner, mood.id);
+	return saved;
+}
+
+/** Every mood of both. The newer one counts for a mood that both have. */
+export function mergeMoods(newer: Moods, older: Moods): Moods {
+	const gone = new Set((newer[DELETED] ?? []).map(({ id }) => id));
+	const merged = { ...newer };
+	for (const [owner, moods] of Object.entries(older)) {
+		const known = newer[owner] ?? [];
+		const ids = new Set(known.map(({ id }) => id));
+		const more = moods.filter(
+			({ id }) => !ids.has(id) && !gone.has(deletedId(owner, id)),
+		);
+		if (owner === DELETED) {
+			const back = new Set(
+				Object.entries(newer).flatMap(([of, moods]) =>
+					moods.map(({ id }) => deletedId(of, id)),
+				),
+			);
+			const marks = more.filter(({ id }) => !back.has(id));
+			if (marks.length > 0) merged[owner] = [...known, ...marks];
+		} else if (more.length > 0) merged[owner] = [...known, ...more];
+	}
+	return merged;
+}
+
 /** Who usually fits, as a start to change. */
 export function gridFor(sexualPosition: number | null): MoodGrid {
 	const { Top, VersTop, Versatile, VersBottom, Bottom, Side } =

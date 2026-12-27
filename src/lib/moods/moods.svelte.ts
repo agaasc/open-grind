@@ -2,7 +2,7 @@ import {
 	preferencesSnapshot,
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
-import type { Mood } from "./model";
+import { deletedMood, type Mood, savedMood } from "./model";
 
 export const moodsOf = (profileId: number): Mood[] =>
 	preferencesSnapshot().moods[profileId] ?? [];
@@ -16,16 +16,6 @@ export function moodsElsewhere(profileId: number): Mood[] {
 		.filter(({ id, copies }) => copies !== undefined && !here.has(id));
 }
 
-async function change(
-	profileId: number,
-	edit: (moods: Mood[]) => Mood[],
-): Promise<void> {
-	const { moods } = preferencesSnapshot();
-	await setPreferences({
-		moods: { ...moods, [profileId]: edit(moodsOf(profileId)) },
-	});
-}
-
 export const saveMood = ({
 	profileId,
 	mood,
@@ -33,11 +23,9 @@ export const saveMood = ({
 	profileId: number;
 	mood: Mood;
 }): Promise<void> =>
-	change(profileId, (moods) =>
-		moods.some(({ id }) => id === mood.id)
-			? moods.map((one) => (one.id === mood.id ? mood : one))
-			: [...moods, mood],
-	);
+	setPreferences({
+		moods: savedMood(preferencesSnapshot().moods, String(profileId), mood),
+	});
 
 export const deleteMood = ({
 	profileId,
@@ -46,4 +34,6 @@ export const deleteMood = ({
 	profileId: number;
 	id: string;
 }): Promise<void> =>
-	change(profileId, (moods) => moods.filter((mood) => mood.id !== id));
+	setPreferences({
+		moods: deletedMood(preferencesSnapshot().moods, String(profileId), id),
+	});

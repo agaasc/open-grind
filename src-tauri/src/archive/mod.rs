@@ -382,6 +382,7 @@ pub async fn archive_backup_sizes(app: AppHandle) -> Outcome<Sizes> {
 		let stores = stores_of(&app)?;
 		let (chats, chat_media) = stores.chats.sizes()?;
 		let (old, old_media) = stores.old.sizes()?;
+		let twice = stores.old.media_also_in(&stores.chats)?;
 		let mut in_vault = 0;
 		for dir in [RECORDS_DIR, MEDIA_DIR] {
 			for name in vault.sealed_names(dir)? {
@@ -392,7 +393,7 @@ pub async fn archive_backup_sizes(app: AppHandle) -> Outcome<Sizes> {
 		Ok(Sizes {
 			chats,
 			chat_media,
-			old_chats: old + old_media,
+			old_chats: (old + old_media).saturating_sub(twice),
 			profiles: stores.profiles.size()?,
 			vault: in_vault,
 		})
@@ -832,31 +833,45 @@ fn write_chats(
 ) -> Outcome<()> {
 	let mut writer = Writer::create(path)?;
 	add_head(&mut writer, key)?;
-	add_chats(&mut writer, key, chats, account, owner, media, "")?;
+	let mut added = HashSet::new();
+	add_chats(
+		&mut writer,
+		key,
+		chats,
+		&old_chats::Owner::new(account, owner),
+		media,
+		"",
+		&mut added,
+	)?;
 	Ok(writer.finish()?)
 }
 
-/// The chats of one account, each part with this before its name.
+/// The chats of one account, each part with this before its name. A picture
+/// that was added for the account already is not added again.
 fn add_chats(
 	writer: &mut Writer,
 	key: &Key,
 	chats: &StoredChats,
-	account: u64,
-	owner: &str,
+	from: &old_chats::Owner,
 	media: bool,
 	prefix: &str,
+	added: &mut HashSet<(u64, String)>,
 ) -> Outcome<()> {
-	let from = old_chats::Owner::new(account, owner);
+	let account = from.account;
 	let part = format!("{prefix}{CHATS_FROM}");
 	writer.add(&part, &seal(key, &part, &from.to_json()?)?)?;
 	for (index, chat) in chats.chats(account)?.into_iter().enumerate() {
 		let part = format!("{prefix}{CHATS}/{index}");
 		writer.add(&part, &seal(key, &part, &chat)?)?;
 		for id in old_chats::kept_ids(&chat, media) {
+			if added.contains(&(account, id.clone())) {
+				continue;
+			}
 			if let Some(content) = chats.media(account, &id) {
 				let name = record_file(key, &id);
 				let part = format!("{prefix}{CHAT_MEDIA}/{name}");
 				writer.add(&part, &seal(key, &part, &content)?)?;
+				added.insert((account, id));
 			}
 		}
 	}
