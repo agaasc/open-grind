@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PickedMedia } from "#lib/platform/media-picker.ts";
 
@@ -166,6 +166,46 @@ describe("hiding", () => {
 		const restarted = new PrivateHistoryState({ store });
 		await restarted.check();
 		expect(restarted.phase).toBe("hidden");
+	});
+
+	it("shows itself at every start, until it is turned off", async () => {
+		const memory = { on: false };
+		const start = () => new PrivateHistoryState({ store, memory });
+		const first = start();
+		await first.showAgain();
+		expect(first.phase).toBe("checking");
+		await first.check();
+		await first.setUp();
+		expect(memory.on).toBe(true);
+
+		const next = start();
+		const unlock = vi.spyOn(store, "unlock");
+		// The app and the page of its settings, with one Face ID.
+		await Promise.all([next.showAgain(), next.showAgain()]);
+		expect(next.open).toBe(true);
+		expect(unlock).toHaveBeenCalledTimes(1);
+		// Signing out hides it, which is not turning it off.
+		next.hide();
+		expect(memory.on).toBe(true);
+
+		await next.show();
+		next.turnOff();
+		expect([next.phase, memory.on]).toEqual(["hidden", false]);
+		const off = start();
+		await off.showAgain();
+		expect(off.phase).toBe("checking");
+		await off.check();
+		await off.show();
+		expect(memory.on).toBe(true);
+	});
+
+	it("stays hidden for this time without Face ID, and tries at the next start", async () => {
+		await history.setUp();
+		const memory = { on: true };
+		const next = new PrivateHistoryState({ store, memory });
+		vi.spyOn(store, "unlock").mockRejectedValueOnce(new Error("no"));
+		await expect(next.showAgain()).rejects.toThrow("no");
+		expect([next.phase, memory.on]).toEqual(["hidden", true]);
 	});
 
 	it("shows nothing while hidden and everything again after Face ID", async () => {

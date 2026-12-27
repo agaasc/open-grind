@@ -125,7 +125,7 @@
 	title={t("added.private.settings.on")}
 	description={t("added.private.settings.onDescription")}
 	class="border-primary/50"
-	bind:checked={() => true, () => privateHistory.hide()}
+	bind:checked={() => true, () => privateHistory.turnOff()}
 />
 {@render heading(t("added.private.settings.show"))}
 {@render switches(SHOW)}

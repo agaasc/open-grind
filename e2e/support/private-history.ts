@@ -5,7 +5,18 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 	await page.addInitScript(() => {
 		const records = new Map<string, string>();
 		const code = "0110-ABCD-EFGH-JKMN-PQRS-TVWX";
-		let setUp = false;
+		// What a test kept before it starts the app again.
+		const kept = sessionStorage.getItem("journal");
+		for (const [key, value] of JSON.parse(kept ?? "[]") as [
+			string,
+			string,
+		][])
+			records.set(key, value);
+		Object.assign(window, {
+			__keepJournal: () =>
+				sessionStorage.setItem("journal", JSON.stringify([...records])),
+		});
+		let setUp = kept !== null;
 		let unlocked = false;
 		const face = { answers: "yes" as "yes" | "cancelled" | "keyLost" };
 		Object.assign(window, { __faceId: face });

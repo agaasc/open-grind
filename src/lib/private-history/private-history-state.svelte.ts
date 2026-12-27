@@ -59,6 +59,9 @@ export type MeetingDraft = Omit<
 	"kind" | "id" | "createdAt" | "updatedAt"
 >;
 
+/** Whether it shows by itself, kept when the app is closed. */
+export type OnMemory = { on: boolean };
+
 /** Everything here is gone from memory the moment it is hidden. */
 export class PrivateHistoryState {
 	phase = $state<PrivateHistoryPhase>("checking");
@@ -90,15 +93,20 @@ export class PrivateHistoryState {
 	#writes: Promise<unknown> = Promise.resolve();
 	readonly #store: PrivateHistoryStore;
 	readonly #now: () => number;
+	readonly #memory: OnMemory;
+	#showing: Promise<void> | null = null;
 
 	constructor({
 		store,
 		now = Date.now,
+		memory = { on: false },
 	}: {
 		store: PrivateHistoryStore;
 		now?: () => number;
+		memory?: OnMemory;
 	}) {
 		this.#store = store;
+		this.#memory = memory;
 		this.#now = now;
 	}
 
@@ -143,7 +151,26 @@ export class PrivateHistoryState {
 		return code;
 	}
 
-	async show(): Promise<void> {
+	show(): Promise<void> {
+		// Both the start of the app and its page may ask, for one Face ID.
+		this.#showing ??= this.#unlock().finally(() => (this.#showing = null));
+		return this.#showing;
+	}
+
+	/** At every start of the app, unless he turned it off. */
+	async showAgain(): Promise<void> {
+		if (!this.#memory.on) return;
+		await this.check();
+		if (this.phase === "hidden") await this.show();
+	}
+
+	/** By the switch or a shake. It stays off until he shows it again. */
+	turnOff(): void {
+		this.#memory.on = false;
+		this.hide();
+	}
+
+	async #unlock(): Promise<void> {
 		if (this.open) return;
 		try {
 			this.#show(await this.#store.unlock());
@@ -287,7 +314,7 @@ export class PrivateHistoryState {
 
 	async erase(): Promise<void> {
 		await this.#queue(() => this.#store.erase());
-		this.hide();
+		this.turnOff();
 		this.phase = "new";
 	}
 
@@ -668,6 +695,7 @@ export class PrivateHistoryState {
 		for (const meeting of meetings) this.#meetings.set(meeting.id, meeting);
 		this.settings = settings;
 		this.phase = "open";
+		this.#memory.on = true;
 		void this.#store.cover(settings.coverInSwitcher).catch(() => undefined);
 	}
 
