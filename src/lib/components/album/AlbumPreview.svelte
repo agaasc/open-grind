@@ -43,6 +43,7 @@
 		onreply,
 		onreact,
 		saving,
+		sharedAt,
 		children,
 	}: {
 		albumId: number;
@@ -60,6 +61,8 @@
 		onclosed?: () => void;
 		onreact?: (slide: AlbumSlide) => void;
 		saving?: Saving | NoSaving;
+		/** When it was sent last, so that nothing older is shown. */
+		sharedAt?: number;
 		onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 		children?: Snippet;
 	} = $props();
@@ -93,7 +96,12 @@
 	$effect(() => {
 		if (preview.status !== "loading") return;
 		const controller = new AbortController();
-		loadAlbumSlides(albumId)
+		const since = untrack(() => sharedAt);
+		const loading =
+			since === undefined
+				? loadAlbumSlides(albumId)
+				: loadAlbumSlides(albumId, since);
+		loading
 			.then((slides) => {
 				if (controller.signal.aborted) return;
 				preview =

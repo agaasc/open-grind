@@ -66,9 +66,16 @@ export function forgetAlbumSlides(albumId: number): void {
 	forgetCountByAlbum.set(albumId, forgetCountOf(albumId) + 1);
 }
 
-export async function loadAlbumSlides(albumId: number): Promise<AlbumSlide[]> {
+export async function loadAlbumSlides(
+	albumId: number,
+	sharedAt = 0,
+): Promise<AlbumSlide[]> {
 	const cached = slidesByAlbum.get(albumId);
-	if (cached !== undefined && now() - cached.at < SLIDES_TTL_MS) {
+	if (
+		cached !== undefined &&
+		cached.at > sharedAt &&
+		now() - cached.at < SLIDES_TTL_MS
+	) {
 		return cached.slides;
 	}
 	const epoch = accountEpoch();

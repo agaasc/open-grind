@@ -168,6 +168,9 @@ test("keeps an album from a chat, but none with a time limit", async ({
 	).toBeVisible();
 	await page.waitForTimeout(400);
 	await shot(page, "15-in-vault");
+	await menu.getByRole("menuitem", { name: "Add new ones to vault" }).click();
+	await expect(page.getByText("Already in the vault").last()).toBeVisible();
+	await kept.click({ button: "right" });
 	await menu.getByRole("menuitem", { name: "Remove from vault" }).click();
 	await expect(page.getByText("Removed from the vault")).toBeVisible();
 	await expect(page.locator('[data-slot="in-vault"]')).toHaveCount(0);

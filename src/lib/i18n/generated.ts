@@ -1079,6 +1079,7 @@ export interface Messages {
 	"added.vault.received": undefined;
 	"added.vault.row": undefined;
 	"added.vault.save.action": undefined;
+	"added.vault.save.addNew": undefined;
 	"added.vault.save.album": undefined;
 	"added.vault.save.albumToPhotos": undefined;
 	"added.vault.save.albumToVault": undefined;

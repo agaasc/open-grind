@@ -37,6 +37,7 @@
 		onShareAgain,
 		onSave,
 		vaultHref,
+		vaultCanGrow = false,
 		onRemoveFromVault,
 		onRetry,
 		onCopyError,
@@ -59,6 +60,8 @@
 		onSave?: (way: SaveWay) => void;
 		/** Set once it is in the vault. */
 		vaultHref?: string;
+		/** An album, which may have more by now than the vault has. */
+		vaultCanGrow?: boolean;
 		onRemoveFromVault?: () => void;
 		onRetry?: () => void;
 		onCopyError?: () => void;
@@ -247,6 +250,19 @@
 					<VaultIcon weight="fill" />
 					{t("added.vault.save.view")}
 				</Button>
+				{#if vaultCanGrow}
+					<Button
+						variant="ghost"
+						role="menuitem"
+						onclick={() => {
+							onSave("vault");
+							props.onClose();
+						}}
+					>
+						<VaultIcon />
+						{t("added.vault.save.addNew")}
+					</Button>
+				{/if}
 				<Button
 					variant="ghost"
 					role="menuitem"

@@ -591,6 +591,7 @@
 		{onShareAgain}
 		onSave={saving ? (way) => void save({ saving, way }) : undefined}
 		vaultHref={saving && inVault(saving) ? vaultLink(saving) : undefined}
+		vaultCanGrow={saving?.album ?? false}
 		onRemoveFromVault={saving
 			? () => void removeFromVault(saving)
 			: undefined}
