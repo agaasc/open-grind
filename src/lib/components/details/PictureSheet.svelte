@@ -123,9 +123,11 @@
 	async function save(picture: OwnPicture | null) {
 		if (busy) return;
 		busy = true;
-		const saved = await onsave(picture);
-		busy = false;
-		if (saved) open = false;
+		try {
+			if (await onsave(picture)) open = false;
+		} finally {
+			busy = false;
+		}
 	}
 
 	function back() {
@@ -273,17 +275,19 @@
 						size={bitmap}
 						bind:crop
 					/>
+				</ResponsiveDialog.Body>
+				<ResponsiveDialog.Footer>
 					<p class="text-center text-sm text-muted-foreground">
 						{t("added.details.picture.note")}
 					</p>
-				</ResponsiveDialog.Body>
-				<ResponsiveDialog.Footer>
 					<Button
 						size="lg"
 						disabled={busy}
+						aria-busy={busy}
 						onclick={() =>
 							void save(cropped(bitmap, { full, crop }))}
 					>
+						{#if busy}<Spinner />{/if}
 						{t("added.details.picture.use")}
 					</Button>
 				</ResponsiveDialog.Footer>

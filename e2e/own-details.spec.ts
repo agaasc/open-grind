@@ -227,6 +227,21 @@ test("gives him a profile picture out of the vault", async ({ page }) => {
 	await row.click();
 	await expect(sheet.last()).toContainText("On Grindr");
 	await shot(page, "p6-change");
+	// Another one in place of the first.
+	await sheet.getByRole("button", { name: "Choose another" }).click();
+	const another = sheet
+		.last()
+		.locator('[data-slot="picture-vault"] li button')
+		.first();
+	await another.click();
+	await next.click();
+	await expect(stage.last()).toBeVisible();
+	const use = sheet.getByRole("button", { name: "Use this picture" });
+	await expect(use).toBeEnabled();
+	await use.click();
+	await expect(row).toContainText("Your choice");
+	await expect(use).toHaveCount(0);
+	await row.click();
 	await sheet.getByRole("button", { name: /^Remove, show/ }).click();
 	await expect(row).toContainText("From Grindr");
 	await sheet.getByRole("button", { name: "Done" }).click();
