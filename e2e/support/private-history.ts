@@ -124,8 +124,13 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					if (!own && given.code !== code) return refuse("wrongCode");
 					for (const [key, value] of held.records)
 						records.set(key, value);
-					return answer({ settings: held.settings, records: true });
+					return answer({
+						...{ settings: held.settings, records: true },
+						...{ chats: 312, chatMedia: 1204, missing: 0 },
+					});
 				}
+				case "old_chats_load":
+					return answer(new TextEncoder().encode("[]").buffer);
 				case "archive_backup_export":
 					return answer(true);
 				case "archive_backup_delete":

@@ -149,11 +149,12 @@ export interface Messages {
 	"added.archive.parts.settings": undefined;
 	"added.archive.parts.title": undefined;
 	"added.archive.parts.vault": undefined;
+	"added.archive.restore.brought": { chats: string; files: string };
 	"added.archive.restore.code": undefined;
 	"added.archive.restore.codeNeeded": undefined;
 	"added.archive.restore.description": { date: string };
 	"added.archive.restore.done": undefined;
-	"added.archive.restore.doneWithChats": undefined;
+	"added.archive.restore.missing": { count: number };
 	"added.archive.restore.title": undefined;
 	"added.archive.row": undefined;
 	"added.archive.sync.addDescription": undefined;
@@ -2611,6 +2612,7 @@ export interface RichMessages {
 	"added.archive.backup.size": { size: "placeholder" };
 	"added.archive.deleteDialog.description": { date: "placeholder" };
 	"added.archive.parts.create": { size: "placeholder" };
+	"added.archive.restore.brought": { chats: "placeholder"; files: "placeholder" };
 	"added.archive.restore.description": { date: "placeholder" };
 	"added.archive.sync.folder": { folder: "placeholder" };
 	"added.archive.sync.last": { date: "placeholder" };

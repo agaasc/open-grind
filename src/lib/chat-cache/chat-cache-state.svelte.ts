@@ -29,6 +29,7 @@ import {
 import { readProfile } from "#lib/api/users/profiles.ts";
 import type { Profile } from "#lib/model/users/profiles.ts";
 import { profilePhotoAddress } from "#lib/util/media.ts";
+import { takeKept } from "./kept";
 import { Pacer } from "./pace";
 import type { ChatCacheStore } from "./store";
 
@@ -88,6 +89,8 @@ export class ChatCacheState {
 	#unsaved = new Set<string>();
 	#saveScheduled = false;
 	#skipped = new Set<string>();
+	/** Chats that were looked for among those a backup brought. */
+	#askedKept = new Set<string>();
 	/** Chats whose profile photo could not be saved, until the next sync. */
 	#facesMissed = new Set<string>();
 	#stopNoting: () => void;
@@ -364,7 +367,9 @@ export class ChatCacheState {
 			chat = this.#nextToCache()
 		) {
 			try {
-				await this.#cacheChat({ chat, generation });
+				await this.#useKept({ chat, generation });
+				if (!this.#isDone(chat))
+					await this.#cacheChat({ chat, generation });
 				failuresInARow = 0;
 			} catch (error) {
 				if (error instanceof Interrupted || stopsEverything(error))
@@ -378,6 +383,37 @@ export class ChatCacheState {
 			this.#publish();
 			await this.#measure();
 		}
+	}
+
+	/** What a backup brought is not fetched a second time. */
+	async #useKept({
+		chat,
+		generation,
+	}: {
+		chat: CachedChat;
+		generation: number;
+	}): Promise<void> {
+		const media = this.#media();
+		const whole = chat.complete && (!media || chat.media?.done === true);
+		if (whole || this.#askedKept.has(chat.id)) return;
+		this.#askedKept.add(chat.id);
+		try {
+			const kept = await this.#store.kept({ id: chat.id, media });
+			this.#check(generation);
+			if (kept !== null) takeKept({ chat, kept, media });
+		} catch (error) {
+			if (error instanceof Interrupted) {
+				this.#askedKept.delete(chat.id);
+				throw error;
+			}
+			console.error("Chat cache: could not use a saved chat", error);
+		}
+	}
+
+	/** After a backup was restored. */
+	lookAgain(): void {
+		this.#askedKept.clear();
+		void this.sync();
 	}
 
 	/**

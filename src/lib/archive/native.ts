@@ -32,6 +32,10 @@ const restoredSchema = z.object({
 	records: z.boolean(),
 	vault: z.boolean().default(false),
 	chats: z.number().default(0),
+	/** Their photos, videos and voices. */
+	chatMedia: z.number().default(0),
+	/** Parts that could not be read. */
+	missing: z.number().default(0),
 	profiles: z.number().default(0),
 });
 

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::bundle::{Bundle, Writer};
-use super::{add_chats, read_chats_of, sealed_part, CHATS_FROM};
+use super::{add_chats, read_chats_of, sealed_part, Taken, CHATS_FROM};
 use crate::chat_cache::{record_file, seal, Key};
 use crate::old_chats::{OldChats, StoredChats};
 use crate::private_history::{Outcome, PrivateHistoryError as Error};
@@ -125,21 +125,24 @@ fn add_profiles(
 	Ok(())
 }
 
-/// Adds the chats to those that can be read here. Answers how many.
+/// Adds the chats to those that can be read here.
 pub fn restore_chats(
 	bundle: &mut Bundle,
 	key: &Key,
 	old: &OldChats,
-) -> Outcome<usize> {
-	let mut taken = 0;
+) -> Outcome<Taken> {
+	let mut all = Taken::default();
 	for index in 0.. {
 		let prefix = prefix(index);
 		if bundle.part(&format!("{prefix}{CHATS_FROM}"))?.is_none() {
 			break;
 		}
-		taken += read_chats_of(bundle, key, old, &prefix)?;
+		let taken = read_chats_of(bundle, key, old, &prefix)?;
+		all.chats += taken.chats;
+		all.media += taken.media;
+		all.missing += taken.missing;
 	}
-	Ok(taken)
+	Ok(all)
 }
 
 /// Adds the profiles, the one that was seen later wins. Answers how many.

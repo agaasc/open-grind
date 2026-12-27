@@ -16,6 +16,7 @@ mod scanner;
 mod signature;
 mod zip;
 
+use std::collections::HashSet;
 use std::fs;
 use std::io;
 use std::path::PathBuf;
@@ -454,6 +455,10 @@ pub struct Restored {
 	vault: bool,
 	/// How many chats came along, to read only.
 	chats: usize,
+	/// Their photos, videos and voices that are on this device now.
+	chat_media: usize,
+	/// Parts of the file that could not be read.
+	missing: usize,
 	/// How many saved profiles are new or were seen later.
 	profiles: usize,
 }
@@ -485,6 +490,8 @@ fn restore(
 					records: false,
 					vault: false,
 					chats: 0,
+					chat_media: 0,
+					missing: 0,
 					profiles: 0,
 				});
 			}
@@ -516,6 +523,8 @@ fn restore(
 		records,
 		vault: false,
 		chats: 0,
+		chat_media: 0,
+		missing: 0,
 		profiles: 0,
 	})
 }
@@ -547,7 +556,7 @@ pub async fn archive_backup_restore(
 		};
 		// First, because closing Face ID for the vault ends it.
 		let old = OldChats::of(&app)?;
-		let chats = extras::restore_chats(&mut bundle, &key, &old)?;
+		let taken = extras::restore_chats(&mut bundle, &key, &old)?;
 		let saved = SavedProfiles::of(&app)?;
 		let profiles = extras::restore_profiles(&mut bundle, &key, &saved)?;
 		if bundle.part(VAULT_KEY)?.is_some() && !vault_files.set_up() {
@@ -556,7 +565,9 @@ pub async fn archive_backup_restore(
 		let vault = restore_vault(vault_files, &mut bundle, &key)?;
 		Ok(Restored {
 			vault,
-			chats,
+			chats: taken.chats,
+			chat_media: taken.media,
+			missing: taken.missing,
 			profiles,
 			..restored
 		})
@@ -867,7 +878,7 @@ pub async fn archive_chats_import(
 		let key = key_of(&mut bundle, code.as_deref())?;
 		let taken = read_chats(&mut bundle, &key, &old)?;
 		fs::remove_file(path).ok();
-		Ok(taken)
+		Ok(taken.chats)
 	})
 	.await
 }
@@ -876,8 +887,16 @@ fn read_chats(
 	bundle: &mut Bundle,
 	key: &Key,
 	old: &OldChats,
-) -> Outcome<usize> {
+) -> Outcome<Taken> {
 	read_chats_of(bundle, key, old, "")
+}
+
+/// What came out of a file, and how much of it did not.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Taken {
+	pub chats: usize,
+	pub media: usize,
+	pub missing: usize,
 }
 
 fn sealed_part(
@@ -895,28 +914,45 @@ fn read_chats_of(
 	key: &Key,
 	old: &OldChats,
 	prefix: &str,
-) -> Outcome<usize> {
+) -> Outcome<Taken> {
+	let chats = bundle.count_in(&format!("{prefix}{CHATS}"));
+	let media = bundle.count_in(&format!("{prefix}{CHAT_MEDIA}"));
 	let mut part =
 		|name: &str| sealed_part(bundle, key, &format!("{prefix}{name}"));
 	let from = part(CHATS_FROM)?.ok_or(Error::NotArchive)?;
 	let from = old_chats::Owner::from_json(&from).ok_or(Error::NotArchive)?;
 	let mut taken = 0;
-	while let Some(chat) = part(&format!("{CHATS}/{taken}"))? {
+	let mut pictures = HashSet::new();
+	for index in 0..chats {
+		// One that is damaged does not keep the others out.
+		let Some(chat) = part(&format!("{CHATS}/{index}"))? else {
+			continue;
+		};
 		// The pictures first: a stop halfway leaves no chat without them.
 		for id in old_chats::kept_ids(&chat, true) {
-			if old.has_media(from.account, &id)? {
-				continue;
-			}
-			let name = format!("{CHAT_MEDIA}/{}", record_file(key, &id));
-			if let Some(content) = part(&name)? {
+			let name = record_file(key, &id);
+			if !old.has_media(from.account, &id)? {
+				let content = part(&format!("{CHAT_MEDIA}/{name}"))?;
+				let Some(content) = content else {
+					continue;
+				};
 				old.keep_media(from.account, &id, &content)?;
 			}
+			pictures.insert(name);
 		}
 		old.keep(from.account, &chat)?;
 		taken += 1;
 	}
 	old.keep_owner(&from)?;
-	Ok(taken)
+	let lost = (chats - taken) + media.saturating_sub(pictures.len());
+	if lost > 0 {
+		tracing::warn!("[archive] {lost} parts of a file stay shut");
+	}
+	Ok(Taken {
+		chats: taken,
+		media: pictures.len(),
+		missing: lost,
+	})
 }
 
 fn local_list_key() -> Outcome<Key> {

@@ -4,6 +4,7 @@ import { ApiError } from "#lib/api/api-error.ts";
 import { markDeletedHere, noteChatChange } from "./changes";
 import { ChatCacheState } from "./chat-cache-state.svelte";
 import { Pacer } from "./pace";
+import type { KeptChat } from "./kept";
 import type { CachedChat, CacheState } from "./model";
 import type { ChatCacheStore } from "./store";
 
@@ -123,6 +124,8 @@ function memoryStore() {
 	const chats = new Map<string, CachedChat>();
 	const held: { state: CacheState | null } = { state: null };
 	const media = { kept: new Set<string>(), refused: new Set<string>() };
+	/** What a backup brought to the device. */
+	const brought = new Map<string, KeptChat>();
 	const store: ChatCacheStore = {
 		keepMedia: ({ id }) => {
 			if (media.refused.has(id)) return Promise.reject(new Error("no"));
@@ -132,6 +135,15 @@ function memoryStore() {
 		removeMedia: (ids) => {
 			for (const id of ids) media.kept.delete(id);
 			return Promise.resolve();
+		},
+		kept: ({ id, media: wanted }) => {
+			const found = brought.get(id);
+			if (found === undefined) return Promise.resolve(null);
+			const ids = wanted ? found.media : [];
+			for (const one of ids) media.kept.add(one);
+			return Promise.resolve(
+				structuredClone({ chat: found.chat, media: ids }),
+			);
 		},
 		load: () =>
 			Promise.resolve({
@@ -157,7 +169,7 @@ function memoryStore() {
 			return Promise.resolve();
 		},
 	};
-	return { store, chats, media };
+	return { store, chats, media, brought };
 }
 
 const caches: ChatCacheState[] = [];
@@ -642,5 +654,89 @@ describe("photos and videos", () => {
 		const unsent = cache.chat("b")?.messages.find(({ id }) => id === "b-2");
 		expect(unsent).toMatchObject({ text: null, unsent: true });
 		expect(unsent?.media).toBeUndefined();
+	});
+});
+
+describe("chats from a backup", () => {
+	/** Caches everything on one device and takes the chats to another. */
+	async function broughtFrom(options: { media: boolean }) {
+		const old = memoryStore();
+		await open(old.store, { media: () => options.media }).sync();
+		const here = memoryStore();
+		for (const [id, chat] of old.chats) {
+			const media = chat.messages.flatMap((one) =>
+				one.media ? [one.id] : [],
+			);
+			here.brought.set(id, { chat, media });
+		}
+		getConversationMessages.mockClear();
+		readProfile.mockClear();
+		return here;
+	}
+
+	it("fetches nothing that the backup has", async () => {
+		photos = new Set(["a-3"]);
+		const { store, media } = await broughtFrom({ media: true });
+		const cache = open(store, { media: () => true });
+		await cache.sync();
+		expect(cache.phase).toBe("done");
+		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+		expect(media.kept.has("a-3")).toBe(true);
+		expect(getConversationMessages).not.toHaveBeenCalled();
+		expect(readProfile).not.toHaveBeenCalled();
+	});
+
+	it("fetches only what came after it", async () => {
+		const { store } = await broughtFrom({ media: false });
+		server.get("a")!.count = 10;
+		const cache = open(store);
+		await cache.sync();
+		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+		expect(getConversationMessages).toHaveBeenCalledTimes(1);
+	});
+
+	it("goes on from it when this device had begun by itself", async () => {
+		const { store, brought } = await broughtFrom({ media: false });
+		const kept = new Map(brought);
+		brought.clear();
+		server.get("a")!.count = 20;
+		let pages = 0;
+		const cache = open(store, { visible: () => pages < 2 });
+		const answer = getConversationMessages.getMockImplementation()!;
+		getConversationMessages.mockImplementation((asked: unknown) => {
+			pages += 1;
+			return answer(asked) as unknown;
+		});
+		await cache.sync();
+		expect(cache.chat("a")?.complete).toBe(false);
+		pages = Number.NEGATIVE_INFINITY;
+		for (const [id, chat] of kept) brought.set(id, chat);
+		cache.lookAgain();
+		await vi.waitFor(() => expect(cache.phase).toBe("done"));
+		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+	});
+
+	it("reads a chat again when its photos did not come along", async () => {
+		photos = new Set(["a-3"]);
+		const { store, media, brought } = await broughtFrom({ media: true });
+		brought.get("a")!.media = [];
+		const cache = open(store, { media: () => true });
+		await cache.sync();
+		expect(media.kept.has("a-3")).toBe(true);
+		expect(
+			getConversationMessages.mock.calls.every(
+				([{ conversationId }]) => conversationId === "a",
+			),
+		).toBe(true);
+	});
+
+	it("leaves the photos where only the words are cached", async () => {
+		photos = new Set(["a-3"]);
+		const { store, media } = await broughtFrom({ media: true });
+		const cache = open(store);
+		await cache.sync();
+		expect(media.kept.size).toBe(0);
+		expect(cache.chat("a")?.messages.some((one) => one.media)).toBe(false);
+		expect(getConversationMessages).not.toHaveBeenCalled();
 	});
 });

@@ -67,6 +67,8 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 	await expect(dialog.getByRole("textbox")).toHaveCount(0);
 	await dialog.getByRole("button", { name: "Restore" }).click();
 	await expect(dialog).toHaveCount(0);
+	await expect(page.getByText("312 chats and 1204")).toBeVisible();
+	await shot(page, "backup-8-restored");
 
 	await page.getByRole("button", { name: "Import a file" }).click();
 	await dialog.getByRole("textbox").fill("WRONG");
@@ -96,7 +98,7 @@ test("puts only what is chosen into a backup, and remembers it", async ({
 	await shot(page, "backup-6-parts");
 	await part("Chats").first().click();
 	await expect(part("Photos and videos in chats")).toBeDisabled();
-	await part("Phone numbers").click();
+	await part("Names, details").click();
 	await page.getByRole("button", { name: /^Create backup/ }).click();
 	const recovery = page.locator('[data-slot="recovery-code"]');
 	await recovery.getByRole("button", { name: "I saved it" }).click();

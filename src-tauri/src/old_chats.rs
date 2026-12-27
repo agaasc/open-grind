@@ -340,6 +340,57 @@ pub async fn old_chats_take(
 	.await
 }
 
+/// A chat that was brought here, for the cache of its own account.
+#[derive(Debug, Serialize)]
+pub struct Kept {
+	chat: Value,
+	/// The pictures, videos and voices of it that the cache has now.
+	media: Vec<String>,
+}
+
+/// Gives the cache what is here already, so it need not be fetched again.
+fn hand_over(
+	old: &OldChats,
+	cache: &StoredChats,
+	account: u64,
+	id: &str,
+	media: bool,
+) -> Outcome<Option<Kept>> {
+	let Some(chat) = old.records.read(account, &old.key, id) else {
+		return Ok(None);
+	};
+	let mut handed = Vec::new();
+	for id in kept_ids(&chat, media) {
+		if !cache.media.has(account, &cache.key, &id) {
+			let Some(content) = old.media.read(account, &old.key, &id) else {
+				continue;
+			};
+			cache.media.write(account, &cache.key, &id, &content)?;
+		}
+		handed.push(id);
+	}
+	let chat = serde_json::from_slice(&chat).map_err(|_| Error::Failed)?;
+	Ok(Some(Kept {
+		chat,
+		media: handed,
+	}))
+}
+
+#[tauri::command]
+pub async fn old_chats_hand_over(
+	app: AppHandle,
+	account: u64,
+	chat: String,
+	media: bool,
+) -> Outcome<Option<Kept>> {
+	blocking(move || {
+		let old = OldChats::of(&app)?;
+		let cache = StoredChats::of(&app, false)?;
+		hand_over(&old, &cache, account, &chat, media)
+	})
+	.await
+}
+
 #[tauri::command]
 pub async fn old_chats_forget(
 	app: AppHandle,
@@ -414,6 +465,40 @@ pub(crate) mod tests {
 			"kind": "chat", "id": "1:2", "name": format!("at {last}"),
 			"lastActivity": last, "messages": messages,
 		})
+	}
+
+	#[test]
+	fn the_cache_takes_over_what_a_backup_brought() {
+		let dir = crate::scratch_dir::ScratchDir::new();
+		let here = old(&dir.join("old"), [1; 32]);
+		let cache = stored(&dir.join("cache"), [2; 32]);
+		let mut brought = chat(
+			9,
+			json!([
+				{ "id": "a", "at": 9, "media": { "type": "photo" } },
+				{ "id": "b", "at": 8, "media": { "type": "photo" } },
+				{ "id": "c", "at": 7 },
+			]),
+		);
+		brought["face"] = json!("f");
+		here.keep(1, &serde_json::to_vec(&brought).unwrap())
+			.unwrap();
+		here.keep_media(1, "a", b"picture").unwrap();
+		here.keep_media(1, "face:f", b"face").unwrap();
+
+		let kept = hand_over(&here, &cache, 1, "1:2", true).unwrap().unwrap();
+		assert_eq!(kept.chat["messages"].as_array().unwrap().len(), 3);
+		// The backup came without the picture of the second one.
+		assert_eq!(kept.media, ["a", "face:f"]);
+		assert_eq!(cache.media(1, "a").unwrap(), b"picture");
+		assert!(cache.media(1, "b").is_none());
+		// It stays here as well.
+		assert!(here.has_media(1, "a").unwrap());
+
+		let words = hand_over(&here, &cache, 1, "1:2", false).unwrap().unwrap();
+		assert_eq!(words.media, ["face:f"]);
+		assert!(hand_over(&here, &cache, 1, "1:3", true).unwrap().is_none());
+		assert!(hand_over(&here, &cache, 5, "1:2", true).unwrap().is_none());
 	}
 
 	#[test]
