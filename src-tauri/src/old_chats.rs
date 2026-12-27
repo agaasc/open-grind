@@ -1,6 +1,7 @@
 //! Chats of another account, brought here to read. Nothing of them is ever
 //! sent anywhere, and signing out does not touch them.
 
+use std::collections::HashSet;
 use std::sync::{Mutex, PoisonError};
 
 use grindr::Bytes;
@@ -145,6 +146,28 @@ impl StoredChats {
 	pub fn media(&self, account: u64, id: &str) -> Option<Vec<u8>> {
 		self.media.read(account, &self.key, id)
 	}
+
+	/// How much of the pictures is in the other one too.
+	pub fn media_also_in(&self, other: &Self) -> Outcome<u64> {
+		let theirs = other.accounts()?;
+		let mut size = 0;
+		for account in self.accounts()? {
+			if !theirs.contains(&account) {
+				continue;
+			}
+			let ids: HashSet<_> = self
+				.chats(account)?
+				.iter()
+				.flat_map(|chat| kept_ids(chat, true))
+				.collect();
+			for id in ids {
+				if other.media.has(account, &other.key, &id) {
+					size += self.media.size_of(account, &self.key, &id);
+				}
+			}
+		}
+		Ok(size)
+	}
 }
 
 pub struct OldChats {
@@ -165,6 +188,20 @@ pub(crate) fn device_key() -> Outcome<Key> {
 	getrandom::fill(&mut key).map_err(|_| Error::Failed)?;
 	OldChatsKeyStorage::save(&key)?;
 	Ok(key)
+}
+
+/// What the cache notes about how much of a chat it has read.
+const PROGRESS: [&str; 5] =
+	["headAt", "olderKey", "complete", "syncedTo", "media"];
+
+/// Read to its start, up to when, and whether with its pictures.
+fn progress(chat: &Value) -> (bool, bool, u64) {
+	let complete = chat["complete"] == true;
+	(
+		complete,
+		complete && chat["media"]["done"] == true,
+		chat["syncedTo"].as_f64().unwrap_or(0.0) as u64,
+	)
 }
 
 /// All messages of both, each once, newest first. The newer copy names it.
@@ -191,6 +228,16 @@ fn merged(known: Value, incoming: Value) -> Value {
 		at(b).total_cmp(&at(a))
 	});
 	newer["messages"] = Value::Array(messages);
+	// How far it was read belongs together, and the one that got further has
+	// every message of the other. Else all of it would be fetched again.
+	if progress(&older) > progress(&newer) {
+		for part in PROGRESS {
+			match older.get(part) {
+				Some(known) => newer[part] = known.clone(),
+				None => drop(newer.as_object_mut().map(|to| to.remove(part))),
+			}
+		}
+	}
 	for part in ["face", "info"] {
 		let lacks = newer
 			.get(part)
@@ -530,6 +577,61 @@ pub(crate) mod tests {
 			assert_eq!(both["face"], "abc");
 			assert_eq!(both["info"]["profile"]["age"], 30);
 		}
+	}
+
+	#[test]
+	fn an_older_copy_does_not_undo_how_far_a_chat_was_read() {
+		let mut read = chat(5, json!([{"id": "a", "at": 5}]));
+		for (part, value) in [
+			("headAt", json!(5)),
+			("olderKey", json!("a")),
+			("complete", json!(true)),
+			("syncedTo", json!(5)),
+			("media", json!({"done": true, "missed": 0, "tries": 1})),
+		] {
+			read[part] = value;
+		}
+		// Copied at the same last message, before pictures were saved.
+		let mut copy = read.clone();
+		copy.as_object_mut().unwrap().remove("media");
+		let mut half = read.clone();
+		half["complete"] = json!(false);
+		half["syncedTo"] = json!(0);
+		for other in [copy, half] {
+			for both in [
+				merged(read.clone(), other.clone()),
+				merged(other, read.clone()),
+			] {
+				for part in PROGRESS {
+					assert_eq!(both[part], read[part], "{part}");
+				}
+			}
+		}
+	}
+
+	#[test]
+	fn pictures_in_both_places_count_once() {
+		let dir = crate::scratch_dir::ScratchDir::new();
+		let here = old(&dir.join("old"), [1; 32]);
+		let cache = old(&dir.join("cache"), [2; 32]);
+		let both = chat(
+			9,
+			json!([
+				{ "id": "a", "at": 9, "media": { "type": "photo" } },
+				{ "id": "b", "at": 8, "media": { "type": "photo" } },
+			]),
+		);
+		here.keep(1, both.to_string().as_bytes()).unwrap();
+		here.keep_media(1, "a", b"picture").unwrap();
+		here.keep_media(1, "b", b"only here").unwrap();
+		cache.keep(1, both.to_string().as_bytes()).unwrap();
+		cache.keep_media(1, "a", b"picture").unwrap();
+		let here = stored(&dir.join("old"), [1; 32]);
+		let cache = stored(&dir.join("cache"), [2; 32]);
+		assert_eq!(
+			here.media_also_in(&cache).unwrap(),
+			here.media.size_of(1, &here.key, "a")
+		);
 	}
 
 	#[test]

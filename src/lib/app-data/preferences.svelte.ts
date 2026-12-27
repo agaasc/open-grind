@@ -89,6 +89,10 @@ const preferencesSchema = z.object({
 
 export type Preferences = z.infer<typeof preferencesSchema>;
 
+/** Everything as it is before anybody touches it. */
+export const defaultPreferences = (): Preferences =>
+	preferencesSchema.parse({});
+
 export type BooleanPreference = {
 	[Key in keyof Preferences]-?: Preferences[Key] extends boolean
 		? Key

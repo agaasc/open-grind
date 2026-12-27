@@ -9,7 +9,7 @@ use serde_json::Value;
 use super::bundle::{Bundle, Writer};
 use super::{add_chats, read_chats_of, sealed_part, Taken, CHATS_FROM};
 use crate::chat_cache::{record_file, seal, Key};
-use crate::old_chats::{OldChats, StoredChats};
+use crate::old_chats::{OldChats, Owner, StoredChats};
 use crate::private_history::{Outcome, PrivateHistoryError as Error};
 use crate::saved_profiles::SavedProfiles;
 
@@ -58,6 +58,7 @@ pub fn add(
 	chosen: &Chosen,
 ) -> Outcome<()> {
 	let mut index = 0;
+	let mut added = HashSet::new();
 	let mut add_accounts = |chats: &StoredChats, media: bool| -> Outcome<()> {
 		for account in chats.accounts()? {
 			if chats.chats(account)?.is_empty() {
@@ -69,7 +70,8 @@ pub fn add(
 				None => chats.owner(account),
 			};
 			let prefix = prefix(index);
-			add_chats(writer, key, chats, account, &owner, media, &prefix)?;
+			let from = Owner::new(account, &owner);
+			add_chats(writer, key, chats, &from, media, &prefix, &mut added)?;
 			index += 1;
 		}
 		Ok(())

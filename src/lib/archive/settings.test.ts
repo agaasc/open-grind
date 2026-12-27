@@ -6,6 +6,7 @@ const { preferences } = vi.hoisted(() => ({
 	preferences: { moods: {} as Record<string, unknown>, stayOnline: true },
 }));
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
+	defaultPreferences: () => current,
 	preferencesSnapshot: () => ({
 		...current,
 		...structuredClone(preferences),
@@ -13,6 +14,7 @@ vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
 	setPreferences: vi.fn(),
 }));
 
+import { deletedMood, type Mood, type Moods } from "#lib/moods/model.ts";
 import {
 	mergeStamped,
 	ownSettings,
@@ -76,6 +78,29 @@ describe("shared settings", () => {
 		expect(mergeStamped(fresh, old).units?.value).toBe("imperial");
 	});
 
+	it("prefers what somebody chose when nobody knows when", () => {
+		const fresh = stampChanges({ current, seen: {}, now: 100 });
+		const used = stampChanges({
+			current: { ...current, accentColor: "#112233", stayOnline: false },
+			seen: {},
+			now: 100,
+		});
+		for (const both of [
+			mergeStamped(fresh, used),
+			mergeStamped(used, fresh),
+		]) {
+			expect(both.accentColor?.value).toBe("#112233");
+			expect(both.stayOnline?.value).toBe(false);
+		}
+	});
+
+	it("reads what it knows from a newer version", () => {
+		const text = '{"units":{"value":"metric","at":1},"later":{"at":"x"}}';
+		expect(readStamped(text)).toEqual({
+			units: { value: "metric", at: 1 },
+		});
+	});
+
 	it("survives nonsense", () => {
 		expect(readStamped("{")).toEqual({});
 		expect(readStamped('{"units":1}')).toEqual({});
@@ -84,8 +109,61 @@ describe("shared settings", () => {
 	});
 });
 
+const mood = (id: string, name = id): Mood => ({
+	...{ id, name, photos: [], displayName: "", aboutMe: "" },
+	...{ sexualPosition: null, lookingFor: [], profileTags: [] },
+});
+const names = (stamped: ReturnType<typeof mergeStamped>, owner = "1") =>
+	(stamped.moods?.value as Moods)[owner]?.map(({ name }) => name);
+
 describe("moods", () => {
 	beforeEach(() => localStorage.clear());
+
+	it.each([
+		[0, 0],
+		[5, 0],
+		[0, 5],
+	])("of both devices stay, changed at %i and %i", (here, there) => {
+		const ours = { moods: { value: { "1": [mood("a")] }, at: here } };
+		const theirs = {
+			moods: { value: { "1": [mood("b")], "2": [mood("c")] }, at: there },
+		};
+		const merged = mergeStamped(ours, theirs);
+		expect(names(merged)?.toSorted()).toEqual(["a", "b"]);
+		expect(names(merged, "2")).toEqual(["c"]);
+		expect(mergeStamped(theirs, ours)).toEqual(merged);
+		// The next exchange has nothing left to do.
+		expect(mergeStamped(ours, merged)).toEqual(merged);
+		expect(mergeStamped(merged, theirs)).toEqual(merged);
+	});
+
+	it("come to a device that has none yet", () => {
+		const fresh = { moods: { value: {}, at: 0 } };
+		const theirs = { moods: { value: { "1": [mood("a")] }, at: 0 } };
+		expect(names(mergeStamped(fresh, theirs))).toEqual(["a"]);
+		const busy = { moods: { value: {}, at: 9 } };
+		expect(names(mergeStamped(busy, theirs))).toEqual(["a"]);
+	});
+
+	it("count as they were changed last, and stay deleted", () => {
+		const older = {
+			moods: { value: { "1": [mood("a"), mood("b")] }, at: 3 },
+		};
+		const newer = {
+			moods: {
+				value: deletedMood(
+					{ "1": [mood("a", "new"), mood("b")] },
+					...(["1", "b"] as const),
+				),
+				at: 4,
+			},
+		};
+		for (const both of [
+			mergeStamped(older, newer),
+			mergeStamped(newer, older),
+		])
+			expect(names(both)).toEqual(["new"]);
+	});
 
 	it("never lie readable in the notes, yet a change is still seen", () => {
 		preferences.moods = { "1": [{ aboutMe: "In charge" }] };

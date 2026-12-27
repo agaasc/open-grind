@@ -317,6 +317,71 @@ fn a_backup_holds_the_chats_and_profiles_that_were_chosen() {
 }
 
 #[test]
+fn a_chat_that_is_there_twice_is_saved_once_and_stays_read() {
+	const ACCOUNT: u64 = 7;
+	let dir = ScratchDir::new();
+	let (_a, history) = files();
+	let mut read = chat(
+		1,
+		serde_json::json!([
+			{"id": "7:a", "at": 1, "media": {"type": "photo"}},
+		]),
+	);
+	read["complete"] = true.into();
+	read["syncedTo"] = 1.into();
+	read["media"] = serde_json::json!({"done": true, "missed": 0, "tries": 1});
+	let photo = vec![7u8; 50_000];
+	let mut copy = read.clone();
+	copy["complete"] = false.into();
+	copy.as_object_mut().unwrap().remove("media");
+	for (name, key, one) in [("cache", 1, &read), ("copies", 2, &copy)] {
+		let store = old(&dir.join(name), [key; 32]);
+		store.keep(ACCOUNT, one.to_string().as_bytes()).unwrap();
+		store.keep_media(ACCOUNT, "7:a", &photo).unwrap();
+	}
+	let copies = old(&dir.join("copies"), [2; 32]);
+	copies.keep_media(ACCOUNT, "7:b", &photo).unwrap();
+	let later = chat(
+		1,
+		serde_json::json!([
+			{"id": "7:b", "at": 1, "media": {"type": "photo"}},
+		]),
+	);
+	copies.keep(ACCOUNT, later.to_string().as_bytes()).unwrap();
+	let stores = Stores {
+		chats: stored(&dir.join("cache"), [1; 32]),
+		old: stored(&dir.join("copies"), [2; 32]),
+		profiles: SavedProfiles::in_dir(&dir.join("profiles"), [3; 32]),
+	};
+	let key = secret(1).archive_key();
+	let path = dir.join("backup");
+	let chosen = Chosen {
+		chats: true,
+		chat_media: true,
+		old_chats: true,
+		..Chosen::default()
+	};
+	let extras = Some((&stores, &chosen));
+	write_backup(&path, &history, &key, None, false, None, extras).unwrap();
+	let size = fs::metadata(&path).unwrap().len();
+	assert!((100_000..110_000).contains(&size), "{size}");
+
+	let here = old(&dir.join("here"), [5; 32]);
+	let mut bundle = open_bundle(&path).unwrap();
+	let taken = extras::restore_chats(&mut bundle, &key, &here).unwrap();
+	assert_eq!(taken.missing, 0);
+	let kept = stored(&dir.join("here"), [5; 32]);
+	for id in ["7:a", "7:b"] {
+		assert_eq!(kept.media(ACCOUNT, id).as_ref(), Some(&photo));
+	}
+	let chats = kept.chats(ACCOUNT).unwrap();
+	let after: serde_json::Value = serde_json::from_slice(&chats[0]).unwrap();
+	assert_eq!(after["messages"].as_array().unwrap().len(), 2);
+	assert_eq!(after["complete"], true);
+	assert_eq!(after["media"]["done"], true);
+}
+
+#[test]
 fn a_restore_says_what_it_could_not_read() {
 	const ACCOUNT: u64 = 7;
 	let dir = ScratchDir::new();
@@ -345,7 +410,9 @@ fn a_restore_says_what_it_could_not_read() {
 	let key = secret(1).archive_key();
 	let path = dir.join("file");
 	let mut writer = Writer::create(&path).unwrap();
-	add_chats(&mut writer, &key, &from, ACCOUNT, "Me", true, "").unwrap();
+	let me = old_chats::Owner::new(ACCOUNT, "Me");
+	add_chats(&mut writer, &key, &from, &me, true, "", &mut HashSet::new())
+		.unwrap();
 	writer.finish().unwrap();
 
 	let here = old(&dir.join("here"), [5; 32]);
@@ -357,7 +424,9 @@ fn a_restore_says_what_it_could_not_read() {
 
 	// One chat and one picture are damaged, the rest still comes.
 	let mut writer = Writer::create(&path).unwrap();
-	add_chats(&mut writer, &key, &from, ACCOUNT, "Me", true, "").unwrap();
+	let me = old_chats::Owner::new(ACCOUNT, "Me");
+	add_chats(&mut writer, &key, &from, &me, true, "", &mut HashSet::new())
+		.unwrap();
 	writer.add("chats/3", b"broken").unwrap();
 	writer.finish().unwrap();
 	let mut broken = open_bundle(&path).unwrap();
