@@ -485,15 +485,16 @@
 			"kinksNote": "Tap what you are into. It gets a star on every profile, and you can filter by it."
 		},
 		"ownMedia": {
-			"title": "Your photos and videos",
-			"unlock": "Show those in the vault",
+			"title": "Their photos and videos",
+			"unlock_one": "Show {{count}} from the vault",
+			"unlock_other": "Show {{count}} from the vault",
 			"from": {
 				"journal": "Journal",
 				"vault": "Vault"
 			},
 			"a11y": {
-				"photo": "Your photo {{number}}",
-				"video": "Your video {{number}}"
+				"photo": "Their photo {{number}}",
+				"video": "Their video {{number}}"
 			}
 		},
 		"who": {

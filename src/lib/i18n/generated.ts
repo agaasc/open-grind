@@ -723,7 +723,7 @@ export interface Messages {
 	"added.private.ownMedia.from.journal": undefined;
 	"added.private.ownMedia.from.vault": undefined;
 	"added.private.ownMedia.title": undefined;
-	"added.private.ownMedia.unlock": undefined;
+	"added.private.ownMedia.unlock": { count: number };
 	"added.private.people.add": undefined;
 	"added.private.people.all": undefined;
 	"added.private.people.archive": undefined;
