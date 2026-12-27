@@ -21,7 +21,7 @@ export type VaultStore = {
 	open(): Promise<VaultItem[]>;
 	lock(): Promise<void>;
 	cover(enabled: boolean): Promise<void>;
-	/** Fetches one from Grindr and seals it. */
+	/** Fetches one from Grindr, or from an old chat here, and seals it. */
 	keep(options: { id: string; source: VaultSource }): Promise<KeptFile>;
 	/** Fetches one from Grindr, straight into the Photos app. */
 	savePhoto(source: { url: string; video: boolean }): Promise<void>;
@@ -45,8 +45,10 @@ export const nativeVaultStore: VaultStore = {
 	},
 	lock: () => call("photo_vault_lock"),
 	cover: (enabled) => call("photo_vault_cover", { enabled }),
-	keep: async ({ id, source: { url, video } }) =>
-		keptSchema.parse(await call("photo_vault_keep", { id, url, video })),
+	keep: async ({ id, source: { url, video, saved } }) =>
+		keptSchema.parse(
+			await call("photo_vault_keep", { id, url, video, saved }),
+		),
 	savePhoto: (source) => call("photo_vault_save_photo", source),
 	write: (item) =>
 		call("photo_vault_write", {
@@ -61,6 +63,17 @@ export const nativeVaultStore: VaultStore = {
 	letOut: async (options) =>
 		z.boolean().parse(await call("photo_vault_let_out", options)),
 };
+
+const roomSchema = z.object({
+	sizes: z.array(z.number()),
+	free: z.number().nullable(),
+});
+
+/** How large pictures on this device are, 0 for one that is not there. */
+export const roomFor = async (
+	items: { account: number; message: string }[],
+): Promise<z.infer<typeof roomSchema>> =>
+	roomSchema.parse(await call("photo_vault_room", { items }));
 
 /** Answers only while the vault is open. */
 export function vaultMediaUrl({

@@ -1,25 +1,53 @@
 <script lang="ts">
+	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
+	import StackPlusIcon from "phosphor-svelte/lib/StackPlusIcon";
+	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
 
+	import { signedInProfileIdSnapshot } from "#lib/api/current-session.ts";
+	import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 	import { describeCacheSize } from "#lib/chat-cache/describe.ts";
 	import { setSubpageActions } from "#lib/components/shared/subpage-actions-context.svelte.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import ImportAllProgress from "#lib/components/vault/ImportAllProgress.svelte";
+	import ImportAllQuestion from "#lib/components/vault/ImportAllQuestion.svelte";
+	import SaveFromChats from "#lib/components/vault/SaveFromChats.svelte";
+	import SavingFromChats from "#lib/components/vault/SavingFromChats.svelte";
 	import VaultGate from "#lib/components/vault/VaultGate.svelte";
 	import VaultProgressBar from "#lib/components/vault/VaultProgressBar.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { firstFrameSrc } from "#lib/util/media.ts";
+	import { chatsToSave } from "#lib/vault/chat-saver.svelte.ts";
 	import { vaultGroupName } from "#lib/vault/describe.ts";
 	import {
 		type FilledGroup,
 		sizeOf,
 		type VaultItem,
 	} from "#lib/vault/model.ts";
+	import { oldChats } from "#lib/old-chats/old-chats.svelte.ts";
+	import {
+		chatSaver,
+		countAll,
+		importAll,
+		savableOldChats,
+	} from "#lib/vault/save-from-chats.svelte.ts";
 	import { vaultMediaUrl } from "#lib/vault/store.ts";
 	import { vault } from "#lib/vault/vault.svelte.ts";
 
 	setSubpageActions(actions);
 
 	let shown = $state<"all" | "mine" | "received">("all");
+
+	let fromChats = $state(false);
+	const chats = $derived(
+		fromChats
+			? [...chatsToSave(chatCache()?.chats ?? []), ...savableOldChats()]
+			: [],
+	);
+	$effect(() => {
+		if (fromChats)
+			oldChats.load().catch((error: unknown) => console.error(error));
+	});
 
 	const sections = $derived(
 		(["mine", "received"] as const)
@@ -95,7 +123,53 @@
 			</Button>
 		{/each}
 	</div>
-	<VaultProgressBar />
+	{#if chatSaver.running}
+		<SavingFromChats />
+	{:else if importAll.working}
+		<ImportAllProgress />
+	{:else}
+		<button
+			type="button"
+			class="flex min-h-19 items-center gap-3.5 rounded-2xl border px-4 py-2.5 text-start"
+			onclick={() => (fromChats = true)}
+		>
+			<VaultIcon weight="bold" class="size-6.5 shrink-0 text-primary" />
+			<span class="flex min-w-0 flex-1 flex-col">
+				<span class="font-semibold">
+					{t("added.vault.fromChats.title")}
+				</span>
+				<span class="text-sm text-muted-foreground">
+					{t("added.vault.fromChats.about")}
+				</span>
+			</span>
+			<CaretRightIcon class="size-4.5 shrink-0 text-muted-foreground" />
+		</button>
+		<button
+			type="button"
+			class="flex min-h-19 items-center gap-3.5 rounded-2xl border px-4 py-2.5 text-start"
+			onclick={() => {
+				const account = signedInProfileIdSnapshot();
+				if (account !== null) void countAll(account);
+			}}
+		>
+			<StackPlusIcon
+				weight="bold"
+				class="size-6.5 shrink-0 text-primary"
+			/>
+			<span class="flex min-w-0 flex-1 flex-col">
+				<span class="font-semibold">
+					{t("added.vault.importAll.title")}
+				</span>
+				<span class="text-sm text-muted-foreground">
+					{t("added.vault.importAll.about")}
+				</span>
+			</span>
+			<CaretRightIcon class="size-4.5 shrink-0 text-muted-foreground" />
+		</button>
+	{/if}
+	{#if !importAll.working}
+		<VaultProgressBar />
+	{/if}
 	{#each sections as { source, groups } (source)}
 		<section class="flex flex-col gap-3" data-slot="vault-section">
 			<h2 class="px-1 text-sm font-medium text-muted-foreground">
@@ -156,3 +230,6 @@
 		</p>
 	{/if}
 </VaultGate>
+
+<SaveFromChats {chats} bind:open={fromChats} />
+<ImportAllQuestion />

@@ -260,6 +260,83 @@ function buildReply({
 	return { ...built, replyToMessage };
 }
 
+const givenBack = new Set<number>();
+export function demoLeaveAlbum(albumId: number): void {
+	givenBack.add(albumId);
+}
+
+/** The albums this person shares with us, as in the chat. */
+export function demoAlbumsSharedBy(profileId: number) {
+	const bodies = conversationSeeds()
+		.filter(({ withId }) => withId === profileId)
+		.flatMap((conv) => threadMessages(conv))
+		.flatMap((message) =>
+			message.type === "Album" ||
+			message.type === "ExpiringAlbum" ||
+			message.type === "ExpiringAlbumV2"
+				? [message.body]
+				: [],
+		)
+		.filter(
+			({ albumId, ownerProfileId }) =>
+				ownerProfileId === profileId && !givenBack.has(albumId),
+		);
+	const albums = [
+		...new Map(bodies.map((body) => [body.albumId, body])).values(),
+	];
+	return {
+		albums: albums.map((body) => ({
+			...{ albumId: body.albumId, albumName: null, profileId },
+			hasUnseenContent: body.hasUnseenContent,
+			albumViewable: body.isViewable,
+			expiresAt: body.expiresAt,
+			expirationType: body.expirationType ?? null,
+			content: { coverUrl: body.coverUrl },
+			contentCount: {
+				imageCount: Number(body.hasPhoto),
+				videoCount: Number(body.hasVideo),
+			},
+		})),
+	};
+}
+
+/** The page with everything others share, two of them never opened. */
+export function demoAlbumFeed({
+	onlyVideo = false,
+	isOnline = false,
+}: {
+	onlyVideo?: boolean;
+	isOnline?: boolean;
+}) {
+	const owners = conversationSeeds().map(({ withId }) => withId);
+	const albums = owners.flatMap((profileId, index) =>
+		demoAlbumsSharedBy(profileId).albums.map((album) => ({
+			...{ albumId: album.albumId, ownerProfileId: profileId },
+			...{ albumNumber: 1, totalAlbumsShared: 1, name: null },
+			hasUnseenContent: album.hasUnseenContent,
+			albumViewable: album.albumViewable,
+			expiresAt: album.expiresAt,
+			imageCount: album.contentCount.imageCount,
+			videoCount: album.contentCount.videoCount,
+			coverContent: { location: album.content.coverUrl },
+			profile: {
+				...{ profileId, profileUrl: null, distanceKm: 1 },
+				name: profileSeed(profileId)?.name ?? null,
+				onlineUntil: index % 2 === 0 ? Date.now() + 600_000 : null,
+			},
+		})),
+	);
+	return {
+		profileFeeds: [],
+		sharedAlbums: albums.filter(
+			({ videoCount, profile }) =>
+				(!onlyVideo || videoCount > 0) &&
+				(!isOnline || profile.onlineUntil !== null),
+		),
+		nonEmptyPersonalAlbumCount: 1,
+	};
+}
+
 function threadMessages(conv: DemoConversation): ApiResponseMessage[] {
 	const lastActivity = lastActivityOf(conv);
 	const count = conv.messages.length;

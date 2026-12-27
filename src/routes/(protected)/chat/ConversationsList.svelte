@@ -7,10 +7,17 @@
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import { escapeMeansBack } from "#lib/components/navigation/escape-back.ts";
+	import { signedInProfileIdSnapshot } from "#lib/api/current-session.ts";
+	import { blockedChats } from "#lib/blocked-chats/blocked-chats.svelte.ts";
 	import { albumAccess } from "#lib/albums/album-access.svelte.ts";
 	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
 	import { passesCityFilter } from "#lib/cities/model.ts";
 	import { passesTextsFilter } from "#lib/chat/texts-filter.ts";
+	import { byPosition } from "#lib/details/by-position.ts";
+	import { givenTo } from "#lib/details/details.svelte.ts";
+	import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
+	import { defaultConversationFilters } from "#lib/model/messaging/conversation-filters.ts";
+	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import HistoryFilterEnd from "#lib/components/private-history/HistoryFilterEnd.svelte";
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
@@ -35,12 +42,15 @@
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
 	import { SelectionSet } from "#lib/util/selection.svelte.ts";
 	import type { ConversationsState } from "#lib/chat/conversations-state.svelte.ts";
+	import BlockedChatsList from "./BlockedChatsList.svelte";
 	import AlbumAccessEnd from "./AlbumAccessEnd.svelte";
+	import AlbumAccessStopAll from "./AlbumAccessStopAll.svelte";
 	import AlbumAccessLine from "./AlbumAccessLine.svelte";
 	import ConversationsPagingTail from "./ConversationsPagingTail.svelte";
 	import ConversationsSelectionBar from "./ConversationsSelectionBar.svelte";
 	import DeleteConversationsDialog from "./DeleteConversationsDialog.svelte";
 	import ConversationsFilters from "./filters/ConversationsFilters.svelte";
+	import InboxTabs from "./InboxTabs.svelte";
 	import LazyConversation from "./LazyConversation.svelte";
 	import { MountQueue } from "./mount-queue";
 
@@ -61,6 +71,7 @@
 	const ROW_CELLS = 'a[href], [data-slot="conversation-actions"]';
 
 	const conversations: ConversationsState = getConversations();
+	const ourProfileId = $derived(signedInProfileIdSnapshot());
 	const historyFilter = $derived(privateHistory.inboxFilter);
 	const byHistory = $derived(
 		privateHistory.open && filtersHistory(historyFilter),
@@ -71,9 +82,26 @@
 		[byHistory, textsChoice, cityChoice, albumAccess.on].some(Boolean),
 	);
 	const replies = $derived(textsChoice === null ? null : repliesByProfile());
+	const positions = $derived(conversations.filters.value.positions);
+	const onlyPositions = $derived(
+		deepEqual(
+			{ ...conversations.filters.value, positions: [] },
+			defaultConversationFilters,
+		),
+	);
+	const placed = $derived(
+		positions.length === 0
+			? conversations.entries
+			: byPosition({
+					entries: conversations.entries,
+					wanted: positions,
+					chats: onlyPositions ? (chatCache()?.chats ?? []) : [],
+					positionOf: (id) => givenTo(id).sexualPosition ?? null,
+				}),
+	);
 	const entries = $derived(
 		filtering
-			? conversations.entries.filter(({ data }) => {
+			? placed.filter(({ data }) => {
 					const profileId = data.participants[0]?.profileId;
 					return (
 						passesTextsFilter({
@@ -92,10 +120,11 @@
 							passesHistoryFilter({
 								filter: historyFilter,
 								facts: privateHistory.factsOf(profileId),
+								favorite: data.favorite,
 							}))
 					);
 				})
-			: conversations.entries,
+			: placed,
 	);
 	// Without a stop, a filter that fits nobody would load every chat.
 	const CHECK_AT_ONCE = 300;
@@ -114,9 +143,7 @@
 			),
 		),
 	);
-	const hiddenByFilter = $derived(
-		conversations.entries.length - entries.length,
-	);
+	const hiddenByFilter = $derived(placed.length - entries.length);
 	const checkingPaused = $derived(
 		filtering && hiddenByFilter - checkedFrom >= CHECK_AT_ONCE,
 	);
@@ -387,7 +414,14 @@
 			]}
 			onscroll={() => (conversations.scrollY = container?.scrollTop ?? 0)}
 		>
-			{#if conversations.loading}
+			{#if !selecting}
+				<InboxTabs />
+			{/if}
+			{#if blockedChats.choice !== null && ourProfileId !== null}
+				<div data-refresh-content class="shrink-0 pb-nav-clear">
+					<BlockedChatsList by={blockedChats.choice} {ourProfileId} />
+				</div>
+			{:else if conversations.loading}
 				{#each Array(8)}
 					<Skeleton class="h-24.5 w-full shrink-0" />
 				{/each}
@@ -404,6 +438,9 @@
 					data-refresh-content
 					class="min-h-overscrollable flex shrink-0 flex-col gap-1 pb-nav-clear"
 				>
+					{#if albumAccess.on}
+						<AlbumAccessStopAll />
+					{/if}
 					<div
 						bind:this={rows}
 						role="grid"

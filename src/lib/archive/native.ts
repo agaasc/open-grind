@@ -23,12 +23,28 @@ export type Incoming = z.infer<typeof incomingSchema>;
 const stateSchema = z.object({
 	ready: z.boolean(),
 	folder: z.string().nullable(),
+	/** Another name the app is signed for, so iOS hands over no folder. */
+	signedAs: z.string().nullable().default(null),
 });
 
 const restoredSchema = z.object({
 	settings: z.string().nullable(),
 	records: z.boolean(),
 	vault: z.boolean().default(false),
+	chats: z.number().default(0),
+	/** Their photos, videos and voices. */
+	chatMedia: z.number().default(0),
+	/** Parts that could not be read. */
+	missing: z.number().default(0),
+	profiles: z.number().default(0),
+});
+
+const sizesSchema = z.object({
+	chats: z.number(),
+	chatMedia: z.number(),
+	oldChats: z.number(),
+	profiles: z.number(),
+	vault: z.number(),
 });
 
 /** Everything here is sealed and opened outside the page. */
@@ -38,15 +54,25 @@ export const nativeArchive = {
 	backups: async () =>
 		z.array(backupSchema).parse(await call("archive_backups")),
 	create: async (options: {
-		settings: string;
+		settings: string | null;
 		media: boolean;
 		vault: boolean;
+		extras: {
+			chats: boolean;
+			chatMedia: boolean;
+			oldChats: boolean;
+			profiles: boolean;
+			names: [number, string][];
+		};
 	}) => backupSchema.parse(await call("archive_backup_create", options)),
+	sizes: async () => sizesSchema.parse(await call("archive_backup_sizes")),
 	remove: (id: string) => call<null>("archive_backup_delete", { id }),
 	restore: async (options: {
 		id: string;
 		code: string | null;
 		media: boolean;
+		/** The one whose chats are cached here, for its own chats. */
+		account: number | null;
 	}) => restoredSchema.parse(await call("archive_backup_restore", options)),
 	/** Any file of this app. Null when the person closed the sheet. */
 	importFile: async () =>

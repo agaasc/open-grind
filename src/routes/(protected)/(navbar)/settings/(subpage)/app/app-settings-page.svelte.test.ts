@@ -47,6 +47,9 @@ const SUBSCREENS = [
 	{ name: "Privacy", href: "/settings/app/privacy" },
 	{ name: "Security", href: "/settings/app/security" },
 	{ name: "Chat Cache", href: "/settings/app/chat-cache" },
+	{ name: "Phone Numbers", href: "/settings/app/phone-numbers" },
+	{ name: "Names from Favorites", href: "/settings/app/names" },
+	{ name: "Saved Profiles", href: "/settings/app/saved-profiles" },
 	{ name: "Backup and Sync", href: "/settings/app/backup" },
 ];
 const SUBSCREENS_WITHOUT_NOTIFICATIONS = SUBSCREENS.filter(
@@ -304,6 +307,9 @@ describe("the app settings menu", () => {
 			expect(descriptions()).toEqual({
 				...expected,
 				"Chat Cache": "Off",
+				"Phone Numbers": "Find them in your chats",
+				"Names from Favorites": "Find them in your favorite notes",
+				"Saved Profiles": "From Browse, also when they are gone",
 				"Backup and Sync": "iCloud Drive, backup files",
 			});
 			for (const [name, description] of Object.entries(expected)) {
@@ -331,6 +337,9 @@ describe("the app settings menu", () => {
 			Privacy: "Message reads, profile views, GIPHY",
 			Security: "App icon, PIN",
 			"Chat Cache": "Off",
+			"Phone Numbers": "Find them in your chats",
+			"Names from Favorites": "Find them in your favorite notes",
+			"Saved Profiles": "From Browse, also when they are gone",
 			"Backup and Sync": "iCloud Drive, backup files",
 			Background: "Keep the app running for long work",
 		});
@@ -383,7 +392,7 @@ describe("the app settings menu", () => {
 		const described = document.querySelectorAll(
 			'[data-slot="item-description"]',
 		);
-		expect(described).toHaveLength(6);
+		expect(described).toHaveLength(9);
 		for (const description of described) {
 			expect(description.textContent.trim()).toMatch(PSEUDO_MESSAGE);
 		}

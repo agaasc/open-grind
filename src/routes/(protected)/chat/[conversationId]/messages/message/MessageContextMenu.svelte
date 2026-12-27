@@ -8,6 +8,8 @@
 	import FlagIcon from "phosphor-svelte/lib/FlagIcon";
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
 	import DownloadSimpleIcon from "phosphor-svelte/lib/DownloadSimpleIcon";
+	import IdentificationCardIcon from "phosphor-svelte/lib/IdentificationCardIcon";
+	import ImagesIcon from "phosphor-svelte/lib/ImagesIcon";
 	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
 	import WarningCircleIcon from "phosphor-svelte/lib/WarningCircleIcon";
 	import type { ComponentProps } from "svelte";
@@ -29,11 +31,14 @@
 		onDelete,
 		onUnsend,
 		onStopSharing,
+		onLeaveAlbum,
+		onSaveAll,
+		onAddDetails,
 		onShareAgain,
 		onSave,
 		vaultHref,
+		vaultCanGrow = false,
 		onRemoveFromVault,
-		deleteLabel,
 		onRetry,
 		onCopyError,
 		onReply,
@@ -47,12 +52,17 @@
 		onDelete?: () => void;
 		onUnsend?: () => void;
 		onStopSharing?: () => void;
+		onLeaveAlbum?: () => void;
+		onSaveAll?: () => void;
+		/** For what he says about himself. */
+		onAddDetails?: () => void;
 		onShareAgain?: () => void;
 		onSave?: (way: SaveWay) => void;
 		/** Set once it is in the vault. */
 		vaultHref?: string;
+		/** An album, which may have more by now than the vault has. */
+		vaultCanGrow?: boolean;
 		onRemoveFromVault?: () => void;
-		deleteLabel?: string;
 		onRetry?: () => void;
 		onCopyError?: () => void;
 		onReply?: () => void;
@@ -185,6 +195,19 @@
 				{t("added.albumAccess.stop")}
 			</Button>
 		{/if}
+		{#if onLeaveAlbum}
+			<Button
+				variant="ghost"
+				role="menuitem"
+				onclick={() => {
+					onLeaveAlbum();
+					props.onClose();
+				}}
+			>
+				<EyeSlashIcon />
+				{t("added.vault.save.removeAlbum")}
+			</Button>
+		{/if}
 		{#if onShareAgain}
 			<Button
 				variant="ghost"
@@ -227,6 +250,19 @@
 					<VaultIcon weight="fill" />
 					{t("added.vault.save.view")}
 				</Button>
+				{#if vaultCanGrow}
+					<Button
+						variant="ghost"
+						role="menuitem"
+						onclick={() => {
+							onSave("vault");
+							props.onClose();
+						}}
+					>
+						<VaultIcon />
+						{t("added.vault.save.addNew")}
+					</Button>
+				{/if}
 				<Button
 					variant="ghost"
 					role="menuitem"
@@ -240,6 +276,32 @@
 				</Button>
 			{/if}
 		{/if}
+		{#if onSaveAll}
+			<Button
+				variant="ghost"
+				role="menuitem"
+				onclick={() => {
+					props.onClose();
+					onSaveAll();
+				}}
+			>
+				<ImagesIcon />
+				{t("added.vault.fromChats.titleOne")}
+			</Button>
+		{/if}
+		{#if onAddDetails}
+			<Button
+				variant="ghost"
+				role="menuitem"
+				onclick={() => {
+					props.onClose();
+					onAddDetails();
+				}}
+			>
+				<IdentificationCardIcon />
+				{t("added.details.fromChat")}
+			</Button>
+		{/if}
 		{#if onDelete}
 			<Button
 				variant="ghost"
@@ -250,7 +312,7 @@
 				}}
 			>
 				<TrashIcon />
-				{deleteLabel ?? t("chat.message.contextMenu.deleteForMe")}
+				{t("chat.message.contextMenu.deleteForMe")}
 			</Button>
 		{/if}
 		{#if onUnsend}

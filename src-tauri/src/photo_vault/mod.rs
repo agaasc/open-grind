@@ -18,6 +18,7 @@ use tauri::ipc::Response;
 use tauri::{AppHandle, Runtime};
 
 use crate::chat_cache::{entries, remove_any};
+use crate::old_chats::StoredChats;
 use crate::private_history::media::{ready, AddedMedia, LastVideo, MAX_BYTES};
 use crate::private_history::merge::MEDIA_DIR;
 use crate::private_history::secret::Secret;
@@ -179,16 +180,95 @@ pub struct Kept {
 	size: u64,
 }
 
-/// Fetches one photo or video from Grindr and seals it.
+/// A picture on this device already, saved with the chats of one account.
+#[derive(Debug, Deserialize)]
+pub struct InChat {
+	account: u64,
+	message: String,
+}
+
+/// The chats brought from other accounts, and those of the chat cache.
+fn chats_here(app: &AppHandle) -> Outcome<[StoredChats; 2]> {
+	Ok([StoredChats::of(app, true)?, StoredChats::of(app, false)?])
+}
+
+#[derive(Debug, Serialize)]
+pub struct Room {
+	/// In the order asked for, 0 for one that is not here.
+	sizes: Vec<u64>,
+	/// Free on this device, when it says so.
+	free: Option<u64>,
+}
+
+/// How much saving these takes, to tell before it is done.
+#[tauri::command]
+pub async fn photo_vault_room(
+	app: AppHandle,
+	items: Vec<InChat>,
+) -> Outcome<Room> {
+	blocking(move || {
+		let chats = chats_here(&app)?;
+		let sizes = items
+			.iter()
+			.map(|InChat { account, message }| {
+				chats
+					.iter()
+					.map(|chats| chats.media_size(*account, message))
+					.find(|size| *size > 0)
+					.unwrap_or(0)
+			})
+			.collect();
+		let free = free_space(&crate::app_data::data_dir(&app)?);
+		Ok(Room { sizes, free })
+	})
+	.await
+}
+
+#[cfg(any(target_os = "ios", target_os = "linux"))]
+#[allow(clippy::useless_conversion, clippy::unnecessary_cast)]
+fn free_space(dir: &std::path::Path) -> Option<u64> {
+	use std::os::unix::ffi::OsStrExt;
+
+	let dir = std::ffi::CString::new(dir.as_os_str().as_bytes()).ok()?;
+	let mut room = std::mem::MaybeUninit::<libc::statvfs>::uninit();
+	// SAFETY: `dir` ends with a zero, and `room` is only read once filled.
+	let room = unsafe {
+		if libc::statvfs(dir.as_ptr(), room.as_mut_ptr()) != 0 {
+			return None;
+		}
+		room.assume_init()
+	};
+	Some(room.f_bavail as u64 * room.f_frsize as u64)
+}
+
+#[cfg(not(any(target_os = "ios", target_os = "linux")))]
+fn free_space(_dir: &std::path::Path) -> Option<u64> {
+	None
+}
+
+/// Fetches one photo or video and seals it, from Grindr or, with `saved`, from
+/// the chats on this device.
 #[tauri::command]
 pub async fn photo_vault_keep(
 	app: AppHandle,
 	id: String,
 	url: String,
 	video: bool,
+	saved: Option<InChat>,
 ) -> Outcome<Kept> {
 	opened()?;
 	let files = files_of(&app)?;
+	if let Some(InChat { account, message }) = saved {
+		let from = app.clone();
+		let bytes = blocking(move || {
+			chats_here(&from)?
+				.iter()
+				.find_map(|chats| chats.media(account, &message))
+				.ok_or(Error::Failed)
+		})
+		.await?;
+		return seal(&app, files, id, bytes).await;
+	}
 	let fetcher = if video {
 		MediaFetcher::MediaPlayer
 	} else {
@@ -197,8 +277,17 @@ pub async fn photo_vault_keep(
 	let bytes = crate::media::download(&app, &url, fetcher, MAX_BYTES as usize)
 		.await
 		.ok_or(Error::Failed)?;
+	seal(&app, files, id, bytes.to_vec()).await
+}
+
+async fn seal(
+	app: &AppHandle,
+	files: Files,
+	id: String,
+	bytes: Vec<u8>,
+) -> Outcome<Kept> {
 	let size = bytes.len() as u64;
-	let ready = ready(&app, bytes.to_vec()).await?;
+	let ready = ready(app, bytes).await?;
 	// Locked in the meantime: then nothing of it may stay either.
 	let media =
 		blocking(move || Ok(files.keep(&opened()?, &id, &ready)?)).await?;
@@ -267,6 +356,17 @@ pub(crate) async fn read<R: Runtime>(
 	})
 	.await
 	.ok()?
+}
+
+/// One photo itself, for making a small copy of it that needs no Face ID.
+#[tauri::command]
+pub async fn photo_vault_photo(
+	app: AppHandle,
+	id: String,
+) -> Outcome<tauri::ipc::Response> {
+	opened()?;
+	let (_, bytes) = read(&app, id).await.ok_or(Error::Failed)?;
+	Ok(tauri::ipc::Response::new(bytes.to_vec()))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -447,5 +547,12 @@ mod tests {
 		let copies = unseal(&files, &out, &["a".to_owned()]);
 		assert!(matches!(copies, Err(Error::Locked)));
 		assert!(!out.exists());
+	}
+
+	#[cfg(any(target_os = "ios", target_os = "linux"))]
+	#[test]
+	fn the_device_says_how_much_is_free() {
+		assert!(super::free_space(&std::env::temp_dir()).is_some());
+		assert!(super::free_space("/not/here".as_ref()).is_none());
 	}
 }

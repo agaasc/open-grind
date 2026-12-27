@@ -28,3 +28,23 @@ it("stops only once everyone new is too far", () => {
 	expect(past(far.slice(1))).toBe(false);
 	expect(past([...far, near(99, null)])).toBe(true);
 });
+
+it("shows a hidden distance only among people who are near", () => {
+	const ids = (profiles: GridProfile[]) => [
+		...withinDistance({ profiles, limit: { metres: 5000, hidden: true } }),
+	];
+	expect(
+		ids([
+			...[near(1, 100), near(2, 200), near(3, null), near(4, 5100)],
+			...[near(5, 5200), near(6, null), near(7, 5300), near(8, null)],
+		]),
+	).toEqual([1, 2, 3]);
+	// Someone boosted from far away changes nothing for those around him.
+	expect(
+		ids([
+			...[near(1, 100), near(2, 9000), near(3, null)],
+			...[near(4, 300), near(5, 400)],
+		]),
+	).toEqual([1, 3, 4, 5]);
+	expect(ids([near(1, null)])).toEqual([1]);
+});

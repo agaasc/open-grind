@@ -1,6 +1,8 @@
+const ALLOWED = ["https:", "http:", "geo:", "tel:", "sms:", "viber:"];
+
 export function openExternalLink(url: string) {
 	const urlObj = new URL(url);
-	if (["https:", "http:", "geo:"].includes(urlObj.protocol)) {
+	if (ALLOWED.includes(urlObj.protocol)) {
 		void import("@tauri-apps/plugin-opener").then(({ openUrl }) =>
 			openUrl(urlObj.href),
 		);

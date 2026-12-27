@@ -2,6 +2,7 @@ import { createContext } from "svelte";
 
 import { accountScoped } from "#lib/api/account-caches.ts";
 import { showIncomingMessageToast } from "#lib/components/incoming-message-toast/incoming-message-toast-manager.ts";
+import { nameFor } from "#lib/details/details.svelte.ts";
 import { announceMessage } from "#lib/push/announce.ts";
 import {
 	withdrawChatNotification,
@@ -17,12 +18,17 @@ export const getOrCreateConversationsState = accountScoped(
 		new ConversationsState({
 			ourProfileId: profileId,
 			onIncomingMessage: ({ message, conversation, inView }) => {
-				announceMessage({ message, sender: conversation.data.name });
+				const name = nameFor(
+					conversation.data.participants[0]?.profileId,
+					conversation.data.name,
+				);
+				announceMessage({ message, sender: name ?? "" });
 				if (inView) return;
 				showIncomingMessageToast({
 					message,
 					sender: {
-						name: conversation.data.name,
+						name: name ?? "",
+						profileId: conversation.data.participants[0]?.profileId,
 						avatarMediaHash:
 							conversation.data.participants[0]
 								?.primaryMediaHash ?? null,

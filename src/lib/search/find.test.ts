@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CachedChat } from "#lib/chat-cache/model.ts";
-import { findChats, findMessages, findPeople } from "./find";
+import { findChats, findChatsIn, findMessages, findPeople } from "./find";
 
 function chat(id: string, texts: (string | null)[]): CachedChat {
 	return {
@@ -54,6 +54,45 @@ describe("findChats", () => {
 		});
 
 		expect(hits.map(({ id }) => id)).toEqual(["2", "1"]);
+	});
+});
+
+describe("findChatsIn", () => {
+	const day = (date: number) => new Date(2026, 10, date, 12).getTime();
+	const on = (id: string, messages: [number, string | null][]) => ({
+		...chat(id, []),
+		messages: messages.map(([date, text], i) => ({
+			...{ id: `${id}-${i}`, at: day(date), mine: false, text },
+		})),
+	});
+	const chats = [
+		on("Theo", [
+			[14, "later"],
+			[11, "coffee?"],
+			[10, "hi"],
+		]),
+		on("Nikos", [[12, null]]),
+		on("Marco", [
+			[13, "coffee"],
+			[9, "coffee"],
+		]),
+	];
+	const period = { from: "2026-11-10", to: "2026-11-12" };
+	const found = (needle: string | null) =>
+		findChatsIn({ chats, needle, period });
+
+	it("has every chat with a message in the period, without any word", () => {
+		expect(found(null).map(({ id, preview }) => [id, preview])).toEqual([
+			["Nikos", null],
+			["Theo", "coffee?"],
+		]);
+	});
+
+	it("looks for a word only in the period, and in the names", () => {
+		expect(found("coffee").map(({ id }) => id)).toEqual(["Theo"]);
+		expect(found("hi")[0]?.preview).toBe("hi");
+		expect(found("nik").map(({ id }) => id)).toEqual(["Nikos"]);
+		expect(found("later")).toEqual([]);
 	});
 });
 

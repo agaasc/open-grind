@@ -484,6 +484,31 @@ describe("ProfilePagerState grid growth", () => {
 		expect(pager.track).toEqual(range(1, 5));
 	});
 
+	it("goes on loading while a filter of ours hides whole pages", async () => {
+		let checked = 3;
+		const pages = [[], [], [4], []] as number[][];
+		const source = Object.assign(
+			gridSource({
+				...{ ids: range(1, 3), nextPage: 1 },
+				loadPage: vi.fn(() => {
+					const ids = pages.shift() ?? [];
+					checked += 50;
+					source.profiles = [...source.profiles, ...ids.map(row)];
+					return Promise.resolve();
+				}),
+			}),
+			{ worthSearching: true, checked: 0 },
+		);
+		Object.defineProperty(source, "checked", { get: () => checked });
+		Object.defineProperty(source, "worthSearching", {
+			get: () => pages.length > 0,
+		});
+		const pager = openPager({ source, profileId: 3 });
+		await flush();
+		expect(pager.track).toEqual([1, 2, 3, 4]);
+		expect(source.loadPage).toHaveBeenCalledTimes(4);
+	});
+
 	it("mounts a profile appended next to an active profile at the end", () => {
 		const source = gridSource({ ids: range(1, 5) });
 		const pager = openPager({ source, profileId: 5 });

@@ -35,6 +35,7 @@ import {
 } from "./grid";
 import { dedupeGridProfiles, indexProfilesById } from "./grid-profiles";
 import { buildCascadeQuery } from "./grid-query";
+import { savedGrid } from "./saved-grid";
 import { GridSearchFiltersState } from "./grid-search-filters-state.svelte";
 
 const PUSH_DEEPLINK_WAIT_MS = 5000;
@@ -51,6 +52,8 @@ class GridState {
 	loading = $state(false);
 	refreshing = $state(false);
 	refreshFailed = $state(false);
+	/** Whether these are the ones kept on this device. */
+	fromDevice = $state(false);
 	error: Error | null = $state(null);
 	viewActive = false;
 
@@ -214,6 +217,7 @@ class GridState {
 
 	#reset(): void {
 		this.items = [];
+		this.fromDevice = false;
 		this.#shownFrom = 0;
 		this.nextPage = 0;
 		this.loading = true;
@@ -314,6 +318,27 @@ class GridState {
 		return resolved;
 	}
 
+	/** Who was here last time, until Grindr has answered. */
+	async #showSaved({
+		asked,
+		generation,
+	}: {
+		asked: string;
+		generation: number;
+	}): Promise<void> {
+		const items = await savedGrid.items(asked);
+		if (
+			this.#generation.isStale(generation) ||
+			!this.loading ||
+			this.items.length > 0 ||
+			items.length === 0
+		)
+			return;
+		this.items = items;
+		this.nextPage = null;
+		this.fromDevice = true;
+	}
+
 	async #fetchProfiles(
 		requestedGeohash: string,
 		opts?: {
@@ -331,6 +356,11 @@ class GridState {
 		try {
 			await this.filters.ready;
 			if (this.#generation.isStale(generation)) return;
+			const asked = savedGrid.queryOf({
+				geohash: requestedGeohash,
+				filters: this.filters.value,
+			});
+			if (!opts?.silent) void this.#showSaved({ asked, generation });
 			const [geohash] = await Promise.all([
 				(opts?.sampleLocation ?? true)
 					? this.#withLiveLocation(
@@ -351,6 +381,8 @@ class GridState {
 			const result = await getGrid(query);
 			if (this.#generation.isStale(generation)) return;
 			this.currentQuery = query;
+			this.fromDevice = false;
+			savedGrid.note({ query: asked, items: result.items });
 			this.#resolvingIds.clear();
 			const firstPageIds = new Set(result.items.map((item) => item.id));
 			const laterPages =
@@ -372,15 +404,15 @@ class GridState {
 			if (this.#generation.isStale(generation)) return;
 			console.error(err);
 			this.loading = false;
-			if (this.refreshing) this.refreshFailed = true;
+			if (this.refreshing || this.fromDevice) this.refreshFailed = true;
 			if (opts?.automatic) return;
-			if (opts?.silent) {
+			if (opts?.silent || this.fromDevice) {
 				showErrorToast({
 					label: t("browse.grid.errors.refreshFailed"),
 					error: err,
 					onRetry: () =>
 						void this.refresh({
-							keepLoadedPages: opts.keepLoadedPages,
+							keepLoadedPages: opts?.keepLoadedPages ?? false,
 						}),
 				});
 				return;

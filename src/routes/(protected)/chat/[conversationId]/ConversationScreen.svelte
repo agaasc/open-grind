@@ -7,6 +7,7 @@
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
 	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import * as Card from "#lib/components/ui/card/index.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { setScreenLeaving } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { followSoftKeyboard } from "#lib/platform/keyboard-follow.ts";
@@ -20,6 +21,8 @@
 	import MessageComposer from "./message-composer/MessageComposer.svelte";
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
 	import OldChatBanner from "./OldChatBanner.svelte";
+	import SharedAlbums from "./shared-albums/SharedAlbums.svelte";
+	import ChatDetails from "./ChatDetails.svelte";
 	import PrivateStatusBanner from "./PrivateStatusBanner.svelte";
 
 	let {
@@ -74,6 +77,8 @@
 
 	setConversationState(() => conversationState);
 
+	/** The chat whose albums are shown. */
+	let albumsOf = $state<string | null>(null);
 	let composerHeight = $state(0);
 	let childSafetyReportOpen = $state(false);
 	let composer = $state<ReturnType<typeof MessageComposer>>();
@@ -81,11 +86,13 @@
 
 {#if !leaving}
 	<PageTitle
-		page={conversationState.profile?.name ||
-			t("chat.conversation.navBar.a11y.navigation")}
+		page={nameFor(
+			conversationState.profile?.profileId,
+			conversationState.profile?.name,
+		) ?? t("chat.conversation.navBar.a11y.navigation")}
 	/>
 {/if}
-<ChatNavBar />
+<ChatNavBar onalbums={() => (albumsOf = conversationState.conversationId)} />
 <Card.Content
 	class="relative flex min-h-0 flex-1 flex-col p-0"
 	{@attach followSoftKeyboard}
@@ -125,10 +132,28 @@
 		bind:this={composer}
 		conversationId={conversationState.conversationId}
 		onSend={(drafts: MessageDraft[]) => conversationState.send(drafts)}
-		disabled={conversationState.loading || conversationState.error !== null}
+		disabled={conversationState.loading ||
+			conversationState.error !== null ||
+			conversationState.kept !== null}
 		replyTo={conversationState.replyTo}
 		onCancelReply={() => conversationState.clearReplyTo()}
 		{leaving}
 		bind:height={composerHeight}
 	/>
 </Card.Content>
+{#if albumsOf === conversationState.conversationId && conversationState.profile && !leaving}
+	<SharedAlbums
+		profileId={conversationState.profile.profileId}
+		name={nameFor(
+			conversationState.profile.profileId,
+			conversationState.profile.name,
+		)}
+		onclose={() => (albumsOf = null)}
+	/>
+{/if}
+{#if conversationState.profile && !leaving}
+	<ChatDetails
+		profileId={conversationState.profile.profileId}
+		{ourProfileId}
+	/>
+{/if}

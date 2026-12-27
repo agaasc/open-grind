@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
+	import DistanceEnd from "#lib/components/filters/distance/DistanceEnd.svelte";
+	import { setGridDistance } from "#lib/grid/grid-distance.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import { RightNowPostReportState } from "#lib/components/report/right-now-post-report-state.svelte.ts";
 	import RightNowPostReportSheet from "#lib/components/report/RightNowPostReportSheet.svelte";
@@ -7,6 +10,7 @@
 	import { observeIntersection } from "#lib/util/observe-intersection.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import type { RightNowPostId } from "#lib/model/safety/reports.ts";
+	import { looksDone, postsWithin } from "./distance";
 	import DiscreetPostCard from "./DiscreetPostCard.svelte";
 	import EmptyRightNowFeed from "./EmptyRightNowFeed.svelte";
 	import type { RightNowFeedState } from "./right-now-feed-state.svelte";
@@ -28,9 +32,23 @@
 		onedit: (() => void) | null;
 	} = $props();
 
+	const limit = $derived(preferencesSnapshot().rightNowDistance ?? null);
+	const byDistance = $derived(feed.filters.current.sort === "DISTANCE");
+	const shown = $derived(
+		postsWithin({ posts: feed.entries, limit, ownPostId, byDistance }),
+	);
+	const done = $derived(
+		limit !== null &&
+			(!feed.hasMore ||
+				looksDone({
+					...{ posts: feed.entries, shown },
+					byDistance,
+				})),
+	);
+
 	const report = new RightNowPostReportState();
 	const posts = new RovingFocusState({
-		keys: () => feed.entries.map((item) => item.data.id),
+		keys: () => shown.map((item) => item.data.id),
 		orientation: "vertical",
 		cells: (item) => [
 			...item.querySelectorAll<HTMLElement>("a[href], button"),
@@ -49,7 +67,7 @@
 		const reported = report.target;
 		const stillListed =
 			reported?.kind === "rightNowPost" &&
-			feed.entries.some((item) => item.data.id === reported.postId);
+			shown.some((item) => item.data.id === reported.postId);
 		if (stillListed) return;
 		event.preventDefault();
 		void posts.focus({ preventScroll: true }).then((landed) => {
@@ -92,7 +110,7 @@
 	</div>
 {:else}
 	<ul class="flex flex-col" {@attach posts.container}>
-		{#each feed.entries as item (item.data.id)}
+		{#each shown as item (item.data.id)}
 			<li {@attach posts.item(item.data.id)}>
 				{#if item.type === "right_now_post_v3" || item.type === "locked_post_v1"}
 					<RightNowPostCard
@@ -122,14 +140,23 @@
 			</li>
 		{/each}
 	</ul>
-	{#if feed.hasMore}
-		<div
-			class="h-0"
-			use:observeIntersection={{
-				handle: () => feed.loadMore(),
-				rootMargin: "400px",
-			}}
-		></div>
+	{#if limit !== null && done}
+		<DistanceEnd
+			{limit}
+			empty={shown.length === 0}
+			onchange={(next) => void setGridDistance(next, { rightNow: true })}
+		/>
+	{:else if feed.hasMore}
+		<!-- Again after every page, also when all of it was too far away. -->
+		{#key feed.entries.length}
+			<div
+				class="h-0"
+				use:observeIntersection={{
+					handle: () => feed.loadMore(),
+					rootMargin: "400px",
+				}}
+			></div>
+		{/key}
 	{/if}
 	<div data-slot="right-now-join-clearance" class="h-12 shrink-0"></div>
 {/if}

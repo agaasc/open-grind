@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ImageIcon from "phosphor-svelte/lib/ImageIcon";
 	import LockIcon from "phosphor-svelte/lib/LockIcon";
 	import { untrack } from "svelte";
 	import z from "zod";
@@ -10,6 +11,7 @@
 	import { buttonVariants } from "#lib/components/ui/button/index.ts";
 	import Link from "#lib/components/ui/link/Link.svelte";
 	import { DISTANT_PROFILES_GUIDE } from "#lib/grid/distant-profiles-guide.ts";
+	import { OWN_PICTURE } from "#lib/details/picture.ts";
 	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
 	import { followLocale, t } from "#lib/i18n/index.ts";
 	import { profileMediaUrl } from "#lib/util/media.ts";
@@ -40,6 +42,8 @@
 			mediaHash: string;
 			takenOnGrindr: boolean | null;
 			createdAt: number | null;
+			/** The copy on this device. */
+			src?: string;
 		}[];
 		own?: boolean;
 		locked?: boolean;
@@ -101,13 +105,15 @@
 				applyPhotoSwipeViewportSync(lightbox);
 				applyPhotoSwipeBackGesture(lightbox);
 				refreshReply = applyProfilePhotoReply(lightbox, {
-					imageHash: (pswp) =>
-						onreply
-							? (
-									pswp.currSlide?.data ??
-									pswp.getItemData(pswp.currIndex)
-								).element?.dataset.mediaHash
-							: undefined,
+					imageHash: (pswp) => {
+						if (!onreply) return undefined;
+						const hash = (
+							pswp.currSlide?.data ??
+							pswp.getItemData(pswp.currIndex)
+						).element?.dataset.mediaHash;
+						// Ours is not on Grindr, so nobody can answer to it.
+						return hash === OWN_PICTURE ? undefined : hash;
+					},
 					onreply: (reply) => onreply?.(reply),
 				});
 				stopOpenTracking = applyPhotoSwipeOpenTracking(lightbox);
@@ -204,8 +210,9 @@
 				raiseReach(lastVisible + PHOTOS_LOADED_AHEAD);
 			}}
 		>
-			{#each medias as { mediaHash, createdAt }, index (mediaHash + index)}
-				{@const src = profileMediaUrl({ mediaHash, size: "full" })}
+			{#each medias as { mediaHash, createdAt, src: copy }, index (mediaHash + index)}
+				{@const src =
+					copy ?? profileMediaUrl({ mediaHash, size: "full" })}
 				<ImageCarouselItem
 					{@attach photos.item(index)}
 					{src}
@@ -220,6 +227,15 @@
 				/>
 			{/each}
 		</div>
+		{#if medias[0]?.mediaHash === OWN_PICTURE && scrollPosition < 0.5}
+			<span
+				data-slot="own-picture"
+				class="pointer-events-none absolute start-4 bottom-4 flex min-h-8 items-center gap-1.5 rounded-full bg-black/65 px-3 text-sm font-medium text-white"
+			>
+				<ImageIcon weight="bold" class="size-4 text-primary" />
+				{t("added.details.picture.yours")}
+			</span>
+		{/if}
 		<PageIndicator
 			count={medias.length}
 			position={scrollPosition}

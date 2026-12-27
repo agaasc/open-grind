@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { PUBLIC_ENABLE_BLUR_EFFECTS } from "$app/env/public";
+	import ClockIcon from "phosphor-svelte/lib/ClockIcon";
 	import ChatIcon from "phosphor-svelte/lib/ChatIcon";
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 	import type { Snippet } from "svelte";
@@ -13,16 +14,18 @@
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import BackdropBlur from "#lib/components/shared/BackdropBlur.svelte";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
+	import { ownFace } from "#lib/details/picture.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
 	import { profileMediaUrl } from "#lib/util/media.ts";
-	import type { PersonStatus } from "#lib/private-history/model.ts";
+	import type { PersonStatus, Relation } from "#lib/private-history/model.ts";
 	import type { RightNowStatus } from "#lib/model/right-now/index.ts";
 
 	const UNREAD_COUNT_CAP = 99;
 
 	let {
 		mediaHash = null,
+		profileId = null,
 		displayName = null,
 		age = null,
 		distance = null,
@@ -33,6 +36,7 @@
 		isVisiting = false,
 		hadRecentChat = false,
 		rightNow = "NOT_ACTIVE",
+		saved = null,
 		anonymous = false,
 		href = null,
 		onclick,
@@ -40,6 +44,7 @@
 		overlay,
 	}: {
 		mediaHash?: string | null;
+		profileId?: number | null;
 		displayName?: string | null;
 		age?: number | null;
 		distance?: number | null;
@@ -47,10 +52,12 @@
 		onlineUntil?: number | null;
 		isFavorite?: boolean;
 		/** The private status, shown in place of the star. */
-		status?: PersonStatus | null;
+		status?: PersonStatus | Relation | null;
 		isVisiting?: boolean;
 		hadRecentChat?: boolean;
 		rightNow?: RightNowStatus;
+		/** Still from this device, with the copy of his photo there. */
+		saved?: { photo: string | null } | null;
 		anonymous?: boolean;
 		href?: string | null;
 		onclick?: (event: MouseEvent) => void;
@@ -64,7 +71,8 @@
 			!matureContentCovered() &&
 			mediaHash !== null &&
 			loadedMediaHash === mediaHash
-			? profileMediaUrl({ mediaHash, size: "thumb" })
+			? (ownFace(profileId) ??
+					profileMediaUrl({ mediaHash, size: "thumb" }))
 			: null,
 	);
 </script>
@@ -78,6 +86,8 @@
 	<div class="absolute size-full bg-stone-700">
 		<UserAvatar
 			{mediaHash}
+			{profileId}
+			saved={saved?.photo ?? null}
 			class="size-full"
 			size="xl"
 			onload={() => (loadedMediaHash = mediaHash)}
@@ -86,6 +96,15 @@
 	{#if distance !== null}
 		<span class="profile-card-distance absolute top-1 right-1.5">
 			<DistanceFormatted {distance} />
+		</span>
+	{/if}
+	{#if saved !== null}
+		<span
+			data-slot="from-device"
+			class="absolute top-1.5 right-1.5 z-1 grid size-5.5 place-items-center rounded-full bg-black/65 text-white"
+		>
+			<ClockIcon class="size-3.5" />
+			<span class="sr-only">{t("added.savedProfiles.fromDevice")}</span>
 		</span>
 	{/if}
 	{#if isFavorite || status !== null || hadRecentChat}

@@ -10,10 +10,11 @@
 	} from "#lib/components/mature-content/mature-content.ts";
 	import MatureContentBadge from "#lib/components/mature-content/MatureContentBadge.svelte";
 	import { t } from "#lib/i18n/index.ts";
-	import { proxyMediaUrl } from "#lib/util/media.ts";
+	import { isOnDevice, proxyMediaUrl } from "#lib/util/media.ts";
 	import { openLightbox } from "#lib/util/photoswipe/index.ts";
 	import { applySaveButton } from "#lib/vault/save-button.svelte.ts";
-	import type { Saving } from "#lib/vault/saving.ts";
+	import InVaultMark from "#lib/components/vault/InVaultMark.svelte";
+	import { inVault, type Saving } from "#lib/vault/saving.ts";
 	import type { VideoMessage } from "#lib/model/messaging/messages.ts";
 	import { MessageMediaState } from "./message-media.svelte";
 
@@ -65,6 +66,12 @@
 	}
 
 	async function refetchVideo(): Promise<RefetchedVideo | null> {
+		const { url, looping } = message;
+		if (url !== null && isOnDevice(url))
+			return {
+				video: { src: url, loop: looping === true },
+				viewsLeft: viewsRemaining,
+			};
 		const { message: refetched } = await getSingleMessage({
 			conversationId,
 			messageId,
@@ -143,6 +150,9 @@
 	<span>{t("chat.messagePreview.expiringVideo")}</span>
 	{#if playable && covered}
 		<MatureContentBadge />
+	{/if}
+	{#if saving && inVault(saving)}
+		<InVaultMark class="-my-1 bg-transparent p-1" />
 	{/if}
 	{@render media.adornments?.()}
 {/snippet}

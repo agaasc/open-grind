@@ -1,13 +1,18 @@
 import z from "zod";
 
 import {
+	defaultPreferences,
 	type Preferences,
 	preferencesSnapshot,
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
 import { citiesSchema, mergeCities } from "#lib/cities/model.ts";
+import { detailsSchema, mergeDetails } from "#lib/details/model.ts";
+import { mergeMoods, moodsSchema } from "#lib/moods/model.ts";
+import { mergePhones, phonesSchema } from "#lib/phones/model.ts";
 import { mergePhrases, phrasesSchema } from "#lib/phrases/model.ts";
 import { mergePlaces, placesSchema } from "#lib/places/model.ts";
+import { mergeSocials, socialsSchema } from "#lib/socials/model.ts";
 import { deepEqual } from "#lib/util/deep-equal.ts";
 
 /** Only what means the same on another device: not where he is, no push, no language. */
@@ -19,29 +24,38 @@ const SHARED = [
 	"giphyConsent",
 	"hapticFeedback",
 	"moods",
+	"phones",
 	"phrases",
 	"places",
+	"details",
 	"revealMessageRead",
 	"revealProfileViews",
 	"showMatureContent",
+	"socials",
 	"stayOnline",
 	"units",
 ] as const satisfies (keyof Preferences)[];
 type SharedKey = (typeof SHARED)[number];
 
-const stampedSchema = z.partialRecord(
-	z.enum(SHARED),
-	z.object({ value: z.unknown(), at: z.number() }),
-);
+const stampSchema = z.object({ value: z.unknown(), at: z.number() });
 /** Each setting with when it was last changed, 0 for never. */
-export type StampedSettings = z.infer<typeof stampedSchema>;
+export type StampedSettings = Partial<
+	Record<SharedKey, z.infer<typeof stampSchema>>
+>;
 
 const MEMORY = "archive-settings";
 
 export function readStamped(text: string | null): StampedSettings {
 	if (text === null) return {};
 	try {
-		return stampedSchema.catch({}).parse(JSON.parse(text));
+		const all = z.record(z.string(), z.unknown()).parse(JSON.parse(text));
+		// One that a newer version added does not keep the others out.
+		return Object.fromEntries(
+			SHARED.flatMap((key) => {
+				const stamp = stampSchema.safeParse(all[key]);
+				return stamp.success ? [[key, stamp.data]] : [];
+			}),
+		);
 	} catch {
 		return {};
 	}
@@ -70,9 +84,28 @@ export function stampChanges({
 	);
 }
 
+type Stamp = z.infer<typeof stampSchema>;
+
 /**
- * The later change wins, setting by setting, for cities by person, for places by place
- * and for saved messages one by one.
+ * Nobody knows when a setting was made that was there before the first look.
+ * Then one that somebody chose counts more than one nobody touched.
+ */
+function isLater(key: SharedKey, their: Stamp, our?: Stamp): boolean {
+	if (our === undefined) return true;
+	if (their.at !== our.at) return their.at > our.at;
+	const untouched = ({ value }: Stamp) =>
+		deepEqual(value, defaultPreferences()[key]);
+	if (untouched(our) || untouched(their)) return !untouched(their);
+	// Both devices have to come to the same answer.
+	return (
+		(JSON.stringify(their.value) ?? "") > (JSON.stringify(our.value) ?? "")
+	);
+}
+
+/**
+ * The later change wins, setting by setting, for cities, phone
+ * numbers, social accounts and details by person, for places by place
+ * and for saved messages and moods one by one.
  */
 export function mergeStamped(
 	ours: StampedSettings,
@@ -81,9 +114,19 @@ export function mergeStamped(
 	const merged = { ...ours };
 	for (const key of SHARED) {
 		const their = theirs[key];
-		if (their !== undefined && their.at > (ours[key]?.at ?? -1)) {
+		if (their !== undefined && isLater(key, their, ours[key])) {
 			merged[key] = their;
 		}
+	}
+	const [worn, brought] = [ours.moods, theirs.moods];
+	if (worn !== undefined && brought !== undefined) {
+		const read = moodsSchema.catch({});
+		const [newer, older] =
+			merged.moods === brought ? [brought, worn] : [worn, brought];
+		merged.moods = {
+			value: mergeMoods(read.parse(newer.value), read.parse(older.value)),
+			at: newer.at,
+		};
 	}
 	const [our, their] = [ours.cities, theirs.cities];
 	if (our !== undefined && their !== undefined) {
@@ -91,6 +134,36 @@ export function mergeStamped(
 		merged.cities = {
 			value: mergeCities(read.parse(our.value), read.parse(their.value)),
 			at: Math.max(our.at, their.at),
+		};
+	}
+	const [had, sent] = [ours.phones, theirs.phones];
+	if (had !== undefined && sent !== undefined) {
+		const read = phonesSchema.catch({});
+		merged.phones = {
+			value: mergePhones(read.parse(had.value), read.parse(sent.value)),
+			at: Math.max(had.at, sent.at),
+		};
+	}
+	const [kept, given] = [ours.socials, theirs.socials];
+	if (kept !== undefined && given !== undefined) {
+		const read = socialsSchema.catch({});
+		merged.socials = {
+			value: mergeSocials(
+				read.parse(kept.value),
+				read.parse(given.value),
+			),
+			at: Math.max(kept.at, given.at),
+		};
+	}
+	const [noted, learned] = [ours.details, theirs.details];
+	if (noted !== undefined && learned !== undefined) {
+		const read = detailsSchema.catch({});
+		merged.details = {
+			value: mergeDetails(
+				read.parse(noted.value),
+				read.parse(learned.value),
+			),
+			at: Math.max(noted.at, learned.at),
 		};
 	}
 	const [mine, others] = [ours.phrases, theirs.phrases];
@@ -119,7 +192,15 @@ export function mergeStamped(
  * These are encrypted on this device, so this note, which is not, only has a
  * number that changes with them.
  */
-const SEALED = ["moods", "cities", "phrases", "places"] as const;
+const SEALED = [
+	"moods",
+	"cities",
+	"details",
+	"phones",
+	"phrases",
+	"places",
+	"socials",
+] as const;
 
 function noted(settings: StampedSettings): StampedSettings {
 	const notes = { ...settings };

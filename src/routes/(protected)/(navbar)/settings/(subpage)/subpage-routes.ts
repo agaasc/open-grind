@@ -71,6 +71,22 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.chatCache.title",
 		back: "/settings/app",
 	},
+	[`${base}/app/saved-profiles`]: {
+		title: "added.savedProfiles.title",
+		back: "/settings/app",
+	},
+	[`${base}/app/saved-profiles/settings`]: {
+		title: "added.savedProfiles.settings",
+		back: "/settings/app/saved-profiles",
+	},
+	[`${base}/app/phone-numbers`]: {
+		title: "added.phones.title",
+		back: "/settings/app",
+	},
+	[`${base}/app/names`]: {
+		title: "added.names.title",
+		back: "/settings/app",
+	},
 	[`${base}/app/background`]: {
 		title: "added.keepAlive.title",
 		back: "/settings/app",
@@ -92,7 +108,7 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		back: "/settings/app/backup/chats",
 	},
 	[`${base}/app/backup/chats/[accountId]/[chatId]`]: {
-		title: "added.oldChats.title",
+		title: "added.oldChats.one",
 		back: "/settings/app/backup/chats",
 	},
 	[`${base}/app/backup/hookbook`]: {

@@ -3,15 +3,28 @@
 	import EyesIcon from "phosphor-svelte/lib/EyesIcon";
 	import GlobeStandIcon from "phosphor-svelte/lib/GlobeStandIcon";
 	import HeartbeatIcon from "phosphor-svelte/lib/HeartbeatIcon";
+	import PencilSimpleIcon from "phosphor-svelte/lib/PencilSimpleIcon";
+	import ProhibitIcon from "phosphor-svelte/lib/ProhibitIcon";
 	import HouseIcon from "phosphor-svelte/lib/HouseIcon";
 	import SyringeIcon from "phosphor-svelte/lib/SyringeIcon";
 	import UsersIcon from "phosphor-svelte/lib/UsersIcon";
 	import UsersThreeIcon from "phosphor-svelte/lib/UsersThreeIcon";
 
 	import { childSafetyReportShown } from "#lib/components/report/child-safety.ts";
+	import DetailsSheet from "#lib/components/details/DetailsSheet.svelte";
+	import ProfileName from "#lib/components/details/ProfileName.svelte";
 	import ProfileCity from "#lib/components/cities/ProfileCity.svelte";
+	import ProfileAccounts from "#lib/components/socials/ProfileAccounts.svelte";
+	import ProfilePhone from "#lib/components/phones/ProfilePhone.svelte";
 	import ChildSafetyReportButton from "#lib/components/report/ChildSafetyReportButton.svelte";
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
+	import {
+		givenTo,
+		nameBehind,
+		nameFor,
+		withDetails,
+	} from "#lib/details/details.svelte.ts";
+	import { formatDate, formatList } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		acceptNSFWPics,
@@ -33,6 +46,8 @@
 	import HivStatusIcon from "./fields/HivStatusIcon.svelte";
 	import LastTested from "./fields/LastTested.svelte";
 	import LookupField from "./fields/LookupField.svelte";
+	import ProfileField from "./fields/ProfileField.svelte";
+	import ProfileValueLabel from "./fields/ProfileValueLabel.svelte";
 	import Socials from "./fields/Socials.svelte";
 	import Height from "./HeightWeightBodyType.svelte";
 	import NewBadge from "./NewBadge.svelte";
@@ -41,22 +56,57 @@
 	import ProfileHeading from "./ProfileHeading.svelte";
 	import ProfileSection from "./ProfileSection.svelte";
 	import ProfileTags from "./ProfileTags.svelte";
+	import OwnMedia from "./private/OwnMedia.svelte";
 	import HistoryCard from "./private/HistoryCard.svelte";
 	import ProfileRightNowPost from "./right-now-post/ProfileRightNowPost.svelte";
 	import RightNowBadge from "./RightNowBadge.svelte";
 	import SexualPosition from "./SexualPosition.svelte";
 
-	let { profileState }: { profileState: ProfileState } = $props();
+	let {
+		profileState,
+		gone = null,
+	}: {
+		profileState: ProfileState;
+		/** Set when Grindr shows him no longer, with when he was last seen. */
+		gone?: { by: "us" | "them" | "nobody"; at: number } | null;
+	} = $props();
 
-	const profile = $derived(profileState.profile);
+	/** As Grindr has him. */
+	const official = $derived(profileState.profile);
 	const ourProfile = $derived(profileState.isOurProfile);
+	const profile = $derived(
+		official === null || ourProfile ? official : withDetails(official),
+	);
+	const detailed = $derived(
+		Object.keys(givenTo(official?.profileId)).some(
+			(key) => key !== "displayName",
+		),
+	);
+	const tastes = $derived(
+		!ourProfile &&
+			privateHistory.open &&
+			privateHistory.settings.showOnProfiles
+			? Object.entries(
+					privateHistory.person(official?.profileId ?? -1)?.tastes ??
+						{},
+				)
+			: [],
+	);
+	const likes = $derived(
+		tastes.flatMap(([tag, taste]) => (taste === "likes" ? [tag] : [])),
+	);
+	const dislikes = $derived(
+		tastes.flatMap(([tag, taste]) => (taste === "dislikes" ? [tag] : [])),
+	);
+	let detailing = $state(false);
 
 	let childSafetyReportOpen = $state(false);
+	let usingName = $state(false);
 </script>
 
-{#if profile}
+{#if profile && official}
 	{@const {
-		displayName,
+		displayName: onGrindr,
 		age,
 		onlineUntil,
 		seen,
@@ -85,13 +135,34 @@
 		sexualHealth: sexualHealthValue,
 		socialNetworks,
 	} = profile}
+	{@const displayName = ourProfile
+		? onGrindr
+		: nameFor(profile.profileId, onGrindr)}
+	{@const behind = ourProfile
+		? null
+		: nameBehind(profile.profileId, onGrindr)}
 	<div
 		class={[
 			"flex flex-col p-4",
 			{ "pb-24": ourProfile, "pb-40": !ourProfile },
 		]}
 	>
-		<ProfileHeading {displayName} {age} />
+		<ProfileHeading
+			{displayName}
+			{age}
+			onedit={displayName === onGrindr
+				? undefined
+				: () => (usingName = true)}
+		/>
+		{#if behind !== null}
+			<p
+				class="text-sm wrap-anywhere text-muted-foreground"
+				data-slot="name-on-grindr"
+				translate="no"
+			>
+				{t("added.names.onGrindr", { name: behind })}
+			</p>
+		{/if}
 		<div
 			data-slot="profile-status-row"
 			class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
@@ -105,6 +176,16 @@
 			<Distance {distance} />
 			<RightNowBadge status={rightNow} />
 			<NewBadge {isNew} />
+			{#if gone !== null}
+				<span class="text-muted-foreground" data-slot="gone-since">
+					{t(`added.keptChat.gone.${gone.by}`, {
+						date: formatDate({
+							date: gone.at,
+							preset: "monthDayYear",
+						}),
+					})}
+				</span>
+			{/if}
 		</div>
 		{#if sexualPosition !== null || height !== null || weight !== null || bodyType !== null}
 			<div
@@ -117,7 +198,40 @@
 			</div>
 		{/if}
 		{#if !ourProfile}
-			<ProfileCity {profile} />
+			<div class="mt-3 flex flex-wrap items-center gap-2">
+				<ProfileName
+					profile={official}
+					ourProfileId={profileState.ourProfileId}
+					note={profileState.note?.notes ?? null}
+					bind:using={usingName}
+				/>
+				<ProfileCity {profile} />
+				<ProfilePhone
+					{profile}
+					ourProfileId={profileState.ourProfileId}
+				/>
+				<ProfileAccounts
+					{profile}
+					ourProfileId={profileState.ourProfileId}
+				/>
+				<button
+					type="button"
+					data-slot="edit-details"
+					onclick={() => (detailing = true)}
+					class="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-dashed border-primary ps-3.5 pe-4.5 font-medium text-primary"
+				>
+					<PencilSimpleIcon weight="bold" class="size-5 shrink-0" />
+					{detailed || tastes.length > 0
+						? t("added.details.edit")
+						: t("added.details.add")}
+				</button>
+				<DetailsSheet
+					bind:open={detailing}
+					profile={official}
+					ourProfileId={profileState.ourProfileId}
+					note={profileState.note?.notes ?? null}
+				/>
+			</div>
 		{/if}
 		{#if !ourProfile && childSafetyReportShown()}
 			<ChildSafetyReportButton
@@ -142,7 +256,14 @@
 				distance={distance ?? undefined}
 			/>
 		{/if}
-		<ProfileTags tags={profileTags} />
+		<ProfileTags
+			tags={profileTags}
+			more={likes}
+			starred={privateHistory.open ? privateHistory.settings.myKinks : []}
+		/>
+		{#if !ourProfile && privateHistory.open && privateHistory.settings.showOnProfiles}
+			<OwnMedia profileId={profile.profileId} />
+		{/if}
 		{#if aboutMe !== null}
 			<AboutMe>{aboutMe}</AboutMe>
 		{/if}
@@ -190,6 +311,16 @@
 				value={nsfw}
 				options={acceptNSFWPics}
 			/>
+			{#if dislikes.length > 0}
+				<ProfileField>
+					<ProhibitIcon class="shrink-0" />
+					<ProfileValueLabel
+						label={t("added.private.taste.dislikes")}
+					>
+						<span translate="no">{formatList(dislikes)}</span>
+					</ProfileValueLabel>
+				</ProfileField>
+			{/if}
 		</ProfileSection>
 		<ProfileSection title={t("common.profileSections.health")}>
 			<LookupField

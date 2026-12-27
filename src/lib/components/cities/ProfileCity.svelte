@@ -16,6 +16,8 @@
 
 	let open = $state(false);
 	const city = $derived(cityOf(profile.profileId));
+	/** All of a region hardly fits, and it ends with the country. */
+	const country = $derived(city?.region.split(", ").at(-1) ?? "");
 
 	async function save(chosen: City | null) {
 		await setCity({
@@ -63,7 +65,7 @@
 			})}
 	onclick={() => (open = true)}
 	class={[
-		"mt-3 flex min-h-11 max-w-full items-center gap-2 self-start rounded-full ps-3.5 pe-4.5 text-primary",
+		"flex min-h-11 max-w-full items-center gap-2 rounded-full ps-3.5 pe-4.5 text-primary",
 		city === null
 			? "border-[1.5px] border-dashed border-primary font-medium"
 			: "bg-primary/15 font-semibold",
@@ -76,10 +78,16 @@
 	{#if city === null}
 		{t("added.city.add")}
 	{:else}
-		<span class="truncate" translate="no">{city.name}</span>
+		<!-- The name comes first when there is little room. -->
+		<span class="max-w-full shrink-0 truncate" translate="no">
+			{city.name}
+		</span>
 		{#if city.region !== ""}
-			<span class="truncate font-normal opacity-80" translate="no">
-				{city.region}
+			<span
+				class="min-w-0 truncate font-normal opacity-80"
+				translate="no"
+			>
+				{country}
 			</span>
 		{/if}
 	{/if}
@@ -87,7 +95,9 @@
 
 <CitySearch
 	bind:open
-	name={profile.displayName}
+	title={profile.displayName
+		? t("added.city.ask", { name: profile.displayName })
+		: t("added.city.askUnnamed")}
 	current={city}
 	onchoose={(chosen) => void change(chosen)}
 />

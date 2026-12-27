@@ -8,8 +8,11 @@ import { getRegionalSettings, t } from "#lib/i18n/index.ts";
 import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
 import { geohashSchema } from "#lib/model/geohash.ts";
 import { citiesSchema } from "#lib/cities/model.ts";
+import { detailsSchema } from "#lib/details/model.ts";
 import { moodsSchema } from "#lib/moods/model.ts";
 import { SealedMoods } from "#lib/moods/sealed.ts";
+import { phonesSchema } from "#lib/phones/model.ts";
+import { socialsSchema } from "#lib/socials/model.ts";
 import { phrasesSchema } from "#lib/phrases/model.ts";
 import { placesSchema } from "#lib/places/model.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
@@ -24,6 +27,11 @@ import {
 import { unitSystemFor, unitSystemSchema } from "#lib/util/units.ts";
 import { existsAppDataFile, readAppDataFile, writeAppDataFileAtomic } from ".";
 import { SealedRecord } from "./sealed-record";
+
+const distanceSchema = z.object({
+	metres: z.number().positive(),
+	hidden: z.boolean(),
+});
 
 const preferencesSchema = z.object({
 	accentColor: z
@@ -41,26 +49,31 @@ const preferencesSchema = z.object({
 		.nullable()
 		.default(null)
 		.catch(null),
+	/** Parts by name, so that a new one is in it until someone says no. */
+	backupLeavesOut: z.array(z.string()).default([]).catch([]),
 	chatCacheEnabled: z.boolean().default(true),
 	chatCacheMedia: z.boolean().default(false),
 	chatCachePaused: z.boolean().default(false),
 	cities: citiesSchema.default({}).catch({}),
+	commandCenter: z.boolean().default(true),
 	confirmAccountSwitch: z.boolean().default(false),
 	geohash: geohashSchema.nullable().default(null),
 	giphyConsent: z.boolean().default(false),
 	hapticFeedback: z.boolean().default(true),
 	keepAlive: z.enum(["off", "work", "always"]).default("off").catch("off"),
+	keepProfilesDays: z.number().positive().nullable().default(90).catch(90),
 	language: languageTagSchema.nullable().default(null).catch(null),
 	languageSync: languageSyncSchema.nullable().default(null).catch(null),
 	onboardingComplete: z.boolean().default(false),
-	gridDistance: z
-		.object({ metres: z.number().positive(), hidden: z.boolean() })
-		.nullable()
-		.default(null)
-		.catch(null),
+	gridDistance: distanceSchema.nullable().default(null).catch(null),
+	rightNowDistance: distanceSchema.nullable().default(null).catch(null),
 	gridSearchFilters: gridSearchFiltersSchema.optional(),
+	details: detailsSchema.default({}).catch({}),
 	moods: moodsSchema.default({}).catch({}),
 	notificationsEnabled: z.boolean().default(false),
+	phones: phonesSchema.default({}).catch({}),
+	saveProfiles: z.boolean().default(true),
+	socials: socialsSchema.default({}).catch({}),
 	phrases: phrasesSchema
 		.default({ device: {}, copies: {} })
 		.catch({ device: {}, copies: {} }),
@@ -75,6 +88,10 @@ const preferencesSchema = z.object({
 });
 
 export type Preferences = z.infer<typeof preferencesSchema>;
+
+/** Everything as it is before anybody touches it. */
+export const defaultPreferences = (): Preferences =>
+	preferencesSchema.parse({});
 
 export type BooleanPreference = {
 	[Key in keyof Preferences]-?: Preferences[Key] extends boolean
@@ -141,6 +158,15 @@ async function withSystemUnits(
 
 const sealedMoods = new SealedMoods();
 const sealedCities = new SealedRecord({ name: "cities", schema: citiesSchema });
+const sealedDetails = new SealedRecord({
+	name: "details",
+	schema: detailsSchema,
+});
+const sealedSocials = new SealedRecord({
+	name: "socials",
+	schema: socialsSchema,
+});
+const sealedPhones = new SealedRecord({ name: "phones", schema: phonesSchema });
 const sealedPhrases = new SealedRecord({
 	name: "phrases",
 	schema: phrasesSchema,
@@ -151,10 +177,22 @@ async function writePreferences(preferences: Preferences): Promise<void> {
 	const moods = await sealedMoods.write(preferences.moods);
 	const cities = await sealedCities.write(preferences.cities);
 	const places = await sealedPlaces.write(preferences.places);
+	const phones = await sealedPhones.write(preferences.phones);
+	const socials = await sealedSocials.write(preferences.socials);
+	const details = await sealedDetails.write(preferences.details);
 	const phrases = await sealedPhrases.write(preferences.phrases);
 	await writeAppDataFileAtomic({
 		path: "preferences.data",
-		content: encode({ ...preferences, moods, cities, places, phrases }),
+		content: encode({
+			...preferences,
+			moods,
+			cities,
+			places,
+			phones,
+			socials,
+			details,
+			phrases,
+		}),
 	});
 }
 
@@ -165,8 +203,20 @@ async function readStoredPreferences(): Promise<Preferences | undefined> {
 	const { moods, moved } = await sealedMoods.read(stored.moods);
 	const cities = await sealedCities.read(stored.cities);
 	const places = await sealedPlaces.read(stored.places);
+	const phones = await sealedPhones.read(stored.phones);
+	const socials = await sealedSocials.read(stored.socials);
+	const details = await sealedDetails.read(stored.details);
 	const phrases = await sealedPhrases.read(stored.phrases);
-	const preferences = { ...stored, moods, cities, places, phrases };
+	const preferences = {
+		...stored,
+		moods,
+		cities,
+		places,
+		phones,
+		socials,
+		details,
+		phrases,
+	};
 	if (moved) await writePreferences(preferences).catch(console.error);
 	return preferences;
 }

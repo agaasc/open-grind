@@ -19,6 +19,7 @@ import {
 	myAlbumGroup,
 	myAlbumGroupId,
 	receivedAlbumGroupId,
+	type ReceivedAlbum,
 } from "./sources";
 import { nativeVaultStore } from "./store";
 import { vault } from "./vault.svelte";
@@ -38,7 +39,13 @@ export type Saving = {
 };
 
 /** Why an album can not be saved. */
-export type NoSaving = "limited" | Exclude<AlbumLimit, "INDEFINITE">;
+export type NoSaving =
+	| "limited"
+	| Exclude<AlbumLimit, "INDEFINITE" | "DATE">
+	| { shared: number; until: number };
+
+export const canSave = (what: Saving | NoSaving): what is Saving =>
+	typeof what === "object" && "load" in what;
 
 export type SaveWay = "photos" | "vault";
 
@@ -55,6 +62,12 @@ export function savingOwnAlbum(albumId: number): Saving {
 		},
 	};
 }
+
+export const savingReceivedAlbum = (album: ReceivedAlbum): Saving => ({
+	album: true,
+	groupId: receivedAlbumGroupId(album.albumId),
+	load: () => loadReceivedAlbum(album),
+});
 
 /**
  * What can be saved of a message. Nothing that was sent or shared to be seen
@@ -77,13 +90,7 @@ export function savingOf({
 			if (message.body.ownerProfileId === ourProfileId)
 				return savingOwnAlbum(message.body.albumId);
 			const album = keepableAlbum({ message, peer });
-			return album === null
-				? null
-				: {
-						album: true,
-						groupId: receivedAlbumGroupId(album.albumId),
-						load: () => loadReceivedAlbum(album),
-					};
+			return album === null ? null : savingReceivedAlbum(album);
 		}
 		case "Image":
 		case "Video":
@@ -94,7 +101,12 @@ export function savingOf({
 	}
 	if (savableMedia(message) === null) return null;
 	const { conversationId, messageId, senderId } = message;
-	const group = chatPhotosGroup(senderId === ourProfileId ? null : peer);
+	// His profile may still be loading, or be gone. It is his all the same.
+	const group = chatPhotosGroup(
+		senderId === ourProfileId
+			? null
+			: (peer ?? { profileId: senderId, name: null }),
+	);
 	return {
 		album: false,
 		groupId: group.id,
@@ -188,6 +200,53 @@ async function toPhotos(sources: readonly VaultSource[]): Promise<void> {
 		toast.success(t("added.vault.photosSavedCount", { count: total }), {
 			id,
 		});
+}
+
+/** Albums for which he did not want to open the vault, until a restart. */
+const declined = new Set<string>();
+
+/**
+ * An album from the vault was opened. What is new in it goes there too, by
+ * itself. Face ID is asked only when the vault is locked and there is something.
+ */
+export async function updateInVault({
+	saving,
+	origins,
+}: {
+	saving: Saving;
+	/** Those in the album now. */
+	origins: readonly string[];
+}): Promise<void> {
+	const { groupId } = saving;
+	const isNew = (origin: string) => !vaultKnown.has(groupId, origin);
+	if (busy || declined.has(groupId) || !origins.some(isNew)) return;
+	busy = true;
+	try {
+		try {
+			await vault.unlock();
+		} catch (error) {
+			declined.add(groupId);
+			throw error;
+		}
+		if (!origins.some(isNew)) return;
+		await whileWorking("added.vault.title", async () => {
+			const { group, sources } = await saving.load();
+			// Also those he deleted from the vault, all of the album is kept.
+			const { saved, failed } = await vault.keep(group, sources);
+			if (saved > 0)
+				toast.success(t("added.vault.save.updated", { count: saved }));
+			if (failed > 0)
+				toast.error(t("added.vault.someFailed", { count: failed }));
+		});
+	} catch (error) {
+		// He only wanted to look at it.
+		console.error(
+			"Could not bring an album in the vault up to date",
+			error,
+		);
+	} finally {
+		busy = false;
+	}
 }
 
 /** Saves all of it, or only one item, and says what came of it. */

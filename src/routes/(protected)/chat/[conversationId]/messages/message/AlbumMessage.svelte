@@ -50,6 +50,7 @@
 		onreply={album.canReply ? album.reply : undefined}
 		onreact={album.canReply ? album.react : undefined}
 		saving={album.saving}
+		sharedAt={album.sharedAt}
 	>
 		{@render media.adornments?.()}
 	</AlbumPreview>
@@ -65,6 +66,12 @@
 				class="absolute inset-x-2 bottom-3 text-center text-sm text-balance text-muted-foreground"
 			>
 				{t("added.albumAccess.notShared")}
+			</span>
+		{:else if album.hasLeft}
+			<span
+				class="absolute inset-x-2 bottom-3 text-center text-sm text-balance text-muted-foreground"
+			>
+				{t("added.albumAccess.given")}
 			</span>
 		{/if}
 		{@render media.adornments?.()}

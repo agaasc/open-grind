@@ -29,6 +29,7 @@ import {
 } from "#lib/grid/profile-reach.ts";
 import { t } from "#lib/i18n/index.ts";
 import { staysOnline } from "#lib/presence/presence-gate.ts";
+import { savedCopy } from "#lib/saved-profiles/copy.ts";
 import { Generation } from "#lib/util/generation.ts";
 import type { TapType } from "#lib/model/interest/taps.ts";
 import type { RightNowPostDetails } from "#lib/model/right-now/post.ts";
@@ -280,6 +281,8 @@ export class ProfileState {
 			this.note = null;
 			this.rightNowPost = null;
 		}
+		const saved = refresh ? null : savedCopy(this.profileId);
+		if (saved !== null) this.profile = saved;
 		const generation = this.#generation.next();
 		const errorBeforeLoad = this.error;
 		try {
@@ -295,7 +298,10 @@ export class ProfileState {
 		} catch (error) {
 			if (this.#superseded(generation)) return;
 			this.refreshFailed = true;
-			if (refresh && !isUnviewableProfileError(error)) {
+			if (
+				(refresh || saved !== null) &&
+				!isUnviewableProfileError(error)
+			) {
 				console.error(error);
 				showErrorToast({
 					label: t("profile.page.errors.refreshFailed"),

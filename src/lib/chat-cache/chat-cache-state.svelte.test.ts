@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "#lib/api/api-error.ts";
-import { noteChatChange } from "./changes";
+import { markDeletedHere, noteChatChange } from "./changes";
 import { ChatCacheState } from "./chat-cache-state.svelte";
 import { Pacer } from "./pace";
+import type { KeptChat } from "./kept";
 import type { CachedChat, CacheState } from "./model";
 import type { ChatCacheStore } from "./store";
 
@@ -12,7 +13,9 @@ const {
 	getConversationMessages,
 	ConversationUnavailableError,
 	readProfile,
+	wsHandlers,
 } = vi.hoisted(() => ({
+	wsHandlers: new Map<string, (event: { payload: unknown }) => void>(),
 	readProfile: vi.fn(),
 	getConversations: vi.fn(),
 	getConversationMessages: vi.fn(),
@@ -29,7 +32,16 @@ vi.mock("#lib/ws.svelte.ts", () => ({
 	chatV1ConversationDeleteEventSchema: {},
 	chatV1MessageSentEventSchema: {},
 	stopListening: () => {},
-	ws: { on: () => Promise.resolve(() => {}) },
+	ws: {
+		on: (
+			type: string,
+			_schema: unknown,
+			handler: (event: { payload: unknown }) => void,
+		) => {
+			wsHandlers.set(type, handler);
+			return Promise.resolve(() => {});
+		},
+	},
 }));
 
 const US = 1;
@@ -112,6 +124,8 @@ function memoryStore() {
 	const chats = new Map<string, CachedChat>();
 	const held: { state: CacheState | null } = { state: null };
 	const media = { kept: new Set<string>(), refused: new Set<string>() };
+	/** What a backup brought to the device. */
+	const brought = new Map<string, KeptChat>();
 	const store: ChatCacheStore = {
 		keepMedia: ({ id }) => {
 			if (media.refused.has(id)) return Promise.reject(new Error("no"));
@@ -121,6 +135,15 @@ function memoryStore() {
 		removeMedia: (ids) => {
 			for (const id of ids) media.kept.delete(id);
 			return Promise.resolve();
+		},
+		kept: ({ id, media: wanted }) => {
+			const found = brought.get(id);
+			if (found === undefined) return Promise.resolve(null);
+			const ids = wanted ? found.media : [];
+			for (const one of ids) media.kept.add(one);
+			return Promise.resolve(
+				structuredClone({ chat: found.chat, media: ids }),
+			);
 		},
 		load: () =>
 			Promise.resolve({
@@ -146,7 +169,7 @@ function memoryStore() {
 			return Promise.resolve();
 		},
 	};
-	return { store, chats, media };
+	return { store, chats, media, brought };
 }
 
 const caches: ChatCacheState[] = [];
@@ -157,6 +180,8 @@ function open(
 		paused?: boolean;
 		visible?: () => boolean;
 		media?: () => boolean;
+		keepClosed?: (chat: CachedChat) => Promise<void>;
+		keepRestored?: (chat: CachedChat) => Promise<void>;
 	} = {},
 ) {
 	const cache = new ChatCacheState({
@@ -331,9 +356,9 @@ describe("later starts", () => {
 });
 
 describe("changes while the app runs", () => {
-	async function synced() {
+	async function synced(options: Parameters<typeof open>[1] = {}) {
 		const { store, chats } = memoryStore();
-		const cache = open(store);
+		const cache = open(store, options);
 		await cache.sync();
 		return { cache, chats };
 	}
@@ -372,6 +397,25 @@ describe("changes while the app runs", () => {
 		expect(idsOf(cache, "b")).toEqual(["b-3", "b-2", "b-1"]);
 		expect(cache.chat("c")).toBeUndefined();
 		await vi.waitFor(() => expect(chats.has("c")).toBe(false));
+	});
+
+	it("keeps a copy before Grindr takes a chat away, not of his own deletes", async () => {
+		const stored: boolean[] = [];
+		const keepClosed = vi.fn((chat: CachedChat) => {
+			stored.push(chats.has(chat.id));
+			return Promise.resolve();
+		});
+		const { cache, chats } = await synced({ keepClosed });
+		const takeAway = (...conversationIds: string[]) =>
+			wsHandlers.get("chat.v1.conversation.delete")!({
+				payload: { conversationIds },
+			});
+		markDeletedHere("b");
+		takeAway("b", "c", "unknown");
+		await vi.waitFor(() => expect(chats.has("c")).toBe(false));
+		expect(cache.chat("b")).toBeUndefined();
+		expect(keepClosed.mock.calls.map(([{ id }]) => id)).toEqual(["c"]);
+		expect(stored).toEqual([true]);
 	});
 });
 
@@ -611,5 +655,121 @@ describe("photos and videos", () => {
 		const unsent = cache.chat("b")?.messages.find(({ id }) => id === "b-2");
 		expect(unsent).toMatchObject({ text: null, unsent: true });
 		expect(unsent?.media).toBeUndefined();
+	});
+});
+
+describe("chats from a backup", () => {
+	/** Caches everything on one device and takes the chats to another. */
+	async function broughtFrom(options: { media: boolean }) {
+		const old = memoryStore();
+		await open(old.store, { media: () => options.media }).sync();
+		const here = memoryStore();
+		for (const [id, chat] of old.chats) {
+			const media = chat.messages.flatMap((one) =>
+				one.media ? [one.id] : [],
+			);
+			here.brought.set(id, { chat, media });
+		}
+		getConversationMessages.mockClear();
+		readProfile.mockClear();
+		return here;
+	}
+
+	it("fetches nothing that the backup has", async () => {
+		photos = new Set(["a-3"]);
+		const { store, media } = await broughtFrom({ media: true });
+		const cache = open(store, { media: () => true });
+		await cache.sync();
+		expect(cache.phase).toBe("done");
+		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+		expect(media.kept.has("a-3")).toBe(true);
+		expect(getConversationMessages).not.toHaveBeenCalled();
+		expect(readProfile).not.toHaveBeenCalled();
+	});
+
+	it("fetches only what came after it", async () => {
+		const { store } = await broughtFrom({ media: false });
+		server.get("a")!.count = 10;
+		const cache = open(store);
+		await cache.sync();
+		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+		expect(getConversationMessages).toHaveBeenCalledTimes(1);
+	});
+
+	it("goes on from it when this device had begun by itself", async () => {
+		const { store, brought } = await broughtFrom({ media: false });
+		const kept = new Map(brought);
+		brought.clear();
+		server.get("a")!.count = 20;
+		let pages = 0;
+		const cache = open(store, { visible: () => pages < 2 });
+		const answer = getConversationMessages.getMockImplementation()!;
+		getConversationMessages.mockImplementation((asked: unknown) => {
+			pages += 1;
+			return answer(asked) as unknown;
+		});
+		await cache.sync();
+		expect(cache.chat("a")?.complete).toBe(false);
+		pages = Number.NEGATIVE_INFINITY;
+		for (const [id, chat] of kept) brought.set(id, chat);
+		await cache.during(() => Promise.resolve());
+		await vi.waitFor(() => expect(cache.phase).toBe("done"));
+		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+	});
+
+	it("goes on with the chats a restore puts among its own", async () => {
+		const { store, chats } = memoryStore();
+		const kept: string[] = [];
+		const cache = open(store, {
+			keepRestored: ({ id }) => {
+				kept.push(id);
+				return Promise.resolve();
+			},
+		});
+		const from = memoryStore();
+		const other = open(from.store);
+		await other.sync();
+		getConversationMessages.mockClear();
+		await cache.during(() => {
+			for (const [id, chat] of from.chats)
+				chats.set(id, { ...structuredClone(chat), restored: true });
+			const gone = structuredClone(from.chats.get("a")!);
+			chats.set("gone", {
+				...{ ...gone, id: "gone", lastActivity: 1, restored: true },
+				messages: gone.messages.map((one) => ({ ...one, at: 1 })),
+			});
+			return Promise.resolve();
+		});
+		await vi.waitFor(() => expect(cache.phase).toBe("done"));
+		expect(idsOf(cache, "a")).toEqual(everyId("a"));
+		expect(cache.chat("a")?.restored).toBeUndefined();
+		expect(getConversationMessages).not.toHaveBeenCalled();
+		// Grindr does not list it, so a copy stays with those to read.
+		expect(kept).toEqual(["gone"]);
+		expect(cache.chat("gone")).toBeUndefined();
+	});
+
+	it("reads a chat again when its photos did not come along", async () => {
+		photos = new Set(["a-3"]);
+		const { store, media, brought } = await broughtFrom({ media: true });
+		brought.get("a")!.media = [];
+		const cache = open(store, { media: () => true });
+		await cache.sync();
+		expect(media.kept.has("a-3")).toBe(true);
+		expect(
+			getConversationMessages.mock.calls.every(
+				([{ conversationId }]) => conversationId === "a",
+			),
+		).toBe(true);
+	});
+
+	it("leaves the photos where only the words are cached", async () => {
+		photos = new Set(["a-3"]);
+		const { store, media } = await broughtFrom({ media: true });
+		const cache = open(store);
+		await cache.sync();
+		expect(media.kept.size).toBe(0);
+		expect(cache.chat("a")?.messages.some((one) => one.media)).toBe(false);
+		expect(getConversationMessages).not.toHaveBeenCalled();
 	});
 });

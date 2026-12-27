@@ -53,7 +53,7 @@
 			"month": "Last 30 days",
 			"year": "Last 12 months",
 			"clear": "Any date",
-			"show": "Show messages",
+			"show": "Show",
 			"day": "{{date}}",
 			"period": "{{from}} to {{to}}",
 			"since": "Since {{date}}",
@@ -124,6 +124,7 @@
 		"title": "Private App Settings",
 		"status": {
 			"met": "Met",
+			"prospective": "Prospective meet",
 			"dating": "Dating",
 			"notForMe": "I’m not interested",
 			"notIntoMe": "He’s not interested",
@@ -131,6 +132,7 @@
 		},
 		"statusHint": {
 			"met": "Favorite, plus meetings you log",
+			"prospective": "You want to meet him, not yet",
 			"dating": "Now or before, plus meetings",
 			"notForMe": "A reminder for when he texts again",
 			"notIntoMe": "No reply, said no, or ghosted you",
@@ -158,7 +160,7 @@
 			"kept_other": "All {{count}} meetings stay saved."
 		},
 		"history": {
-			"title": "Hookup Journal",
+			"title": "Meets Journal",
 			"onlyYou": "Only you see this",
 			"none": "No meetings yet",
 			"met_one": "Met {{count}} time",
@@ -167,7 +169,8 @@
 			"edit": "Edit meeting on {{date}}",
 			"showAll": "Show all {{total}} meetings",
 			"since": "Since {{date}}",
-			"last": "Last on {{date}}"
+			"last": "Last on {{date}}",
+			"onlyHi": "Only said hi so far"
 		},
 		"stars": {
 			"a11y": {
@@ -192,7 +195,7 @@
 		"meeting": {
 			"new": "Add Meeting",
 			"edit": "Edit Meeting",
-			"description": "Date, protection, rating, and what you did",
+			"description": "What it was, when, and where",
 			"stars": "How was it?",
 			"when": "When",
 			"where": "Where",
@@ -213,7 +216,7 @@
 			"change": "Change"
 		},
 		"intro": {
-			"title": "Keep a Hookup Journal",
+			"title": "Keep a Meets Journal",
 			"description": "Statuses, ratings, and meetings for the people you know from Grindr. Everything is encrypted, stays on this device, and only opens with Face ID.",
 			"start": "Turn on"
 		},
@@ -236,16 +239,16 @@
 			"saved": "I saved it"
 		},
 		"settings": {
-			"on": "Hookup Journal",
-			"onDescription": "Turn off to hide everything now",
+			"on": "Meets Journal",
+			"onDescription": "Turn off to hide everything until you turn it on again",
 			"show": "Show",
 			"profiles": "Journal on profiles",
 			"grid": "Status icons in the grid",
 			"chats": "Status in inbox and chats",
 			"privacy": "Privacy",
-			"autoHide": "Hides by itself when you close the app from the app switcher.",
+			"autoHide": "Stays on until you turn it off or shake the phone. Face ID asks when the app starts. To turn it on again, hold your profile photo in the app.",
 			"confirm": "Ask when I come back",
-			"confirmDescription": "Face ID each time you return to the app. If it fails, the journal is hidden.",
+			"confirmDescription": "Face ID each time you return to the app. If it fails, the journal is hidden until the app starts again.",
 			"shake": "Shake to hide",
 			"cover": "Black screen in the app switcher",
 			"newFace": "Lock after a new face is added",
@@ -267,9 +270,13 @@
 			"counts": "{{meetings}} meetings, {{people}} people",
 			"erase": "Delete the whole journal",
 			"eraseDialog": {
-				"title": "Delete the whole Hookup Journal?",
+				"title": "Delete the whole Meets Journal?",
 				"description": "Every status, rating, and meeting on this device is deleted. This can’t be undone."
-			}
+			},
+			"dateTags": "What we did on dates",
+			"hiPlaces": "Places for “Said hi”",
+			"kinks": "My kinks",
+			"tastes": "Tags for “My notes”"
 		},
 		"cover": {
 			"title": "Locked",
@@ -300,7 +307,7 @@
 			"others_other": "with {{count}} more people"
 		},
 		"people": {
-			"link": "Hookup Journal",
+			"link": "Meets Journal",
 			"linkDescription": "People, ratings, and calendar",
 			"title": "People I Met",
 			"search": "Search names, notes, and tags",
@@ -313,7 +320,12 @@
 			"last": "Last met {{date}}",
 			"meetings_one": "{{count}} meeting",
 			"meetings_other": "{{count}} meetings",
-			"notOnGrindr": "Not on Grindr",
+			"linked": "On Grindr",
+			"linkedAs": "On Grindr as {{name}}",
+			"gone": "Profile is gone from Grindr",
+			"goneThem": "He blocked you",
+			"goneUs": "You blocked him",
+			"notLinked": "No profile linked",
 			"archive": "Archive",
 			"showArchive": "Archive, {{total}}",
 			"leaveArchive": "Leave the archive"
@@ -323,7 +335,16 @@
 			"phone": "Phone",
 			"address": "Address",
 			"note": "Private note",
-			"openProfile": "Open Grindr profile",
+			"profile": {
+				"title": "His Grindr profile",
+				"open": "Open profile",
+				"chat": "Chat",
+				"saved": "Saved profile",
+				"savedChat": "Saved chat",
+				"kept": "What was saved of him on this device is still here.",
+				"noneNote": "Choose someone from your chats or from Browse, or let the app look for people you chatted with that day.",
+				"link": "Link a profile"
+			},
 			"added": "Added {{date}}",
 			"saved": "Saved",
 			"archive": "Move to archive",
@@ -356,13 +377,17 @@
 		},
 		"filter": {
 			"title": "Journal",
-			"hookups": "Hookups",
-			"hookedUp": "Have hooked up",
 			"status": "Status",
 			"note": "Grindr can’t filter by these, so the app checks the people it has loaded.",
 			"shown": "{{shown}} of {{checked}} loaded people",
 			"more": "Check more people",
-			"clear": "Clear filter"
+			"clear": "Clear filter",
+			"inJournal": "In my journal",
+			"hint": {
+				"met": "Also everyone you logged a meeting with",
+				"favorite": "Those without any of the others",
+				"inJournal": "Everyone you have a note, status, or meeting of"
+			}
 		},
 		"album": {
 			"title": "Private album",
@@ -422,6 +447,89 @@
 			"new": "New photo",
 			"use": "Use photo {{number}}",
 			"useGrindr": "Use his Grindr photo"
+		},
+		"type": {
+			"title": "What was it?",
+			"hookup": "Hookup",
+			"date": "Date",
+			"hi": "Said hi",
+			"hookups": "Hookups",
+			"dates": "Dates",
+			"his": "Said hi",
+			"did": "What we did",
+			"own": "Add your own",
+			"add": "Add",
+			"list": "All meetings, {{total}}",
+			"dateNote": "Protection and sexual details are only for hookups. Change it to Hookup if it became one.",
+			"hiNote": "He does not count as met.",
+			"loss": {
+				"title": "Delete the hookup details?",
+				"description": "Protection and what you did belong to a hookup. They are deleted when you save this as something else.",
+				"confirm": "Delete and save"
+			}
+		},
+		"relation": {
+			"title": "He is my",
+			"partner": "Partner",
+			"ex": "Ex",
+			"friend": "Friend",
+			"acquaintance": "Acquaintance",
+			"log": "Log a meeting",
+			"logHint": "Hookup, date, or just a hi"
+		},
+		"taste": {
+			"title": "My notes",
+			"likes": "Likes",
+			"dislikes": "Doesn’t like",
+			"mine": "Your kink too",
+			"shared": "Likes {{liked}} of your {{total}} kinks",
+			"add": "Note what he’s into",
+			"change": "Add or change",
+			"question": "What is {{name}} into?",
+			"questionUnnamed": "What is he into?",
+			"own": "Your own tag",
+			"note": "Yellow is what he likes, red is what he doesn’t. Tap again to clear it. A star marks your own kinks, which you choose in Private App Settings.",
+			"a11y": {
+				"likes": "Likes {{tag}}",
+				"dislikes": "Doesn’t like {{tag}}"
+			},
+			"myKinks": "Likes at least one of my kinks",
+			"noKinks": "Choose your kinks in Private App Settings first",
+			"taps": "One tap: he likes it. Two taps: he doesn’t. Everything you choose here has to fit.",
+			"kinksNote": "Tap what you are into. It gets a star on every profile, and you can filter by it."
+		},
+		"ownMedia": {
+			"title": "Their photos and videos",
+			"unlock_one": "Show {{count}} from the vault",
+			"unlock_other": "Show {{count}} from the vault",
+			"from": {
+				"journal": "Journal",
+				"vault": "Vault"
+			},
+			"a11y": {
+				"photo": "Their photo {{number}}",
+				"video": "Their video {{number}}"
+			}
+		},
+		"who": {
+			"title": "Who was it?",
+			"filter": "Without a profile",
+			"meeting": "Your meeting on {{date}} at {{time}}",
+			"meetings_one": "{{count}} meeting without a profile",
+			"meetings_other": "{{count}} meetings without a profile",
+			"found_one": "You chatted with {{count}} person that day, and both of you wrote.",
+			"found_other": "You chatted with {{count}} people that day, and both of you wrote. The closest to the time of the meeting comes first.",
+			"nobody": "No chat that day in which both of you wrote.",
+			"nobodyAround": "No chat in those three days in which both of you wrote.",
+			"stillLoading": "Your older chats are still being saved, so someone may be missing.",
+			"messages_one": "{{count}} message",
+			"messages_other": "{{count}} messages",
+			"onMeetings": "{{some}} of {{total}} meetings",
+			"otherAccount": "other account",
+			"inJournal": "already in your journal",
+			"around": "Also the day before and after",
+			"onlyThatDay": "Only that day",
+			"none": "None of them"
 		}
 	},
 	"archive": {
@@ -434,7 +542,7 @@
 			"title": "Data Backup",
 			"description": "Keep an extra copy that can be restored if needed. It is encrypted: only your recovery code or a device of yours opens it. Restoring adds what is missing and keeps the newer of two versions.",
 			"create": "Create backup",
-			"created": "Backup created",
+			"created": "Backup created, inside this app",
 			"media": "Include private photos and videos",
 			"import": "Import a file",
 			"showQr": "Show QR code",
@@ -449,14 +557,18 @@
 			"actions": "Backup of {{date}}, options",
 			"exported": "Copy saved",
 			"importHint": "Backups and favorites of Open Grind. You can also share such a file from another app and choose Open Grind.",
-			"importHookbook": "The backup file of your old journal app works too."
+			"importHookbook": "The backup file of your old journal app works too.",
+			"where": "These are only inside this app. If you delete the app, they are gone too. “Save a copy” puts one in iCloud Drive or another place in Files."
 		},
 		"restore": {
 			"title": "Restore this backup?",
 			"description": "From {{date}}. What it holds is added to this device. Nothing newer is replaced.",
 			"code": "Recovery code",
 			"codeNeeded": "This backup comes from a device with another recovery code. Type that code, or scan its QR code on the other device.",
-			"done": "Backup restored"
+			"done": "Backup restored",
+			"brought": "{{chats}} chats and {{files}} of their photos, videos, and profile photos are on this device. Those of your accounts on this device are with your chats, the others are in “Chats from Other Accounts”.",
+			"missing_one": "{{count}} part of the backup could not be read. The rest is restored. Keep the original.",
+			"missing_other": "{{count}} parts of the backup could not be read. The rest is restored. Keep the original."
 		},
 		"deleteDialog": {
 			"title": "Delete this backup?",
@@ -486,14 +598,38 @@
 			"notYet": "Not synced yet",
 			"folder": "Folder “{{folder}}”, encrypted",
 			"media": "Private photos and videos",
-			"whileShown": "The Hookup Journal syncs while it is open. App settings always sync.",
+			"whileShown": "The Meets Journal syncs while it is open. App settings always sync.",
 			"now": "Sync now",
+			"period": {
+				"title": "How often",
+				"change": "After each change",
+				"quarter": "Every 15 minutes",
+				"hour": "Every hour",
+				"sixHours": "Every 6 hours",
+				"day": "Once a day",
+				"byHand": "Only by hand",
+				"note": "Only while the app is open, or allowed to run in the background. When it was closed for longer, it syncs when you open it."
+			},
 			"addDevice": "Add another device",
 			"addDescription": "On the other device, open Backup and Sync, choose the same folder, and scan this code.",
 			"qr": "QR code with your recovery code",
 			"qrWarning": "Do not let anyone photograph this code, it opens your data. It closes after 2 minutes.",
 			"change": "Change folder",
-			"stop": "Stop syncing"
+			"stop": "Stop syncing",
+			"otherName": "iOS doesn’t let this app keep a folder, because it was signed with a certificate for another name: {{name}}. Automatic sync needs a certificate for the name of this app.",
+			"byHand": "You can still save an encrypted copy yourself. Choose iCloud Drive in the window that opens. To bring it to another device, use “Import a file” there.",
+			"saveCopy": "Save a copy in iCloud Drive"
+		},
+		"parts": {
+			"title": "What goes into the backup",
+			"settings": "Settings, moods, cities, places, and saved messages",
+			"numbers": "Names, details, phone numbers, and accounts",
+			"chats": "Chats",
+			"chatMedia": "Photos and videos in chats",
+			"oldChats": "Chats from other accounts",
+			"vault": "Photo Vault",
+			"profiles": "Saved profiles",
+			"create": "Create backup, {{size}}"
 		}
 	},
 	"favorites": {
@@ -548,8 +684,8 @@
 		"onlyAdds": "Only adds people. Your current favorites stay."
 	},
 	"hookbook": {
-		"title": "Import into Hookup Journal",
-		"locked": "The import goes into your Hookup Journal, so it has to be open.",
+		"title": "Import into Meets Journal",
+		"locked": "The import goes into your Meets Journal, so it has to be open.",
 		"open": "Continue with Face ID",
 		"read": "Reading the file…",
 		"found": "{{meetings}} meetings and {{people}} people found, with {{media}} photos and videos.",
@@ -584,7 +720,7 @@
 		"about": {
 			"keychain": "Sign-ins are kept in the Keychain of this device. No password is stored.",
 			"separate": "Each account has its own chats, chat cache, and moods. Your color and filters are the same for all.",
-			"history": "Your Hookup Journal is the same for all accounts.",
+			"history": "Your Meets Journal is the same for all accounts.",
 			"push": "Notifications arrive only for the account in use."
 		},
 		"confirm": "Ask for Face ID before switching",
@@ -723,7 +859,12 @@
 		"stopped": "{{name}} can no longer open the album",
 		"stoppedUnnamed": "He can no longer open the album",
 		"notShared": "No longer shared",
-		"stopFailed": "Couldn’t stop sharing the album"
+		"stopFailed": "Couldn’t stop sharing the album",
+		"left": "You no longer have access to this album",
+		"notLeft": "Grindr accepted it, but still lets you open the album. Try again in a minute.",
+		"refused": "Grindr did not remove your access",
+		"leaving": "Removing your access…",
+		"given": "You removed your access"
 	},
 	"vault": {
 		"title": "Photo Vault",
@@ -782,15 +923,18 @@
 			"limited": "This was sent with a limit, so it can’t be saved",
 			"unknown": "Grindr doesn’t say how long this album is shared, so it can’t be saved",
 			"view": "View in vault",
+			"addNew": "Add new ones to vault",
+			"updated_one": "{{count}} new one of this album is in the vault now",
+			"updated_other": "{{count}} new ones of this album are in the vault now",
 			"remove": "Remove from vault",
 			"removed": "Removed from the vault",
 			"kept": "In your vault",
-			"removeAlbum": "Remove album",
+			"removeAlbum": "Remove my access",
 			"once": "Grindr says this album was shared to be seen once, so it can’t be saved",
 			"tenMinutes": "Grindr says this album was shared for 10 minutes, so it can’t be saved",
 			"oneHour": "Grindr says this album was shared for 60 minutes, so it can’t be saved",
 			"oneDay": "Grindr says this album was shared for 24 hours, so it can’t be saved",
-			"endDate": "Grindr sent an end date for this album, so it can’t be saved"
+			"endDate": "Grindr says this album was shared {{shared}} and ends {{until}}, so it can’t be saved"
 		},
 		"saved_one": "{{count}} saved to the vault",
 		"saved_other": "{{count}} saved to the vault",
@@ -830,7 +974,81 @@
 		},
 		"photosSavedCount_one": "{{count}} saved to Photos",
 		"photosSavedCount_other": "{{count}} saved to Photos",
-		"chatPhotos": "Photos I sent"
+		"chatPhotos": "Photos I sent",
+		"profile": "Profile",
+		"profileOf": "Open the profile of {{name}}",
+		"openProfile": "Open the profile",
+		"importAll": {
+			"title": "Import everything",
+			"about": "All photos, videos, and albums from your chats and the cache",
+			"counting": "Counting and measuring",
+			"countingAt": "{{at}} of {{total}}, nothing is saved yet",
+			"ask": "Import everything?",
+			"nothing": "Everything is in the vault already",
+			"nothingNote": "Nothing new was found in your chats and the cache.",
+			"size": "Size",
+			"sizeAbout": "About {{size}}",
+			"inAll_one": "{{count}} file in all, with those in the albums",
+			"inAll_other": "{{count}} files in all, with those in the albums",
+			"here": "Already on this device",
+			"toLoad": "To load from Grindr",
+			"free": "Free on this device",
+			"noRoom": "This may not fit. Free some space first, or choose single chats with Save from chats.",
+			"limited_one": "{{count}} sent with a limit is left out",
+			"limited_other": "{{count}} sent with a limit are left out",
+			"unread_one": "{{count}} chat could not be read",
+			"unread_other": "{{count}} chats could not be read",
+			"note": "Grindr does not say sizes, so what still has to load is an estimate. What is in the vault already is not counted.",
+			"cacheOff": "Chat Cache is off, so photos from the chats of this account are missing here.",
+			"start": "Import",
+			"notNow": "Not now",
+			"close": "Close",
+			"saving": "Importing {{done}} of {{total}}",
+			"savedSize": "{{size}} of about {{total}}",
+			"stop": "Stop",
+			"ready": "Counting is done. Open the vault to see the size.",
+			"open": "Open"
+		},
+		"fromChats": {
+			"title": "Save from chats",
+			"titleOne": "Save from this chat",
+			"titleOf": "Save from {{name}}",
+			"about": "Photos, videos and albums they sent",
+			"allChats_one": "The only chat with photos",
+			"allChats_other": "All {{count}} chats",
+			"change": "Choose",
+			"choose": "Choose chats",
+			"selectAll": "Select all",
+			"selectNone": "Select none",
+			"use_one": "Use this chat",
+			"use_other": "Use these {{count}} chats",
+			"kind": {
+				"photos": "Photos they sent",
+				"videos": "Videos they sent",
+				"albums": "Albums they sent",
+				"all": "All"
+			},
+			"note": "What is already in the vault is skipped. Anything sent to be seen once or for a limited time is never saved.",
+			"noteOld": "From your other accounts, it saves the photos and videos that are on this device. Their albums can only be saved while you are signed in to that account.",
+			"saving": "Saving from chats",
+			"running": "Chat {{at}} of {{total}}, {{saved}} saved",
+			"stop": "Stop",
+			"done": "Saved to the vault",
+			"stopped": "Stopped",
+			"nothing": "Nothing new to save",
+			"close": "Done",
+			"result": {
+				"photos": "Photos",
+				"videos": "Videos",
+				"albums": "Albums",
+				"limited": "Skipped, sent once or with a limit",
+				"failed": "Could not be saved",
+				"unread": "Chats that could not be read"
+			},
+			"someChats": "{{chosen}} of {{total}} chats",
+			"chosen": "{{chosen}} of {{total}} chosen",
+			"noChats": "No chats with photos in the Chat Cache yet"
+		}
 	},
 	"keepAlive": {
 		"title": "Background",
@@ -913,7 +1131,8 @@
 		"hide": "Hide",
 		"more": "Show more",
 		"profile": "Saved profile",
-		"profileFrom": "As it was on {{date}}. This is a copy on this device, so he does not see that you look at it."
+		"profileFrom": "As it was on {{date}}. This is a copy on this device, so he does not see that you look at it.",
+		"one": "Saved Chat"
 	},
 	"textsFilter": {
 		"title": "Chats",
@@ -1035,11 +1254,280 @@
 	},
 	"distance": {
 		"hidden": "Also show hidden distances",
-		"hiddenNote": "People who don’t show how far they are",
+		"hiddenNote": "Only as far as their place in the list fits. Grindr doesn’t say exactly.",
 		"everyone": "That is everyone within {{distance}}",
 		"nobody": "Nobody within {{distance}}",
 		"further": "Show up to {{distance}}",
 		"noLimit": "No limit",
-		"saveFailed": "Couldn’t set the distance"
+		"saveFailed": "Couldn’t set the distance",
+		"max": "Max distance"
+	},
+	"phones": {
+		"title": "Phone Numbers",
+		"row": "Find them in your chats",
+		"add": "Add phone number",
+		"of": "Phone number of {{name}}",
+		"one": "Phone number",
+		"field": "Number, only you see it",
+		"fromChat": "From your chat",
+		"contacts": "Choose from Contacts",
+		"contactFailed": "Couldn’t read a number from this contact",
+		"findInChat": "Find in our chat",
+		"save": "Save",
+		"saveFailed": "Couldn’t save the number",
+		"saved": "{{number}} is saved",
+		"removed": "Number removed",
+		"undo": "Undo",
+		"back": "Back",
+		"whichCode": "Which country code?",
+		"noCode": "{{number}} has no international code.",
+		"code": "Country code",
+		"withoutCode": "Save without a code",
+		"sentInChat": "He sent this number in your chat",
+		"dismiss": "Don’t save this number",
+		"call": "Call",
+		"message": "Message",
+		"copy": "Copy",
+		"copied": "Number copied",
+		"copyFailed": "Couldn’t copy the number",
+		"change": "Change number",
+		"remove": "Remove number",
+		"private": "Kept encrypted on this device, never sent to Grindr",
+		"needsCode": "WhatsApp needs the country code. Change the number to add it.",
+		"found_one": "{{count}} number found",
+		"found_other": "{{count}} numbers found",
+		"foundNote": "In {{chats}} saved chats. Only numbers that the other person sent.",
+		"notComplete": " The Chat Cache is not finished yet, so there may be more later.",
+		"unsure": "Not sure this is a phone number",
+		"replaces": "Replaces {{number}}",
+		"saveCount_one": "Save {{count}} number",
+		"saveCount_other": "Save {{count}} numbers",
+		"savedCount_one": "{{count}} number saved",
+		"savedCount_other": "{{count}} numbers saved",
+		"whichCodes": "Which country codes?",
+		"codesNote_one": "{{count}} number has no international code. Write it here.",
+		"codesNote_other": "{{count}} numbers have no international code. Write them here.",
+		"forAll": "For all:",
+		"codeOf": "Country code for {{name}}",
+		"saveWithout_one": "Save, {{count}} without a code",
+		"saveWithout_other": "Save, {{count}} without a code"
+	},
+	"sharedAlbums": {
+		"title": "Shared albums",
+		"of": "Albums from {{name}}",
+		"open_one": "{{count}} shared album",
+		"open_other": "{{count}} shared albums",
+		"album": "Shared album {{number}}",
+		"close": "Close",
+		"none": "He shares no album with you any more."
+	},
+	"socials": {
+		"add": "Add account",
+		"change": "Change account",
+		"remove": "Remove account",
+		"where": "Where",
+		"other": "Other",
+		"field": "Name or link, only you see it",
+		"saveFailed": "Couldn’t save the account",
+		"saved": "{{network}} is saved",
+		"removed": "{{network}} removed",
+		"open": "Open {{network}}",
+		"openLink": "Open link",
+		"copied": "Copied",
+		"copyFailed": "Couldn’t copy it",
+		"sentInChat": "He sent this in your chat",
+		"dismiss": "Don’t save this account"
+	},
+	"savedProfiles": {
+		"title": "Saved Profiles",
+		"settings": "Saved Profiles Settings",
+		"menu": "From Browse, also when they are gone",
+		"search": "Search by name",
+		"kinds": {
+			"all": "All",
+			"gone": "Not on Grindr now",
+			"blocked": "I blocked"
+		},
+		"count_one": "{{count}} profile",
+		"count_other": "{{count}} profiles",
+		"goneNote": "Grindr did not show these when you last opened them.",
+		"row": "Last seen {{date}}",
+		"rowUs": "You blocked him, last seen {{date}}",
+		"rowThem": "Blocked you, last seen {{date}}",
+		"photo": "Photo {{number}}",
+		"savedOn": "Saved on {{date}}",
+		"byUs": "You blocked him. This is how you last saw him.",
+		"byThem": "He blocked you. You can read this, not write to him.",
+		"byNobody": "Grindr no longer shows this profile. You can read it, not write to him.",
+		"fromDevice": "From your phone, not checked yet",
+		"checking": "From your phone, checking for changes",
+		"notChecked": "From your phone, Grindr did not answer",
+		"save": "Save profiles from Browse",
+		"keepFor": "Keep for",
+		"days30": "30 days",
+		"days90": "90 days",
+		"year": "1 year",
+		"always": "Always",
+		"keepNote": "Counted from when you last saw him. Favorites and people you chatted with stay.",
+		"notSaved": "Not saved",
+		"notSavedNote": "Where he was, how far away, when he was online, and his health details.",
+		"clear": "Delete all saved profiles",
+		"clearTitle": "Delete all saved profiles?",
+		"clearNote": "Profiles that Grindr no longer shows can not come back. Phone numbers, accounts, cities and your chats stay.",
+		"cleared": "Saved profiles deleted",
+		"failed": "That did not work",
+		"heldSize": "{{size}}, encrypted"
+	},
+	"commands": {
+		"title": "Command window",
+		"description": "The button at the end of the filter bar in Browse"
+	},
+	"cityForAll": {
+		"title": "Set city for everyone here",
+		"count_one": "{{count}} person within 10 km has none",
+		"count_other": "{{count}} people within 10 km have none",
+		"nearest": "Nearest to where you are now",
+		"search": "Search another city",
+		"people_one": "{{count}} person gets the city",
+		"people_other": "{{count}} people get the city",
+		"get_one": "{{count}} person gets {{city}}",
+		"get_other": "{{count}} people get {{city}}",
+		"who": "Everyone loaded in Browse, up to 10 km away.",
+		"left": "Left out: {{having}} who have a city already, {{further}} further away, {{unknown}} whose distance is not known.",
+		"apply_one": "Set for {{count}} person",
+		"apply_other": "Set for {{count}} people",
+		"done_one": "{{city}} is set for {{count}} person",
+		"done_other": "{{city}} is set for {{count}} people"
+	},
+	"blockedChats": {
+		"us": "I blocked",
+		"them": "Blocked me",
+		"note": "Saved copies to read. You can’t write to them.",
+		"checking": "Checking with Grindr…",
+		"noneUs": "No saved chats with people you blocked",
+		"noneThem": "No saved chats with people who blocked you",
+		"readOnly": "You can only read this chat, it is a saved copy."
+	},
+	"albumFeed": {
+		"pages": "Chats or albums",
+		"chats": "Chats",
+		"albums": "Albums",
+		"new": "{{number}} new",
+		"newOnes": "New",
+		"all": "All albums",
+		"filters": "Album filters",
+		"filter": {
+			"onlyNew": "New",
+			"isFavorite": "Favorites",
+			"isOnline": "Online",
+			"onlyVideo": "Video"
+		},
+		"none": "Nobody shares an album with you right now",
+		"noneFiltered": "No album fits this filter",
+		"open": "Open the album of {{name}}",
+		"profile": "Open the profile of {{name}}",
+		"locked": "Grindr doesn’t open this one",
+		"select": "Select",
+		"selectAll": "Select all",
+		"selectOne": "Select the album of {{name}}",
+		"remove": "Remove",
+		"stopSelecting": "Stop selecting",
+		"selected_one": "{{count}} selected",
+		"selected_other": "{{count}} selected",
+		"removeDialog": {
+			"title_one": "Remove your access to {{count}} album?",
+			"title_other": "Remove your access to {{count}} albums?",
+			"description": "You can no longer open them, unless they are shared with you again. The messages in your chats stay.",
+			"action": "Remove my access"
+		},
+		"removing": "Removing your access: {{done}} of {{total}}",
+		"removed_one": "You no longer have access to {{count}} album",
+		"removed_other": "You no longer have access to {{count}} albums",
+		"notRemoved_one": "{{count}} album could not be removed",
+		"notRemoved_other": "{{count}} albums could not be removed"
+	},
+	"keptChat": {
+		"subtitle": "Saved on your phone, to read only",
+		"read": "Read your chat",
+		"gone": {
+			"us": "You blocked him, saved on {{date}}",
+			"them": "He blocked you, saved on {{date}}",
+			"nobody": "No longer on Grindr for you, saved on {{date}}"
+		}
+	},
+	"names": {
+		"title": "Names from Favorites",
+		"row": "Find them in your favorite notes",
+		"add": "Add name",
+		"of": "Name of {{name}}",
+		"one": "Name",
+		"field": "Name, only you see it",
+		"yourNote": "Your favorite note",
+		"inChat": "He wrote “{{name}}” in your chat",
+		"likely": "Could be his name",
+		"words": "Other words in the note",
+		"fromNote": "From your favorite note",
+		"fromChat": "He wrote it in your chat",
+		"dismiss": "Don’t save this name",
+		"saveFailed": "Couldn’t save the name",
+		"saved": "{{name}} is saved",
+		"removed": "Name removed",
+		"change": "Change name",
+		"copy": "Copy name",
+		"remove": "Remove name",
+		"onGrindr": "{{name}} on Grindr",
+		"found_one": "{{count}} name found",
+		"found_other": "{{count}} names found",
+		"foundNote": "In {{notes}} favorite notes. Tap a name to choose another word or to write it yourself.",
+		"unsure": "Not sure this is his name",
+		"saveCount_one": "Save {{count}} name",
+		"saveCount_other": "Save {{count}} names",
+		"savedCount_one": "{{count}} name saved",
+		"savedCount_other": "{{count}} names saved",
+		"a11y": {
+			"change": "Change {{name}}",
+			"save": "Save {{name}}",
+			"edit": "Change his name"
+		}
+	},
+	"details": {
+		"title": "His details",
+		"of": "Details of {{name}}",
+		"add": "Add details",
+		"edit": "Edit details",
+		"tribes": "Tribes",
+		"tribesInto": "Tribes he’s into",
+		"note": "Yellow is what you added. Only you see it, encrypted on this device.",
+		"onGrindr": "On Grindr: {{value}}",
+		"notOnGrindr": "He doesn’t say it on Grindr",
+		"remove": "Remove what I added",
+		"saveFailed": "Couldn’t save it",
+		"fromChat": "Add to his profile",
+		"noProfile": "Grindr doesn’t show his profile",
+		"picture": {
+			"one": "Profile picture",
+			"of": "Picture of {{name}}",
+			"fromGrindr": "From Grindr",
+			"yourChoice": "Your choice",
+			"yours": "Your picture",
+			"onGrindr": "On Grindr",
+			"vault": "From your vault",
+			"noVault": "Nothing of him is in the vault",
+			"chat": "From the chat",
+			"noChat": "He sent no photo that can be used",
+			"chatFailed": "Couldn’t load his photos from the chat",
+			"older": "Look further back",
+			"photo": "Photo {{number}}",
+			"next": "Next",
+			"move": "Move and zoom",
+			"moveHint": "Drag the photo, and pinch to zoom.",
+			"zoom": "Zoom",
+			"note": "A copy of this one picture shows wherever he does, also while the vault is locked. The vault itself stays locked.",
+			"use": "Use this picture",
+			"keptNote": "Encrypted on this device, in your backup, never sent to Grindr",
+			"another": "Choose another",
+			"remove": "Remove, show the one from Grindr",
+			"openFailed": "Couldn’t open this photo"
+		}
 	}
 }

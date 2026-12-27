@@ -15,6 +15,8 @@
 		offerEntitlementBypass,
 		reportRefusedDespiteBypass,
 	} from "#lib/entitlements/bypass.svelte.ts";
+	import { detailsFromChat } from "#lib/details/open-details.svelte.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
@@ -25,10 +27,13 @@
 	} from "../conversation-state.svelte";
 	import { AlbumShareActions } from "../message-composer/attachments/albums/album-share-actions.svelte";
 	import { processMessages } from "../messages";
+	import { sharedWithUs } from "#lib/chat/shared-with-us.svelte.ts";
 	import { vaultKnown } from "#lib/vault/known.svelte.ts";
+	import { thisChat } from "#lib/vault/this-chat.svelte.ts";
 	import { savingOf } from "#lib/vault/saving.ts";
 	import type { AlbumExpirationType } from "#lib/model/messaging/albums.ts";
-	import { albumAccessOf } from "./album-access";
+	import { removeOurAccess } from "#lib/albums/leave-album.ts";
+	import { albumAccessOf, receivedAlbumOf } from "./album-access";
 	import { setMediaRenewal } from "./message/media-renewal";
 	import Message from "./message/Message.svelte";
 
@@ -171,6 +176,23 @@
 		);
 	}
 
+	/** Takes away our access. The message stays where it is. */
+	async function leave(album: { albumId: number; ownerProfileId: number }) {
+		const { ourProfileId } = conversationState;
+		const id = "leave-album";
+		toast.loading(t("added.albumAccess.leaving"), { id });
+		try {
+			const gone = await removeOurAccess({ ...album, ourProfileId });
+			toast.dismiss(id);
+			if (gone) toast.success(t("added.albumAccess.left"));
+			else toast.warning(t("added.albumAccess.notLeft"));
+		} catch (error) {
+			console.error(error);
+			toast.dismiss(id);
+			showErrorToast({ label: t("added.albumAccess.refused"), error });
+		}
+	}
+
 	async function deleteForMe({
 		message,
 		fromKeyboard,
@@ -203,6 +225,7 @@
 	{#each chronological as message (message.messageId)}
 		{@const isOut = message.senderId === conversationState.ourProfileId}
 		{@const delivered = message.status === "sent"}
+		{@const live = conversationState.kept === null}
 		{@const layout = layoutByMessageId.get(message.messageId)}
 		{@const indexInStack = layout?.indexInStack ?? 0}
 		{@const stackLength = layout?.stackLength ?? 1}
@@ -212,24 +235,37 @@
 			message.messageId === conversationState.messages[0]?.messageId
 				? conversationState.lastReadTimestamp === message.timestamp
 				: null}
-		{@const album = delivered
-			? albumAccessOf({
-					message,
-					ourProfileId: conversationState.ourProfileId,
-					peerProfileId: conversationState.profile?.profileId ?? null,
-				})
-			: null}
-		{@const saving = delivered
-			? savingOf({
-					message,
-					peer: conversationState.profile,
-					ourProfileId: conversationState.ourProfileId,
-				})
-			: null}
+		{@const album =
+			delivered && live
+				? albumAccessOf({
+						message,
+						ourProfileId: conversationState.ourProfileId,
+						peerProfileId:
+							conversationState.profile?.profileId ?? null,
+					})
+				: null}
+		{@const received =
+			delivered && live
+				? receivedAlbumOf({
+						message,
+						ourProfileId: conversationState.ourProfileId,
+					})
+				: null}
+		{@const saving =
+			delivered && live
+				? savingOf({
+						message,
+						peer: conversationState.profile,
+						ourProfileId: conversationState.ourProfileId,
+					})
+				: null}
 		<Message
 			{message}
 			found={message.messageId === foundMessageId}
-			senderName={conversationState.profile?.name ?? null}
+			senderName={nameFor(
+				conversationState.profile?.profileId,
+				conversationState.profile?.name,
+			)}
 			rovingItem={roving.item(message.messageId)}
 			{isOut}
 			{indexInStack}
@@ -244,19 +280,20 @@
 						conversationState.reportRead(message);
 					}
 				: undefined}
-			onDelete={message.status === "pending"
+			onDelete={message.status === "pending" || !live
 				? undefined
 				: ({ fromKeyboard }) => deleteForMe({ message, fromKeyboard })}
-			onReply={delivered && !message.unsent
+			onReply={delivered && live && !message.unsent
 				? () => conversationState.setReplyTo(message)
 				: undefined}
-			onReport={!isOut && conversationState.profile
+			onReport={!isOut && live && conversationState.profile
 				? () => {
 						reportProfileId =
 							conversationState.profile?.profileId ?? null;
 						reportOpen = reportProfileId !== null;
 					}
 				: undefined}
+			canReact={live}
 			onReact={async (reactionType: number) => {
 				try {
 					await conversationState.reactTo({
@@ -271,7 +308,7 @@
 					});
 				}
 			}}
-			onUnsend={isOut && delivered && !message.unsent
+			onUnsend={isOut && live && delivered && !message.unsent
 				? () => void requestUnsend(message.messageId)
 				: undefined}
 			onStopSharing={album?.shared
@@ -280,6 +317,18 @@
 							albumId: album.albumId,
 							shared: false,
 						})
+				: undefined}
+			onSaveAll={saving && !isOut
+				? () => (thisChat.asking = true)
+				: undefined}
+			onAddDetails={isOut || message.unsent
+				? undefined
+				: (text) => {
+						detailsFromChat.quote = text;
+						detailsFromChat.open = true;
+					}}
+			onLeaveAlbum={received && !sharedWithUs.hasLeft(received.albumId)
+				? () => void leave(received)
 				: undefined}
 			onShareAgain={album && !album.shared
 				? () =>

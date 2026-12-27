@@ -7,21 +7,33 @@
 
 	import MultilineField from "#lib/components/fields/MultilineField.svelte";
 	import TextField from "#lib/components/fields/TextField.svelte";
+	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import BodyDetails from "#lib/components/private-history/BodyDetails.svelte";
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
 	import PrivateAlbum from "#lib/components/private-history/PrivateAlbum.svelte";
 	import Stars from "#lib/components/private-history/Stars.svelte";
+	import TastesSection from "#lib/components/private-history/TastesSection.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { statusNames } from "#lib/private-history/describe.ts";
-	import { averageStars, type Meeting } from "#lib/private-history/model.ts";
+	import {
+		relationNames,
+		statusNames,
+	} from "#lib/private-history/describe.ts";
+	import {
+		averageStars,
+		type Meeting,
+		relations,
+	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
+	import LinkedProfile from "./LinkedProfile.svelte";
 	import LinkProfile from "./LinkProfile.svelte";
+	import WhoWasIt from "./WhoWasIt.svelte";
+	import PersonPhone from "./PersonPhone.svelte";
 	import PersonPicture from "./PersonPicture.svelte";
 
 	const MAX_NAME = 100;
@@ -123,19 +135,23 @@
 			</div>
 		</div>
 		{#if person.profileId === null}
-			<LinkProfile {personId} />
-		{:else}
-			<Button
-				variant="secondary"
-				size="lg"
-				class="justify-between"
-				href={resolve("/(protected)/(navbar)/profile/[profileId]", {
-					profileId: String(person.profileId),
-				})}
+			<section
+				data-slot="no-linked-profile"
+				class="flex flex-col gap-3 rounded-3xl border border-dashed border-muted-foreground/50 p-4"
 			>
-				{t("added.private.person.openProfile")}
-				<CaretRightIcon />
-			</Button>
+				<h3 class="font-semibold">
+					{t("added.private.people.notLinked")}
+				</h3>
+				<p class="text-sm text-muted-foreground">
+					{t("added.private.person.profile.noneNote")}
+				</p>
+				<div class="flex gap-2.5">
+					<LinkProfile {personId} />
+					<WhoWasIt {personId} {meetings} />
+				</div>
+			</section>
+		{:else}
+			<LinkedProfile profileId={person.profileId} />
 			<Button
 				variant="ghost"
 				onclick={() => run(() => privateHistory.unlink(personId))}
@@ -168,6 +184,40 @@
 			</Button>
 		</section>
 		<PrivateAlbum {person} />
+		<section class="flex flex-col gap-2">
+			<h3 class="px-1 text-sm font-medium">
+				{t("added.private.relation.title")}
+			</h3>
+			<ChoiceChips
+				label={t("added.private.relation.title")}
+				options={relations.map((value) => ({
+					value,
+					name: t(relationNames[value]),
+				}))}
+				selected={person.relation === null ? [] : [person.relation]}
+				onToggle={(value) =>
+					run(() =>
+						privateHistory.updatePerson({
+							id: personId,
+							details: {
+								relation:
+									person.relation === value ? null : value,
+							},
+						}),
+					)}
+			/>
+		</section>
+		<TastesSection
+			name={person.name}
+			tastes={person.tastes}
+			onChange={(tastes) =>
+				run(() =>
+					privateHistory.updatePerson({
+						id: personId,
+						details: { tastes },
+					}),
+				)}
+		/>
 		<BodyDetails
 			body={person.body}
 			onChange={(body) =>
@@ -183,10 +233,16 @@
 			maxLength={MAX_NAME}
 			bind:value={draft.name}
 		/>
-		<TextField
-			label={t("added.private.person.phone")}
-			maxLength={MAX_LINE}
-			bind:value={draft.phone}
+		<PersonPhone
+			{person}
+			onsave={(phone) =>
+				run(async () => {
+					await privateHistory.updatePerson({
+						id: personId,
+						details: { phone },
+					});
+					draft.phone = phone;
+				})}
 		/>
 		<TextField
 			label={t("added.private.person.address")}

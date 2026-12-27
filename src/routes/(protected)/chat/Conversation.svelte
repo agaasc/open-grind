@@ -19,6 +19,7 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as ContextMenu from "#lib/components/ui/context-menu/index.ts";
 	import * as Item from "#lib/components/ui/item/index.ts";
+	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 	import { playHaptic } from "#lib/haptics.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
@@ -27,10 +28,7 @@
 		previewLabel,
 	} from "#lib/model/messaging/message-preview.ts";
 	import { dispatchContextMenu } from "#lib/platform/context-menu-key.ts";
-	import {
-		statusColors,
-		statusNames,
-	} from "#lib/private-history/describe.ts";
+	import { markColors, statusNames } from "#lib/private-history/describe.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { firedByTouch } from "#lib/platform/touch-origin.ts";
 	import {
@@ -61,7 +59,7 @@
 	const city = $derived(cityOf(participant?.profileId));
 	const status = $derived(
 		privateHistory.settings.showInChats
-			? privateHistory.statusOf(participant?.profileId)
+			? privateHistory.markOf(participant?.profileId)
 			: null,
 	);
 	const previewText = $derived(previewLabel(preview));
@@ -178,10 +176,15 @@
 		{active}
 		avatar={{
 			mediaHash: participant?.primaryMediaHash ?? null,
+			profileId: participant?.profileId,
 			link: participant ? `/profile/${participant.profileId}` : undefined,
 			overlay: isSelected ? selectedOverlay : undefined,
 		}}
-		title={{ value: conversation.data.name, badge: titleBadges }}
+		title={{
+			value: nameFor(participant?.profileId, conversation.data.name),
+			also: nameBehind(participant?.profileId, conversation.data.name),
+			badge: titleBadges,
+		}}
 		onlineUntil={conversation.data.onlineUntil ?? participant?.onlineUntil}
 		link="/chat/{conversationId}"
 		selected={isSelected}
@@ -193,7 +196,7 @@
 		{#snippet description()}
 			{#if status === "notForMe" || status === "notIntoMe"}
 				<span
-					class={["text-xs font-medium", statusColors[status]]}
+					class={["text-xs font-medium", markColors[status]]}
 					aria-hidden="true"
 				>
 					{t(statusNames[status])}

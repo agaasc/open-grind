@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
+import { type KeptChat, keptChatSchema } from "./kept";
 import { type CachedChat, cacheRecordSchema, type CacheState } from "./model";
 
 const STATE_RECORD = "state";
@@ -18,6 +19,8 @@ export type ChatCacheStore = {
 		video: boolean;
 	}): Promise<void>;
 	removeMedia(ids: string[]): Promise<void>;
+	/** A chat of this account that a backup brought to this device. */
+	kept(options: { id: string; media: boolean }): Promise<KeptChat | null>;
 	size(): Promise<number>;
 	clear(): Promise<void>;
 };
@@ -48,6 +51,12 @@ export function nativeChatCacheStore(account: number): ChatCacheStore {
 		},
 		removeMedia: (ids) =>
 			invoke<void>("chat_media_remove", { account, ids }),
+		kept: async ({ id, media }) => {
+			const kept = await invoke("old_chats_hand_over", {
+				...{ account, chat: id, media },
+			});
+			return keptChatSchema.nullable().parse(kept);
+		},
 		size: () => invoke<number>("chat_cache_size", { account }),
 		clear: () => invoke<void>("chat_cache_clear", { account }),
 	};

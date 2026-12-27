@@ -29,6 +29,11 @@ function scroller(page: Page): Locator {
 	return page.locator(SCROLLER);
 }
 
+/** Without the tabs above it. */
+function list(page: Page): Locator {
+	return scroller(page).getByRole("grid");
+}
+
 function rows(page: Page): Locator {
 	return scroller(page).locator('[data-slot="conversation-row"]');
 }
@@ -105,7 +110,7 @@ async function tabIntoList(page: Page): Promise<void> {
 	);
 	for (let press = 0; press < MAX_TAB_PRESSES; press++) {
 		await page.keyboard.press("Tab");
-		if (await focusIsInside(scroller(page))) return;
+		if (await focusIsInside(list(page))) return;
 	}
 	throw new Error("Tab never reached the conversations list");
 }
@@ -146,7 +151,7 @@ test.describe("keyboard navigation in the inbox", () => {
 		await expect(first).toBeFocused();
 
 		await page.keyboard.press("Tab");
-		expect(await focusIsInside(scroller(page))).toBe(false);
+		expect(await focusIsInside(list(page))).toBe(false);
 
 		await page.keyboard.press("Shift+Tab");
 		await expect(first).toBeFocused();
@@ -158,7 +163,9 @@ test.describe("keyboard navigation in the inbox", () => {
 		await openInbox(page);
 		await tabIntoList(page);
 
-		await page.keyboard.press("Shift+Tab");
+		// The tabs for chats and albums come first.
+		for (let press = 0; press < 3; press++)
+			await page.keyboard.press("Shift+Tab");
 
 		expect(
 			await focusIsInside(
@@ -314,7 +321,7 @@ test.describe("keyboard navigation in the inbox", () => {
 		await conversationLinks(page).nth(2).focus();
 		await page.keyboard.press("ArrowDown");
 
-		const stops = await scroller(page).evaluate(
+		const stops = await list(page).evaluate(
 			(node) =>
 				[
 					...node.querySelectorAll<HTMLElement>("a[href], button"),

@@ -51,6 +51,8 @@ export const cachedChatSchema = z.object({
 	syncedTo: z.number(),
 	olderKey: z.string().nullable(),
 	complete: z.boolean(),
+	/** From a backup, and Grindr has not listed it since. */
+	restored: z.boolean().optional(),
 	/** How far saving its photos and videos is. Absent when never begun. */
 	media: z
 		.object({ done: z.boolean(), missed: z.number(), tries: z.number() })

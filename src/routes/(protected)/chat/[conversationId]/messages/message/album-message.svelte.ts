@@ -1,3 +1,4 @@
+import { sharedWithUs } from "#lib/chat/shared-with-us.svelte.ts";
 import { albumShares } from "#lib/chat/album-shares.svelte.ts";
 import {
 	albumReplyTarget,
@@ -15,8 +16,9 @@ import {
 	type Saving,
 	savingOf,
 	savingOwnAlbum,
+	savingReceivedAlbum,
 } from "#lib/vault/saving.ts";
-import { albumLimit } from "#lib/vault/sources.ts";
+import { albumDates, albumLimit } from "#lib/vault/sources.ts";
 import { getConversationState } from "../../conversation-state.svelte";
 
 type AlbumBody =
@@ -47,8 +49,16 @@ export class AlbumMessageState {
 		);
 	}
 
+	/** We took away our own access. */
+	get hasLeft() {
+		return (
+			!this.isOurAlbum && sharedWithUs.hasLeft(this.#message().albumId)
+		);
+	}
+
 	get isViewable() {
 		const message = this.#message();
+		if (this.hasLeft) return false;
 		if ("previewUrl" in message && message.previewUrl === null)
 			return false;
 		const viewable =
@@ -62,10 +72,37 @@ export class AlbumMessageState {
 		);
 	}
 
+	/** When it was sent last. It may have more pictures since then. */
+	get sharedAt(): number {
+		const { albumId } = this.#message();
+		return this.#conversation.messages.reduce(
+			(latest, message) =>
+				(message.type === "Album" ||
+					message.type === "ExpiringAlbum" ||
+					message.type === "ExpiringAlbumV2") &&
+				message.body.albumId === albumId
+					? Math.max(latest, message.timestamp)
+					: latest,
+			0,
+		);
+	}
+
 	get saving(): Saving | NoSaving {
 		const { albumId } = this.#message();
 		if (this.isOurAlbum) return savingOwnAlbum(albumId);
 		const { profile: peer, ourProfileId, messages } = this.#conversation;
+		if (
+			peer !== null &&
+			peer.profileId === this.#message().ownerProfileId
+		) {
+			const { profileId, name } = peer;
+			const limit = sharedWithUs.limitOf({ albumId, profileId });
+			if (limit === "INDEFINITE")
+				return savingReceivedAlbum({
+					...{ albumId, ownerProfileId: profileId, person: name },
+				});
+			if (limit !== undefined) return limit;
+		}
 		// A reply does not tell the limit, the message that shared it does.
 		let why: NoSaving = "UNKNOWN";
 		for (const message of messages) {
@@ -79,7 +116,12 @@ export class AlbumMessageState {
 			const saving = savingOf({ message, peer, ourProfileId });
 			if (saving !== null) return saving;
 			const limit = albumLimit(message);
-			if (limit !== "INDEFINITE") why = limit;
+			if (limit === "DATE")
+				why = {
+					shared: message.timestamp,
+					until: Math.min(...albumDates(message)),
+				};
+			else if (limit !== "INDEFINITE") why = limit;
 		}
 		return why;
 	}

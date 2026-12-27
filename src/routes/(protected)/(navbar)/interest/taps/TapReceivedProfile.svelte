@@ -1,24 +1,37 @@
 <script lang="ts">
+	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import DistanceFormatted from "#lib/components/profile/DistanceFormatted.svelte";
 	import FavoriteStar from "#lib/components/profile/FavoriteStar.svelte";
 	import ProfileItem from "#lib/components/profile/ProfileItem.svelte";
 	import TapIcon from "#lib/components/profile/TapIcon.svelte";
 	import RelativeTimeDynamic from "#lib/components/shared/RelativeTimeDynamic.svelte";
 	import * as Item from "#lib/components/ui/item/index.ts";
+	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { TapProfile } from "#lib/model/interest/tap-profile.ts";
 
 	let { tap }: { tap: TapProfile } = $props();
+
+	const status = $derived(privateHistory.gridMarkOf(tap.profileId));
 </script>
 
 {#snippet favorite()}
-	<FavoriteStar />
+	{#if status !== null}
+		<StatusIcon {status} />
+	{:else}
+		<FavoriteStar />
+	{/if}
 {/snippet}
 
 <ProfileItem
-	avatar={{ mediaHash: tap.profileImageMediaHash }}
+	avatar={{
+		mediaHash: tap.profileImageMediaHash,
+		profileId: tap.profileId,
+	}}
 	title={{
-		value: tap.displayName,
-		badge: tap.isFavorite ? favorite : undefined,
+		value: nameFor(tap.profileId, tap.displayName),
+		also: nameBehind(tap.profileId, tap.displayName),
+		badge: tap.isFavorite || status !== null ? favorite : undefined,
 	}}
 	onlineUntil={tap.onlineUntil}
 	link="/profile/{tap.profileId}"

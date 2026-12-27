@@ -3,6 +3,7 @@
 import { createContext } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 
+import { httpStatusOf } from "#lib/api/api-error.ts";
 import { showErrorToast } from "#lib/api/error-toast.ts";
 import { markConversationAsRead } from "#lib/api/messaging/conversations.ts";
 import {
@@ -10,6 +11,11 @@ import {
 	reactToMessage,
 } from "#lib/api/messaging/messages.ts";
 import { getPreferences } from "#lib/app-data/preferences.svelte.ts";
+import {
+	type KeptConversation,
+	keptConversation,
+} from "#lib/chat/kept-conversation.ts";
+import { savedProfiles } from "#lib/saved-profiles/saved-profiles.svelte.ts";
 import { noteChatChange } from "#lib/chat-cache/changes.ts";
 import { t } from "#lib/i18n/index.ts";
 import { previewFromMessage } from "#lib/model/messaging/message-preview.ts";
@@ -52,6 +58,22 @@ export type ConversationProfile = Awaited<
 	ReturnType<typeof getConversation>
 >["profile"];
 
+const KEPT_PAGE = 60;
+const KEPT_KEY = "kept";
+
+/** Not a failure to reach Grindr, it does not open this chat. */
+const isTakenAway = (error: unknown): boolean =>
+	error instanceof ConversationUnavailableError ||
+	[403, 404, 410].includes(httpStatusOf(error) ?? 0);
+
+function isGone(conversationId: string, ourProfileId: number): boolean {
+	const saved = conversationId
+		.split(":")
+		.map((id) => savedProfiles.of(Number(id)))
+		.find((one) => one !== null && one.id !== ourProfileId);
+	return Boolean(saved && (saved.gone ?? saved.blockedAt));
+}
+
 function asSent(message: ApiResponseMessage): OptimisticMessage {
 	return { ...message, status: "sent" };
 }
@@ -66,6 +88,8 @@ export class ConversationState {
 	refreshFailed = $state(false);
 	error: Error | null = $state(null);
 	lastReadTimestamp: number | null = $state(null);
+	/** Shown from this device, because Grindr opens it no longer. */
+	kept: KeptConversation | null = $state.raw(null);
 	// Resolved from the stored id on every read, so unsending, deleting or
 	// failing to load the target drops the quote with no clearing code.
 	readonly replyTo: ApiResponseMessage | null = $derived.by(() => {
@@ -193,7 +217,7 @@ export class ConversationState {
 			messages: () => this.messages,
 			commit: (messages) => this.#commitMessages(messages),
 			reconcile: () => this.refresh(),
-			paused: () => this.error !== null,
+			paused: () => this.error !== null || this.kept !== null,
 		});
 	}
 
@@ -218,6 +242,27 @@ export class ConversationState {
 		this.#deliveries.discardFailed(this.messages);
 	}
 
+	/** The chat of this device in place of an error. */
+	async #openKept(): Promise<boolean> {
+		const { conversationId, ourProfileId } = this;
+		const kept = await keptConversation({ conversationId, ourProfileId });
+		if (this.#destroyed || kept === null) return false;
+		this.kept = kept;
+		this.profile = kept.profile;
+		this.messages = kept.messages.slice(0, KEPT_PAGE).map(asSent);
+		this.pageKey = kept.messages.length > KEPT_PAGE ? KEPT_KEY : null;
+		this.lastReadTimestamp = null;
+		this.error = null;
+		return true;
+	}
+
+	/** Grindr has it again. */
+	#leaveKept(): void {
+		if (this.kept === null) return;
+		this.kept = null;
+		this.messages = [];
+	}
+
 	async refresh(): Promise<void> {
 		if (this.#destroyed) return;
 		if (this.loading || this.refreshing) {
@@ -234,6 +279,8 @@ export class ConversationState {
 			});
 			if (this.#destroyed) return;
 
+			if (await this.#isEmptied(result.messages)) return;
+			this.#leaveKept();
 			this.profile = result.profile;
 			this.error = null;
 
@@ -265,6 +312,9 @@ export class ConversationState {
 			}
 		} catch (error) {
 			if (this.#destroyed) return;
+			if (isTakenAway(error) && (this.kept ?? (await this.#openKept())))
+				return;
+			if (this.#destroyed) return;
 			console.error("Failed to reconcile messages", error);
 			this.refreshFailed = true;
 			if (error instanceof ConversationUnavailableError) {
@@ -280,6 +330,15 @@ export class ConversationState {
 			this.refreshing = false;
 			this.#runRequestedRefresh();
 		}
+	}
+
+	/** With someone who is gone Grindr can also send a chat without anything. */
+	async #isEmptied(messages: readonly unknown[]): Promise<boolean> {
+		return (
+			messages.length === 0 &&
+			isGone(this.conversationId, this.ourProfileId) &&
+			(this.kept !== null || (await this.#openKept()))
+		);
 	}
 
 	#commitMessages(messages: OptimisticMessage[]): void {
@@ -320,7 +379,8 @@ export class ConversationState {
 				conversationId: this.conversationId,
 			});
 			void this.#conversations.markRead(this.conversationId);
-			if (this.#destroyed) return;
+			if (this.#destroyed || (await this.#isEmptied(result.messages)))
+				return;
 			this.messages = removeDuplicateMessages(
 				result.messages.map(asSent),
 			);
@@ -330,6 +390,7 @@ export class ConversationState {
 			this.#advanceLastRead(result.lastReadTimestamp);
 			this.#syncCache();
 		} catch (err) {
+			if (isTakenAway(err) && (await this.#openKept())) return;
 			if (this.#destroyed) return;
 			this.error = err instanceof Error ? err : new Error(String(err));
 		} finally {
@@ -343,6 +404,15 @@ export class ConversationState {
 	}: { commit?: (apply: () => void) => void } = {}): Promise<void> {
 		const { pageKey } = this;
 		if (this.loadingMore || pageKey === null) return;
+		if (this.kept !== null) {
+			const { messages } = this.kept;
+			commit(() => {
+				const count = this.messages.length + KEPT_PAGE;
+				this.messages = messages.slice(0, count).map(asSent);
+				this.pageKey = messages.length > count ? KEPT_KEY : null;
+			});
+			return;
+		}
 		this.loadingMore = true;
 		try {
 			const result = await getConversation({
@@ -394,7 +464,7 @@ export class ConversationState {
 	// One call per batch: the target is read once and cleared once, so every
 	// message of a multi-photo reply quotes it, not just the first.
 	send(drafts: MessageDraft[], { includeReply = true } = {}): void {
-		if (!this.profile) return;
+		if (!this.profile || this.kept !== null) return;
 		const replyToMessage = includeReply ? this.replyTo : null;
 		for (const draft of drafts) {
 			const optimistic = pendingMessage({
@@ -516,7 +586,7 @@ export class ConversationState {
 	}
 
 	#syncCache(): void {
-		if (!this.profile) return;
+		if (!this.profile || this.kept !== null) return;
 		this.#conversations.setCachedConversation({
 			conversationId: this.conversationId,
 			data: {
@@ -573,8 +643,9 @@ export class ConversationState {
 		timestamp: number;
 	}): void {
 		if (
-			this.lastReadTimestamp !== null &&
-			timestamp <= this.lastReadTimestamp
+			this.kept !== null ||
+			(this.lastReadTimestamp !== null &&
+				timestamp <= this.lastReadTimestamp)
 		)
 			return;
 		this.#readReceipts.push({ messageId, timestamp });

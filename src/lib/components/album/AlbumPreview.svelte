@@ -9,12 +9,20 @@
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { matureContentCovered } from "#lib/components/mature-content/mature-content.ts";
 	import MatureContentCover from "#lib/components/mature-content/MatureContentCover.svelte";
+	import InVaultMark from "#lib/components/vault/InVaultMark.svelte";
 	import MediaImage from "#lib/components/shared/MediaImage.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import { stableSignedUrl } from "#lib/util/signed-url.ts";
-	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
-	import { inVault, type NoSaving, type Saving } from "#lib/vault/saving.ts";
+	import {
+		canSave,
+		inVault,
+		type NoSaving,
+		type Saving,
+		updateInVault,
+	} from "#lib/vault/saving.ts";
+	import { now } from "#lib/util/clock.ts";
+	import { hasNoPlaysLeft } from "./album";
 	import {
 		type AlbumSlide,
 		loadAlbumSlides,
@@ -33,9 +41,12 @@
 		contentClass,
 		attach = () => {},
 		onexpired,
+		onopened,
+		onclosed,
 		onreply,
 		onreact,
 		saving,
+		sharedAt,
 		children,
 	}: {
 		albumId: number;
@@ -49,8 +60,12 @@
 		contentClass?: ClassValue;
 		attach?: Attachment<HTMLElement>;
 		onexpired?: () => Promise<void>;
+		onopened?: () => void;
+		onclosed?: () => void;
 		onreact?: (slide: AlbumSlide) => void;
 		saving?: Saving | NoSaving;
+		/** When it was sent last, so that nothing older is shown. */
+		sharedAt?: number;
 		onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 		children?: Snippet;
 	} = $props();
@@ -62,7 +77,7 @@
 
 	let preview = $state<PreviewState>({ status: "idle" });
 	const kept = $derived(
-		saving !== undefined && typeof saving !== "string" && inVault(saving),
+		saving !== undefined && canSave(saving) && inVault(saving),
 	);
 	const covered = $derived(!ourAlbum && matureContentCovered());
 	const accessibleLabel = $derived(
@@ -74,6 +89,16 @@
 		stableSignedUrl({ latest: coverUrl, loaded: loadedCoverUrl }),
 	);
 
+	function bringUpToDate(slides: AlbumSlide[]) {
+		if (!kept || saving === undefined || !canSave(saving)) return;
+		void updateInVault({
+			saving,
+			origins: slides
+				.filter((slide) => !hasNoPlaysLeft(slide))
+				.map(({ contentId }) => String(contentId)),
+		});
+	}
+
 	function open(event: MouseEvent & { currentTarget: HTMLElement }) {
 		if (preview.status !== "idle") return;
 		if (!event.currentTarget.matches(":focus-visible"))
@@ -84,13 +109,21 @@
 	$effect(() => {
 		if (preview.status !== "loading") return;
 		const controller = new AbortController();
-		loadAlbumSlides(albumId)
+		// One in the vault is asked for anew, or what is new would be missed.
+		const since = untrack(() => (kept ? now() : sharedAt));
+		const loading =
+			since === undefined
+				? loadAlbumSlides(albumId)
+				: loadAlbumSlides(albumId, since);
+		loading
 			.then((slides) => {
 				if (controller.signal.aborted) return;
 				preview =
 					slides.length === 0
 						? { status: "idle" }
 						: { status: "open", slides };
+				if (slides.length > 0) untrack(() => onopened?.());
+				untrack(() => bringUpToDate(slides));
 			})
 			.catch((error: unknown) => {
 				if (controller.signal.aborted) return;
@@ -119,7 +152,10 @@
 				? undefined
 				: () => saving ?? "UNKNOWN",
 			signal: controller.signal,
-			onClosed: () => (preview = { status: "idle" }),
+			onClosed: () => {
+				preview = { status: "idle" };
+				onclosed?.();
+			},
 		}).catch((error: unknown) => {
 			if (controller.signal.aborted) return;
 			console.error(error);
@@ -135,13 +171,7 @@
 
 {#snippet content()}
 	{#if kept}
-		<span
-			class="absolute end-2 top-2 z-1 rounded-full bg-card p-1.5"
-			data-slot="in-vault"
-		>
-			<VaultIcon weight="fill" class="size-4 text-primary" />
-			<span class="sr-only">{t("added.vault.save.kept")}</span>
-		</span>
+		<InVaultMark class="absolute end-2 top-2 z-1" />
 	{/if}
 	<MediaImage
 		src={proxyMediaUrl(shownCoverUrl)}

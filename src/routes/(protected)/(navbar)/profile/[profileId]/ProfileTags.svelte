@@ -1,9 +1,24 @@
 <script lang="ts">
+	import StarIcon from "phosphor-svelte/lib/StarIcon";
+
 	import { getTags } from "#lib/api/users/tags.ts";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
+	import { t } from "#lib/i18n/index.ts";
 	import { tagTextByKey } from "#lib/model/users/tags.ts";
 
-	let { tags }: { tags: string[] | null } = $props();
+	let {
+		tags,
+		more = [],
+		starred = [],
+	}: {
+		tags: string[] | null;
+		/** What we know that he likes. */
+		more?: string[];
+		/** Our own kinks. */
+		starred?: string[];
+	} = $props();
+
+	const all = $derived([...new Set([...(tags ?? []), ...more])]);
 
 	let textByKey = $state.raw(new Map<string, string>());
 	$effect(() => {
@@ -19,11 +34,18 @@
 	});
 </script>
 
-{#if tags !== null && tags.length > 0}
+{#if all.length > 0}
 	<div class="mt-4 flex flex-wrap items-center gap-1">
-		{#each tags as tag (tag)}
+		{#each all as tag (tag)}
 			<Badge variant="secondary" class="font-normal">
 				{textByKey.get(tag) ?? tag}
+				{#if starred.includes(tag)}
+					<StarIcon
+						weight="fill"
+						class="text-primary"
+						aria-label={t("added.private.taste.mine")}
+					/>
+				{/if}
 			</Badge>
 		{/each}
 	</div>

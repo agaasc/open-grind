@@ -16,6 +16,8 @@ import {
 	type AlbumExpirationType,
 	albumMinSchema,
 	type AlbumNameRequest,
+	type AlbumFeedFilters,
+	albumFeedResponseSchema,
 	albumNameResponseSchema,
 	type AlbumShareRequest,
 	albumSharesResponseSchema,
@@ -23,6 +25,7 @@ import {
 	albumStorageLimitsSchema,
 	type AlbumUnshareRequest,
 	myAlbumsResponseSchema,
+	sharedAlbumsResponseSchema,
 } from "#lib/model/messaging/albums.ts";
 import {
 	mediaFileDescriptor,
@@ -48,6 +51,24 @@ export async function getAlbumContent(albumId: number) {
 }
 
 export type AlbumContentResponse = Awaited<ReturnType<typeof getAlbumContent>>;
+
+/** The albums this person shares with us. */
+export async function getAlbumsSharedBy(profileId: number) {
+	return await fetchRest(`/v2/albums/shares/${profileId}`).then(
+		(res) => res.jsonParsed(sharedAlbumsResponseSchema).albums,
+	);
+}
+
+/** Everything that others share with us. Grindr does the filtering. */
+export async function getAlbumFeed(filters: AlbumFeedFilters) {
+	const chosen = Object.fromEntries(
+		Object.entries(filters).filter(([, on]) => on),
+	);
+	return await fetchRest("/v3/pressie-albums/feed", {
+		method: "POST",
+		body: chosen,
+	}).then((res) => res.jsonParsed(albumFeedResponseSchema).sharedAlbums);
+}
 
 export async function getMyAlbums() {
 	return await fetchRest("/v1/albums").then((res) =>
@@ -114,6 +135,16 @@ export async function unshareAlbum({
 				shareId: crypto.randomUUID(),
 			})),
 		} satisfies AlbumUnshareRequest,
+	}).then((res) => res.assertOk());
+}
+
+/**
+ * Takes away our own access to an album of someone else. Grindr's app asks for
+ * it with nothing but the album. For an own album it is refused with 403.
+ */
+export async function leaveAlbum(albumId: number) {
+	await fetchRest(`/v1/albums/${albumId}/shares/remove`, {
+		method: "PUT",
 	}).then((res) => res.assertOk());
 }
 

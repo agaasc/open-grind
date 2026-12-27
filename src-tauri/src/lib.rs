@@ -15,6 +15,7 @@ mod backup_exclusion;
 mod chat_cache;
 #[cfg(target_os = "ios")]
 mod child_scroller;
+mod contacts;
 #[cfg(target_os = "windows")]
 mod context_menu;
 #[cfg(target_os = "linux")]
@@ -52,6 +53,7 @@ mod push_poll;
 mod push_relay;
 mod push_server;
 mod regional;
+mod saved_profiles;
 #[cfg(test)]
 mod scratch_dir;
 mod scroll_phase;
@@ -460,15 +462,29 @@ pub fn run() {
             chat_cache::chat_media_remove,
             old_chats::old_chats_load,
             old_chats::old_chats_take,
+            old_chats::old_chats_hand_over,
             old_chats::old_chats_forget,
+            saved_profiles::saved_profiles_load,
+            saved_profiles::saved_profiles_write,
+            saved_profiles::saved_profiles_remove,
+            saved_profiles::saved_profiles_photo,
+            saved_profiles::saved_profiles_size,
+            saved_profiles::saved_profiles_clear,
             archive::moods_load,
             archive::moods_save,
             archive::cities_load,
             archive::cities_save,
+            archive::phones_load,
+            archive::phones_save,
+            archive::details_load,
+            archive::details_save,
+            archive::socials_load,
+            archive::socials_save,
             archive::phrases_load,
             archive::phrases_save,
             archive::places_load,
             archive::places_save,
+            contacts::contact_number_pick,
             archive::vault_known_load,
             archive::vault_known_save,
             archive::archive_chats_export,
@@ -493,6 +509,7 @@ pub fn run() {
             archive::archive_code,
             archive::archive_backups,
             archive::archive_backup_create,
+            archive::archive_backup_sizes,
             archive::archive_backup_delete,
             archive::archive_backup_restore,
             archive::archive_file_import,
@@ -520,6 +537,8 @@ pub fn run() {
             photo_vault::photo_vault_lock,
             photo_vault::photo_vault_cover,
             photo_vault::photo_vault_keep,
+            photo_vault::photo_vault_room,
+            photo_vault::photo_vault_photo,
             photo_vault::photo_vault_save_photo,
             photo_vault::photo_vault_write,
             photo_vault::photo_vault_remove,

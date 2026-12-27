@@ -46,3 +46,28 @@ export function albumAccessOf({
 			isViewable,
 	};
 }
+
+/** The album that someone else shared with this message. */
+export function receivedAlbumOf({
+	message,
+	ourProfileId,
+}: {
+	message: ApiResponseMessage;
+	ourProfileId: number;
+}): { albumId: number; ownerProfileId: number } | null {
+	switch (message.type) {
+		case "Album":
+		case "ExpiringAlbum":
+		case "ExpiringAlbumV2":
+			break;
+		default:
+			return null;
+	}
+	const { albumId, ownerProfileId } = message.body;
+	return message.unsent ||
+		message.senderId === ourProfileId ||
+		!ownerProfileId ||
+		ownerProfileId === ourProfileId
+		? null
+		: { albumId, ownerProfileId };
+}

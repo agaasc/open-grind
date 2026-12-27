@@ -1,5 +1,4 @@
 <script lang="ts">
-	import LinkIcon from "phosphor-svelte/lib/LinkIcon";
 	import LockKeyIcon from "phosphor-svelte/lib/LockKeyIcon";
 
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
@@ -11,14 +10,12 @@
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		describeBody,
+		relationNames,
 		statusNames,
 	} from "#lib/private-history/describe.ts";
 	import { averageStars, type Meeting } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
-
-	import ChooseFromJournal from "./ChooseFromJournal.svelte";
-	import { profileOfPerson } from "./status-profile";
 
 	const SHOWN_AT_FIRST = 3;
 
@@ -29,14 +26,16 @@
 		person === null ? [] : privateHistory.meetingsWith(person.id),
 	);
 	const average = $derived(averageStars(meetings));
+	const met = $derived(meetings.filter(({ type }) => type !== "hi").length);
 	// Someone who was never met only gets the card once he has a status for it.
 	const shown = $derived(
-		meetings.length > 0 || (person !== null && person.status !== null),
+		meetings.length > 0 ||
+			(person !== null &&
+				(person.status !== null || person.relation !== null)),
 	);
 
 	let all = $state(false);
 	let editing = $state(false);
-	let choosing = $state(false);
 	let edited = $state.raw<Meeting | null>(null);
 
 	const day = (at: number) =>
@@ -63,6 +62,12 @@
 				{t("added.private.history.onlyYou")}
 			</span>
 		</div>
+		{#if person.relation !== null}
+			<span class="flex items-center gap-2 text-sm font-medium">
+				<StatusIcon status={person.relation} named={false} />
+				{t(relationNames[person.relation])}
+			</span>
+		{/if}
 		{#if person.status !== null}
 			<div class="flex flex-col gap-1 text-sm">
 				<span class="flex items-center gap-2 font-medium">
@@ -101,9 +106,9 @@
 				{/if}
 				{#if meetings[0]}
 					<span>
-						{t("added.private.history.met", {
-							count: meetings.length,
-						})}
+						{met > 0
+							? t("added.private.history.met", { count: met })
+							: t("added.private.history.onlyHi")}
 					</span>
 					<span class="text-muted-foreground">
 						{t("added.private.history.last", {
@@ -137,22 +142,12 @@
 				})}
 			</Button>
 		{/if}
-		{#if person.status === "met" || person.status === "dating" || meetings.length > 0}
+		{#if meetings.length > 0 || person.relation !== null || ["met", "prospective", "dating"].includes(person.status ?? "")}
 			<Button size="lg" onclick={() => edit(null)}>
 				{t("added.private.history.add")}
 			</Button>
 		{/if}
-		{#if meetings.length === 0 && privateHistory.personCount > 1}
-			<Button variant="secondary" onclick={() => (choosing = true)}>
-				<LinkIcon weight="bold" />
-				{t("added.private.fromJournal.action")}
-			</Button>
-		{/if}
 	</section>
-	<ChooseFromJournal
-		profile={profileOfPerson(profile)}
-		bind:open={choosing}
-	/>
 	<MeetingEditor
 		startPeople={[person.id]}
 		meeting={edited}

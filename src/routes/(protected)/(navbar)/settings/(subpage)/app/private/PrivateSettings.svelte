@@ -2,6 +2,7 @@
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import { toast } from "svelte-sonner";
 
+	import KinksEditor from "#lib/components/private-history/KinksEditor.svelte";
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import NameListEditor from "#lib/components/private-history/NameListEditor.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
@@ -59,7 +60,9 @@
 
 	const settings = $derived(privateHistory.settings);
 
-	let editing = $state<"tags" | "places" | null>(null);
+	let editing = $state<
+		"tags" | "places" | "dateTags" | "hiPlaces" | "kinks" | null
+	>(null);
 	let confirmingErase = $state(false);
 
 	function run(work: Promise<unknown>) {
@@ -122,7 +125,7 @@
 	title={t("added.private.settings.on")}
 	description={t("added.private.settings.onDescription")}
 	class="border-primary/50"
-	bind:checked={() => true, () => privateHistory.hide()}
+	bind:checked={() => true, () => privateHistory.turnOff()}
 />
 {@render heading(t("added.private.settings.show"))}
 {@render switches(SHOW)}
@@ -168,12 +171,24 @@
 	/>
 </section>
 {@render row({
+	title: t("added.private.settings.kinks"),
+	onclick: () => (editing = "kinks"),
+})}
+{@render row({
 	title: t("added.private.settings.tags"),
 	onclick: () => (editing = "tags"),
 })}
 {@render row({
 	title: t("added.private.settings.places"),
 	onclick: () => (editing = "places"),
+})}
+{@render row({
+	title: t("added.private.settings.dateTags"),
+	onclick: () => (editing = "dateTags"),
+})}
+{@render row({
+	title: t("added.private.settings.hiPlaces"),
+	onclick: () => (editing = "hiPlaces"),
 })}
 {@render heading(t("added.private.settings.data"))}
 <p class="px-1 text-sm">
@@ -205,9 +220,7 @@
 		>
 			<ResponsiveDialog.Header drawerClass="p-0">
 				<ResponsiveDialog.Title>
-					{editing === "places"
-						? t("added.private.settings.places")
-						: t("added.private.settings.tags")}
+					{t(`added.private.settings.${editing ?? "tags"}`)}
 				</ResponsiveDialog.Title>
 			</ResponsiveDialog.Header>
 			<ResponsiveDialog.Body
@@ -215,11 +228,18 @@
 				drawerClass="px-4"
 				dialogClass="-mx-1 px-1"
 			>
-				{#if editing === "places"}
+				{#if editing === "kinks"}
+					<KinksEditor {settings} onChange={update} />
+				{:else if editing !== null && editing !== "tags"}
+					{@const list = editing}
 					<NameListEditor
-						names={settings.places}
-						placeholder={t("added.private.settings.addPlace")}
-						onChange={(places) => update({ places })}
+						names={settings[list]}
+						placeholder={t(
+							list === "dateTags"
+								? "added.private.settings.addTag"
+								: "added.private.settings.addPlace",
+						)}
+						onChange={(names) => update({ [list]: names })}
 					/>
 				{:else}
 					{#each settings.tagGroups as { name, tags } (name)}
