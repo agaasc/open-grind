@@ -40,6 +40,8 @@ pub use entries::{PhotoVaultKeyStorage, PrivateHistoryKeyStorage};
 pub use fallback::remember_sign_out;
 #[cfg(target_os = "ios")]
 pub use install_key::init_install_key;
+#[cfg(target_os = "ios")]
+pub(crate) use keyring::per_copy;
 pub(crate) use keyring::{entry, Entry};
 #[cfg(all(target_os = "macos", feature = "keychain"))]
 pub use legacy::adopt_legacy_items;
