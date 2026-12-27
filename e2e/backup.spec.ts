@@ -265,7 +265,7 @@ test("imports a Hookbook backup into the private history", async ({ page }) => {
 	await expect(people).toHaveCount(2);
 	await shot(page, "hookbook-2-people");
 	await people.first().click();
-	const link = page.getByRole("button", { name: "Link to a Grindr profile" });
+	const link = page.getByRole("button", { name: "Link a profile" });
 	await link.click();
 	const dialog = page.getByRole("dialog");
 	await dialog.getByRole("list").getByRole("button").first().click();
