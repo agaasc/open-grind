@@ -28,6 +28,7 @@
 	import { keepAppAlive } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { copyPhrases } from "#lib/phrases/phrases.svelte.ts";
 	import { guardVault } from "#lib/vault/vault.svelte.ts";
+	import { followBlocks } from "#lib/private-history/follow-blocks.svelte.ts";
 	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { guardDeletedPages } from "#lib/util/deleted-pages.ts";
 	import { retryBrokenMediaWhenOnline } from "#lib/util/media-retry-signals.ts";
@@ -77,6 +78,11 @@
 	});
 
 	$effect(() => guardPrivateHistory());
+	$effect(() => {
+		const profileId = ourProfileId;
+		if (profileId === null) return;
+		return untrack(() => followBlocks(profileId));
+	});
 	$effect(() => guardVault());
 	$effect(() => keepAppAlive());
 	$effect(() => locationFollower.start());

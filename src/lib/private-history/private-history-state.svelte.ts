@@ -382,6 +382,43 @@ export class PrivateHistoryState {
 		});
 	}
 
+	/** Whoever gets blocked is no one to meet. Which of the two said so stays. */
+	async noteBlocked(profile: ProfileOfPerson): Promise<void> {
+		if (!this.open) return;
+		const status = this.statusOf(profile.profileId);
+		if (status === "notForMe" || status === "notIntoMe") return;
+		await this.setStatus({ profile, status: "notForMe" });
+	}
+
+	/**
+	 * Notes who was blocked since the last look, also while this was hidden or
+	 * in another app. Those from before the first look stay as they are.
+	 */
+	async lookAtBlocks({
+		account,
+		blocked,
+		profileOf,
+	}: {
+		account: number;
+		blocked: readonly number[];
+		profileOf: (profileId: number) => ProfileOfPerson;
+	}): Promise<void> {
+		if (!this.open) return;
+		const before = this.settings.blocks[account];
+		const known = new Set(before);
+		const added = blocked.filter((id) => !known.has(id));
+		if (before !== undefined)
+			for (const id of added) await this.noteBlocked(profileOf(id));
+		if (
+			!this.open ||
+			(before?.length === blocked.length && added.length === 0)
+		)
+			return;
+		await this.updateSettings({
+			blocks: { ...this.settings.blocks, [account]: [...blocked] },
+		});
+	}
+
 	/** Finds or adds someone from Grindr and answers his id. */
 	async addProfile(profile: ProfileOfPerson): Promise<string> {
 		const known = this.person(profile.profileId);

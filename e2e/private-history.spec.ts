@@ -714,6 +714,21 @@ test("finds who a meeting was with, among the chats of that day", async ({
 	).toHaveCount(0);
 });
 
+test("marks someone who gets blocked as not interesting", async ({ page }) => {
+	await turnOn(page);
+	await openFirstProfile(page);
+	const profile = page.locator("main:not([inert])");
+	await profile.getByRole("button", { name: "Profile menu" }).first().click();
+	await page.getByRole("menuitem", { name: "Block user" }).click();
+	await page.waitForTimeout(1000);
+	await page.getByRole("link", { name: "Me", exact: true }).click();
+	await page.locator('a[href="/settings/history"]').click();
+	const people = page.locator('[data-slot="private-people"]');
+	await expect(people.locator("a")).toHaveCount(1);
+	await expect(people.locator('[data-status="notForMe"]')).toBeVisible();
+	await shot(page, "blocked-status");
+});
+
 test("filters the grid by the history", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);
