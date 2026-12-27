@@ -946,7 +946,46 @@
 		"chatPhotos": "Photos I sent",
 		"profile": "Profile",
 		"profileOf": "Open the profile of {{name}}",
-		"openProfile": "Open the profile"
+		"openProfile": "Open the profile",
+		"fromChats": {
+			"title": "Save from chats",
+			"titleOne": "Save from this chat",
+			"titleOf": "Save from {{name}}",
+			"about": "Photos, videos and albums they sent",
+			"allChats_one": "The only chat with photos",
+			"allChats_other": "All {{count}} chats",
+			"change": "Choose",
+			"choose": "Choose chats",
+			"selectAll": "Select all",
+			"selectNone": "Select none",
+			"use_one": "Use this chat",
+			"use_other": "Use these {{count}} chats",
+			"kind": {
+				"photos": "Photos they sent",
+				"videos": "Videos they sent",
+				"albums": "Albums they sent",
+				"all": "All"
+			},
+			"note": "What is already in the vault is skipped. Anything sent to be seen once or for a limited time is never saved.",
+			"saving": "Saving from chats",
+			"running": "Chat {{at}} of {{total}}, {{saved}} saved",
+			"stop": "Stop",
+			"done": "Saved to the vault",
+			"stopped": "Stopped",
+			"nothing": "Nothing new to save",
+			"close": "Done",
+			"result": {
+				"photos": "Photos",
+				"videos": "Videos",
+				"albums": "Albums",
+				"limited": "Skipped, sent once or with a limit",
+				"failed": "Could not be saved",
+				"unread": "Chats that could not be read"
+			},
+			"someChats": "{{chosen}} of {{total}} chats",
+			"chosen": "{{chosen}} of {{total}} chosen",
+			"noChats": "No chats with photos in the Chat Cache yet"
+		}
 	},
 	"keepAlive": {
 		"title": "Background",

@@ -67,6 +67,7 @@
 		onStopSharing,
 		canReact = true,
 		onLeaveAlbum,
+		onSaveAll,
 		onShareAgain,
 		saving = null,
 		onRetry,
@@ -93,6 +94,8 @@
 		canReact?: boolean;
 		/** Takes away our access to the album of the other person. */
 		onLeaveAlbum?: () => void;
+		/** Asks what of this chat shall go into the vault. */
+		onSaveAll?: () => void;
 		onShareAgain?: () => void;
 		/** What can be saved of it, null for nothing. */
 		saving?: Saving | null;
@@ -581,6 +584,7 @@
 			? () => void removeFromVault(saving)
 			: undefined}
 		{onLeaveAlbum}
+		{onSaveAll}
 		{onRetry}
 		{onCopyError}
 		{onReply}

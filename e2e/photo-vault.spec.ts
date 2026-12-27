@@ -164,7 +164,7 @@ test("keeps an album from a chat, but none with a time limit", async ({
 	await expect(kept).toBeVisible();
 	await kept.click({ button: "right" });
 	await expect(
-		menu.getByRole("menuitem", { name: "Remove album" }),
+		menu.getByRole("menuitem", { name: "Remove my access" }),
 	).toBeVisible();
 	await page.waitForTimeout(400);
 	await shot(page, "15-in-vault");

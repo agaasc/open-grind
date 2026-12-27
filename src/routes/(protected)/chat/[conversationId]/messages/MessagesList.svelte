@@ -27,6 +27,7 @@
 	import { processMessages } from "../messages";
 	import { sharedWithUs } from "#lib/chat/shared-with-us.svelte.ts";
 	import { vaultKnown } from "#lib/vault/known.svelte.ts";
+	import { thisChat } from "#lib/vault/this-chat.svelte.ts";
 	import { savingOf } from "#lib/vault/saving.ts";
 	import type { AlbumExpirationType } from "#lib/model/messaging/albums.ts";
 	import { removeOurAccess } from "#lib/albums/leave-album.ts";
@@ -311,6 +312,9 @@
 							albumId: album.albumId,
 							shared: false,
 						})
+				: undefined}
+			onSaveAll={saving && !isOut
+				? () => (thisChat.asking = true)
 				: undefined}
 			onLeaveAlbum={received && !sharedWithUs.hasLeft(received.albumId)
 				? () => void leave(received)

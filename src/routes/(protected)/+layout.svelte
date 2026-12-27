@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from "svelte";
 
+	import SavedFromChats from "#lib/components/vault/SavedFromChats.svelte";
 	import AskFastMode from "#lib/accounts/AskFastMode.svelte";
 	import { preferencesLoaded } from "#lib/app-data/preferences.svelte.ts";
 	import {
@@ -109,6 +110,7 @@
 {#if ourProfileId !== null}
 	<AskFastMode />
 {/if}
+<SavedFromChats />
 <CommandCenter />
 <ChildSafetyBar />
 <MediaDropOverlay />
