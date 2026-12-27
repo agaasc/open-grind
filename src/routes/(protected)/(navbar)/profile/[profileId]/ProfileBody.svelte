@@ -9,11 +9,13 @@
 	import UsersThreeIcon from "phosphor-svelte/lib/UsersThreeIcon";
 
 	import { childSafetyReportShown } from "#lib/components/report/child-safety.ts";
+	import ProfileName from "#lib/components/details/ProfileName.svelte";
 	import ProfileCity from "#lib/components/cities/ProfileCity.svelte";
 	import ProfileAccounts from "#lib/components/socials/ProfileAccounts.svelte";
 	import ProfilePhone from "#lib/components/phones/ProfilePhone.svelte";
 	import ChildSafetyReportButton from "#lib/components/report/ChildSafetyReportButton.svelte";
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
+	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
@@ -64,11 +66,12 @@
 	const ourProfile = $derived(profileState.isOurProfile);
 
 	let childSafetyReportOpen = $state(false);
+	let usingName = $state(false);
 </script>
 
 {#if profile}
 	{@const {
-		displayName,
+		displayName: onGrindr,
 		age,
 		onlineUntil,
 		seen,
@@ -97,13 +100,34 @@
 		sexualHealth: sexualHealthValue,
 		socialNetworks,
 	} = profile}
+	{@const displayName = ourProfile
+		? onGrindr
+		: nameFor(profile.profileId, onGrindr)}
+	{@const behind = ourProfile
+		? null
+		: nameBehind(profile.profileId, onGrindr)}
 	<div
 		class={[
 			"flex flex-col p-4",
 			{ "pb-24": ourProfile, "pb-40": !ourProfile },
 		]}
 	>
-		<ProfileHeading {displayName} {age} />
+		<ProfileHeading
+			{displayName}
+			{age}
+			onedit={displayName === onGrindr
+				? undefined
+				: () => (usingName = true)}
+		/>
+		{#if behind !== null}
+			<p
+				class="text-sm wrap-anywhere text-muted-foreground"
+				data-slot="name-on-grindr"
+				translate="no"
+			>
+				{t("added.names.onGrindr", { name: behind })}
+			</p>
+		{/if}
 		<div
 			data-slot="profile-status-row"
 			class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
@@ -140,6 +164,12 @@
 		{/if}
 		{#if !ourProfile}
 			<div class="mt-3 flex flex-wrap items-center gap-2">
+				<ProfileName
+					{profile}
+					ourProfileId={profileState.ourProfileId}
+					note={profileState.note?.notes ?? null}
+					bind:using={usingName}
+				/>
 				<ProfileCity {profile} />
 				<ProfilePhone
 					{profile}

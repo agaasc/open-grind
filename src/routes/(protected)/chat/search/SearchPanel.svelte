@@ -17,6 +17,7 @@
 	import * as Tabs from "#lib/components/ui/tabs/index.ts";
 	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
+	import { ownNameOf } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { oldChatLink, oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
@@ -42,7 +43,11 @@
 	import MatchedText from "./MatchedText.svelte";
 	import PeriodPicker from "./PeriodPicker.svelte";
 	import ProfileSearchTools from "./ProfileSearchTools.svelte";
-	import { searchedChats, searchedPeople } from "./search-sources.svelte";
+	import {
+		called,
+		searchedChats,
+		searchedPeople,
+	} from "./search-sources.svelte";
 
 	let {
 		covered = false,
@@ -74,10 +79,14 @@
 	});
 
 	const period = $derived(searchState.period);
-	const kept = $derived([
-		...(chatCache()?.chats ?? []),
-		...oldChats.besides(ourProfileId),
-	]);
+	const kept = $derived(
+		[...(chatCache()?.chats ?? []), ...oldChats.besides(ourProfileId)].map(
+			(chat) =>
+				ownNameOf(chat.profileId) === null
+					? chat
+					: { ...chat, ...called(chat.profileId, chat.name) },
+		),
+	);
 	const chats = $derived.by(() => {
 		if (period !== null)
 			return findChatsIn({ chats: kept, needle, period });
@@ -279,7 +288,11 @@
 			{#each chats.slice(0, chatsShown) as chat (`${chat.account} ${chat.id}`)}
 				<ProfileItem
 					avatar={{ mediaHash: chat.photo, saved: chat.saved }}
-					title={{ value: chat.name, match: chat.nameMatch }}
+					title={{
+						value: chat.name,
+						also: chat.also,
+						match: chat.nameMatch,
+					}}
 					link={linkTo(chat)}
 				>
 					{#snippet description()}
@@ -376,7 +389,11 @@
 			{#each people.slice(0, ROWS_SHOWN) as person (person.id)}
 				<ProfileItem
 					avatar={{ mediaHash: person.photo }}
-					title={{ value: person.name, match: person.nameMatch }}
+					title={{
+						value: person.name,
+						also: person.also,
+						match: person.nameMatch,
+					}}
 					link="/profile/{person.id}"
 				>
 					{#snippet description()}

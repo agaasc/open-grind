@@ -15,6 +15,7 @@
 		offerEntitlementBypass,
 		reportRefusedDespiteBypass,
 	} from "#lib/entitlements/bypass.svelte.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
@@ -260,7 +261,10 @@
 		<Message
 			{message}
 			found={message.messageId === foundMessageId}
-			senderName={conversationState.profile?.name ?? null}
+			senderName={nameFor(
+				conversationState.profile?.profileId,
+				conversationState.profile?.name,
+			)}
 			rovingItem={roving.item(message.messageId)}
 			{isOut}
 			{indexInStack}

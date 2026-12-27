@@ -5,6 +5,7 @@
 	import RelativeTimeDynamic from "#lib/components/shared/RelativeTimeDynamic.svelte";
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
+	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { newestIn, oldFaceUrl } from "#lib/old-chats/old-chats.svelte.ts";
 	import { observeIntersection } from "#lib/util/observe-intersection.ts";
@@ -27,7 +28,10 @@
 				mediaHash: chat.photo,
 				saved: oldFaceUrl({ account: ourProfileId, ...chat }),
 			}}
-			title={{ value: chat.name }}
+			title={{
+				value: nameFor(chat.profileId, chat.name),
+				also: nameBehind(chat.profileId, chat.name),
+			}}
 			link={`/chat/${chat.id}`}
 		>
 			{#snippet description()}

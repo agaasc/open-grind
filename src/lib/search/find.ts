@@ -5,6 +5,8 @@ import { fold, matchText, snippet, type TextMatch } from "./match";
 export type SearchedChat = {
 	id: string;
 	name: string;
+	/** The name on Grindr behind the one we gave him. */
+	also?: string | null;
 	photo: string | null;
 	at: number;
 	preview: string | null;
@@ -14,7 +16,8 @@ export type SearchedChat = {
 	saved?: string | null;
 };
 
-type SearchableChat = CachedChat & Pick<SearchedChat, "account" | "saved">;
+type SearchableChat = CachedChat &
+	Pick<SearchedChat, "account" | "saved" | "also">;
 
 export type ChatHit = SearchedChat & {
 	nameMatch: TextMatch | null;
@@ -22,7 +25,10 @@ export type ChatHit = SearchedChat & {
 };
 
 export type MessageHit = {
-	chat: Pick<SearchedChat, "id" | "name" | "photo" | "account" | "saved">;
+	chat: Pick<
+		SearchedChat,
+		"id" | "also" | "name" | "photo" | "account" | "saved"
+	>;
 	message: CachedMessage;
 	match: TextMatch;
 };
@@ -30,6 +36,7 @@ export type MessageHit = {
 export type Person = {
 	id: number;
 	name: string;
+	also?: string | null;
 	photo: string | null;
 	age: number | null;
 	distance: number | null;
@@ -40,6 +47,9 @@ export type PersonHit = Person & {
 	nameMatch: TextMatch | null;
 	aboutMatch: TextMatch | null;
 };
+
+const isIn = (text: string | null | undefined, needle: string): boolean =>
+	Boolean(text && fold(text).includes(needle));
 
 const foldedMessages = new WeakMap<CachedMessage, string>();
 
@@ -64,13 +74,18 @@ export function findChats({
 		.map((chat) => ({
 			...chat,
 			nameMatch: matchText(chat.name, needle),
+			alsoMatches: isIn(chat.also, needle),
 			previewMatch:
 				chat.preview === null ? null : matchText(chat.preview, needle),
 		}))
-		.filter(({ nameMatch, previewMatch }) => nameMatch ?? previewMatch)
+		.filter(
+			({ nameMatch, alsoMatches, previewMatch }) =>
+				nameMatch ?? (alsoMatches || previewMatch),
+		)
 		.sort(
 			(a, b) =>
-				Number(b.nameMatch !== null) - Number(a.nameMatch !== null) ||
+				Number(b.nameMatch !== null || b.alsoMatches) -
+					Number(a.nameMatch !== null || a.alsoMatches) ||
 				b.at - a.at,
 		);
 }
@@ -91,7 +106,7 @@ export function findChatsIn({
 }): ChatHit[] {
 	return chats
 		.flatMap((chat): ChatHit[] => {
-			const { id, name, photo, account, saved } = chat;
+			const { id, name, also, photo, account, saved } = chat;
 			const nameMatch = needle === null ? null : matchText(name, needle);
 			let newest: CachedMessage | null = null;
 			let matching: CachedMessage | null = null;
@@ -106,7 +121,13 @@ export function findChatsIn({
 					matching = message;
 			}
 			if (newest === null) return [];
-			if (needle !== null && !nameMatch && !matching) return [];
+			if (
+				needle !== null &&
+				!nameMatch &&
+				!matching &&
+				!isIn(also, needle)
+			)
+				return [];
 			const { at, text: preview } = matching ?? newest;
 			const previewMatch =
 				needle === null || preview === null
@@ -114,7 +135,7 @@ export function findChatsIn({
 					: matchText(preview, needle);
 			return [
 				{
-					...{ id, name, photo, account, saved, at, preview },
+					...{ id, name, also, photo, account, saved, at, preview },
 					...{ nameMatch, previewMatch },
 				},
 			];
@@ -155,10 +176,10 @@ export function findMessages({
 				? { ...NO_MATCH, after: message.text ?? "" }
 				: matchText(message.text ?? "", needle);
 		if (match === null) return [];
-		const { id, name, photo, account, saved } = chat;
+		const { id, name, also, photo, account, saved } = chat;
 		return [
 			{
-				chat: { id, name, photo, account, saved },
+				chat: { id, name, also, photo, account, saved },
 				message,
 				match: snippet(match),
 			},
@@ -181,13 +202,18 @@ export function findPeople({
 			return {
 				...person,
 				nameMatch: matchText(person.name, needle),
+				alsoMatches: isIn(person.also, needle),
 				aboutMatch: about && snippet(about),
 			};
 		})
-		.filter(({ nameMatch, aboutMatch }) => nameMatch ?? aboutMatch)
+		.filter(
+			({ nameMatch, alsoMatches, aboutMatch }) =>
+				nameMatch ?? (alsoMatches || aboutMatch),
+		)
 		.sort(
 			(a, b) =>
-				Number(b.nameMatch !== null) - Number(a.nameMatch !== null) ||
+				Number(b.nameMatch !== null || b.alsoMatches) -
+					Number(a.nameMatch !== null || a.alsoMatches) ||
 				(a.distance ?? Infinity) - (b.distance ?? Infinity),
 		);
 }

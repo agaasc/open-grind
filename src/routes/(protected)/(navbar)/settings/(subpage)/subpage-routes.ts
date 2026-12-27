@@ -83,6 +83,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.phones.title",
 		back: "/settings/app",
 	},
+	[`${base}/app/names`]: {
+		title: "added.names.title",
+		back: "/settings/app",
+	},
 	[`${base}/app/background`]: {
 		title: "added.keepAlive.title",
 		back: "/settings/app",

@@ -56,6 +56,7 @@ const CITIES: &str = "cities";
 const PHONES: &str = "phones";
 const PHRASES: &str = "phrases";
 const SOCIALS: &str = "socials";
+const DETAILS: &str = "details";
 const PLACES: &str = "places";
 const VAULT_KNOWN: &str = "vault-known";
 const CHATS: &str = "chats";
@@ -1009,6 +1010,17 @@ pub async fn phones_load(app: AppHandle) -> Outcome<Option<String>> {
 #[tauri::command]
 pub async fn phones_save(app: AppHandle, content: String) -> Outcome<()> {
 	save_sealed(&app, PHONES, content).await
+}
+
+/// What he knows of others that their profiles do not say.
+#[tauri::command]
+pub async fn details_load(app: AppHandle) -> Outcome<Option<String>> {
+	load_sealed(&app, DETAILS).await
+}
+
+#[tauri::command]
+pub async fn details_save(app: AppHandle, content: String) -> Outcome<()> {
+	save_sealed(&app, DETAILS, content).await
 }
 
 /// The social accounts of the people he knows.

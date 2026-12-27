@@ -596,7 +596,7 @@
 		"parts": {
 			"title": "What goes into the backup",
 			"settings": "Settings, moods, cities, places, and saved messages",
-			"numbers": "Phone numbers and accounts",
+			"numbers": "Names, phone numbers, and accounts",
 			"chats": "Chats",
 			"chatMedia": "Photos and videos in chats",
 			"oldChats": "Chats from other accounts",
@@ -1391,6 +1391,41 @@
 			"us": "You blocked him, saved on {{date}}",
 			"them": "He blocked you, saved on {{date}}",
 			"nobody": "No longer on Grindr for you, saved on {{date}}"
+		}
+	},
+	"names": {
+		"title": "Names from Favorites",
+		"row": "Find them in your favorite notes",
+		"add": "Add name",
+		"of": "Name of {{name}}",
+		"one": "Name",
+		"field": "Name, only you see it",
+		"yourNote": "Your favorite note",
+		"inChat": "He wrote “{{name}}” in your chat",
+		"likely": "Could be his name",
+		"words": "Other words in the note",
+		"fromNote": "From your favorite note",
+		"fromChat": "He wrote it in your chat",
+		"dismiss": "Don’t save this name",
+		"saveFailed": "Couldn’t save the name",
+		"saved": "{{name}} is saved",
+		"removed": "Name removed",
+		"change": "Change name",
+		"copy": "Copy name",
+		"remove": "Remove name",
+		"onGrindr": "{{name}} on Grindr",
+		"found_one": "{{count}} name found",
+		"found_other": "{{count}} names found",
+		"foundNote": "In {{notes}} favorite notes. Tap a name to choose another word or to write it yourself.",
+		"unsure": "Not sure this is his name",
+		"saveCount_one": "Save {{count}} name",
+		"saveCount_other": "Save {{count}} names",
+		"savedCount_one": "{{count}} name saved",
+		"savedCount_other": "{{count}} names saved",
+		"a11y": {
+			"change": "Change {{name}}",
+			"save": "Save {{name}}",
+			"edit": "Change his name"
 		}
 	}
 }

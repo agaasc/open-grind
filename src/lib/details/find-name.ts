@@ -1,0 +1,154 @@
+import type { CachedMessage } from "#lib/chat-cache/model.ts";
+import { fold } from "#lib/search/match.ts";
+import { firstName } from "./first-names";
+import { MAX_NAME } from "./model";
+
+export type FoundName = { name: string; sure: boolean };
+
+const WORD = /[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*/gu;
+
+/** What comes right before a name and nothing else. */
+const NAMED =
+	/(?:name(?:['’]?s| is|:)?|called|call me|(?:με|τον|σε) λενε|λεγομαι|ονομα(?: (?:μου|του))?(?: ειναι|:)?|(?:me|ton) lene|onoma(?: (?:mou|tou))?(?: einai|:)?|heter|ich heiss?e|ich heiße|(?:me|se) llam[ao]|m['’]appelle|(?:mi|si) chiam[ao])\s*$/u;
+/** Before a name, and before a lot of other words. */
+const PERHAPS_NAMED =
+	/(?:\bi['’]?m|\bi am|\bthis is|\bit['’]?s|ειμαι ο|\beimai o|\bich bin|\bsoy|\bsono|\bje suis|\bjag ar)\s*$/u;
+/** Then it is someone he knows. */
+const SOMEONE_ELSE =
+	/(?:\b(?:with|friends?|brother|ex|boyfriend|partner|husband|cousin|of|knows|like|med|van|kompis|bror)|(?:^|\s)(?:με (?:τον|τη|την)|φιλος|αδερφος|φιλος του|με))\s*$/u;
+const JOINED = /(?:\band|\boch|\sκαι|&|\+|\/)\s*$/u;
+const PLACE =
+	/(?:\b(?:from|in|at|to|near|st|saint|fran|till|aus|de|apo|sto|stin)|(?:^|\s)(?:απο|στο|στον|στη|στην|αγιος|αγιου))\s*$/u;
+const ASKS_NAME =
+	/\bname\b|ονομα|λενε|\blene\b|onoma|heter|heiss?t|llamas|appelles?|chiami/u;
+
+/** Says nothing about him. */
+const FILLER = new Set(
+	`the and for with from has his her him you your our not but was are who
+	met very this that have had will then than they them their into out all
+	just only also after before when what where about lives likes knows said
+	και του τον την της στο στη στην στον απο για που ειναι εχει δεν θελει
+	och med som han var den det ett fran inte har for att pa av`
+		.trim()
+		.split(/\s+/),
+);
+
+const capital = (word: string): boolean => /^\p{Lu}/u.test(word);
+const asName = (word: string): string =>
+	(word.charAt(0).toLocaleUpperCase() + word.slice(1)).slice(0, MAX_NAME);
+
+type Word = { word: string; before: string; after: string };
+
+function* wordsOf(text: string): Generator<Word> {
+	for (const match of text.matchAll(WORD))
+		yield {
+			word: match[0],
+			before: fold(
+				text.slice(Math.max(0, match.index - 40), match.index),
+			),
+			after: text.slice(match.index + match[0].length),
+		};
+}
+
+/** What could be his name in our note about him, the likely ones first. */
+export function namesInNote(note: string): FoundName[] {
+	const found: (FoundName & { weight: number })[] = [];
+	for (const { word, before, after } of wordsOf(note)) {
+		if (word.length < 2) continue;
+		const known = firstName(word);
+		const first = before.trim() === "";
+		let weight = 0;
+		if (NAMED.test(before) && (known !== null || capital(word))) weight = 4;
+		else if (PLACE.test(before)) continue;
+		else if (known !== null) {
+			// “Will call him” begins with a name that is none.
+			const other =
+				known.ambiguous &&
+				(!capital(word) || (first && /^\s+\p{Ll}/u.test(after)));
+			if (JOINED.test(before)) weight = found.at(-1)?.weight ?? 1;
+			else if (SOMEONE_ELSE.test(before)) weight = 1;
+			else weight = other ? 1 : 3;
+		} else if (
+			first &&
+			capital(word) &&
+			/^\s*(?:$|[,.:;/\n(\d-])/u.test(after) &&
+			!FILLER.has(fold(word))
+		)
+			weight = 1;
+		if (weight === 0) continue;
+		const name = asName(known?.name ?? word);
+		if (!found.some((one) => fold(one.name) === fold(name)))
+			found.push({ name, weight, sure: weight > 1 });
+	}
+	found.sort((a, b) => b.weight - a.weight);
+	const [best, next] = found;
+	// Two that are as likely as each other.
+	if (best !== undefined && best.weight === next?.weight) best.sure = false;
+	return found.map(({ name, sure }, index) => ({
+		name,
+		sure: sure && index === 0,
+	}));
+}
+
+const MOST_WORDS = 12;
+
+/** The rest of the note, to choose from when nothing was found. */
+export function otherWords(
+	note: string,
+	names: readonly FoundName[],
+): string[] {
+	const taken = new Set(names.map(({ name }) => fold(name)));
+	const words: string[] = [];
+	for (const { word } of wordsOf(note)) {
+		const folded = fold(word);
+		if (word.length < 3 || taken.has(folded) || FILLER.has(folded))
+			continue;
+		taken.add(folded);
+		words.push(word);
+		if (words.length === MOST_WORDS) break;
+	}
+	return words;
+}
+
+const FEW_WORDS = 3;
+
+/** The name he wrote himself, from the newest message that has one. */
+export function nameInChat(
+	messages: readonly Pick<CachedMessage, "at" | "mine" | "text">[],
+): string | null {
+	const told = messages
+		.filter(({ text }) => text !== null)
+		.toSorted((a, b) => a.at - b.at);
+	for (let index = told.length - 1; index >= 0; index--) {
+		const { mine, text } = told[index]!;
+		if (mine || text === null) continue;
+		const words = [...wordsOf(text)];
+		for (const { word, before } of words) {
+			const known = firstName(word);
+			if (
+				/(?:^|\W)(?:my name|με λενε|με λεν|λεγομαι|ονομα μου|me lene|jag heter|ich heiss?e|ich heiße|me llamo|m['’]appelle|mi chiamo|call me)/u.test(
+					before,
+				) &&
+				NAMED.test(before) &&
+				(known !== null || capital(word))
+			)
+				return asName(known?.name ?? word);
+			if (
+				known !== null &&
+				PERHAPS_NAMED.test(before) &&
+				(capital(word) || !known.ambiguous)
+			)
+				return asName(known.name);
+		}
+		if (words.length > FEW_WORDS) continue;
+		const asked = told
+			.slice(Math.max(0, index - 3), index)
+			.some((one) => one.mine && ASKS_NAME.test(fold(one.text ?? "")));
+		if (!asked) continue;
+		for (const { word } of words) {
+			const known = firstName(word);
+			if (known !== null) return asName(known.name);
+		}
+	}
+	return null;
+}

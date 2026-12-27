@@ -475,6 +475,8 @@ pub fn run() {
             archive::cities_save,
             archive::phones_load,
             archive::phones_save,
+            archive::details_load,
+            archive::details_save,
             archive::socials_load,
             archive::socials_save,
             archive::phrases_load,

@@ -32,6 +32,8 @@
 			value: string | null;
 			fallback?: string;
 			badge?: import("svelte").Snippet;
+			/** The name on Grindr beside the one we gave him. */
+			also?: string | null;
 			match?: import("#lib/search/match.ts").TextMatch | null;
 		};
 		onlineUntil?: number | null;
@@ -86,6 +88,13 @@
 				match={title.match}
 				class="truncate"
 			/>
+			{#if title.also}
+				<span
+					class="min-w-0 shrink-[3] truncate ps-1 text-xs font-normal text-muted-foreground"
+					data-slot="name-on-grindr"
+					translate="no">{title.also}</span
+				>
+			{/if}
 		</Item.Title>
 		{@render description?.()}
 	</Item.Content>

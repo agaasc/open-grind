@@ -25,6 +25,7 @@ const current = {
 	backdropBlurQuality: null,
 	chatCacheEnabled: true,
 	cities: {},
+	details: {},
 	giphyConsent: false,
 	hapticFeedback: true,
 	moods: {},

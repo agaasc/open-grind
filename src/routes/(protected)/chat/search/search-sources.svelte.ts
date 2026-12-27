@@ -1,5 +1,6 @@
 import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import { newestAt } from "#lib/chat-cache/chat-cache-state.svelte.ts";
+import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 import { gridState } from "#lib/grid/grid-state.svelte.ts";
 import { getTapsState } from "#lib/interest/taps-state.svelte.ts";
 import {
@@ -11,6 +12,12 @@ import { aboutTexts } from "#lib/search/about-texts.svelte.ts";
 import type { ConversationsState } from "#lib/chat/conversations-state.svelte.ts";
 import type { Person, SearchedChat } from "#lib/search/find.ts";
 
+/** Found by our name for him and by the one on Grindr. */
+export const called = (profileId: number | null | undefined, name: string) => ({
+	name: nameFor(profileId, name) ?? "",
+	also: nameBehind(profileId, name),
+});
+
 /** The chats of the inbox and the cache together. */
 export function searchedChats(
 	conversations: ConversationsState,
@@ -21,7 +28,7 @@ export function searchedChats(
 	for (const chat of chatCache()?.chats ?? []) {
 		chats.set(chat.id, {
 			id: chat.id,
-			name: chat.name,
+			...called(chat.profileId, chat.name),
 			photo: chat.photo,
 			at: newestAt(chat),
 			preview: chat.messages[0]?.text ?? null,
@@ -30,7 +37,7 @@ export function searchedChats(
 	for (const chat of oldChats.besides(ourProfileId)) {
 		chats.set(`${chat.account} ${chat.id}`, {
 			id: chat.id,
-			name: chat.name,
+			...called(chat.profileId, chat.name),
 			photo: chat.photo,
 			at: newestAt(chat),
 			preview: chat.messages[0]?.text ?? null,
@@ -41,7 +48,7 @@ export function searchedChats(
 	for (const { data } of conversations.entries) {
 		chats.set(data.conversationId, {
 			id: data.conversationId,
-			name: data.name,
+			...called(data.participants[0]?.profileId, data.name),
 			photo: data.participants[0]?.primaryMediaHash ?? null,
 			at: data.lastActivityTimestamp,
 			preview: previewIsUserText(data.preview)
@@ -108,5 +115,8 @@ export function searchedPeople({
 			distance: profile.distance,
 		});
 	}
-	return [...people.values()];
+	return [...people.values()].map((person) => ({
+		...person,
+		...called(person.id, person.name),
+	}));
 }

@@ -6,6 +6,7 @@
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import * as Avatar from "#lib/components/ui/avatar/index.ts";
 	import * as Card from "#lib/components/ui/card/index.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import type { ConversationProfile } from "../conversation-state.svelte";
 
@@ -17,6 +18,8 @@
 		/** Set when the chat comes from this device. */
 		kept?: KeptConversation | null;
 	} = $props();
+
+	const name = $derived(nameFor(profile.profileId, profile.name));
 </script>
 
 <a
@@ -38,11 +41,11 @@
 				aria-level={1}
 				class={[
 					"flex min-w-0 items-center gap-1",
-					{ "text-muted-foreground": !profile.name },
+					{ "text-muted-foreground": !name },
 				]}
 			>
 				<ProfileStatusIndicator onlineUntil={profile.onlineUntil} />
-				<DisplayName name={profile.name} class="truncate" />
+				<DisplayName {name} class="truncate" />
 			</Card.Title>
 			{#if kept !== null}
 				<Card.Description class="truncate">

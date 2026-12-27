@@ -7,6 +7,7 @@
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
 	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import * as Card from "#lib/components/ui/card/index.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { setScreenLeaving } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { followSoftKeyboard } from "#lib/platform/keyboard-follow.ts";
@@ -84,8 +85,10 @@
 
 {#if !leaving}
 	<PageTitle
-		page={conversationState.profile?.name ||
-			t("chat.conversation.navBar.a11y.navigation")}
+		page={nameFor(
+			conversationState.profile?.profileId,
+			conversationState.profile?.name,
+		) ?? t("chat.conversation.navBar.a11y.navigation")}
 	/>
 {/if}
 <ChatNavBar onalbums={() => (albumsOf = conversationState.conversationId)} />
@@ -140,7 +143,10 @@
 {#if albumsOf === conversationState.conversationId && conversationState.profile && !leaving}
 	<SharedAlbums
 		profileId={conversationState.profile.profileId}
-		name={conversationState.profile.name}
+		name={nameFor(
+			conversationState.profile.profileId,
+			conversationState.profile.name,
+		)}
 		onclose={() => (albumsOf = null)}
 	/>
 {/if}

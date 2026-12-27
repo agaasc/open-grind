@@ -10,6 +10,7 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
@@ -137,7 +138,12 @@
 									/>
 									<span class="flex min-w-0 flex-1 flex-col">
 										<span class="truncate font-semibold">
-											<DisplayName name={chat.name} />
+											<DisplayName
+												name={nameFor(
+													chat.profileId,
+													chat.name,
+												)}
+											/>
 										</span>
 										<span
 											class="text-sm text-muted-foreground"
