@@ -127,6 +127,7 @@ export interface Messages {
 	"added.archive.backup.showQr": undefined;
 	"added.archive.backup.size": { size: string };
 	"added.archive.backup.title": undefined;
+	"added.archive.backup.where": undefined;
 	"added.archive.code.description": undefined;
 	"added.archive.deleteDialog.description": { date: string };
 	"added.archive.deleteDialog.title": undefined;

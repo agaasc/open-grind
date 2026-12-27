@@ -527,7 +527,7 @@
 			"title": "Data Backup",
 			"description": "Keep an extra copy that can be restored if needed. It is encrypted: only your recovery code or a device of yours opens it. Restoring adds what is missing and keeps the newer of two versions.",
 			"create": "Create backup",
-			"created": "Backup created",
+			"created": "Backup created, inside this app",
 			"media": "Include private photos and videos",
 			"import": "Import a file",
 			"showQr": "Show QR code",
@@ -542,7 +542,8 @@
 			"actions": "Backup of {{date}}, options",
 			"exported": "Copy saved",
 			"importHint": "Backups and favorites of Open Grind. You can also share such a file from another app and choose Open Grind.",
-			"importHookbook": "The backup file of your old journal app works too."
+			"importHookbook": "The backup file of your old journal app works too.",
+			"where": "These are only inside this app. If you delete the app, they are gone too. “Save a copy” puts one in iCloud Drive or another place in Files."
 		},
 		"restore": {
 			"title": "Restore this backup?",

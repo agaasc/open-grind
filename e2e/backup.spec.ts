@@ -43,6 +43,13 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 	await recovery.getByRole("button", { name: "I saved it" }).click();
 	const rows = main.locator('[data-slot="backups"] > div');
 	await expect(rows).toHaveCount(1);
+	await expect(main.locator('[data-slot="backups"]')).toContainText(
+		"only inside this app",
+	);
+	await expect(
+		rows.getByRole("button", { name: "Save a copy" }),
+	).toBeVisible();
+	await rows.scrollIntoViewIfNeeded();
 	await shot(page, "backup-3-list");
 
 	await page.getByRole("button", { name: "Show recovery code" }).click();

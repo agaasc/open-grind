@@ -91,8 +91,24 @@
 			const first = await whileWorking("added.keepAlive.backup", () =>
 				archive.create({ media }),
 			);
-			toast.success(t("added.archive.backup.created"));
+			const [newest] = archive.backups;
+			toast.success(t("added.archive.backup.created"), {
+				duration: 12_000,
+				...(newest && {
+					action: {
+						label: t("added.archive.backup.export"),
+						onClick: () => saveCopy(newest),
+					},
+				}),
+			});
 			if (first) code = await nativeArchive.code();
+		});
+
+	/** Outside the app, where deleting the app does not reach it. */
+	const saveCopy = (backup: Backup) =>
+		void run(async () => {
+			if (await archive.export(backup))
+				toast.success(t("added.archive.backup.exported"));
 		});
 
 	function askToRestore(backup: Backup) {
@@ -190,9 +206,16 @@
 	<h2 class="px-1 text-sm font-medium text-muted-foreground">
 		{t("added.archive.backup.available")}
 	</h2>
+	{#if archive.backups.length > 0}
+		<p class="px-1 text-sm text-muted-foreground">
+			{t("added.archive.backup.where")}
+		</p>
+	{/if}
 	{#each archive.backups as backup (backup.id)}
-		<div class="flex items-center gap-3 rounded-2xl border p-4">
-			<div class="flex min-w-0 flex-1 flex-col">
+		<div
+			class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border p-4"
+		>
+			<div class="flex min-w-0 flex-1 basis-3/5 flex-col">
 				<span class="font-medium">{dateOf(backup)}</span>
 				<span class="text-sm text-muted-foreground">
 					{t(
@@ -203,13 +226,6 @@
 					)}
 				</span>
 			</div>
-			<Button
-				variant="secondary"
-				disabled={busy}
-				onclick={() => askToRestore(backup)}
-			>
-				{t("added.archive.backup.restore")}
-			</Button>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
@@ -227,17 +243,6 @@
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end">
 					<DropdownMenu.Item
-						onSelect={() =>
-							void run(async () => {
-								if (await archive.export(backup))
-									toast.success(
-										t("added.archive.backup.exported"),
-									);
-							})}
-					>
-						{t("added.archive.backup.export")}
-					</DropdownMenu.Item>
-					<DropdownMenu.Item
 						variant="destructive"
 						onSelect={() => (deleting = backup)}
 					>
@@ -245,6 +250,23 @@
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
+			<div class="flex basis-full gap-2">
+				<Button
+					class="flex-1"
+					disabled={busy}
+					onclick={() => saveCopy(backup)}
+				>
+					{t("added.archive.backup.export")}
+				</Button>
+				<Button
+					class="flex-1"
+					variant="secondary"
+					disabled={busy}
+					onclick={() => askToRestore(backup)}
+				>
+					{t("added.archive.backup.restore")}
+				</Button>
+			</div>
 		</div>
 	{:else}
 		<p class="px-1 text-sm">{t("added.archive.backup.none")}</p>
