@@ -256,3 +256,54 @@ test("saves the photos of another account's chats to the vault", async ({
 	await shot(page, "v3-done");
 	await done.getByRole("button", { name: "Done" }).click();
 });
+
+test("the filter by texts knows the chats of another account", async ({
+	page,
+}) => {
+	await openPage(page);
+	await openGrid(page);
+	const tiles = page.locator(
+		'main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/"]',
+	);
+	const them = (id: number) =>
+		page.locator(
+			`main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/${id}"]`,
+		);
+	const choose = async (name: string) => {
+		await page.getByRole("button", { name: "Chats", exact: true }).click();
+		const sheet = page.getByRole("dialog", { name: "Chats" });
+		await sheet.getByRole("button", { name, exact: true }).click();
+		await sheet.getByRole("button", { name: "Apply" }).click();
+	};
+	await expect(tiles.nth(5)).toBeVisible();
+	const href = await tiles.nth(4).getAttribute("href");
+	const stranger = Number(href!.split("/")[2]);
+	await choose("Have not texted before");
+	await expect(them(stranger)).toHaveCount(1);
+	// The same, after he turns out to be in a chat of the other account.
+	await page.evaluate((profileId) => {
+		const held = JSON.stringify([
+			{
+				account: 42,
+				record: {
+					...{ kind: "chat", id: "42:9", name: "Theo", profileId },
+					...{ photo: null, lastActivity: 1, headAt: 1 },
+					...{ syncedTo: 1, olderKey: null, complete: true },
+					messages: [
+						{ id: "42:n1", at: 2, mine: false, text: "hi" },
+						{ id: "42:n0", at: 1, mine: true, text: "hello" },
+					],
+				},
+			},
+		]);
+		sessionStorage.setItem("held", held);
+	}, stranger);
+	await openGrid(page);
+	await expect(tiles.nth(5)).toBeVisible();
+	await choose("Have not texted before");
+	await expect(tiles.nth(1)).toBeVisible();
+	await expect(them(stranger)).toHaveCount(0);
+	await choose("He replied");
+	await expect(them(stranger)).toHaveCount(1);
+	await shot(page, "f1-replied");
+});
