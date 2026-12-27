@@ -975,3 +975,45 @@ test("shows the status in place of the star in Interest and on the profile", asy
 		await shot(page, `star-2-${status}`);
 	}
 });
+
+test("is there again after every start, until it is turned off", async ({
+	page,
+}) => {
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	await page.goBack();
+	const badge = page.locator(
+		'main:not([inert]) a[href^="/profile/"] [data-slot="private-status"]',
+	);
+	await expect(badge.first()).toBeVisible();
+	const restart = async () => {
+		await page.evaluate(() =>
+			(
+				window as unknown as { __keepJournal: () => void }
+			).__keepJournal(),
+		);
+		await openGrid(page);
+	};
+	await restart();
+	await expect(badge.first()).toBeVisible();
+	await openAppSettings(page);
+	await holdTitle(page);
+	await expectTitle(page, "Private App Settings");
+	await shot(page, "always-1-settings");
+	await page.getByRole("switch").first().click();
+	await expectTitle(page, "App Settings");
+	await restart();
+	await page.waitForTimeout(1500);
+	await expect(badge).toHaveCount(0);
+	expect(
+		await page.evaluate(() => localStorage.getItem("shown-at-start")),
+	).toBeNull();
+	// Held again, it is back, and stays after the next start.
+	await openAppSettings(page);
+	await holdTitle(page);
+	await expectTitle(page, "Private App Settings");
+	await restart();
+	await expect(badge.first()).toBeVisible();
+});
