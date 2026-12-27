@@ -19,6 +19,7 @@ const getOrCreate = accountScoped(
 			ourProfileId,
 			store: nativeChatCacheStore(ourProfileId),
 			paused: preferencesSnapshot().chatCachePaused,
+			media: () => preferencesSnapshot().chatCacheMedia,
 		}),
 );
 
@@ -59,6 +60,13 @@ export async function pauseChatCache(paused: boolean): Promise<void> {
 	if (paused) current?.pause();
 	else current?.resume();
 	await setPreferences({ chatCachePaused: paused });
+}
+
+/** What was saved stays when it is turned off. */
+export async function saveChatMedia(on: boolean): Promise<void> {
+	await setPreferences({ chatCacheMedia: on });
+	current?.recount();
+	void current?.sync();
 }
 
 export async function clearChatCache(): Promise<void> {

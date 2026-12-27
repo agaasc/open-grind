@@ -45,9 +45,18 @@ export function profileMediaUrl({
 	size: keyof typeof CDN_VARIANTS;
 }): string {
 	if (__DEMO__) return demoMediaUrl(mediaHash);
-	return proxyMediaUrl(
-		`https://cdns.grindr.com/images/${CDN_VARIANTS[size]}/${mediaHash}`,
-	);
+	return proxyMediaUrl(profilePhotoAddress({ mediaHash, size }));
+}
+
+/** Where Grindr keeps it, for downloading it to this device. */
+export function profilePhotoAddress({
+	mediaHash,
+	size,
+}: {
+	mediaHash: string;
+	size: keyof typeof CDN_VARIANTS;
+}): string {
+	return `https://cdns.grindr.com/images/${CDN_VARIANTS[size]}/${mediaHash}`;
 }
 
 export function retryMediaSrc({

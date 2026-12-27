@@ -47,6 +47,7 @@
 				key: person.id,
 				name: person.name,
 				photo: person.photo,
+				own: person,
 				add: () => Promise.resolve(person.id),
 			}));
 		const others = knownProfiles(query)
@@ -57,6 +58,7 @@
 				key: String(profile.profileId),
 				name: profile.name ?? "",
 				photo: profile.photo,
+				own: null,
 				add: () => privateHistory.addProfile(profile),
 			}));
 		return [...known, ...others].slice(0, 30);
@@ -96,6 +98,7 @@
 				<PersonPhoto
 					name={person.name}
 					photo={person.photo}
+					own={person}
 					class="size-8"
 				/>
 				<span class="truncate" translate="no">
@@ -132,7 +135,7 @@
 				maxlength={100}
 			/>
 			<ul class="flex max-h-60 flex-col overflow-y-auto">
-				{#each options as { key, name, photo, add: work } (key)}
+				{#each options as { key, name, photo, own, add: work } (key)}
 					<li>
 						<Button
 							variant="ghost"
@@ -140,7 +143,7 @@
 							disabled={busy}
 							onclick={() => add(work)}
 						>
-							<PersonPhoto {name} {photo} class="size-9" />
+							<PersonPhoto {name} {photo} {own} class="size-9" />
 							<span class="truncate" translate="no">
 								{nameOf(name)}
 							</span>

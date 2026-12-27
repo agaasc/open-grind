@@ -5,8 +5,13 @@ pub(super) const CHAT_CACHE_KEY: &str = "chat-cache-key";
 pub(super) const PRIVATE_HISTORY_KEY: &str = "private-history-key";
 pub(super) const ARCHIVE_KEY: &str = "archive-key";
 pub(super) const ARCHIVE_SEED: &str = "archive-seed";
+pub(super) const OTHER_ACCOUNTS: &str = "other-accounts";
+#[cfg(not(target_os = "ios"))]
+pub(super) const PHOTO_VAULT_KEY: &str = "photo-vault-key";
+pub(super) const OLD_CHATS_KEY: &str = "old-chats-key";
 pub(super) const LOCAL_LIST_KEY: &str = "local-list-key";
 
+use crate::api::auth::accounts::OtherAccount;
 use crate::error::AppError;
 
 pub struct DeviceStorage;
@@ -165,6 +170,42 @@ impl SigningKeyStorage {
 	}
 }
 
+/// The accounts on this device that are not in use.
+pub struct OtherAccountsStorage;
+
+impl OtherAccountsStorage {
+	fn entry() -> Result<super::Entry, AppError> {
+		super::entry(OTHER_ACCOUNTS)
+	}
+
+	pub fn load() -> Result<Vec<OtherAccount>, AppError> {
+		let bytes = match Self::entry()?.get_secret() {
+			Ok(bytes) => bytes,
+			Err(keyring_core::Error::NoEntry) => return Ok(Vec::new()),
+			Err(e) => return Err(AppError::Auth(e.to_string())),
+		};
+		rmp_serde::from_slice(&bytes).map_err(|e| {
+			AppError::Auth(format!("other accounts decode failed: {e}"))
+		})
+	}
+
+	pub fn save(accounts: &[OtherAccount]) -> Result<(), AppError> {
+		let entry = Self::entry()?;
+		if accounts.is_empty() {
+			return match entry.delete_credential() {
+				Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
+				Err(e) => Err(AppError::Auth(e.to_string())),
+			};
+		}
+		let bytes = rmp_serde::encode::to_vec_named(accounts).map_err(|e| {
+			AppError::Auth(format!("other accounts encode failed: {e}"))
+		})?;
+		entry
+			.set_secret(&bytes)
+			.map_err(|e| AppError::Auth(e.to_string()))
+	}
+}
+
 /// The key of the encrypted chat cache. Losing it only means caching again.
 pub struct ChatCacheKeyStorage;
 
@@ -291,6 +332,34 @@ impl ArchiveSeedStorage {
 
 	pub fn delete() -> Result<(), AppError> {
 		delete_secret(ARCHIVE_SEED)
+	}
+}
+
+/// The secret of the photo vault where the platform has no biometric lock.
+#[cfg(not(target_os = "ios"))]
+pub struct PhotoVaultKeyStorage;
+
+#[cfg(not(target_os = "ios"))]
+impl PhotoVaultKeyStorage {
+	pub fn load() -> Result<Option<Vec<u8>>, AppError> {
+		load_secret(PHOTO_VAULT_KEY)
+	}
+
+	pub fn save(secret: &[u8]) -> Result<(), AppError> {
+		save_secret(PHOTO_VAULT_KEY, secret)
+	}
+}
+
+/// For the chats of other accounts that were brought here to read.
+pub struct OldChatsKeyStorage;
+
+impl OldChatsKeyStorage {
+	pub fn load() -> Result<Option<Vec<u8>>, AppError> {
+		load_secret(OLD_CHATS_KEY)
+	}
+
+	pub fn save(key: &[u8]) -> Result<(), AppError> {
+		save_secret(OLD_CHATS_KEY, key)
 	}
 }
 

@@ -1,4 +1,5 @@
 import { registerAccountCache } from "#lib/api/account-caches.ts";
+import type { Period } from "./period";
 
 export const searchTabs = ["chats", "messages", "profiles"] as const;
 
@@ -11,12 +12,24 @@ class SearchState {
 	origin: SearchOrigin = $state("inbox");
 	tab: SearchTab = $state("chats");
 	query = $state("");
+	period: Period | null = $state.raw(null);
+	/** Opens the choice of a date with the panel. */
+	askDate = false;
 	scrollTop = 0;
+
+	/** From the date filter of the inbox. */
+	showByDate(): void {
+		this.show("inbox");
+		this.tab = "messages";
+		this.askDate = true;
+	}
 
 	show(origin: SearchOrigin): void {
 		this.origin = origin;
 		this.tab = origin === "browse" ? "profiles" : "chats";
 		this.query = "";
+		this.period = null;
+		this.askDate = false;
 		this.scrollTop = 0;
 		this.open = true;
 	}
@@ -24,6 +37,7 @@ class SearchState {
 	hide(): void {
 		this.open = false;
 		this.query = "";
+		this.period = null;
 		this.scrollTop = 0;
 	}
 }

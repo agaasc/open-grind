@@ -49,6 +49,7 @@
 		onexpired={renewMedia}
 		onreply={album.canReply ? album.reply : undefined}
 		onreact={album.canReply ? album.react : undefined}
+		saving={album.saving}
 	>
 		{@render media.adornments?.()}
 	</AlbumPreview>

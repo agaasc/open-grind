@@ -1,0 +1,158 @@
+<script lang="ts">
+	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
+
+	import { describeCacheSize } from "#lib/chat-cache/describe.ts";
+	import { setSubpageActions } from "#lib/components/shared/subpage-actions-context.svelte.ts";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import VaultGate from "#lib/components/vault/VaultGate.svelte";
+	import VaultProgressBar from "#lib/components/vault/VaultProgressBar.svelte";
+	import { t } from "#lib/i18n/index.ts";
+	import { firstFrameSrc } from "#lib/util/media.ts";
+	import { vaultGroupName } from "#lib/vault/describe.ts";
+	import {
+		type FilledGroup,
+		sizeOf,
+		type VaultItem,
+	} from "#lib/vault/model.ts";
+	import { vaultMediaUrl } from "#lib/vault/store.ts";
+	import { vault } from "#lib/vault/vault.svelte.ts";
+
+	setSubpageActions(actions);
+
+	let shown = $state<"all" | "mine" | "received">("all");
+
+	const sections = $derived(
+		(["mine", "received"] as const)
+			.filter((source) => shown === "all" || shown === source)
+			.map((source) => ({
+				source,
+				groups: vault.groups.filter((group) => group.source === source),
+			}))
+			.filter(({ groups }) => groups.length > 0),
+	);
+	const itemCount = (count: number) => t("added.vault.items", { count });
+
+	function about(group: FilledGroup): string {
+		const items = itemCount(group.items.length);
+		return group.source === "received" && group.title
+			? t("added.vault.about", { title: group.title, items })
+			: items;
+	}
+</script>
+
+{#snippet actions()}
+	<Button
+		variant="ghost"
+		size="icon-lg"
+		class="size-12"
+		href="/settings/vault/settings"
+		aria-label={t("added.vault.settings")}
+	>
+		<SlidersHorizontalIcon class="size-6" />
+	</Button>
+{/snippet}
+
+{#snippet picture(item: VaultItem | undefined, className: string)}
+	{#if item === undefined}
+		<span class={["bg-muted", className]}></span>
+	{:else if item.type === "video"}
+		<!-- svelte-ignore a11y_media_has_caption -->
+		<video
+			src={firstFrameSrc(vaultMediaUrl({ id: item.id }))}
+			preload="metadata"
+			muted
+			playsinline
+			class={[
+				"pointer-events-none size-full bg-muted object-cover",
+				className,
+			]}
+		></video>
+	{:else}
+		<img
+			src={vaultMediaUrl({ id: item.id, small: true })}
+			alt=""
+			loading="lazy"
+			draggable="false"
+			class={["size-full bg-muted object-cover", className]}
+		/>
+	{/if}
+{/snippet}
+
+<VaultGate>
+	<div
+		role="group"
+		aria-label={t("added.vault.filter")}
+		class="grid grid-cols-3 gap-1 rounded-full border p-1"
+	>
+		{#each ["all", "mine", "received"] as const as source (source)}
+			<Button
+				variant={shown === source ? "default" : "ghost"}
+				class="rounded-full"
+				aria-pressed={shown === source}
+				onclick={() => (shown = source)}
+			>
+				{t(`added.vault.${source}`)}
+			</Button>
+		{/each}
+	</div>
+	<VaultProgressBar />
+	{#each sections as { source, groups } (source)}
+		<section class="flex flex-col gap-3" data-slot="vault-section">
+			<h2 class="px-1 text-sm font-medium text-muted-foreground">
+				{t(`added.vault.${source}`)}
+			</h2>
+			<ul class="grid grid-cols-2 gap-x-3.5 gap-y-4.5 sm:grid-cols-3">
+				{#each groups as group (group.id)}
+					<li>
+						<a
+							href="/settings/vault/{group.id}"
+							class="flex flex-col gap-2"
+						>
+							<span
+								class="grid aspect-3/2 grid-cols-[2fr_1fr] grid-rows-2 gap-1 overflow-hidden"
+							>
+								{@render picture(
+									group.items[0],
+									"row-span-2 rounded-xl min-h-0",
+								)}
+								{@render picture(
+									group.items[1],
+									"rounded-lg min-h-0",
+								)}
+								{@render picture(
+									group.items[2],
+									"rounded-lg min-h-0",
+								)}
+							</span>
+							<span class="flex min-w-0 flex-col px-1">
+								<span class="truncate font-medium">
+									{vaultGroupName(group)}
+								</span>
+								<span
+									class="truncate text-sm text-muted-foreground"
+								>
+									{about(group)}
+								</span>
+							</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/each}
+	{#if sections.length === 0}
+		<div class="flex flex-col gap-2 py-10 text-center">
+			<p class="font-medium">{t("added.vault.empty")}</p>
+			<p class="text-sm text-muted-foreground">
+				{t("added.vault.emptyNote")}
+			</p>
+		</div>
+	{:else}
+		<p class="px-1 text-sm text-muted-foreground">
+			{t("added.vault.total", {
+				items: itemCount(vault.items.length),
+				size: describeCacheSize(sizeOf(vault.items)),
+			})}
+		</p>
+	{/if}
+</VaultGate>

@@ -11,7 +11,7 @@ export const gpsSwitch = (page: Page) =>
 export const locationButton = (page: Page) =>
 	page.locator('[aria-label="Change location"]');
 export const saveButton = (page: Page) =>
-	page.getByRole("button", { name: "Save" });
+	page.getByRole("button", { name: /^(Save|Use once, without saving)$/ });
 export const gridReady = (page: Page) => page.locator(GRID_READY_SELECTOR);
 export const profileTile = (page: Page) => page.locator('a[href^="/profile/"]');
 export const toast = (page: Page) => page.locator("[data-sonner-toast]");

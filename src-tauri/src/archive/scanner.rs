@@ -246,12 +246,14 @@ async fn may_use_camera() -> bool {
 			return false;
 		};
 		let answer = std::sync::Mutex::new(Some(answer));
-		let block = block2::RcBlock::new(move |granted: objc2::runtime::Bool| {
-			let sender = answer.lock().ok().and_then(|mut sender| sender.take());
-			if let Some(sender) = sender {
-				let _ = sender.send(granted.as_bool());
-			}
-		});
+		let block =
+			block2::RcBlock::new(move |granted: objc2::runtime::Bool| {
+				let sender =
+					answer.lock().ok().and_then(|mut sender| sender.take());
+				if let Some(sender) = sender {
+					let _ = sender.send(granted.as_bool());
+				}
+			});
 		let _: () = unsafe {
 			msg_send![
 				class,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from "svelte";
 
+	import AskFastMode from "#lib/accounts/AskFastMode.svelte";
 	import { preferencesLoaded } from "#lib/app-data/preferences.svelte.ts";
 	import {
 		chatCacheEnabled,
@@ -21,6 +22,10 @@
 	import { listenForKeyboardMedia } from "#lib/platform/keyboard-media.svelte.ts";
 	import { listenForMedia } from "#lib/platform/media-intake.svelte.ts";
 	import { startOnlineHeartbeat } from "#lib/presence/online-heartbeat.ts";
+	import { locationFollower } from "#lib/location/follow-location.ts";
+	import { keepAppAlive } from "#lib/keep-alive/keep-alive.svelte.ts";
+	import { copyPhrases } from "#lib/phrases/phrases.svelte.ts";
+	import { guardVault } from "#lib/vault/vault.svelte.ts";
 	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { guardDeletedPages } from "#lib/util/deleted-pages.ts";
 	import { retryBrokenMediaWhenOnline } from "#lib/util/media-retry-signals.ts";
@@ -51,7 +56,16 @@
 		return untrack(() => continueFavoritesTransfer(profileId));
 	});
 
+	$effect(() => {
+		const profileId = ourProfileId;
+		if (profileId === null || !preferencesLoaded()) return;
+		return untrack(() => copyPhrases(profileId));
+	});
+
 	$effect(() => guardPrivateHistory());
+	$effect(() => guardVault());
+	$effect(() => keepAppAlive());
+	$effect(() => locationFollower.start());
 	$effect(() => keepInSync());
 	$effect(() => untrack(() => watchArrivedFiles()));
 	$effect(() => startOnlineHeartbeat());
@@ -78,6 +92,9 @@
 	{@render children()}
 </ScreenStack>
 <PrivateCover />
+{#if ourProfileId !== null}
+	<AskFastMode />
+{/if}
 <CommandCenter />
 <ChildSafetyBar />
 <MediaDropOverlay />

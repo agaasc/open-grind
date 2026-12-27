@@ -7,9 +7,13 @@ export type Pace = {
 	jitterMs: number;
 	/** After the user opened a chat or sent something. */
 	holdMs: number;
+	/** Between two pictures, on average. */
+	briefMs: number;
 };
 
-export const GENTLE_PACE: Pace = { gapMs: 1200, jitterMs: 800, holdMs: 5000 };
+export const GENTLE_PACE: Pace = {
+	...{ gapMs: 1200, jitterMs: 800, holdMs: 5000, briefMs: 400 },
+};
 
 export class Pacer {
 	#pace: Pace;
@@ -33,6 +37,11 @@ export class Pacer {
 
 	hold(): void {
 		this.#heldUntil = this.#clock() + this.#pace.holdMs;
+	}
+
+	/** Between two small pictures, which the inbox loads in bulk as well. */
+	brief(): Promise<void> {
+		return this.#wait(this.#pace.briefMs * (0.5 + Math.random()));
 	}
 
 	async next(): Promise<void> {

@@ -58,6 +58,8 @@ export const personSchema = z.object({
 	profileId: z.number().nullable(),
 	name: z.string(),
 	photo: z.string().nullable().default(null),
+	/** The photo of his album that stands for him, before the Grindr one. */
+	picture: z.string().nullable().default(null),
 	status: personStatusSchema.nullable().default(null),
 	statusAt: z.number().nullable().default(null),
 	reason: statusReasonSchema.nullable().default(null),

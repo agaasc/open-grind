@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LinkIcon from "phosphor-svelte/lib/LinkIcon";
 	import LockKeyIcon from "phosphor-svelte/lib/LockKeyIcon";
 
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
@@ -16,6 +17,9 @@
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
 
+	import ChooseFromJournal from "./ChooseFromJournal.svelte";
+	import { profileOfPerson } from "./status-profile";
+
 	const SHOWN_AT_FIRST = 3;
 
 	let { profile }: { profile: Profile } = $props();
@@ -32,6 +36,7 @@
 
 	let all = $state(false);
 	let editing = $state(false);
+	let choosing = $state(false);
 	let edited = $state.raw<Meeting | null>(null);
 
 	const day = (at: number) =>
@@ -137,7 +142,17 @@
 				{t("added.private.history.add")}
 			</Button>
 		{/if}
+		{#if meetings.length === 0 && privateHistory.personCount > 1}
+			<Button variant="secondary" onclick={() => (choosing = true)}>
+				<LinkIcon weight="bold" />
+				{t("added.private.fromJournal.action")}
+			</Button>
+		{/if}
 	</section>
+	<ChooseFromJournal
+		profile={profileOfPerson(profile)}
+		bind:open={choosing}
+	/>
 	<MeetingEditor
 		startPeople={[person.id]}
 		meeting={edited}

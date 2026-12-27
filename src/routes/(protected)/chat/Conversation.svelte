@@ -8,6 +8,7 @@
 	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
 
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
+	import { cityOf } from "#lib/cities/cities.svelte.ts";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import FavoriteStar from "#lib/components/profile/FavoriteStar.svelte";
 	import ProfileItem from "#lib/components/profile/ProfileItem.svelte";
@@ -57,6 +58,7 @@
 
 	const preview = $derived(conversation.data.preview);
 	const participant = $derived(conversation.data.participants[0]);
+	const city = $derived(cityOf(participant?.profileId));
 	const status = $derived(
 		privateHistory.settings.showInChats
 			? privateHistory.statusOf(participant?.profileId)
@@ -227,6 +229,13 @@
 					</span>
 				{/if}
 			</Item.Description>
+			{#if city !== null}
+				<span
+					class="truncate text-xs text-primary"
+					data-slot="conversation-city"
+					translate="no">{city.name}</span
+				>
+			{/if}
 		{/snippet}
 		{#snippet actions()}
 			<Item.Actions class="flex min-w-0 flex-col items-end gap-1">

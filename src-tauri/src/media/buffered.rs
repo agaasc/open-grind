@@ -155,6 +155,34 @@ pub async fn read_photo<R: Runtime>(
 		.ok()
 }
 
+/// The whole file for keeping, however large, without filling the cache.
+pub async fn download<R: Runtime>(
+	app: &AppHandle<R>,
+	url: &str,
+	fetcher: MediaFetcher,
+	max_bytes: usize,
+) -> Option<Bytes> {
+	if !url.starts_with("https://") {
+		return None;
+	}
+	let cached = app.state::<MediaProxy>().cached(cache_key(url)).await;
+	if let Some(hit) = cached {
+		return Some(hit.body);
+	}
+	match fetch(app, url, fetcher, max_bytes).await {
+		Ok(fetched) if fetched.status == 200 => Some(fetched.body),
+		Ok(fetched) => {
+			tracing::warn!("[media] download answered {}", fetched.status);
+			None
+		}
+		Err(error) => {
+			let kind = MediaFailure::of_error(&error, url).kind;
+			tracing::warn!("[media] download failed: {kind:?}");
+			None
+		}
+	}
+}
+
 pub async fn read_media<R: Runtime>(
 	app: &AppHandle<R>,
 	url: &str,

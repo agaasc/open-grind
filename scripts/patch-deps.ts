@@ -5,6 +5,12 @@ import { $ } from "bun";
 
 const CRATES = [
 	{
+		name: "grindr",
+		version: "0.38.2+26.28.0.201109",
+		sha256: "fd3b090433790cf87b20f47c693c38f48ea875b75ed9b75052055e2465a36701",
+		keep: ["Cargo.toml", "LICENSE", "README.md", "src"],
+	},
+	{
 		name: "http2",
 		version: "0.4.21",
 		sha256: "a6e23815f8ec982e1452e1d0fda921ec20a9187fb610ad003c90cc5abd65b2c4",
@@ -147,7 +153,7 @@ async function fetchCrate(url: string) {
 
 async function download({ name, version, sha256 }: Crate, into: string) {
 	const crate = await fetchCrate(
-		`https://static.crates.io/crates/${name}/${name}-${version}.crate`,
+		`https://static.crates.io/crates/${name}/${name}-${encodeURIComponent(version)}.crate`,
 	);
 
 	const digest = new Bun.CryptoHasher("sha256").update(crate).digest("hex");

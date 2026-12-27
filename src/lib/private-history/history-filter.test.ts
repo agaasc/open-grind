@@ -8,7 +8,10 @@ import {
 	passesHistoryFilter,
 } from "./history-filter";
 
-const stranger: HistoryFacts = { hookedUp: false, texted: false, status: null };
+const stranger: HistoryFacts = {
+	hookedUp: false,
+	status: null,
+};
 const passes = (
 	filter: Partial<HistoryFilter>,
 	facts: Partial<HistoryFacts> = {},
@@ -22,12 +25,6 @@ describe("the history filter", () => {
 	it("lets everyone through while nothing is chosen", () => {
 		expect(filtersHistory(NO_HISTORY_FILTER)).toBe(false);
 		expect(passes({})).toBe(true);
-	});
-
-	it("tells who was texted from who was not", () => {
-		expect(passes({ texted: false })).toBe(true);
-		expect(passes({ texted: false }, { texted: true })).toBe(false);
-		expect(passes({ texted: true }, { texted: true })).toBe(true);
 	});
 
 	it("shows any of several statuses, but only with all the rest", () => {

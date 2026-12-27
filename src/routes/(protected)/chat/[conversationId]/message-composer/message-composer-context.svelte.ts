@@ -7,6 +7,8 @@ export type MessageComposerContext = () => {
 	disabled: boolean;
 	recording: boolean;
 	sendMessages: (drafts: MessageDraft[]) => void | Promise<void>;
+	/** Puts it into the field, behind what is there. */
+	takeText?: (text: string) => void;
 };
 
 export const [getMessageComposerContext, setMessageComposerContext] =

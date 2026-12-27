@@ -19,6 +19,7 @@
 	} from "./conversation-state.svelte";
 	import MessageComposer from "./message-composer/MessageComposer.svelte";
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
+	import OldChatBanner from "./OldChatBanner.svelte";
 	import PrivateStatusBanner from "./PrivateStatusBanner.svelte";
 
 	let {
@@ -105,13 +106,15 @@
 			initialReason="UNDERAGE"
 		/>
 	{/if}
-	{#if privateHistory.open && conversationState.profile}
+	{#if conversationState.profile}
+		{@const { profileId } = conversationState.profile}
 		<div
-			class="pointer-events-none absolute inset-x-0 top-(--chat-header-height) z-10 px-4 pt-2"
+			class="pointer-events-none absolute inset-x-0 top-(--chat-header-height) z-10 flex flex-col gap-2 px-4 pt-2"
 		>
-			<PrivateStatusBanner
-				profileId={conversationState.profile.profileId}
-			/>
+			{#if privateHistory.open}
+				<PrivateStatusBanner {profileId} />
+			{/if}
+			<OldChatBanner {profileId} {ourProfileId} />
 		</div>
 	{/if}
 	<ConversationMessages

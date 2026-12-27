@@ -9,7 +9,7 @@ const { renewMock } = vi.hoisted(() => ({
 
 vi.mock("./media-renewal", () => ({ mediaRenewal: () => renewMock }));
 vi.mock("../../conversation-state.svelte", () => ({
-	getConversationState: () => () => ({ profile: null }),
+	getConversationState: () => () => ({ profile: null, messages: [] }),
 }));
 vi.mock("#lib/platform/media-failure.ts", async (importOriginal) => ({
 	...(await importOriginal<

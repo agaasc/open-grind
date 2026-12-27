@@ -10,6 +10,13 @@ import {
 	draftFromAlbumContent,
 	draftFromAlbumReaction,
 } from "#lib/model/messaging/messages.ts";
+import {
+	type NoSaving,
+	type Saving,
+	savingOf,
+	savingOwnAlbum,
+} from "#lib/vault/saving.ts";
+import { albumLimit } from "#lib/vault/sources.ts";
 import { getConversationState } from "../../conversation-state.svelte";
 
 type AlbumBody =
@@ -53,6 +60,28 @@ export class AlbumMessageState {
 				profileId: this.#peerProfileId,
 			}) ?? viewable
 		);
+	}
+
+	get saving(): Saving | NoSaving {
+		const { albumId } = this.#message();
+		if (this.isOurAlbum) return savingOwnAlbum(albumId);
+		const { profile: peer, ourProfileId, messages } = this.#conversation;
+		// A reply does not tell the limit, the message that shared it does.
+		let why: NoSaving = "UNKNOWN";
+		for (const message of messages) {
+			if (
+				(message.type !== "Album" &&
+					message.type !== "ExpiringAlbum" &&
+					message.type !== "ExpiringAlbumV2") ||
+				message.body.albumId !== albumId
+			)
+				continue;
+			const saving = savingOf({ message, peer, ourProfileId });
+			if (saving !== null) return saving;
+			const limit = albumLimit(message);
+			if (limit !== "INDEFINITE") why = limit;
+		}
+		return why;
 	}
 
 	readonly reply = ({ slide, text }: { slide: AlbumSlide; text: string }) => {

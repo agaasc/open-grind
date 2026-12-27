@@ -19,6 +19,11 @@ export class AlbumShareRegistry {
 		return this.#sharedWith.get(albumId)?.has(profileId);
 	}
 
+	/** Everyone who can open it, as far as known. */
+	profilesOf(albumId: number): number[] {
+		return [...(this.#sharedWith.get(albumId) ?? [])];
+	}
+
 	record({
 		albumId,
 		profileIds,

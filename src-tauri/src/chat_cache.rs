@@ -15,10 +15,13 @@ use sha2::{Digest, Sha256};
 use tauri::ipc::Response;
 use tauri::{AppHandle, Runtime};
 
+use crate::api::auth::accounts::others;
 use crate::hex::hex;
 use crate::storage::ChatCacheKeyStorage;
 
 const DIR: &str = "chat-cache";
+/// Photos, videos and voice messages of the chats, beside the records.
+const MEDIA_DIR: &str = "chat-media";
 const EXTENSION: &str = "chat";
 const FORMAT: u8 = 1;
 const KEY_LEN: usize = 32;
@@ -50,7 +53,8 @@ impl From<crate::error::AppError> for ChatCacheError {
 	}
 }
 
-struct ChatCache {
+/// One folder of sealed files per account.
+pub(crate) struct ChatCache {
 	root: PathBuf,
 }
 
@@ -61,17 +65,98 @@ impl ChatCache {
 		})
 	}
 
+	pub(crate) fn at<R: Runtime>(
+		app: &AppHandle<R>,
+		dir: &str,
+	) -> Result<Self, tauri::Error> {
+		Ok(Self {
+			root: crate::app_data::data_dir(app)?.join(dir),
+		})
+	}
+
+	pub(crate) fn media<R: Runtime>(
+		app: &AppHandle<R>,
+	) -> Result<Self, tauri::Error> {
+		Self::at(app, MEDIA_DIR)
+	}
+
+	#[cfg(test)]
+	pub(crate) fn in_dir(root: PathBuf) -> Self {
+		Self { root }
+	}
+
+	/// Every record that opens, one by one. Deletes nothing.
+	pub(crate) fn records(
+		&self,
+		account: u64,
+		key: &Key,
+	) -> io::Result<Vec<Vec<u8>>> {
+		Ok(entries(&self.account_dir(account))?
+			.iter()
+			.filter_map(|path| {
+				open(key, &file_name(path), &fs::read(path).ok()?)
+			})
+			.collect())
+	}
+
+	pub(crate) fn read(
+		&self,
+		account: u64,
+		key: &Key,
+		record: &str,
+	) -> Option<Vec<u8>> {
+		let name = record_file(key, record);
+		let sealed = fs::read(self.account_dir(account).join(&name)).ok()?;
+		open(key, &name, &sealed)
+	}
+
+	pub(crate) fn has(&self, account: u64, key: &Key, record: &str) -> bool {
+		self.account_dir(account)
+			.join(record_file(key, record))
+			.is_file()
+	}
+
+	pub(crate) fn accounts(&self) -> io::Result<Vec<u64>> {
+		Ok(entries(&self.root)?
+			.iter()
+			.filter_map(|path| file_name(path).parse().ok())
+			.collect())
+	}
+
 	fn account_dir(&self, account: u64) -> PathBuf {
 		self.root.join(account.to_string())
 	}
 
-	/// Drops what other accounts left behind and what no longer opens.
-	fn load(&self, account: u64, key: &Key) -> io::Result<Vec<u8>> {
-		for other in entries(&self.root)? {
-			if other != self.account_dir(account) {
-				remove_any(&other)?;
+	/// Tidies up, unless it is unclear who else is on this device.
+	fn keep_known(
+		&self,
+		account: u64,
+		others: Option<Vec<u64>>,
+	) -> io::Result<()> {
+		let Some(mut kept) = others else {
+			tracing::warn!("[chat-cache] the other accounts are not readable");
+			return Ok(());
+		};
+		kept.push(account);
+		self.keep_only(&kept)
+	}
+
+	/// Drops the chats of every account but these.
+	fn keep_only(&self, accounts: &[u64]) -> io::Result<()> {
+		let kept: Vec<_> = accounts
+			.iter()
+			.map(|account| self.account_dir(*account))
+			.collect();
+		for found in entries(&self.root)? {
+			if !kept.contains(&found) {
+				remove_any(&found)?;
 			}
 		}
+		Ok(())
+	}
+
+	/// Drops what no longer opens.
+	fn load(&self, account: u64, key: &Key) -> io::Result<Vec<u8>> {
 		let mut json = vec![b'['];
 		for path in entries(&self.account_dir(account))? {
 			let record = fs::read(&path)
@@ -91,7 +176,7 @@ impl ChatCache {
 		Ok(json)
 	}
 
-	fn write(
+	pub(crate) fn write(
 		&self,
 		account: u64,
 		key: &Key,
@@ -116,18 +201,20 @@ impl ChatCache {
 		remove_any(&self.account_dir(account).join(record_file(key, record)))
 	}
 
-	fn size(&self) -> io::Result<u64> {
-		let mut total = 0;
-		for account in entries(&self.root)? {
-			for path in entries(&account)? {
-				total += fs::metadata(path).map_or(0, |file| file.len());
-			}
-		}
-		Ok(total)
+	pub(crate) fn size(&self, account: u64) -> io::Result<u64> {
+		Ok(entries(&self.account_dir(account))?
+			.iter()
+			.filter_map(|path| fs::metadata(path).ok())
+			.map(|file| file.len())
+			.sum())
 	}
 
-	fn clear(&self) -> io::Result<()> {
-		remove_any(&self.root)
+	pub(crate) fn clear(&self, account: u64) -> io::Result<()> {
+		remove_any(&self.account_dir(account))
+	}
+
+	fn is_empty(&self) -> io::Result<bool> {
+		Ok(entries(&self.root)?.is_empty())
 	}
 }
 
@@ -165,7 +252,7 @@ pub(crate) fn file_name(path: &Path) -> String {
 }
 
 /// A keyed name, so that the files do not tell who the chats are with.
-fn record_file(key: &Key, record: &str) -> String {
+pub(crate) fn record_file(key: &Key, record: &str) -> String {
 	let mut digest = Sha256::new();
 	digest.update(key);
 	digest.update(record.as_bytes());
@@ -230,8 +317,11 @@ pub async fn chat_cache_load(
 	account: u64,
 ) -> Result<Response, ChatCacheError> {
 	let cache = ChatCache::of(&app)?;
+	let media = ChatCache::media(&app)?;
 	off_the_runtime(move || {
 		let key = ChatCacheKeyStorage::load_or_create()?;
+		cache.keep_known(account, others().ok())?;
+		media.keep_known(account, others().ok())?;
 		Ok(Response::new(cache.load(account, &key)?))
 	})
 	.await
@@ -267,25 +357,110 @@ pub async fn chat_cache_remove(
 }
 
 #[tauri::command]
-pub async fn chat_cache_size(app: AppHandle) -> Result<u64, ChatCacheError> {
+pub async fn chat_cache_size(
+	app: AppHandle,
+	account: u64,
+) -> Result<u64, ChatCacheError> {
 	let cache = ChatCache::of(&app)?;
-	off_the_runtime(move || Ok(cache.size()?)).await
+	let media = ChatCache::media(&app)?;
+	off_the_runtime(move || Ok(cache.size(account)? + media.size(account)?))
+		.await
 }
 
 #[tauri::command]
-pub async fn chat_cache_clear(app: AppHandle) -> Result<(), ChatCacheError> {
-	forget_chats(&app).await
+pub async fn chat_cache_clear(
+	app: AppHandle,
+	account: u64,
+) -> Result<(), ChatCacheError> {
+	forget_chats_of(&app, account).await
 }
 
-pub(crate) async fn forget_chats<R: Runtime>(
+pub(crate) async fn forget_chats_of<R: Runtime>(
 	app: &AppHandle<R>,
+	account: u64,
 ) -> Result<(), ChatCacheError> {
 	let cache = ChatCache::of(app)?;
+	let media = ChatCache::media(app)?;
 	off_the_runtime(move || {
-		ChatCacheKeyStorage::delete();
-		Ok(cache.clear()?)
+		media.clear(account)?;
+		cache.clear(account)?;
+		forget_key_of_nothing(&cache)
 	})
 	.await
+}
+
+/// Forgets the chats of everyone who is no longer on this device.
+pub(crate) async fn keep_only<R: Runtime>(
+	app: &AppHandle<R>,
+	accounts: Vec<u64>,
+) -> Result<(), ChatCacheError> {
+	let cache = ChatCache::of(app)?;
+	let media = ChatCache::media(app)?;
+	off_the_runtime(move || {
+		if accounts.is_empty() {
+			ChatCacheKeyStorage::delete();
+		}
+		media.keep_only(&accounts)?;
+		cache.keep_only(&accounts)?;
+		forget_key_of_nothing(&cache)
+	})
+	.await
+}
+
+/// Fetches a photo, a video or a voice message of a chat while its link still
+/// works, and seals it. Answers its size, 0 when it was there already.
+#[tauri::command]
+pub async fn chat_media_keep(
+	app: AppHandle,
+	account: u64,
+	id: String,
+	url: String,
+	video: bool,
+) -> Result<u64, ChatCacheError> {
+	const MAX_BYTES: usize = 100 * 1024 * 1024;
+	let media = ChatCache::media(&app)?;
+	let key =
+		off_the_runtime(|| Ok(ChatCacheKeyStorage::load_or_create()?)).await?;
+	if media.has(account, &key, &id) {
+		return Ok(0);
+	}
+	let fetcher = if video {
+		grindr::MediaFetcher::MediaPlayer
+	} else {
+		grindr::MediaFetcher::ImageLoader
+	};
+	let bytes = crate::media::download(&app, &url, fetcher, MAX_BYTES)
+		.await
+		.ok_or_else(|| ChatCacheError("media".to_owned()))?;
+	off_the_runtime(move || {
+		media.write(account, &key, &id, &bytes)?;
+		Ok(bytes.len() as u64)
+	})
+	.await
+}
+
+#[tauri::command]
+pub async fn chat_media_remove(
+	app: AppHandle,
+	account: u64,
+	ids: Vec<String>,
+) -> Result<(), ChatCacheError> {
+	let media = ChatCache::media(&app)?;
+	off_the_runtime(move || {
+		let key = ChatCacheKeyStorage::load_or_create()?;
+		for id in ids {
+			media.remove(account, &key, &id)?;
+		}
+		Ok(())
+	})
+	.await
+}
+
+fn forget_key_of_nothing(cache: &ChatCache) -> Result<(), ChatCacheError> {
+	if cache.is_empty()? {
+		ChatCacheKeyStorage::delete();
+	}
+	Ok(())
 }
 
 #[cfg(test)]
@@ -330,7 +505,7 @@ mod tests {
 		let scratch = ScratchDir::new();
 
 		assert_eq!(cache(&scratch).load(1, &KEY).unwrap(), b"[]");
-		assert_eq!(cache(&scratch).size().unwrap(), 0);
+		assert_eq!(cache(&scratch).size(1).unwrap(), 0);
 	}
 
 	#[test]
@@ -355,7 +530,7 @@ mod tests {
 		cache.write(1, &KEY, "1:2", b"{}").unwrap();
 
 		assert!(loaded(&cache, 1, &OTHER_KEY).is_empty());
-		assert_eq!(cache.size().unwrap(), 0);
+		assert_eq!(cache.size(1).unwrap(), 0);
 	}
 
 	#[test]
@@ -374,14 +549,38 @@ mod tests {
 	}
 
 	#[test]
-	fn loading_an_account_drops_the_chats_of_another() {
+	fn nothing_is_deleted_while_the_other_accounts_are_not_readable() {
 		let scratch = ScratchDir::new();
 		let cache = cache(&scratch);
 		cache.write(1, &KEY, "1:2", b"{}").unwrap();
 		cache.write(9, &KEY, "9:2", b"{}").unwrap();
 
-		assert_eq!(loaded(&cache, 9, &KEY), ["{}"]);
+		cache.keep_known(9, None).unwrap();
+		assert_eq!(loaded(&cache, 1, &KEY), ["{}"]);
+		cache.keep_known(9, Some(vec![1])).unwrap();
+		assert_eq!(loaded(&cache, 1, &KEY), ["{}"]);
+		cache.keep_known(9, Some(Vec::new())).unwrap();
 		assert!(!cache.account_dir(1).exists());
+		assert_eq!(loaded(&cache, 9, &KEY), ["{}"]);
+	}
+
+	#[test]
+	fn only_the_chats_of_accounts_on_this_device_stay() {
+		let scratch = ScratchDir::new();
+		let cache = cache(&scratch);
+		cache.write(1, &KEY, "1:2", b"{}").unwrap();
+		cache.write(9, &KEY, "9:2", b"{}").unwrap();
+		cache.write(5, &KEY, "5:2", b"{}").unwrap();
+
+		cache.keep_only(&[9, 5]).unwrap();
+		assert_eq!(loaded(&cache, 9, &KEY), ["{}"]);
+		assert!(cache.account_dir(5).exists());
+		assert!(!cache.account_dir(1).exists());
+
+		cache.clear(9).unwrap();
+		assert!(!cache.is_empty().unwrap());
+		cache.keep_only(&[]).unwrap();
+		assert!(cache.is_empty().unwrap());
 	}
 
 	#[test]
@@ -390,15 +589,15 @@ mod tests {
 		let cache = cache(&scratch);
 		cache.write(1, &KEY, "1:2", &[b'x'; 100]).unwrap();
 		let overhead = (1 + NONCE_LEN + TAG_LEN) as u64;
-		assert_eq!(cache.size().unwrap(), 100 + overhead);
+		assert_eq!(cache.size(1).unwrap(), 100 + overhead);
 
 		cache.remove(1, &KEY, "1:2").unwrap();
 		cache.remove(1, &KEY, "1:2").unwrap();
-		assert_eq!(cache.size().unwrap(), 0);
+		assert_eq!(cache.size(1).unwrap(), 0);
 
 		cache.write(1, &KEY, "1:2", b"{}").unwrap();
-		cache.clear().unwrap();
-		cache.clear().unwrap();
-		assert_eq!(cache.size().unwrap(), 0);
+		cache.clear(1).unwrap();
+		cache.clear(1).unwrap();
+		assert_eq!(cache.size(1).unwrap(), 0);
 	}
 }

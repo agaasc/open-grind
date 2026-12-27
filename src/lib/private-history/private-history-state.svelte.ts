@@ -39,7 +39,7 @@ export type ProfileOfPerson = {
 
 export type PersonDetails = Pick<
 	Person,
-	"name" | "phone" | "address" | "note" | "archived" | "body"
+	"name" | "phone" | "address" | "note" | "archived" | "body" | "picture"
 >;
 
 export type MeetingDraft = Omit<
@@ -196,6 +196,14 @@ export class PrivateHistoryState {
 			note: [...new Set([person.note, other.note])]
 				.filter((note) => note !== "")
 				.join("\n"),
+			body: {
+				size: person.body.size ?? other.body.size,
+				shape: person.body.shape ?? other.body.shape,
+				thickness: person.body.thickness ?? other.body.thickness,
+				looks: person.body.looks ?? other.body.looks,
+			},
+			archived: person.archived && other.archived,
+			picture: person.picture ?? other.picture,
 			media: [...person.media, ...other.media],
 		});
 		for (const meeting of this.meetingsWith(other.id)) {
@@ -279,7 +287,7 @@ export class PrivateHistoryState {
 	}
 
 	/** What a filter needs to know, someone marked as met included. */
-	factsOf(profileId: number | undefined): Omit<HistoryFacts, "texted"> {
+	factsOf(profileId: number | undefined): HistoryFacts {
 		const person = profileId === undefined ? null : this.person(profileId);
 		return {
 			hookedUp:
@@ -363,18 +371,20 @@ export class PrivateHistoryState {
 		this.#people.delete(person.id);
 	}
 
-	addMedia({
+	/** Gives the id under which it now lies in his album. */
+	async addMedia({
 		personId,
 		media,
 	}: {
 		personId: string;
 		media: PickedMedia;
-	}): Promise<void> {
+	}): Promise<string> {
 		const id = crypto.randomUUID();
-		return this.keepMedia({
+		await this.keepMedia({
 			...{ personId, id },
 			seal: () => this.#store.addMedia({ id, media }),
 		});
+		return id;
 	}
 
 	/** Puts into his album what `seal` stores under this id. */
@@ -434,6 +444,33 @@ export class PrivateHistoryState {
 		await this.joinDoubles();
 	}
 
+	/**
+	 * Someone from the journal turns out to be behind this profile. What was
+	 * noted on the profile already goes to him, and his own status stays.
+	 */
+	async linkFromProfile({
+		personId,
+		profile,
+	}: {
+		personId: string;
+		profile: ProfileOfPerson;
+	}): Promise<void> {
+		const chosen = this.#people.get(personId);
+		if (chosen === undefined) return;
+		const before = this.person(profile.profileId);
+		await this.link({ personId, profile });
+		const person = this.person(profile.profileId);
+		if (person === null) return;
+		const known = chosen.status === null ? before : chosen;
+		await this.#savePerson({
+			...person,
+			status: known?.status ?? "met",
+			statusAt: known?.statusAt ?? this.#now(),
+			reason: known?.reason ?? null,
+			archived: false,
+		});
+	}
+
 	async unlink(personId: string): Promise<void> {
 		const person = this.#people.get(personId);
 		if (person === undefined) return;
@@ -451,6 +488,7 @@ export class PrivateHistoryState {
 		if (person === undefined) return;
 		await this.#savePerson({
 			...person,
+			picture: person.picture === mediaId ? null : person.picture,
 			media: person.media.filter(({ id }) => id !== mediaId),
 		});
 		await this.#dropMedia(mediaId);

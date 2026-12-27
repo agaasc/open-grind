@@ -110,10 +110,12 @@ export function attachGalleryLightbox({
 	gallery,
 	thumbScale = 1,
 	croppedThumbs = false,
+	extend,
 }: {
 	gallery: HTMLElement;
 	thumbScale?: number;
 	croppedThumbs?: boolean;
+	extend?: (lightbox: PhotoSwipeLightbox) => void;
 }): () => void {
 	let disposed = false;
 	let lightbox: PhotoSwipeLightbox | undefined;
@@ -131,6 +133,7 @@ export function attachGalleryLightbox({
 				zoomSVG: ZOOM_SVG,
 			});
 			configure({ lightbox, gallery, thumbScale, croppedThumbs });
+			extend?.(lightbox);
 			lightbox.init();
 		})
 		.catch((error) => console.error(error));

@@ -52,6 +52,8 @@ const SUBSCREENS = [
 const SUBSCREENS_WITHOUT_NOTIFICATIONS = SUBSCREENS.filter(
 	({ name }) => name !== "Notifications",
 );
+/** Only iOS stops an app that is not in front. */
+const BACKGROUND = { name: "Background", href: "/settings/app/background" };
 const UPDATES = { name: "Updates", href: "/settings/app/updates" };
 const ABOUT = [
 	{ name: "Privacy policy", href: PRIVACY_POLICY },
@@ -319,13 +321,18 @@ describe("the app settings menu", () => {
 			platform: "ios",
 		});
 
-		expect(rows()).toEqual([...SUBSCREENS_WITHOUT_NOTIFICATIONS, ...ABOUT]);
+		expect(rows()).toEqual([
+			...SUBSCREENS_WITHOUT_NOTIFICATIONS,
+			BACKGROUND,
+			...ABOUT,
+		]);
 		expect(descriptions()).toEqual({
 			Display: "Units, blur level, haptics",
 			Privacy: "Message reads, profile views, GIPHY",
 			Security: "App icon, PIN",
 			"Chat Cache": "Off",
 			"Backup and Sync": "iCloud Drive, backup files",
+			Background: "Keep the app running for long work",
 		});
 		expect(
 			screen.getByRole("link", {
@@ -340,7 +347,7 @@ describe("the app settings menu", () => {
 		await opened({ capability: FOREIGN_SIGNER, platform: "ios" });
 
 		await vi.waitFor(() => {
-			expect(rows()).toEqual([...SUBSCREENS, ...ABOUT]);
+			expect(rows()).toEqual([...SUBSCREENS, BACKGROUND, ...ABOUT]);
 		});
 		expect(descriptions()).toMatchObject({ Notifications: "Fast Mode" });
 	}, 60_000);
@@ -349,7 +356,7 @@ describe("the app settings menu", () => {
 		iosDelivery.deliversDirectlyOnIos.mockReturnValue(true);
 		await opened({ capability: FOREIGN_SIGNER, platform: "ios" });
 
-		expect(rows()).toEqual([...SUBSCREENS, ...ABOUT]);
+		expect(rows()).toEqual([...SUBSCREENS, BACKGROUND, ...ABOUT]);
 		expect(descriptions()).toMatchObject({
 			Notifications: "Push notifications, categories",
 		});
@@ -397,7 +404,11 @@ describe("the app settings menu on iOS", () => {
 			platform: "ios",
 		});
 
-		expect(rows()).toEqual([...SUBSCREENS_WITHOUT_NOTIFICATIONS, ...ABOUT]);
+		expect(rows()).toEqual([
+			...SUBSCREENS_WITHOUT_NOTIFICATIONS,
+			BACKGROUND,
+			...ABOUT,
+		]);
 		expect(screen.queryByRole("link", { name: "Updates" })).toBeNull();
 	}, 60_000);
 });

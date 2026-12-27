@@ -18,10 +18,25 @@ export const INTERACTIVE_FIX_MAX_AGE_MS = 10_000;
 export const GPS_FIX_TIMEOUT_MS = 15_000;
 const MIN_MOVE_METERS = 100;
 
+export function hasMoved({
+	from,
+	to,
+}: {
+	from: string;
+	to: { lat: number; lon: number };
+}): boolean {
+	return distanceMeters({ from: decodeGeohash(from), to }) >= MIN_MOVE_METERS;
+}
+
 class AutoLocation {
 	#suspended = false;
 	#promptAllowed = true;
 	#failureReported = false;
+
+	/** While the map is open, nothing else may move the location. */
+	get suspended(): boolean {
+		return this.#suspended;
+	}
 
 	suspend(): void {
 		this.#suspended = true;
@@ -51,11 +66,7 @@ class AutoLocation {
 		if (this.#suspended) return current;
 		if (outcome.status === "ok") {
 			this.#failureReported = false;
-			const moved =
-				distanceMeters({
-					from: decodeGeohash(current),
-					to: outcome.coords,
-				}) >= MIN_MOVE_METERS;
+			const moved = hasMoved({ from: current, to: outcome.coords });
 			return moved ? encodeGeohash(outcome.coords) : current;
 		}
 		if (outcome.status === "denied") {

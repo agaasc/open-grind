@@ -2,6 +2,8 @@ import { createContext, onDestroy, type Snippet } from "svelte";
 
 class SubpageActions {
 	snippet: Snippet | null = $state(null);
+	/** Read at once: while one page replaces another, the state lags behind. */
+	owner: Snippet | null = null;
 }
 
 const [getSubpageActions, setSubpageActionsContext] =
@@ -13,8 +15,11 @@ export function provideSubpageActions(): SubpageActions {
 
 export function setSubpageActions(snippet: Snippet): void {
 	const actions = getSubpageActions();
+	actions.owner = snippet;
 	actions.snippet = snippet;
 	onDestroy(() => {
-		if (actions.snippet === snippet) actions.snippet = null;
+		if (actions.owner !== snippet) return;
+		actions.owner = null;
+		actions.snippet = null;
 	});
 }

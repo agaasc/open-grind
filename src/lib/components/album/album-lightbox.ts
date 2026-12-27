@@ -23,6 +23,8 @@ import {
 } from "#lib/util/photoswipe/index.ts";
 import { applyPhotoSwipeReply } from "#lib/util/photoswipe/reply.ts";
 import type { AlbumReplyTarget } from "#lib/model/messaging/messages.ts";
+import { applySaveButton } from "#lib/vault/save-button.svelte.ts";
+import type { NoSaving, Saving } from "#lib/vault/saving.ts";
 import { hasNoPlaysLeft, isVideoContent } from "./album";
 import NoPlaysLeftSlide from "./NoPlaysLeftSlide.svelte";
 
@@ -142,6 +144,7 @@ export function openAlbumLightbox({
 	slides,
 	onreply,
 	onreact,
+	saving,
 	signal,
 	onClosed,
 }: {
@@ -150,6 +153,8 @@ export function openAlbumLightbox({
 	slides: AlbumSlide[];
 	onreply?: (reply: { slide: AlbumSlide; text: string }) => void;
 	onreact?: (slide: AlbumSlide) => void;
+	/** Asked anew with each tap. Absent where nothing is ever saved. */
+	saving?: (() => Saving | NoSaving) | undefined;
 	signal: AbortSignal;
 	onClosed: () => void;
 }): Promise<void> {
@@ -182,6 +187,14 @@ export function openAlbumLightbox({
 			return { src: slide.url, poster: slide.coverUrl };
 		},
 		configure: (lightbox) => {
+			if (saving !== undefined)
+				applySaveButton(lightbox, {
+					saving,
+					originAt: (index) => {
+						const slide = slides[index];
+						return slide && String(slide.contentId);
+					},
+				});
 			if (onreply || onreact)
 				applyPhotoSwipeReply(lightbox, {
 					label: "media.lightbox.reply.a11y.albumItem",

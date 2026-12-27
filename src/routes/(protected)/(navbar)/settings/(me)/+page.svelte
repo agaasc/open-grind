@@ -7,6 +7,7 @@
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
+	import AccountsLink from "./AccountsLink.svelte";
 	import AccountSettingsLink from "./AccountSettingsLink.svelte";
 	import AlbumsLink from "./AlbumsLink.svelte";
 	import AppSettingsLink from "./AppSettingsLink.svelte";
@@ -15,6 +16,7 @@
 	import ProfileLink from "./ProfileLink.svelte";
 	import SignOutButton from "./SignOutButton.svelte";
 	import Socials from "./Socials.svelte";
+	import VaultLink from "./VaultLink.svelte";
 
 	const { data }: import("./$types").PageProps = $props();
 
@@ -23,6 +25,8 @@
 		"moods",
 		...(privateHistory.open ? ["history"] : []),
 		"albums",
+		"vault",
+		"accounts",
 		"account",
 		"app",
 		"signOut",
@@ -65,7 +69,9 @@
 					ourProfileId={data.ourProfileId}
 					{@attach links.item("albums")}
 				/>
+				<VaultLink {@attach links.item("vault")} />
 				<span role="separator"></span>
+				<AccountsLink {@attach links.item("accounts")} />
 				<AccountSettingsLink {@attach links.item("account")} />
 				<AppSettingsLink {@attach links.item("app")} />
 				<SignOutButton {@attach links.item("signOut")} />

@@ -23,6 +23,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { locationRequest } from "#lib/location/location-request.svelte.ts";
 	import { openExternalLink } from "#lib/platform/link-opener.ts";
+	import type { FoundPlace } from "#lib/places/model.ts";
 	import { isMobilePlatform } from "#lib/platform/os.ts";
 	import {
 		ACCURACY_CIRCLE_COLOR,
@@ -39,11 +40,13 @@
 		locked = false,
 		initialView,
 		describedBy,
+		onfound,
 	}: {
 		pinPos?: { lat: number; lon: number };
 		locked?: boolean;
 		initialView?: { lat: number; lon: number; zoom: number };
 		describedBy?: string;
+		onfound?: ((place: FoundPlace) => void) | undefined;
 	} = $props();
 
 	const initial = untrack(() => initialView);
@@ -318,7 +321,10 @@
 	>
 		<PlaceSearch
 			clearsLocateButton={gpsAvailable}
-			onpick={(place) => movePin({ ...place, zoom: PIN_ZOOM })}
+			onpick={(place) => {
+				movePin({ lat: place.lat, lon: place.lon, zoom: PIN_ZOOM });
+				onfound?.(place);
+			}}
 		/>
 		{#if gpsAvailable}
 			<LocateMeButton

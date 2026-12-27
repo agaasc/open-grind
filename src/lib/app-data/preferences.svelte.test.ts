@@ -443,3 +443,25 @@ describe("stored settings that can’t be read", () => {
 		);
 	});
 });
+
+describe("settings built from the settings on screen", () => {
+	it("can still be read after a mood with a whole profile is saved again", async () => {
+		const { preferences } = await launch({
+			system: () => Promise.resolve(null),
+		});
+		const mood = {
+			...{ id: "m", name: "All of it", displayName: "", aboutMe: "" },
+			...{ photos: [], lookingFor: [], profileTags: [] },
+			sexualPosition: null,
+			rest: { grindrTribes: [1, 2], socials: { x: { userId: "a" } } },
+		};
+		await preferences.setPreferences({ moods: { "1": [mood] } });
+		const { moods } = preferences.preferencesSnapshot();
+		await preferences.setPreferences({ moods: { ...moods, "2": [] } });
+
+		const read = await preferences.getPreferences();
+		expect(read.moods["1"]).toEqual([mood]);
+		await preferences.setPreferences({ stayOnline: false });
+		expect(preferences.preferencesSnapshot().stayOnline).toBe(false);
+	});
+});

@@ -488,6 +488,7 @@ describe("MessageComposer sheet triggers", () => {
 			disabled: false,
 			recording: false,
 			sendMessages: onSend,
+			takeText: expect.any(Function),
 		});
 
 		unmount();

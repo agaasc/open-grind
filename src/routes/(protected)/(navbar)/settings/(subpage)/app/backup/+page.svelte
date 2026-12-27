@@ -12,18 +12,37 @@
 	<SyncSection />
 {/if}
 <BackupSection />
-<Item.Root variant="outline">
-	{#snippet child({ props })}
-		<a href="/settings/app/backup/favorites" {...props}>
-			<Item.Content class="min-w-0">
-				<Item.Title>{t("added.favorites.title")}</Item.Title>
-				<Item.Description>
-					{t("added.favorites.row")}
-				</Item.Description>
-			</Item.Content>
-			<Item.Actions>
-				<CaretRightIcon class="size-4" />
-			</Item.Actions>
-		</a>
-	{/snippet}
-</Item.Root>
+{#snippet link({
+	href,
+	title,
+	description,
+}: {
+	href: string;
+	title: string;
+	description: string;
+})}
+	<Item.Root variant="outline">
+		{#snippet child({ props })}
+			<a {href} {...props}>
+				<Item.Content class="min-w-0">
+					<Item.Title>{title}</Item.Title>
+					<Item.Description>{description}</Item.Description>
+				</Item.Content>
+				<Item.Actions>
+					<CaretRightIcon class="size-4" />
+				</Item.Actions>
+			</a>
+		{/snippet}
+	</Item.Root>
+{/snippet}
+
+{@render link({
+	href: "/settings/app/backup/favorites",
+	title: t("added.favorites.title"),
+	description: t("added.favorites.row"),
+})}
+{@render link({
+	href: "/settings/app/backup/chats",
+	title: t("added.oldChats.title"),
+	description: t("added.oldChats.row"),
+})}

@@ -7,7 +7,11 @@ import { backdropBlurQualitySchema } from "#lib/blur/quality.ts";
 import { getRegionalSettings, t } from "#lib/i18n/index.ts";
 import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
 import { geohashSchema } from "#lib/model/geohash.ts";
+import { citiesSchema } from "#lib/cities/model.ts";
 import { moodsSchema } from "#lib/moods/model.ts";
+import { SealedMoods } from "#lib/moods/sealed.ts";
+import { phrasesSchema } from "#lib/phrases/model.ts";
+import { placesSchema } from "#lib/places/model.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
 	languageSyncSchema,
@@ -19,6 +23,7 @@ import {
 } from "#lib/platform/regional-settings.ts";
 import { unitSystemFor, unitSystemSchema } from "#lib/util/units.ts";
 import { existsAppDataFile, readAppDataFile, writeAppDataFileAtomic } from ".";
+import { SealedRecord } from "./sealed-record";
 
 const preferencesSchema = z.object({
 	accentColor: z
@@ -37,16 +42,29 @@ const preferencesSchema = z.object({
 		.default(null)
 		.catch(null),
 	chatCacheEnabled: z.boolean().default(true),
+	chatCacheMedia: z.boolean().default(false),
 	chatCachePaused: z.boolean().default(false),
+	cities: citiesSchema.default({}).catch({}),
+	confirmAccountSwitch: z.boolean().default(false),
 	geohash: geohashSchema.nullable().default(null),
 	giphyConsent: z.boolean().default(false),
 	hapticFeedback: z.boolean().default(true),
+	keepAlive: z.enum(["off", "work", "always"]).default("off").catch("off"),
 	language: languageTagSchema.nullable().default(null).catch(null),
 	languageSync: languageSyncSchema.nullable().default(null).catch(null),
 	onboardingComplete: z.boolean().default(false),
+	gridDistance: z
+		.object({ metres: z.number().positive(), hidden: z.boolean() })
+		.nullable()
+		.default(null)
+		.catch(null),
 	gridSearchFilters: gridSearchFiltersSchema.optional(),
 	moods: moodsSchema.default({}).catch({}),
 	notificationsEnabled: z.boolean().default(false),
+	phrases: phrasesSchema
+		.default({ device: {}, copies: {} })
+		.catch({ device: {}, copies: {} }),
+	places: placesSchema.default({}).catch({}),
 	revealMessageRead: z.boolean().default(false),
 	revealProfileViews: z.boolean().default(false),
 	rightNowFeedFilters: rightNowFeedFiltersSchema.optional(),
@@ -121,17 +139,36 @@ async function withSystemUnits(
 	});
 }
 
+const sealedMoods = new SealedMoods();
+const sealedCities = new SealedRecord({ name: "cities", schema: citiesSchema });
+const sealedPhrases = new SealedRecord({
+	name: "phrases",
+	schema: phrasesSchema,
+});
+const sealedPlaces = new SealedRecord({ name: "places", schema: placesSchema });
+
 async function writePreferences(preferences: Preferences): Promise<void> {
+	const moods = await sealedMoods.write(preferences.moods);
+	const cities = await sealedCities.write(preferences.cities);
+	const places = await sealedPlaces.write(preferences.places);
+	const phrases = await sealedPhrases.write(preferences.phrases);
 	await writeAppDataFileAtomic({
 		path: "preferences.data",
-		content: encode(preferences),
+		content: encode({ ...preferences, moods, cities, places, phrases }),
 	});
 }
 
 async function readStoredPreferences(): Promise<Preferences | undefined> {
 	if (!(await existsAppDataFile("preferences.data"))) return undefined;
 	const bytes = await readAppDataFile("preferences.data");
-	return preferencesSchema.parse(decode(bytes));
+	const stored = preferencesSchema.parse(decode(bytes));
+	const { moods, moved } = await sealedMoods.read(stored.moods);
+	const cities = await sealedCities.read(stored.cities);
+	const places = await sealedPlaces.read(stored.places);
+	const phrases = await sealedPhrases.read(stored.phrases);
+	const preferences = { ...stored, moods, cities, places, phrases };
+	if (moved) await writePreferences(preferences).catch(console.error);
+	return preferences;
 }
 
 async function readFromDisk(): Promise<Preferences> {
@@ -183,13 +220,16 @@ export async function hydratePreferences(): Promise<void> {
 export async function setPreferences(
 	newValues: Partial<Preferences>,
 ): Promise<void> {
+	// Values built from the settings on screen hold live objects, which can not
+	// be cloned. One of them would keep all settings from being read again.
+	const changes = $state.snapshot(newValues) as Partial<Preferences>;
 	await enqueueWrite(async () => {
 		const oldValues = await getPreferences();
 		const preferences = preferencesSchema.parse({
 			...oldValues,
-			...newValues,
+			...changes,
 			systemUnitsPending:
-				oldValues.systemUnitsPending && newValues.units === undefined,
+				oldValues.systemUnitsPending && changes.units === undefined,
 		});
 		await writePreferences(preferences);
 		publish(preferences);

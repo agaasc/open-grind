@@ -12,6 +12,10 @@ bun run patch-deps -- --diff http2
 
 `cargo deny` skips path dependencies, so check advisories for the patched versions by hand when bumping them.
 
+## grindr
+
+`client.rs` gets `GrindrClient::resume`, which continues with saved credentials in a running client. The crate itself can do that only when a client is made, and switching between accounts needs it later.
+
 ## http2
 
 The HTTP/2 stack under `wreq`. Cloudflare sees every frame we send, so these hunks make them match okhttp.

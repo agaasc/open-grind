@@ -15,6 +15,7 @@ use crate::storage::{
 };
 use crate::voice::{EndReason, VoiceRecorder};
 
+pub mod accounts;
 pub mod hidden_account;
 
 static ACCOUNT: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -311,7 +312,11 @@ async fn forget_session<R: tauri::Runtime>(
 	super::facebook_oauth::forget_sign_in_profile(app).await;
 	super::apple_oauth::forget_sign_in_profile(app).await;
 	crate::upload::staged::discard_all(app);
-	if crate::chat_cache::forget_chats(app).await.is_err() {
+	let forgotten = match accounts::others() {
+		Ok(others) => crate::chat_cache::keep_only(app, others).await.is_ok(),
+		Err(_) => false,
+	};
+	if !forgotten {
 		tracing::warn!("[chat-cache] could not delete the cached chats");
 	}
 	Ok(())

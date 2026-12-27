@@ -61,6 +61,8 @@ pub enum PrivateHistoryError {
 	Locked,
 	NotMedia,
 	TooLarge,
+	/// The Photos app may not be written to.
+	NoPhotos,
 	Failed,
 }
 
@@ -113,6 +115,11 @@ impl Files {
 		})
 	}
 
+	/// Another set of sealed files, with a secret of its own.
+	pub(crate) fn at(root: PathBuf) -> Self {
+		Self { root }
+	}
+
 	fn proof(&self) -> PathBuf {
 		self.root.join(PROOF)
 	}
@@ -127,7 +134,7 @@ impl Files {
 		replace(&self.proof(), &sealed)
 	}
 
-	fn opens_with(&self, secret: &Secret) -> io::Result<bool> {
+	pub(crate) fn opens_with(&self, secret: &Secret) -> io::Result<bool> {
 		let sealed = fs::read(self.proof())?;
 		Ok(open(&secret.key(), PROOF, &sealed).is_some())
 	}
@@ -351,6 +358,27 @@ pub async fn private_history_reload(app: AppHandle) -> Outcome<Response> {
 pub fn private_history_lock() {
 	*unlocked() = None;
 	media::forget();
+}
+
+/// Whether Face ID is asked before switching to another account.
+#[tauri::command]
+pub async fn account_switch_guard(enabled: bool) -> Outcome<()> {
+	#[cfg(target_os = "ios")]
+	return blocking(move || ios::guard_switching(enabled)).await;
+	#[cfg(not(target_os = "ios"))]
+	if enabled {
+		Err(PrivateHistoryError::NoDeviceLock)
+	} else {
+		Ok(())
+	}
+}
+
+#[tauri::command]
+pub async fn account_switch_confirm() -> Outcome<()> {
+	#[cfg(target_os = "ios")]
+	return blocking(ios::confirm_switching).await;
+	#[cfg(not(target_os = "ios"))]
+	Ok(())
 }
 
 /// Face ID again, for coming back to the app.
