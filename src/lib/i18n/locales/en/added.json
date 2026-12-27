@@ -585,6 +585,16 @@
 			"media": "Private photos and videos",
 			"whileShown": "The Meets Journal syncs while it is open. App settings always sync.",
 			"now": "Sync now",
+			"period": {
+				"title": "How often",
+				"change": "After each change",
+				"quarter": "Every 15 minutes",
+				"hour": "Every hour",
+				"sixHours": "Every 6 hours",
+				"day": "Once a day",
+				"byHand": "Only by hand",
+				"note": "Only while the app is open, or allowed to run in the background. When it was closed for longer, it syncs when you open it."
+			},
 			"addDevice": "Add another device",
 			"addDescription": "On the other device, open Backup and Sync, choose the same folder, and scan this code.",
 			"qr": "QR code with your recovery code",
