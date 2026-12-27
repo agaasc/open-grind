@@ -22,6 +22,7 @@
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
 	import OldChatBanner from "./OldChatBanner.svelte";
 	import SharedAlbums from "./shared-albums/SharedAlbums.svelte";
+	import ChatDetails from "./ChatDetails.svelte";
 	import PrivateStatusBanner from "./PrivateStatusBanner.svelte";
 
 	let {
@@ -148,5 +149,11 @@
 			conversationState.profile.name,
 		)}
 		onclose={() => (albumsOf = null)}
+	/>
+{/if}
+{#if conversationState.profile && !leaving}
+	<ChatDetails
+		profileId={conversationState.profile.profileId}
+		{ourProfileId}
 	/>
 {/if}

@@ -3,20 +3,28 @@
 	import EyesIcon from "phosphor-svelte/lib/EyesIcon";
 	import GlobeStandIcon from "phosphor-svelte/lib/GlobeStandIcon";
 	import HeartbeatIcon from "phosphor-svelte/lib/HeartbeatIcon";
+	import PencilSimpleIcon from "phosphor-svelte/lib/PencilSimpleIcon";
+	import ProhibitIcon from "phosphor-svelte/lib/ProhibitIcon";
 	import HouseIcon from "phosphor-svelte/lib/HouseIcon";
 	import SyringeIcon from "phosphor-svelte/lib/SyringeIcon";
 	import UsersIcon from "phosphor-svelte/lib/UsersIcon";
 	import UsersThreeIcon from "phosphor-svelte/lib/UsersThreeIcon";
 
 	import { childSafetyReportShown } from "#lib/components/report/child-safety.ts";
+	import DetailsSheet from "#lib/components/details/DetailsSheet.svelte";
 	import ProfileName from "#lib/components/details/ProfileName.svelte";
 	import ProfileCity from "#lib/components/cities/ProfileCity.svelte";
 	import ProfileAccounts from "#lib/components/socials/ProfileAccounts.svelte";
 	import ProfilePhone from "#lib/components/phones/ProfilePhone.svelte";
 	import ChildSafetyReportButton from "#lib/components/report/ChildSafetyReportButton.svelte";
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
-	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
-	import { formatDate } from "#lib/i18n/format.ts";
+	import {
+		givenTo,
+		nameBehind,
+		nameFor,
+		withDetails,
+	} from "#lib/details/details.svelte.ts";
+	import { formatDate, formatList } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		acceptNSFWPics,
@@ -38,6 +46,8 @@
 	import HivStatusIcon from "./fields/HivStatusIcon.svelte";
 	import LastTested from "./fields/LastTested.svelte";
 	import LookupField from "./fields/LookupField.svelte";
+	import ProfileField from "./fields/ProfileField.svelte";
+	import ProfileValueLabel from "./fields/ProfileValueLabel.svelte";
 	import Socials from "./fields/Socials.svelte";
 	import Height from "./HeightWeightBodyType.svelte";
 	import NewBadge from "./NewBadge.svelte";
@@ -47,7 +57,6 @@
 	import ProfileSection from "./ProfileSection.svelte";
 	import ProfileTags from "./ProfileTags.svelte";
 	import OwnMedia from "./private/OwnMedia.svelte";
-	import ProfileTastes from "./private/ProfileTastes.svelte";
 	import HistoryCard from "./private/HistoryCard.svelte";
 	import ProfileRightNowPost from "./right-now-post/ProfileRightNowPost.svelte";
 	import RightNowBadge from "./RightNowBadge.svelte";
@@ -62,14 +71,40 @@
 		gone?: { by: "us" | "them" | "nobody"; at: number } | null;
 	} = $props();
 
-	const profile = $derived(profileState.profile);
+	/** As Grindr has him. */
+	const official = $derived(profileState.profile);
 	const ourProfile = $derived(profileState.isOurProfile);
+	const profile = $derived(
+		official === null || ourProfile ? official : withDetails(official),
+	);
+	const detailed = $derived(
+		Object.keys(givenTo(official?.profileId)).some(
+			(key) => key !== "displayName",
+		),
+	);
+	const tastes = $derived(
+		!ourProfile &&
+			privateHistory.open &&
+			privateHistory.settings.showOnProfiles
+			? Object.entries(
+					privateHistory.person(official?.profileId ?? -1)?.tastes ??
+						{},
+				)
+			: [],
+	);
+	const likes = $derived(
+		tastes.flatMap(([tag, taste]) => (taste === "likes" ? [tag] : [])),
+	);
+	const dislikes = $derived(
+		tastes.flatMap(([tag, taste]) => (taste === "dislikes" ? [tag] : [])),
+	);
+	let detailing = $state(false);
 
 	let childSafetyReportOpen = $state(false);
 	let usingName = $state(false);
 </script>
 
-{#if profile}
+{#if profile && official}
 	{@const {
 		displayName: onGrindr,
 		age,
@@ -165,7 +200,7 @@
 		{#if !ourProfile}
 			<div class="mt-3 flex flex-wrap items-center gap-2">
 				<ProfileName
-					{profile}
+					profile={official}
 					ourProfileId={profileState.ourProfileId}
 					note={profileState.note?.notes ?? null}
 					bind:using={usingName}
@@ -178,6 +213,23 @@
 				<ProfileAccounts
 					{profile}
 					ourProfileId={profileState.ourProfileId}
+				/>
+				<button
+					type="button"
+					data-slot="edit-details"
+					onclick={() => (detailing = true)}
+					class="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-dashed border-primary ps-3.5 pe-4.5 font-medium text-primary"
+				>
+					<PencilSimpleIcon weight="bold" class="size-5 shrink-0" />
+					{detailed || tastes.length > 0
+						? t("added.details.edit")
+						: t("added.details.add")}
+				</button>
+				<DetailsSheet
+					bind:open={detailing}
+					profile={official}
+					ourProfileId={profileState.ourProfileId}
+					note={profileState.note?.notes ?? null}
 				/>
 			</div>
 		{/if}
@@ -204,9 +256,12 @@
 				distance={distance ?? undefined}
 			/>
 		{/if}
-		<ProfileTags tags={profileTags} />
+		<ProfileTags
+			tags={profileTags}
+			more={likes}
+			starred={privateHistory.open ? privateHistory.settings.myKinks : []}
+		/>
 		{#if !ourProfile && privateHistory.open && privateHistory.settings.showOnProfiles}
-			<ProfileTastes {profile} />
 			<OwnMedia profileId={profile.profileId} />
 		{/if}
 		{#if aboutMe !== null}
@@ -256,6 +311,16 @@
 				value={nsfw}
 				options={acceptNSFWPics}
 			/>
+			{#if dislikes.length > 0}
+				<ProfileField>
+					<ProhibitIcon class="shrink-0" />
+					<ProfileValueLabel
+						label={t("added.private.taste.dislikes")}
+					>
+						<span translate="no">{formatList(dislikes)}</span>
+					</ProfileValueLabel>
+				</ProfileField>
+			{/if}
 		</ProfileSection>
 		<ProfileSection title={t("common.profileSections.health")}>
 			<LookupField
