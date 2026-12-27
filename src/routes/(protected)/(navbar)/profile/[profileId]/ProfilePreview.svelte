@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { nameFor } from "#lib/details/details.svelte.ts";
+	import { givenTo, nameFor } from "#lib/details/details.svelte.ts";
 	import type { RenderedGridProfile } from "#lib/grid/grid.ts";
 	import Distance from "./Distance.svelte";
 	import OnlineStatus from "./OnlineStatus.svelte";
@@ -15,7 +15,7 @@
 		displayName={ourProfile
 			? row.displayName
 			: nameFor(row.id, row.displayName)}
-		age={row.age}
+		age={ourProfile ? row.age : (givenTo(row.id).age ?? row.age)}
 	/>
 	<div
 		data-slot="profile-preview-status"

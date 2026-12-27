@@ -256,6 +256,19 @@ export interface Messages {
 	"added.cityForAll.who": undefined;
 	"added.commands.description": undefined;
 	"added.commands.title": undefined;
+	"added.details.add": undefined;
+	"added.details.edit": undefined;
+	"added.details.fromChat": undefined;
+	"added.details.noProfile": undefined;
+	"added.details.notOnGrindr": undefined;
+	"added.details.note": undefined;
+	"added.details.of": { name: string };
+	"added.details.onGrindr": { value: string };
+	"added.details.remove": undefined;
+	"added.details.saveFailed": undefined;
+	"added.details.title": undefined;
+	"added.details.tribes": undefined;
+	"added.details.tribesInto": undefined;
 	"added.distance.everyone": { distance: string };
 	"added.distance.further": { distance: string };
 	"added.distance.hidden": undefined;
@@ -2618,6 +2631,8 @@ export interface RichMessages {
 	"added.cityForAll.done": { city: "placeholder"; count: "count" };
 	"added.cityForAll.get": { city: "placeholder"; count: "count" };
 	"added.cityForAll.left": { further: "placeholder"; having: "placeholder"; unknown: "placeholder" };
+	"added.details.of": { name: "placeholder" };
+	"added.details.onGrindr": { value: "placeholder" };
 	"added.distance.everyone": { distance: "placeholder" };
 	"added.distance.further": { distance: "placeholder" };
 	"added.distance.nobody": { distance: "placeholder" };

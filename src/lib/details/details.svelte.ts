@@ -2,6 +2,7 @@ import {
 	preferencesSnapshot,
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
+import type { Profile } from "#lib/model/users/profiles.ts";
 import { chatsWith } from "#lib/phones/phones.svelte.ts";
 import { fold } from "#lib/search/match.ts";
 import { type FoundName, nameInChat, namesInNote } from "./find-name";
@@ -35,6 +36,20 @@ export const ownNameOf = (
 	profileId === null || profileId === undefined
 		? null
 		: (known(profileId).given.displayName ?? null);
+
+export const givenTo = (
+	profileId: number | null | undefined,
+): OwnDetails["given"] =>
+	profileId === null || profileId === undefined ? {} : known(profileId).given;
+
+/** His profile with what we know, all but the name. */
+export function withDetails(profile: Profile): Profile {
+	const { displayName: _name, ...given } = givenTo(profile.profileId);
+	void _name;
+	return Object.keys(given).length === 0
+		? profile
+		: ({ ...profile, ...given } as Profile);
+}
 
 /** What to call him, ours before the one on Grindr. */
 export const nameFor = (

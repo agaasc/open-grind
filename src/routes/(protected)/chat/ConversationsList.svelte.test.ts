@@ -16,7 +16,7 @@ const { fakeConversations } = vi.hoisted(() => ({
 		refreshing: false,
 		refreshFailed: false,
 		nextPage: null as number | null,
-		filters: { filtered: false },
+		filters: { filtered: false, value: { positions: [] } },
 		paging: {},
 		scrollY: 0,
 		drafts: null as Drafts | null,

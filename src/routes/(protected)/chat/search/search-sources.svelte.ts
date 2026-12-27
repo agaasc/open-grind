@@ -1,6 +1,6 @@
 import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import { newestAt } from "#lib/chat-cache/chat-cache-state.svelte.ts";
-import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
+import { givenTo, nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 import { gridState } from "#lib/grid/grid-state.svelte.ts";
 import { getTapsState } from "#lib/interest/taps-state.svelte.ts";
 import {
@@ -118,5 +118,6 @@ export function searchedPeople({
 	return [...people.values()].map((person) => ({
 		...person,
 		...called(person.id, person.name),
+		age: givenTo(person.id).age ?? person.age,
 	}));
 }

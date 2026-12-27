@@ -74,6 +74,7 @@
 		canReact = true,
 		onLeaveAlbum,
 		onSaveAll,
+		onAddDetails,
 		onShareAgain,
 		saving = null,
 		onRetry,
@@ -102,6 +103,7 @@
 		onLeaveAlbum?: () => void;
 		/** Asks what of this chat shall go into the vault. */
 		onSaveAll?: () => void;
+		onAddDetails?: (text: string) => void;
 		onShareAgain?: () => void;
 		/** What can be saved of it, null for nothing. */
 		saving?: Saving | null;
@@ -594,6 +596,9 @@
 			: undefined}
 		{onLeaveAlbum}
 		{onSaveAll}
+		onAddDetails={onAddDetails && textContent !== undefined
+			? () => onAddDetails(textContent)
+			: undefined}
 		{onRetry}
 		{onCopyError}
 		{onReply}

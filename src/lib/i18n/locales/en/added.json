@@ -596,7 +596,7 @@
 		"parts": {
 			"title": "What goes into the backup",
 			"settings": "Settings, moods, cities, places, and saved messages",
-			"numbers": "Names, phone numbers, and accounts",
+			"numbers": "Names, details, phone numbers, and accounts",
 			"chats": "Chats",
 			"chatMedia": "Photos and videos in chats",
 			"oldChats": "Chats from other accounts",
@@ -1427,5 +1427,20 @@
 			"save": "Save {{name}}",
 			"edit": "Change his name"
 		}
+	},
+	"details": {
+		"title": "His details",
+		"of": "Details of {{name}}",
+		"add": "Add details",
+		"edit": "Edit details",
+		"tribes": "Tribes",
+		"tribesInto": "Tribes he’s into",
+		"note": "Yellow is what you added. Only you see it, encrypted on this device.",
+		"onGrindr": "On Grindr: {{value}}",
+		"notOnGrindr": "He doesn’t say it on Grindr",
+		"remove": "Remove what I added",
+		"saveFailed": "Couldn’t save it",
+		"fromChat": "Add to his profile",
+		"noProfile": "Grindr doesn’t show his profile"
 	}
 }

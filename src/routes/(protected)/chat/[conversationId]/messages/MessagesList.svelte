@@ -15,6 +15,7 @@
 		offerEntitlementBypass,
 		reportRefusedDespiteBypass,
 	} from "#lib/entitlements/bypass.svelte.ts";
+	import { detailsFromChat } from "#lib/details/open-details.svelte.ts";
 	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
@@ -320,6 +321,12 @@
 			onSaveAll={saving && !isOut
 				? () => (thisChat.asking = true)
 				: undefined}
+			onAddDetails={isOut || message.unsent
+				? undefined
+				: (text) => {
+						detailsFromChat.quote = text;
+						detailsFromChat.open = true;
+					}}
 			onLeaveAlbum={received && !sharedWithUs.hasLeft(received.albumId)
 				? () => void leave(received)
 				: undefined}

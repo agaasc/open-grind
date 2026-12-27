@@ -487,10 +487,12 @@ test("notes what someone is into, only while the journal is open", async ({
 	await shot(page, "taste-1-kinks");
 	await page.keyboard.press("Escape");
 	await openFirstProfile(page);
-	const notes = page.locator(
-		'main:not([inert]) [data-slot="private-tastes"]',
-	);
-	await notes.getByRole("button", { name: "Note what he’s into" }).click();
+	const profile = page
+		.locator("main:not([inert])")
+		.filter({ has: page.locator('[data-slot="edit-details"]') });
+	const details = page.getByRole("dialog", { name: /^Details of/ });
+	await profile.locator('[data-slot="edit-details"]').click();
+	await details.getByRole("button", { name: /^Likes/ }).click();
 	const sheet = page.getByRole("dialog", { name: /into\?/ });
 	await sheet.getByRole("button", { name: "Likes Feet" }).click();
 	await sheet.getByRole("button", { name: "Likes Massage" }).click();
@@ -499,9 +501,13 @@ test("notes what someone is into, only while the journal is open", async ({
 	await sheet.getByRole("textbox").fill("Leather jackets");
 	await sheet.getByRole("button", { name: "Add" }).click();
 	await sheet.getByRole("button", { name: "Done" }).click();
-	await expect(notes).toContainText("Leather jackets");
-	await expect(notes).toContainText("Likes 1 of your 3 kinks");
-	await notes.scrollIntoViewIfNeeded();
+	await details.locator('[data-slot="tastes-rows"]').scrollIntoViewIfNeeded();
+	await shot(page, "taste-3-details");
+	await details.getByRole("button", { name: "Done", exact: true }).click();
+	await expect(profile).toContainText("Leather jackets");
+	await expect(profile.getByLabel("Your kink too")).toHaveCount(1);
+	await expect(profile).toContainText("Doesn’t like");
+	await profile.getByText("Leather jackets").scrollIntoViewIfNeeded();
 	await shot(page, "taste-3-profile");
 	await page.goBack();
 	const tiles = page.locator(
@@ -548,7 +554,7 @@ test("notes what someone is into, only while the journal is open", async ({
 	await expect(
 		page.locator('main:not([inert]) [data-slot="profile-status-row"]'),
 	).toBeVisible();
-	await expect(notes).toHaveCount(0);
+	await expect(profile).not.toContainText("Leather jackets");
 });
 
 test("shows what he keeps of someone right on the profile", async ({
