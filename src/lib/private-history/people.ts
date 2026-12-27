@@ -14,7 +14,12 @@ export type PersonRow = {
 	stars: number | null;
 };
 
-export type PeopleFilter = "all" | "noProfile" | PersonStatus | Relation;
+export type PeopleFilter =
+	| "all"
+	| "linked"
+	| "noProfile"
+	| PersonStatus
+	| Relation;
 
 /** Everyone in the history, the last met first, those never met at the end. */
 export function peopleRows({
@@ -23,6 +28,7 @@ export function peopleRows({
 	filter,
 	query,
 	archived,
+	isGone = () => false,
 }: {
 	people: readonly Person[];
 	/** Newest first. */
@@ -30,6 +36,8 @@ export function peopleRows({
 	filter: PeopleFilter;
 	query: string;
 	archived: boolean;
+	/** Whether Grindr shows this profile no longer. */
+	isGone?: (profileId: number) => boolean;
 }): PersonRow[] {
 	const byPerson = new Map<string, Meeting[]>();
 	for (const meeting of meetings) {
@@ -52,7 +60,13 @@ export function peopleRows({
 		if (!listed || person.archived !== archived) continue;
 		if (filter === "noProfile" && person.profileId !== null) continue;
 		if (
+			filter === "linked" &&
+			(person.profileId === null || isGone(person.profileId))
+		)
+			continue;
+		if (
 			filter !== "all" &&
+			filter !== "linked" &&
 			filter !== "noProfile" &&
 			person.status !== filter &&
 			person.relation !== filter
