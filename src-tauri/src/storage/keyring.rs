@@ -11,16 +11,17 @@ pub(super) const SERVICE: &str =
 pub(super) const SERVICE: &str = "open-grind";
 
 /// Two copies signed with the same certificate share one keychain, and a fresh
-/// one erases what it finds there. A build with `OPEN_GRIND_OWN_KEYS` set is a
+/// one erases what it finds there. A build with the feature `own-keys` is a
 /// second copy: it uses names of its own and never touches the first one.
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) const fn per_copy(
 	usual: &'static str,
 	second: &'static str,
 ) -> &'static str {
-	match option_env!("OPEN_GRIND_OWN_KEYS") {
-		Some(value) if !value.is_empty() => second,
-		_ => usual,
+	if cfg!(feature = "own-keys") {
+		second
+	} else {
+		usual
 	}
 }
 
