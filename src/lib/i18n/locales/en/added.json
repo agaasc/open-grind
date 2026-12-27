@@ -984,6 +984,7 @@
 				"all": "All"
 			},
 			"note": "What is already in the vault is skipped. Anything sent to be seen once or for a limited time is never saved.",
+			"noteOld": "From your other accounts, it saves the photos and videos that are on this device. Their albums can only be saved while you are signed in to that account.",
 			"saving": "Saving from chats",
 			"running": "Chat {{at}} of {{total}}, {{saved}} saved",
 			"stop": "Stop",

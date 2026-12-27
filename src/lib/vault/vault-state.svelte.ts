@@ -144,7 +144,8 @@ export class VaultState {
 					groupId: group.id,
 					...{ done, total: missing.length, bytes },
 				};
-				if (done > 0) await this.#wait();
+				// Only Grindr needs the pause.
+				if (done > 0 && source.saved === undefined) await this.#wait();
 				if (!this.open && !this.#finishing) {
 					result.failed += missing.length - done;
 					break;

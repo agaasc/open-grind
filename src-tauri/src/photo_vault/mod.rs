@@ -179,16 +179,35 @@ pub struct Kept {
 	size: u64,
 }
 
-/// Fetches one photo or video from Grindr and seals it.
+/// A picture that came to this device with the chat of another account.
+#[derive(Debug, Deserialize)]
+pub struct InOldChat {
+	account: u64,
+	message: String,
+}
+
+/// Fetches one photo or video and seals it, from Grindr or, with `saved`, from
+/// the chats of another account on this device.
 #[tauri::command]
 pub async fn photo_vault_keep(
 	app: AppHandle,
 	id: String,
 	url: String,
 	video: bool,
+	saved: Option<InOldChat>,
 ) -> Outcome<Kept> {
 	opened()?;
 	let files = files_of(&app)?;
+	if let Some(InOldChat { account, message }) = saved {
+		let from = app.clone();
+		let bytes = blocking(move || {
+			crate::old_chats::OldChats::of(&from)?
+				.media(account, &message)
+				.ok_or(Error::Failed)
+		})
+		.await?;
+		return seal(&app, files, id, bytes).await;
+	}
 	let fetcher = if video {
 		MediaFetcher::MediaPlayer
 	} else {
@@ -197,8 +216,17 @@ pub async fn photo_vault_keep(
 	let bytes = crate::media::download(&app, &url, fetcher, MAX_BYTES as usize)
 		.await
 		.ok_or(Error::Failed)?;
+	seal(&app, files, id, bytes.to_vec()).await
+}
+
+async fn seal(
+	app: &AppHandle,
+	files: Files,
+	id: String,
+	bytes: Vec<u8>,
+) -> Outcome<Kept> {
 	let size = bytes.len() as u64;
-	let ready = ready(&app, bytes.to_vec()).await?;
+	let ready = ready(app, bytes).await?;
 	// Locked in the meantime: then nothing of it may stay either.
 	let media =
 		blocking(move || Ok(files.keep(&opened()?, &id, &ready)?)).await?;

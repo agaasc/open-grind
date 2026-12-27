@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { DEMO_CONVERSATION, installTauriShim, openGrid } from "./support/app";
 import { installChatCacheShim } from "./support/chat-cache";
+import { installPhotoVaultShim } from "./support/photo-vault";
 import { installPrivateHistoryShim } from "./support/private-history";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -226,4 +227,32 @@ test("offers the old messages in a chat with the same person", async ({
 	await page.goBack();
 	await banner.getByRole("button", { name: "Hide" }).click();
 	await expect(banner).toHaveCount(0);
+});
+
+test("saves the photos of another account's chats to the vault", async ({
+	page,
+}) => {
+	await openPage(page);
+	await installPhotoVaultShim(page);
+	await page.getByRole("button", { name: "Copy its chats" }).click();
+	await expect(page.getByText("2 chats copied")).toBeVisible();
+	await page.goto("/settings/vault");
+	await page.getByRole("button", { name: /^Save from chats/ }).click();
+	const sheet = page.locator('[data-slot="save-from-chats"]');
+	await expect(sheet).toContainText("From your other accounts");
+	await sheet.getByRole("button", { name: /Choose$/ }).click();
+	const theirs = sheet.locator("li", { hasText: "Alexandros" });
+	await expect(theirs).toHaveCount(2);
+	await sheet.getByRole("button", { name: "Select none" }).click();
+	for (const chat of await theirs.all())
+		await chat.getByRole("checkbox").click();
+	await theirs.first().scrollIntoViewIfNeeded();
+	await shot(page, "v1-choose");
+	await sheet.getByRole("button", { name: "Use these 2 chats" }).click();
+	await shot(page, "v2-sheet");
+	await sheet.getByRole("button", { name: "Save to vault" }).click();
+	const done = page.locator('[data-slot="saved-from-chats"]');
+	await expect(done.locator("li", { hasText: "Photos" })).toContainText("2");
+	await shot(page, "v3-done");
+	await done.getByRole("button", { name: "Done" }).click();
 });

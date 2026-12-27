@@ -20,7 +20,11 @@
 		sizeOf,
 		type VaultItem,
 	} from "#lib/vault/model.ts";
-	import { chatSaver } from "#lib/vault/save-from-chats.svelte.ts";
+	import { oldChats } from "#lib/old-chats/old-chats.svelte.ts";
+	import {
+		chatSaver,
+		savableOldChats,
+	} from "#lib/vault/save-from-chats.svelte.ts";
 	import { vaultMediaUrl } from "#lib/vault/store.ts";
 	import { vault } from "#lib/vault/vault.svelte.ts";
 
@@ -30,8 +34,14 @@
 
 	let fromChats = $state(false);
 	const chats = $derived(
-		fromChats ? chatsToSave(chatCache()?.chats ?? []) : [],
+		fromChats
+			? [...chatsToSave(chatCache()?.chats ?? []), ...savableOldChats()]
+			: [],
 	);
+	$effect(() => {
+		if (fromChats)
+			oldChats.load().catch((error: unknown) => console.error(error));
+	});
 
 	const sections = $derived(
 		(["mine", "received"] as const)
