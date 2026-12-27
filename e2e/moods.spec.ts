@@ -34,7 +34,9 @@ test("prepares moods, edits one, and changes the profile to it", async ({
 
 	await preview.getByRole("link", { name: "Edit" }).click();
 	const form = page.locator('[data-slot="mood-form"]');
-	await form.getByRole("textbox", { name: "Display name" }).fill("In charge");
+	await form
+		.getByRole("textbox", { name: /^Name on Grindr/ })
+		.fill("In charge");
 	await form
 		.getByRole("textbox", { name: "About me" })
 		.fill("In charge today. Tell me what you like.");
@@ -102,10 +104,23 @@ test("saves the whole profile, and takes one over from another account", async (
 	await page
 		.getByRole("button", { name: "Save my profile as a mood" })
 		.click();
+	const naming = page.getByRole("dialog");
+	const save = naming.getByRole("button", { name: "Save mood" });
+	await expect(save).toBeDisabled();
+	await naming.getByRole("textbox").fill("Everyday");
+	await shot(page, "whole-1b-name");
+	await save.click();
 	await expect(
-		page.getByText("Your profile is saved as a mood"),
+		page.getByText("Mood added. Your profile stays as it is."),
 	).toBeVisible();
-	await expect(page.getByText("On your profile now")).toBeVisible();
+	await expect(
+		page.locator('[data-slot="mood-preview"]').getByRole("heading"),
+	).toHaveText("Everyday");
+	// It looks like the profile, but nobody put it on.
+	await expect(page.getByText("On your profile now")).toHaveCount(0);
+	await expect(
+		page.getByRole("button", { name: "Use Everyday now" }),
+	).toBeVisible();
 	await shot(page, "whole-2-saved");
 
 	await elsewhere.getByRole("button", { name: "Take over" }).click();
@@ -119,4 +134,29 @@ test("saves the whole profile, and takes one over from another account", async (
 		"Replace your whole profile?",
 	);
 	await shot(page, "whole-4-ask");
+});
+
+test("a new mood is only added to the list", async ({ page }) => {
+	await installTauriShim(page, { platform: "ios" });
+	await openGrid(page);
+	await page.getByRole("link", { name: "Me", exact: true }).click();
+	await page.waitForTimeout(500);
+	await page.locator('a[href="/settings/moods"]').click();
+	await page.getByRole("link", { name: "New", exact: true }).click();
+	const form = page.locator('[data-slot="mood-form"]');
+	await form.getByRole("textbox", { name: /^Mood name/ }).fill("iPad Test");
+	await form.getByRole("button", { name: "Save mood" }).click();
+	const moods = page.getByRole("group", { name: "Your moods" });
+	await expect(moods.getByRole("button")).toHaveCount(1);
+	await expect(page.getByText("On your profile now")).toHaveCount(0);
+	await shot(page, "added");
+	await page.getByRole("button", { name: "Use iPad Test now" }).click();
+	await expect(page.getByText("On your profile now")).toBeVisible();
+	expect(
+		await page.evaluate(() =>
+			Object.keys(localStorage).some((key) =>
+				key.startsWith("chosen-mood:"),
+			),
+		),
+	).toBe(true);
 });

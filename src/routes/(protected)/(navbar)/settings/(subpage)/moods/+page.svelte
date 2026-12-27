@@ -7,8 +7,10 @@
 	import { getProfile, onProfileEdit } from "#lib/api/users/profiles.ts";
 	import { getTags } from "#lib/api/users/tags.ts";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
+	import TextField from "#lib/components/fields/TextField.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
 	import { t } from "#lib/i18n/index.ts";
@@ -31,6 +33,7 @@
 		type MoodGrid,
 	} from "#lib/moods/model.ts";
 	import { gridNow, showInGrid, showsInGrid } from "#lib/moods/grid.ts";
+	import { chooseMood, chosenMood } from "#lib/moods/chosen.svelte.ts";
 	import { copyPhotos } from "#lib/moods/copies.ts";
 	import {
 		moodsElsewhere,
@@ -87,8 +90,12 @@
 		.catch(console.error);
 
 	const worn = $derived(
-		moods.find((looks) => profile !== null && isWorn({ looks, profile })) ??
-			null,
+		moods.find(
+			(looks) =>
+				looks.id === chosenMood(profileId) &&
+				profile !== null &&
+				isWorn({ looks, profile }),
+		) ?? null,
 	);
 	const seen = $derived(
 		moods.find(({ id }) => id === seenId) ?? worn ?? moods[0] ?? null,
@@ -103,6 +110,9 @@
 	);
 
 	const elsewhere = $derived(moodsElsewhere(profileId));
+	/** Asks what to call it, which is not the name on Grindr. */
+	let naming = $state(false);
+	let wholeName = $state("");
 	/** Asks before a whole profile replaces the one there is. */
 	let asking = $state.raw<Mood | null>(null);
 	const srcOf = (mood: Mood | null, mediaHash: string) => {
@@ -113,6 +123,7 @@
 	};
 
 	let gridBefore: MoodGrid | null = null;
+	let chosenBefore: string | null = null;
 
 	async function use(mood: Mood) {
 		const { name, grid, ...looks } = mood;
@@ -126,6 +137,9 @@
 					profileId,
 					mood: withUploaded(mood, outcome.uploaded),
 				});
+			chosenBefore = chosenMood(profileId);
+			if (outcome.texts.ok || outcome.photos.ok)
+				chooseMood(profileId, mood.id);
 			gridBefore = null;
 			if (grid && (outcome.texts.ok || outcome.photos.ok)) {
 				gridBefore = gridNow();
@@ -144,17 +158,15 @@
 	}
 
 	/** The profile as it is, with its pictures, for any account. */
-	async function saveWhole(from: Profile) {
+	async function saveWhole(from: Profile, name: string) {
+		naming = false;
 		busy = true;
 		try {
 			const looks = looksOf(from);
 			const mood: Mood = {
 				...looks,
 				id: crypto.randomUUID(),
-				name: (looks.displayName || t("added.moods.whole.name")).slice(
-					0,
-					LONGEST_MOOD_NAME,
-				),
+				name: name.trim(),
 				rest: restOf(from),
 				copies: await copyPhotos(looks.photos),
 			};
@@ -185,6 +197,7 @@
 		try {
 			if (gridBefore !== null) showInGrid(gridBefore);
 			await wear({ profileId, looks: before });
+			chooseMood(profileId, chosenBefore);
 		} catch (error) {
 			console.error(error);
 			showErrorToast({ label: t("added.moods.loadFailed"), error });
@@ -237,7 +250,10 @@
 			size="lg"
 			variant="secondary"
 			disabled={busy}
-			onclick={() => void saveWhole(from)}
+			onclick={() => {
+				wholeName = "";
+				naming = true;
+			}}
 		>
 			{t("added.moods.whole.save")}
 		</Button>
@@ -331,7 +347,7 @@
 						class="min-w-0 text-xl font-semibold wrap-anywhere"
 						translate="no"
 					>
-						{seen.displayName}
+						{seen.name}
 					</h2>
 					<Button
 						variant="secondary"
@@ -341,6 +357,16 @@
 						{t("added.moods.change")}
 					</Button>
 				</div>
+				<span class="wrap-anywhere" data-slot="mood-profile-name">
+					<span class="text-muted-foreground">
+						{t("added.moods.profileName")}
+					</span>
+					{#if seen.displayName}
+						<span translate="no">{seen.displayName}</span>
+					{:else}
+						{t("added.moods.noProfileName")}
+					{/if}
+				</span>
 				{#if position !== null}
 					<span class="font-medium text-primary">
 						{sexualPositions[position]}
@@ -485,6 +511,45 @@
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
+
+<ResponsiveDialog.Root bind:open={naming}>
+	{#snippet children()}
+		<ResponsiveDialog.Content class="flex flex-col gap-4">
+			<ResponsiveDialog.Header drawerClass="p-0">
+				<ResponsiveDialog.Title>
+					{t("added.moods.whole.save")}
+				</ResponsiveDialog.Title>
+				<ResponsiveDialog.Description>
+					{t("added.moods.whole.nameHint")}
+				</ResponsiveDialog.Description>
+			</ResponsiveDialog.Header>
+			<ResponsiveDialog.Body class="pb-4" drawerClass="px-4">
+				<form
+					class="flex flex-col gap-4"
+					onsubmit={(event) => {
+						event.preventDefault();
+						if (profile !== null && wholeName.trim() !== "")
+							void saveWhole(profile, wholeName);
+					}}
+				>
+					<TextField
+						label={t("added.moods.name")}
+						bind:value={wholeName}
+						maxLength={LONGEST_MOOD_NAME}
+						placeholder={t("added.moods.namePlaceholder")}
+					/>
+					<Button
+						type="submit"
+						size="lg"
+						disabled={wholeName.trim() === ""}
+					>
+						{t("added.moods.save")}
+					</Button>
+				</form>
+			</ResponsiveDialog.Body>
+		</ResponsiveDialog.Content>
+	{/snippet}
+</ResponsiveDialog.Root>
 
 <MoodResult
 	{result}
