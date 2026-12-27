@@ -6,33 +6,20 @@
 	import ClockIcon from "phosphor-svelte/lib/ClockIcon";
 	import { page } from "$app/state";
 
-	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import PagingSentinel from "#lib/components/shared/PagingSentinel.svelte";
-	import { passesTextsFilter } from "#lib/chat/texts-filter.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import HistoryFilterEnd from "#lib/components/private-history/HistoryFilterEnd.svelte";
-	import {
-		isPastDistance,
-		withinDistance,
-	} from "#lib/grid/distance-filter.ts";
 	import { setGridDistance } from "#lib/grid/grid-distance.ts";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
-	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
-	import { NO_CITY, passesCityFilter } from "#lib/cities/model.ts";
+	import { CHECK_AT_ONCE, shownGrid } from "#lib/grid/shown-grid.svelte.ts";
+	import { cityFilter } from "#lib/cities/cities.svelte.ts";
+	import { NO_CITY } from "#lib/cities/model.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { visibleBand } from "#lib/platform/reveal-keyboard-focus.ts";
-	import {
-		filtersHistory,
-		NO_HISTORY_FILTER,
-		passesHistoryFilter,
-	} from "#lib/private-history/history-filter.ts";
+	import { NO_HISTORY_FILTER } from "#lib/private-history/history-filter.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
-	import {
-		repliesByProfile,
-		textedProfiles,
-	} from "#lib/private-history/texted.svelte.ts";
 	import {
 		gridColumns,
 		RovingFocusState,
@@ -60,64 +47,11 @@
 	let wrapper: HTMLElement | null = null;
 
 	const historyFilter = $derived(privateHistory.gridFilter);
-	const byHistory = $derived(
-		privateHistory.open && filtersHistory(historyFilter),
-	);
 	const textsChoice = $derived(textsFilter.grid);
 	const cityChoice = $derived(cityFilter.grid);
-	const distance = $derived(preferencesSnapshot().gridDistance ?? null);
-	const filteringByList = $derived(
-		byHistory || textsChoice !== null || cityChoice !== null,
-	);
-	const filtering = $derived(filteringByList || distance !== null);
-	// Favorites do not come from near to far.
-	const pastDistance = $derived(
-		distance !== null &&
-			!gridState.filters.current.isFavorite &&
-			isPastDistance({
-				profiles: gridState.profiles,
-				metres: distance.metres,
-			}),
-	);
+	const { distance, filtering, filteringByList, pastDistance, profiles } =
+		$derived(shownGrid);
 	const near = $derived(new Set(gridState.profiles.map(({ id }) => id)));
-	const profiles = $derived.by(() => {
-		if (!filtering) return gridState.profiles;
-		const texted = textsChoice === null ? null : textedProfiles();
-		const replies = textsChoice === null ? null : repliesByProfile();
-		const within =
-			distance === null
-				? null
-				: withinDistance({
-						profiles: gridState.profiles,
-						limit: distance,
-					});
-		return gridState.profiles.filter(
-			(profile) =>
-				(within?.has(profile.id) ?? true) &&
-				passesTextsFilter({
-					choice: textsChoice,
-					replied: replies?.get(profile.id) ?? null,
-					texted:
-						(texted?.has(profile.id) ?? false) ||
-						(profile.type === "rendered" &&
-							profile.hasChattedInLast24Hrs),
-				}) &&
-				passesCityFilter({
-					choice: cityChoice,
-					cities: cities(),
-					profileId: profile.id,
-				}) &&
-				(!byHistory ||
-					passesHistoryFilter({
-						filter: historyFilter,
-						facts: privateHistory.factsOf(profile.id),
-						favorite:
-							profile.type === "rendered" && profile.isFavorite,
-					})),
-		);
-	});
-	// Without a stop, a filter that fits nobody would load the whole grid.
-	const CHECK_AT_ONCE = 300;
 	let checkedFrom = $state(0);
 	$effect.pre(() => {
 		if (

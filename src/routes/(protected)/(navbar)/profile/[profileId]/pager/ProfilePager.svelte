@@ -7,7 +7,7 @@
 	import type { Attachment } from "svelte/attachments";
 
 	import { holdScreenLanding } from "#lib/components/navigation/stack/screen-root.ts";
-	import { gridState } from "#lib/grid/grid-state.svelte.ts";
+	import { shownGrid } from "#lib/grid/shown-grid.svelte.ts";
 	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
 	import { stackInMotion } from "#lib/platform/system-back-gesture.svelte.ts";
 	import { navigationPending } from "#lib/util/history.ts";
@@ -40,7 +40,7 @@
 	const pager = untrack(
 		() =>
 			new ProfilePagerState({
-				source: gridState,
+				source: shownGrid,
 				...entry,
 				historyTraversal: navigating.type === "popstate",
 			}),
@@ -184,7 +184,7 @@
 	});
 
 	$effect(() => {
-		void gridState.profiles;
+		void shownGrid.profiles;
 		untrack(() => pager.absorbGridGrowth());
 	});
 
