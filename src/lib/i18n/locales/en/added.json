@@ -910,6 +910,8 @@
 			"unknown": "Grindr doesn’t say how long this album is shared, so it can’t be saved",
 			"view": "View in vault",
 			"addNew": "Add new ones to vault",
+			"updated_one": "{{count}} new one of this album is in the vault now",
+			"updated_other": "{{count}} new ones of this album are in the vault now",
 			"remove": "Remove from vault",
 			"removed": "Removed from the vault",
 			"kept": "In your vault",
