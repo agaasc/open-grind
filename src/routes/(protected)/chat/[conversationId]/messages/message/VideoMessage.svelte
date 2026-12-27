@@ -13,7 +13,8 @@
 	import { isOnDevice, proxyMediaUrl } from "#lib/util/media.ts";
 	import { openLightbox } from "#lib/util/photoswipe/index.ts";
 	import { applySaveButton } from "#lib/vault/save-button.svelte.ts";
-	import type { Saving } from "#lib/vault/saving.ts";
+	import InVaultMark from "#lib/components/vault/InVaultMark.svelte";
+	import { inVault, type Saving } from "#lib/vault/saving.ts";
 	import type { VideoMessage } from "#lib/model/messaging/messages.ts";
 	import { MessageMediaState } from "./message-media.svelte";
 
@@ -149,6 +150,9 @@
 	<span>{t("chat.messagePreview.expiringVideo")}</span>
 	{#if playable && covered}
 		<MatureContentBadge />
+	{/if}
+	{#if saving && inVault(saving)}
+		<InVaultMark class="-my-1 bg-transparent p-1" />
 	{/if}
 	{@render media.adornments?.()}
 {/snippet}

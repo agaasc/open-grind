@@ -226,6 +226,11 @@ test("saves a single photo while it is open, and from its menu", async ({
 	await shot(page, "14-menu");
 	await menu.getByRole("menuitem", { name: "Save to vault" }).click();
 	await expect(page.getByText("1 saved to the vault")).toBeVisible();
+	const marks = page.locator(
+		'[data-slot="message"] [data-slot="in-vault"]:visible',
+	);
+	await expect(marks).toHaveCount(1);
+	await shot(page, "15-mark");
 	await photo.click({ button: "right" });
 	await expect(
 		menu.getByRole("menuitem", { name: "View in vault" }),
