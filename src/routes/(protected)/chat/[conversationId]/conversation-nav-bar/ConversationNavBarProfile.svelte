@@ -30,6 +30,7 @@
 		<Avatar.Root class="size-avatar after:rounded-full">
 			<UserAvatar
 				mediaHash={profile.mediaHash ?? null}
+				profileId={profile.profileId}
 				saved={kept?.face}
 				class="size-full *:rounded-full"
 				size="lg"

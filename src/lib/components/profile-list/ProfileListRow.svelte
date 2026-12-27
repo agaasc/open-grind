@@ -41,7 +41,10 @@
 
 <div data-slot="profile-list-row" role="row" class="grid" {...rest}>
 	<ProfileItem
-		avatar={{ mediaHash: profile?.profileImageMediaHash ?? null }}
+		avatar={{
+			mediaHash: profile?.profileImageMediaHash ?? null,
+			profileId,
+		}}
 		title={{
 			value: nameFor(profileId, profile?.displayName),
 			also: nameBehind(profileId, profile?.displayName),

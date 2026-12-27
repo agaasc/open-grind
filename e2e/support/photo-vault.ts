@@ -62,6 +62,20 @@ export async function installPhotoVaultShim(page: Page): Promise<void> {
 							60,
 						),
 					);
+				case "photo": {
+					if (!unlocked) return Promise.reject("locked");
+					const canvas = document.createElement("canvas");
+					canvas.width = 300;
+					canvas.height = 500;
+					const context = canvas.getContext("2d")!;
+					context.fillStyle = "#246";
+					context.fillRect(0, 0, 300, 500);
+					context.fillStyle = "#fc0";
+					context.fillRect(100, 60, 100, 100);
+					return new Promise((resolve) =>
+						canvas.toBlob((blob) => resolve(blob!.arrayBuffer())),
+					);
+				}
 				case "save_photo":
 					log.photos.push(given.url);
 					return Promise.resolve(null);

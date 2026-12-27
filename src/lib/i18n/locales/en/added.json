@@ -1457,6 +1457,31 @@
 		"remove": "Remove what I added",
 		"saveFailed": "Couldn’t save it",
 		"fromChat": "Add to his profile",
-		"noProfile": "Grindr doesn’t show his profile"
+		"noProfile": "Grindr doesn’t show his profile",
+		"picture": {
+			"one": "Profile picture",
+			"of": "Picture of {{name}}",
+			"fromGrindr": "From Grindr",
+			"yourChoice": "Your choice",
+			"yours": "Your picture",
+			"onGrindr": "On Grindr",
+			"vault": "From your vault",
+			"noVault": "Nothing of him is in the vault",
+			"chat": "From the chat",
+			"noChat": "He sent no photo that can be used",
+			"chatFailed": "Couldn’t load his photos from the chat",
+			"older": "Look further back",
+			"photo": "Photo {{number}}",
+			"next": "Next",
+			"move": "Move and zoom",
+			"moveHint": "Drag the photo, and pinch to zoom.",
+			"zoom": "Zoom",
+			"note": "A copy of this one picture shows wherever he does, also while the vault is locked. The vault itself stays locked.",
+			"use": "Use this picture",
+			"keptNote": "Encrypted on this device, in your backup, never sent to Grindr",
+			"another": "Choose another",
+			"remove": "Remove, show the one from Grindr",
+			"openFailed": "Couldn’t open this photo"
+		}
 	}
 }

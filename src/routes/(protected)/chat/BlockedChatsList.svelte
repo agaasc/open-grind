@@ -26,6 +26,7 @@
 		<ProfileItem
 			avatar={{
 				mediaHash: chat.photo,
+				profileId: chat.profileId,
 				saved: oldFaceUrl({ account: ourProfileId, ...chat }),
 			}}
 			title={{

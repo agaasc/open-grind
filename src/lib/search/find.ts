@@ -7,6 +7,8 @@ export type SearchedChat = {
 	name: string;
 	/** The name on Grindr behind the one we gave him. */
 	also?: string | null;
+	/** Who it is with, for the picture we gave him. */
+	profileId?: number | null | undefined;
 	photo: string | null;
 	at: number;
 	preview: string | null;
@@ -17,7 +19,7 @@ export type SearchedChat = {
 };
 
 type SearchableChat = CachedChat &
-	Pick<SearchedChat, "account" | "saved" | "also">;
+	Pick<SearchedChat, "account" | "saved" | "also" | "profileId">;
 
 export type ChatHit = SearchedChat & {
 	nameMatch: TextMatch | null;
@@ -27,7 +29,7 @@ export type ChatHit = SearchedChat & {
 export type MessageHit = {
 	chat: Pick<
 		SearchedChat,
-		"id" | "also" | "name" | "photo" | "account" | "saved"
+		"id" | "also" | "name" | "photo" | "account" | "saved" | "profileId"
 	>;
 	message: CachedMessage;
 	match: TextMatch;
@@ -106,7 +108,7 @@ export function findChatsIn({
 }): ChatHit[] {
 	return chats
 		.flatMap((chat): ChatHit[] => {
-			const { id, name, also, photo, account, saved } = chat;
+			const { id, name, also, photo, account, saved, profileId } = chat;
 			const nameMatch = needle === null ? null : matchText(name, needle);
 			let newest: CachedMessage | null = null;
 			let matching: CachedMessage | null = null;
@@ -136,6 +138,7 @@ export function findChatsIn({
 			return [
 				{
 					...{ id, name, also, photo, account, saved, at, preview },
+					profileId,
 					...{ nameMatch, previewMatch },
 				},
 			];
@@ -176,10 +179,10 @@ export function findMessages({
 				? { ...NO_MATCH, after: message.text ?? "" }
 				: matchText(message.text ?? "", needle);
 		if (match === null) return [];
-		const { id, name, also, photo, account, saved } = chat;
+		const { id, name, also, photo, account, saved, profileId } = chat;
 		return [
 			{
-				chat: { id, name, also, photo, account, saved },
+				chat: { id, name, also, photo, account, saved, profileId },
 				message,
 				match: snippet(match),
 			},

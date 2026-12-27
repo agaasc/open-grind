@@ -11,6 +11,7 @@
 	import { getTags } from "#lib/api/users/tags.ts";
 	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import TastesSheet from "#lib/components/private-history/TastesSheet.svelte";
+	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import {
@@ -27,6 +28,7 @@
 		type FetchedList,
 		onGrindr,
 	} from "#lib/details/fields.ts";
+	import type { DetailChanges } from "#lib/details/model.ts";
 	import { formatDate, formatInteger, formatList } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { primaryGenderRank } from "#lib/model/users/genders.ts";
@@ -37,6 +39,7 @@
 	import { formatHeight, formatWeightGrams } from "#lib/util/units.ts";
 	import DetailEditor from "./DetailEditor.svelte";
 	import NameSheet from "./NameSheet.svelte";
+	import PictureSheet from "./PictureSheet.svelte";
 
 	let {
 		open = $bindable(),
@@ -56,6 +59,7 @@
 
 	let editing = $state.raw<DetailField | null>(null);
 	let naming = $state(false);
+	let picturing = $state(false);
 	let tasting = $state(false);
 	let busy = $state(false);
 	let lists = $state.raw<Record<FetchedList, Choice[]>>({
@@ -148,10 +152,13 @@
 		}
 	}
 
-	async function save(
-		{ key }: DetailField,
-		value: DetailValue,
-	): Promise<boolean> {
+	function save({ key }: DetailField, value: DetailValue): Promise<boolean> {
+		// What he says himself needs no word of ours.
+		const same = deepEqual(value, onGrindr(profile, key));
+		return give({ [key]: same ? null : value });
+	}
+
+	async function give(changes: DetailChanges): Promise<boolean> {
 		if (busy) return false;
 		busy = true;
 		const owner = {
@@ -159,10 +166,8 @@
 			name: profile.displayName,
 			photo: profile.medias[0]?.mediaHash ?? null,
 		};
-		// What he says himself needs no word of ours.
-		const same = deepEqual(value, onGrindr(profile, key));
 		try {
-			await giveDetails(owner, { [key]: same ? null : value });
+			await giveDetails(owner, changes);
 			editing = null;
 			return true;
 		} catch (error) {
@@ -289,6 +294,41 @@
 					<p class="px-1 text-sm text-muted-foreground">
 						{t("added.details.note")}
 					</p>
+					<button
+						type="button"
+						data-slot="picture-row"
+						onclick={() => {
+							open = false;
+							picturing = true;
+						}}
+						class="flex items-center gap-3.5 rounded-3xl bg-secondary/40 px-4 py-3 text-start"
+					>
+						<UserAvatar
+							mediaHash={profile.medias[0]?.mediaHash ?? null}
+							{profileId}
+							class="size-16 shrink-0 overflow-hidden rounded-full"
+						/>
+						<span class="flex min-w-0 flex-1 flex-col gap-0.5">
+							<span class="font-medium">
+								{t("added.details.picture.one")}
+							</span>
+							<span
+								class={[
+									"text-sm",
+									given.picture === undefined
+										? "text-muted-foreground"
+										: "font-semibold text-primary",
+								]}
+							>
+								{given.picture === undefined
+									? t("added.details.picture.fromGrindr")
+									: t("added.details.picture.yourChoice")}
+							</span>
+						</span>
+						<CaretRightIcon
+							class="size-4 shrink-0 text-muted-foreground"
+						/>
+					</button>
 					{#each detailGroups as { title, fields } (title)}
 						<section class="flex flex-col gap-1.5">
 							<h3
@@ -371,6 +411,22 @@
 		const field = detailGroups[0]?.fields[0];
 		return field !== undefined && (await save(field, wanted));
 	}}
+/>
+
+<PictureSheet
+	bind:open={
+		() => picturing,
+		(now) => {
+			if (picturing && !now) open = true;
+			picturing = now;
+		}
+	}
+	{profileId}
+	{ourProfileId}
+	{name}
+	onGrindr={profile.medias[0]?.mediaHash ?? null}
+	current={given.picture ?? null}
+	onsave={(picture) => give({ picture })}
 />
 
 {#if tastes !== null}

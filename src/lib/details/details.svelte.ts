@@ -42,10 +42,14 @@ export const givenTo = (
 ): OwnDetails["given"] =>
 	profileId === null || profileId === undefined ? {} : known(profileId).given;
 
-/** His profile with what we know, all but the name. */
+/** His profile with what we know, all but the name and the picture. */
 export function withDetails(profile: Profile): Profile {
-	const { displayName: _name, ...given } = givenTo(profile.profileId);
-	void _name;
+	const {
+		displayName: _name,
+		picture: _picture,
+		...given
+	} = givenTo(profile.profileId);
+	void [_name, _picture];
 	return Object.keys(given).length === 0
 		? profile
 		: ({ ...profile, ...given } as Profile);

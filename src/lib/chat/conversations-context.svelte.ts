@@ -28,6 +28,7 @@ export const getOrCreateConversationsState = accountScoped(
 					message,
 					sender: {
 						name: name ?? "",
+						profileId: conversation.data.participants[0]?.profileId,
 						avatarMediaHash:
 							conversation.data.participants[0]
 								?.primaryMediaHash ?? null,

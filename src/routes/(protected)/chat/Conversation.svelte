@@ -176,6 +176,7 @@
 		{active}
 		avatar={{
 			mediaHash: participant?.primaryMediaHash ?? null,
+			profileId: participant?.profileId,
 			link: participant ? `/profile/${participant.profileId}` : undefined,
 			overlay: isSelected ? selectedOverlay : undefined,
 		}}

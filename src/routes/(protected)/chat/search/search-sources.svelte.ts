@@ -29,6 +29,7 @@ export function searchedChats(
 		chats.set(chat.id, {
 			id: chat.id,
 			...called(chat.profileId, chat.name),
+			profileId: chat.profileId,
 			photo: chat.photo,
 			at: newestAt(chat),
 			preview: chat.messages[0]?.text ?? null,
@@ -38,6 +39,7 @@ export function searchedChats(
 		chats.set(`${chat.account} ${chat.id}`, {
 			id: chat.id,
 			...called(chat.profileId, chat.name),
+			profileId: chat.profileId,
 			photo: chat.photo,
 			at: newestAt(chat),
 			preview: chat.messages[0]?.text ?? null,
@@ -49,6 +51,7 @@ export function searchedChats(
 		chats.set(data.conversationId, {
 			id: data.conversationId,
 			...called(data.participants[0]?.profileId, data.name),
+			profileId: data.participants[0]?.profileId,
 			photo: data.participants[0]?.primaryMediaHash ?? null,
 			at: data.lastActivityTimestamp,
 			preview: previewIsUserText(data.preview)

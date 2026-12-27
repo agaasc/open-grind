@@ -91,6 +91,7 @@
 					>
 						<UserAvatar
 							mediaHash={face?.photo ?? null}
+							profileId={id}
 							class="size-12 shrink-0 overflow-hidden rounded-xl"
 						/>
 						<span class="truncate" translate="no">

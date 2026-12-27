@@ -18,6 +18,7 @@
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { nameFor } from "#lib/details/details.svelte.ts";
+	import { OWN_PICTURE, ownPhoto } from "#lib/details/picture.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import type { RenderedGridProfile } from "#lib/grid/grid.ts";
 	import {
@@ -106,7 +107,7 @@
 			profile === null ? row?.displayName : profile.displayName,
 		);
 	});
-	const medias = $derived(
+	const onGrindr = $derived(
 		(gone !== null && saved !== null ? savedMedias(saved) : null) ??
 			profile?.medias ??
 			(heroHash === null
@@ -119,6 +120,19 @@
 						},
 					]),
 	);
+	/** The one we chose comes first, his own follow. */
+	const medias = $derived.by(() => {
+		const src = ourProfile ? null : ownPhoto(profileState.profileId);
+		return src === null
+			? onGrindr
+			: [
+					{
+						...{ mediaHash: OWN_PICTURE, src },
+						...{ takenOnGrindr: null, createdAt: null },
+					},
+					...onGrindr,
+				];
+	});
 </script>
 
 {#if active}

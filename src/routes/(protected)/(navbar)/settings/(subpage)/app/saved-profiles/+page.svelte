@@ -99,6 +99,7 @@
 				>
 					<UserAvatar
 						mediaHash={profile.photos[0] ?? null}
+						profileId={profile.id}
 						saved={savedFace(profile)}
 						class="size-13 shrink-0 overflow-hidden rounded-xl"
 					/>

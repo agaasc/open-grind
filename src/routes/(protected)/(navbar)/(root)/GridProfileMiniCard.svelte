@@ -47,6 +47,7 @@
 <a href="/profile/{id}" onclick={openInPager} class="overflow-hidden" {...rest}>
 	<ProfileMiniCard
 		mediaHash={medias?.[0]?.mediaHash ?? null}
+		profileId={id}
 		displayName={nameFor(id, displayName)}
 		{age}
 		{distance}

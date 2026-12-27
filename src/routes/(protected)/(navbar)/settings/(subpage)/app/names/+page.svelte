@@ -142,6 +142,7 @@
 					>
 						<UserAvatar
 							mediaHash={photo}
+							{profileId}
 							class="size-12 shrink-0 overflow-hidden rounded-full"
 						/>
 						<span

@@ -70,6 +70,7 @@
 			<Avatar.Root class="size-12 after:rounded-full">
 				<UserAvatar
 					mediaHash={post.mediaHash ?? null}
+					profileId={post.profileId}
 					own={ownPost}
 					class="size-full *:rounded-full"
 					size="lg"

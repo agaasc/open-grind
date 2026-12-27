@@ -20,7 +20,11 @@
 	}: {
 		conversationId: string;
 		message: ApiResponseMessage;
-		sender?: { name: string; avatarMediaHash: string | null };
+		sender?: {
+			name: string;
+			avatarMediaHash: string | null;
+			profileId?: number | undefined;
+		};
 	} = $props();
 
 	const TAP_SLOP_PX = 10;
@@ -75,6 +79,7 @@
 >
 	<UserAvatar
 		mediaHash={sender?.avatarMediaHash ?? null}
+		profileId={sender?.profileId}
 		class="size-10 shrink-0 rounded-xl bg-neutral-700 *:rounded-xl"
 	/>
 	<div class="flex min-w-0 flex-col">

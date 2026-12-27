@@ -19,7 +19,11 @@ export function showIncomingMessageToast({
 	conversationId,
 }: {
 	message: ApiResponseMessage;
-	sender?: { name: string; avatarMediaHash: string | null };
+	sender?: {
+		name: string;
+		avatarMediaHash: string | null;
+		profileId?: number | undefined;
+	};
 	conversationId: string;
 }): void {
 	shownToastIds.add(conversationId);
