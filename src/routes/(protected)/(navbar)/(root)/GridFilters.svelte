@@ -8,8 +8,6 @@
 	import { NO_CITY, usedCities } from "#lib/cities/model.ts";
 	import { textsChoices } from "#lib/chat/texts-filter.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
-	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
-	import TastesFilter from "#lib/components/private-history/TastesFilter.svelte";
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import AgeFilter from "#lib/components/filters/age/AgeFilterField.svelte";
 	import FilterBoolean from "#lib/components/filters/FilterBoolean.svelte";
@@ -37,7 +35,6 @@
 	let distance = $state.raw(untrack(setDistance));
 	let texts = $state.raw(textsFilter.grid);
 	let city = $state.raw(cityFilter.grid);
-	let history = $state.raw(privateHistory.gridFilter);
 	const used = $derived(open ? usedCities(cities()) : []);
 
 	$effect(() => {
@@ -46,7 +43,6 @@
 			distance = untrack(setDistance);
 			texts = untrack(() => textsFilter.grid);
 			city = untrack(() => cityFilter.grid);
-			history = untrack(() => privateHistory.gridFilter);
 		}
 	});
 
@@ -110,12 +106,6 @@
 		bind:value={filters.photos}
 	/>
 	<TagsFilter bind:checked={filters.tagsEnabled} bind:value={filters.tags} />
-	{#if privateHistory.open}
-		<TastesFilter
-			filter={history}
-			onChange={(changed) => (history = changed)}
-		/>
-	{/if}
 {/snippet}
 {#snippet col3()}
 	<OptionFilter
@@ -242,8 +232,6 @@
 					gridState.filters.set(filters);
 					textsFilter.grid = texts;
 					cityFilter.grid = city;
-					if (privateHistory.open)
-						privateHistory.gridFilter = history;
 					if (!deepEqual(distance, setDistance()))
 						void setGridDistance(distance);
 					open = false;

@@ -18,7 +18,6 @@ import type { PickedMedia } from "#lib/platform/media-picker.ts";
 import {
 	type HistoryFacts,
 	type HistoryFilter,
-	likedOf,
 	NO_HISTORY_FILTER,
 } from "./history-filter";
 import {
@@ -376,12 +375,6 @@ export class PrivateHistoryState {
 			status: person?.status ?? null,
 			relation: person?.relation ?? null,
 			inJournal: person !== null,
-			tastes: person?.tastes ?? {},
-			likesMyKinks:
-				likedOf({
-					kinks: this.settings.myKinks,
-					tastes: person?.tastes ?? {},
-				}).length > 0,
 		};
 	}
 

@@ -276,7 +276,7 @@
 			"dateTags": "What we did on dates",
 			"hiPlaces": "Places for “Said hi”",
 			"kinks": "My kinks",
-			"tastes": "Tags for “My notes”"
+			"tastes": "Tags for what someone is into"
 		},
 		"cover": {
 			"title": "Locked",
@@ -478,7 +478,7 @@
 			"logHint": "Hookup, date, or just a hi"
 		},
 		"taste": {
-			"title": "My notes",
+			"title": "What he’s into",
 			"likes": "Likes",
 			"dislikes": "Doesn’t like",
 			"mine": "Your kink too",
@@ -493,10 +493,7 @@
 				"likes": "Likes {{tag}}",
 				"dislikes": "Doesn’t like {{tag}}"
 			},
-			"myKinks": "Likes at least one of my kinks",
-			"noKinks": "Choose your kinks in Private App Settings first",
-			"taps": "One tap: he likes it. Two taps: he doesn’t. Everything you choose here has to fit.",
-			"kinksNote": "Tap what you are into. It gets a star on every profile, and you can filter by it."
+			"kinksNote": "Tap what you are into. It gets a star on the profile of everyone who is into it too."
 		},
 		"ownMedia": {
 			"title": "Their photos and videos",

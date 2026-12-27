@@ -906,14 +906,11 @@ export interface Messages {
 	"added.private.taste.kinksNote": undefined;
 	"added.private.taste.likes": undefined;
 	"added.private.taste.mine": undefined;
-	"added.private.taste.myKinks": undefined;
-	"added.private.taste.noKinks": undefined;
 	"added.private.taste.note": undefined;
 	"added.private.taste.own": undefined;
 	"added.private.taste.question": { name: string };
 	"added.private.taste.questionUnnamed": undefined;
 	"added.private.taste.shared": { liked: string; total: string };
-	"added.private.taste.taps": undefined;
 	"added.private.taste.title": undefined;
 	"added.private.title": undefined;
 	"added.private.type.add": undefined;

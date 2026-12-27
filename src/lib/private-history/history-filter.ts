@@ -20,23 +20,12 @@ export type JournalMark = (typeof journalMarks)[number];
 
 export type HistoryFilter = {
 	marks: readonly JournalMark[];
-	/** All of them have to fit. */
-	tastes: Tastes;
-	/** Whoever likes at least one of his own kinks. */
-	myKinks: boolean;
 };
 
-export const NO_HISTORY_FILTER: HistoryFilter = {
-	marks: [],
-	tastes: {},
-	myKinks: false,
-};
+export const NO_HISTORY_FILTER: HistoryFilter = { marks: [] };
 
 export const filtersHistory = (filter: HistoryFilter): boolean =>
-	filter.marks.length > 0 || filtersTastes(filter);
-
-export const filtersTastes = ({ tastes, myKinks }: HistoryFilter): boolean =>
-	myKinks || Object.keys(tastes).length > 0;
+	filter.marks.length > 0;
 
 /** Which of these kinks he is known to like. */
 export const likedOf = ({
@@ -52,14 +41,12 @@ export type HistoryFacts = {
 	status: PersonStatus | null;
 	relation: Relation | null;
 	inJournal: boolean;
-	tastes: Tastes;
-	likesMyKinks: boolean;
 };
 
-/** Any of the chosen marks, and all that was chosen of his tastes. */
+/** Any of the chosen marks. */
 export function passesHistoryFilter({
 	filter,
-	facts: { hookedUp, status, relation, inJournal, tastes, likesMyKinks },
+	facts: { hookedUp, status, relation, inJournal },
 	favorite,
 }: {
 	filter: HistoryFilter;
@@ -67,11 +54,6 @@ export function passesHistoryFilter({
 	/** The favorite of Grindr. */
 	favorite: boolean;
 }): boolean {
-	if (filter.myKinks && !likesMyKinks) return false;
-	const fits = Object.entries(filter.tastes).every(
-		([tag, taste]) => tastes[tag] === taste,
-	);
-	if (!fits) return false;
 	return (
 		filter.marks.length === 0 ||
 		filter.marks.some((mark) => {
