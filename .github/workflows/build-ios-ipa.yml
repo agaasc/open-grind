@@ -23,7 +23,7 @@ on:
         type: boolean
         default: false
       own_keys:
-        description: "A second copy with a key storage of its own. Not published, only kept as an artifact for a day"
+        description: "A second copy with a key storage of its own. Not published, only kept as a hidden draft release"
         type: boolean
         default: false
       vitest_paths:
@@ -162,13 +162,14 @@ jobs:
 
       # Installed over the usual app it would not find its keys, so it is never
       # offered as a release.
-      - name: Keep the second copy for a day
+      - name: Keep the second copy as a hidden draft
         if: ${{ inputs.own_keys }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: second-copy
-          path: ${{ steps.package.outputs.name }}
-          retention-days: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "second-copy-run${GITHUB_RUN_NUMBER}" "${{ steps.package.outputs.name }}" --draft \
+            --target "${{ steps.package.outputs.sha }}" --title "Second copy, not for normal use" \
+            --notes "Uses a key storage of its own. Do not install it over the usual app."
 
       - name: Publish as a release asset
         if: ${{ !inputs.own_keys }}
