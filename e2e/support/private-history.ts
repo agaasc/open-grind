@@ -38,7 +38,12 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 		const archive = (cmd: string, given: Record<string, string>) => {
 			switch (cmd) {
 				case "archive_state":
-					return answer({ ready: archiveReady, folder });
+					return answer({
+						...{ ready: archiveReady, folder },
+						signedAs:
+							(window as unknown as { __signedAs?: string })
+								.__signedAs ?? null,
+					});
 				case "archive_folder_choose":
 					folder = "Archive";
 					return answer({ name: folder, needsCode: !joined });
@@ -121,6 +126,8 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 						records.set(key, value);
 					return answer({ settings: held.settings, records: true });
 				}
+				case "archive_backup_export":
+					return answer(true);
 				case "archive_backup_delete":
 					backups.splice(
 						backups.findIndex(({ id }) => id === given.id),

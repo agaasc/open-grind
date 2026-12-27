@@ -16,6 +16,7 @@
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import QrCode from "./QrCode.svelte";
 	import RecoveryCodeDialog from "./RecoveryCodeDialog.svelte";
@@ -49,6 +50,20 @@
 			await archive.load();
 			if (first && !sharedFolder.needsCode)
 				code = await nativeArchive.code();
+		});
+
+	/** Works with any certificate, because iOS only takes a file from here. */
+	const saveCopy = () =>
+		run(async () => {
+			const first = await whileWorking("added.keepAlive.backup", () =>
+				archive.create({ media: true }),
+			);
+			const newest = archive.backups
+				.toSorted((a, b) => b.createdAt - a.createdAt)
+				.find(({ own }) => own);
+			if (newest !== undefined && (await archive.export(newest)))
+				toast.success(t("added.archive.backup.exported"));
+			if (first) code = await nativeArchive.code();
 		});
 
 	const join = (text: string) =>
@@ -93,7 +108,20 @@
 		{/if}
 		<h2 class="text-lg font-semibold">{t("added.archive.sync.title")}</h2>
 	</div>
-	{#if sharedFolder.folder === null}
+	{#if sharedFolder.folder === null && sharedFolder.signedAs !== null}
+		<p class="text-sm" data-slot="signed-as">
+			{t("added.archive.sync.otherName", {
+				name: sharedFolder.signedAs,
+			})}
+		</p>
+		<p class="text-sm text-muted-foreground">
+			{t("added.archive.sync.byHand")}
+		</p>
+		<Button size="lg" disabled={busy} aria-busy={busy} onclick={saveCopy}>
+			{#if busy}<Spinner />{/if}
+			{t("added.archive.sync.saveCopy")}
+		</Button>
+	{:else if sharedFolder.folder === null}
 		<p class="text-sm text-muted-foreground">
 			{t("added.archive.sync.description")}
 		</p>

@@ -13,6 +13,7 @@ mod folder;
 mod hookbook;
 #[cfg(target_os = "ios")]
 mod scanner;
+mod signature;
 mod zip;
 
 use std::fs;
@@ -129,6 +130,8 @@ pub struct ArchiveState {
 	ready: bool,
 	/// The name of the shared folder.
 	folder: Option<String>,
+	/// Another name the app is signed for, so iOS hands over no folder.
+	signed_as: Option<String>,
 }
 
 #[tauri::command]
@@ -138,6 +141,7 @@ pub async fn archive_state(app: AppHandle) -> Outcome<ArchiveState> {
 		Ok(ArchiveState {
 			ready: archive_key()?.is_some(),
 			folder: known.map(|folder| folder.name),
+			signed_as: signature::signed_as_other(),
 		})
 	})
 	.await

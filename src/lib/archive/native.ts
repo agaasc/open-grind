@@ -23,6 +23,8 @@ export type Incoming = z.infer<typeof incomingSchema>;
 const stateSchema = z.object({
 	ready: z.boolean(),
 	folder: z.string().nullable(),
+	/** Another name the app is signed for, so iOS hands over no folder. */
+	signedAs: z.string().nullable().default(null),
 });
 
 const restoredSchema = z.object({

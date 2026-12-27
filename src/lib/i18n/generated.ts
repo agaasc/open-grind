@@ -157,6 +157,7 @@ export interface Messages {
 	"added.archive.row": undefined;
 	"added.archive.sync.addDescription": undefined;
 	"added.archive.sync.addDevice": undefined;
+	"added.archive.sync.byHand": undefined;
 	"added.archive.sync.change": undefined;
 	"added.archive.sync.choose": undefined;
 	"added.archive.sync.description": undefined;
@@ -168,9 +169,11 @@ export interface Messages {
 	"added.archive.sync.needsCode": { folder: string };
 	"added.archive.sync.notYet": undefined;
 	"added.archive.sync.now": undefined;
+	"added.archive.sync.otherName": { name: string };
 	"added.archive.sync.qr": undefined;
 	"added.archive.sync.qrWarning": undefined;
 	"added.archive.sync.running": undefined;
+	"added.archive.sync.saveCopy": undefined;
 	"added.archive.sync.scan": undefined;
 	"added.archive.sync.stop": undefined;
 	"added.archive.sync.title": undefined;
@@ -2539,6 +2542,7 @@ export interface RichMessages {
 	"added.archive.sync.folder": { folder: "placeholder" };
 	"added.archive.sync.last": { date: "placeholder" };
 	"added.archive.sync.needsCode": { folder: "placeholder" };
+	"added.archive.sync.otherName": { name: "placeholder" };
 	"added.chatCache.complete": { messages: "placeholder"; total: "placeholder" };
 	"added.chatCache.foundSoFar": { chats: "placeholder" };
 	"added.chatCache.percent": { percent: "placeholder" };

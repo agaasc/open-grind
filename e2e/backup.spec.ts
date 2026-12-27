@@ -152,6 +152,27 @@ test("joins the folder of another device with its QR code", async ({
 	).toBeVisible();
 });
 
+test("says why iOS hands over no folder, and saves a copy instead", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		Object.assign(window, { __signedAs: "com.example.other" });
+	});
+	await openBackup(page);
+	const section = page.locator('[data-slot="shared-folder"]');
+	await expect(section).toContainText("com.example.other");
+	await expect(
+		section.getByRole("button", { name: "Choose a folder" }),
+	).toHaveCount(0);
+	await shot(page, "sync-4-other-name");
+	await section
+		.getByRole("button", { name: "Save a copy in iCloud Drive" })
+		.click();
+	await expect(page.getByText("Copy saved")).toBeVisible();
+	await expect(page.getByText("No backups yet")).toHaveCount(0);
+	await shot(page, "sync-5-saved");
+});
+
 const favorites = (page: Page) =>
 	page.locator('a[href="/settings/app/backup/favorites"]');
 

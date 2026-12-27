@@ -587,7 +587,10 @@
 			"qr": "QR code with your recovery code",
 			"qrWarning": "Do not let anyone photograph this code, it opens your data. It closes after 2 minutes.",
 			"change": "Change folder",
-			"stop": "Stop syncing"
+			"stop": "Stop syncing",
+			"otherName": "iOS doesn’t let this app keep a folder, because it was signed with a certificate for another name: {{name}}. Automatic sync needs a certificate for the name of this app.",
+			"byHand": "You can still save an encrypted copy yourself. Choose iCloud Drive in the window that opens. To bring it to another device, use “Import a file” there.",
+			"saveCopy": "Save a copy in iCloud Drive"
 		},
 		"parts": {
 			"title": "What goes into the backup",
