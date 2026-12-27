@@ -12,6 +12,7 @@
 	import { reachingProfile } from "#lib/grid/profile-reach.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import {
+		markNames,
 		relationNames,
 		statusNames,
 	} from "#lib/private-history/describe.ts";
@@ -54,6 +55,8 @@
 
 	const person = $derived(profileOfPerson(profile));
 	const status = $derived(privateHistory.statusOf(profile.profileId));
+	/** Also the relation, as in the grid. */
+	const mark = $derived(privateHistory.markOf(profile.profileId));
 
 	let button: HTMLButtonElement | null = $state(null);
 	let open = $state(false);
@@ -158,12 +161,12 @@
 	disabled={busy}
 	aria-haspopup="menu"
 	aria-expanded={open}
-	aria-label={status === null
+	aria-label={mark === null
 		? profile.isFavorite
 			? t("profile.topNav.favorite.a11y.remove")
 			: t("profile.topNav.favorite.a11y.add")
 		: t("added.private.statusMenu.a11y.current", {
-				status: t(statusNames[status]),
+				status: t(markNames[mark]),
 			})}
 	{...handlers}
 	onclick={(event) => {
@@ -171,17 +174,17 @@
 		heldOpen = false;
 		if (holdsClick) return;
 		// A tap must not undo a status by accident.
-		if (status === null) onTap();
+		if (mark === null) onTap();
 		else open = true;
 	}}
 >
-	{#if status === null}
+	{#if mark === null}
 		<StarIcon
 			weight={profile.isFavorite ? "fill" : "bold"}
 			class="size-6"
 		/>
 	{:else}
-		<StatusIcon {status} named={false} class="size-6" />
+		<StatusIcon status={mark} named={false} class="size-6" />
 	{/if}
 </Button>
 

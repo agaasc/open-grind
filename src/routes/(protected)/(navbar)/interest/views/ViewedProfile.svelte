@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ProfileMiniCard from "#lib/components/profile/ProfileMiniCard.svelte";
 	import { nameFor } from "#lib/details/details.svelte.ts";
+	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { ViewerProfile } from "#lib/model/interest/views.ts";
 
 	let {
@@ -19,6 +20,7 @@
 		distance={view.distance}
 		onlineUntil={view.onlineUntil}
 		isFavorite={view.isFavorite}
+		status={privateHistory.gridMarkOf(view.profileId)}
 		href="/profile/{view.profileId}"
 		class="focus-ring-overlay rounded-[inherit]"
 	/>
