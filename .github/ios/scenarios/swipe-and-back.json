@@ -1,0 +1,638 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 12
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 9
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g1-1-open.png"
+	},
+	{
+		"tree": "SHOTS/g1-1-open.txt"
+	},
+	{
+		"drag": [
+			0.8,
+			0.45,
+			0.15,
+			0.45
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g1-2-swiped.png"
+	},
+	{
+		"tree": "SHOTS/g1-2-swiped.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g1-3-scrolled.png"
+	},
+	{
+		"tree": "SHOTS/g1-3-scrolled.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g1-4-back.png"
+	},
+	{
+		"tree": "SHOTS/g1-4-back.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g1-5-back-again.png"
+	},
+	{
+		"tree": "SHOTS/g1-5-back-again.txt"
+	},
+	{
+		"tapIfPresent": "Back"
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g1-6-back-button.png"
+	},
+	{
+		"tree": "SHOTS/g1-6-back-button.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 9
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h1-1-open.png"
+	},
+	{
+		"drag": [
+			0.8,
+			0.45,
+			0.15,
+			0.45
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h1-2-swiped.png"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h1-3-scrolled.png"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h1-4-back.png"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h1-5-back-again.png"
+	},
+	{
+		"tapIfPresent": "Back"
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h1-6-back-button.png"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 9
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g2-1-open.png"
+	},
+	{
+		"tree": "SHOTS/g2-1-open.txt"
+	},
+	{
+		"drag": [
+			0.8,
+			0.45,
+			0.15,
+			0.45
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g2-2-swiped.png"
+	},
+	{
+		"tree": "SHOTS/g2-2-swiped.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g2-3-scrolled.png"
+	},
+	{
+		"tree": "SHOTS/g2-3-scrolled.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g2-4-back.png"
+	},
+	{
+		"tree": "SHOTS/g2-4-back.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g2-5-back-again.png"
+	},
+	{
+		"tree": "SHOTS/g2-5-back-again.txt"
+	},
+	{
+		"tapIfPresent": "Back"
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g2-6-back-button.png"
+	},
+	{
+		"tree": "SHOTS/g2-6-back-button.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 9
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h2-1-open.png"
+	},
+	{
+		"drag": [
+			0.8,
+			0.45,
+			0.15,
+			0.45
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h2-2-swiped.png"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h2-3-scrolled.png"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h2-4-back.png"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h2-5-back-again.png"
+	},
+	{
+		"tapIfPresent": "Back"
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h2-6-back-button.png"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 9
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g3-1-open.png"
+	},
+	{
+		"tree": "SHOTS/g3-1-open.txt"
+	},
+	{
+		"drag": [
+			0.8,
+			0.45,
+			0.15,
+			0.45
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g3-2-swiped.png"
+	},
+	{
+		"tree": "SHOTS/g3-2-swiped.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g3-3-scrolled.png"
+	},
+	{
+		"tree": "SHOTS/g3-3-scrolled.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g3-4-back.png"
+	},
+	{
+		"tree": "SHOTS/g3-4-back.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g3-5-back-again.png"
+	},
+	{
+		"tree": "SHOTS/g3-5-back-again.txt"
+	},
+	{
+		"tapIfPresent": "Back"
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/g3-6-back-button.png"
+	},
+	{
+		"tree": "SHOTS/g3-6-back-button.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 9
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h3-1-open.png"
+	},
+	{
+		"drag": [
+			0.8,
+			0.45,
+			0.15,
+			0.45
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h3-2-swiped.png"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h3-3-scrolled.png"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h3-4-back.png"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h3-5-back-again.png"
+	},
+	{
+		"tapIfPresent": "Back"
+	},
+	{
+		"wait": 1.5
+	},
+	{
+		"screenshot": "SHOTS/h3-6-back-button.png"
+	}
+]
