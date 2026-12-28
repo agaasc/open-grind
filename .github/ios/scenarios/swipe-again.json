@@ -1,0 +1,304 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-start.png"
+	},
+	{
+		"tree": "SHOTS/01-start.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-grid-lower.png"
+	},
+	{
+		"tree": "SHOTS/02-grid-lower.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-profile.png"
+	},
+	{
+		"tree": "SHOTS/03-profile.txt"
+	},
+	{
+		"drag": [
+			0.8,
+			0.45,
+			0.15,
+			0.45
+		]
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-next-profile.png"
+	},
+	{
+		"tree": "SHOTS/04-next-profile.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/05-profile-lower.png"
+	},
+	{
+		"tree": "SHOTS/05-profile-lower.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/06-back-in-browse.png"
+	},
+	{
+		"tree": "SHOTS/06-back-in-browse.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/z01-start.png"
+	},
+	{
+		"tree": "SHOTS/z01-start.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/z02-grid-lower.png"
+	},
+	{
+		"tree": "SHOTS/z02-grid-lower.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/z03-profile.png"
+	},
+	{
+		"tree": "SHOTS/z03-profile.txt"
+	},
+	{
+		"drag": [
+			0.8,
+			0.45,
+			0.15,
+			0.45
+		]
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/z04-next-profile.png"
+	},
+	{
+		"tree": "SHOTS/z04-next-profile.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/z05-profile-lower.png"
+	},
+	{
+		"tree": "SHOTS/z05-profile-lower.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/z06-back-in-browse.png"
+	},
+	{
+		"tree": "SHOTS/z06-back-in-browse.txt"
+	}
+]
