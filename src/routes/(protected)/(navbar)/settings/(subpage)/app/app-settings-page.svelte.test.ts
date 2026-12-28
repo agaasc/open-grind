@@ -316,7 +316,7 @@ describe("the app settings menu", () => {
 				"Find Names": "In your favorite notes and on their profiles",
 				"Saved Profiles": "From Browse, also when they are gone",
 				"Backup and Sync": "iCloud Drive, backup files",
-				"Extra Features": "30 of 30 on",
+				"Extra Features": "30 of 31 on",
 			});
 			for (const [name, description] of Object.entries(expected)) {
 				expect(
@@ -348,7 +348,7 @@ describe("the app settings menu", () => {
 			"Find Names": "In your favorite notes and on their profiles",
 			"Saved Profiles": "From Browse, also when they are gone",
 			"Backup and Sync": "iCloud Drive, backup files",
-			"Extra Features": "30 of 30 on",
+			"Extra Features": "30 of 31 on",
 			Background: "Keep the app running for long work",
 		});
 		expect(
