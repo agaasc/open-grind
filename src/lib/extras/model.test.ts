@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { allExtras, isOn, neededBy, readChoice, withExtra } from "./model";
 
-const all = { original: false, off: [] };
+const all = { original: false, off: [], on: [] };
 
 describe("extra features", () => {
 	it("are all on at first, and after something unreadable", () => {
-		expect(allExtras).toHaveLength(30);
+		expect(allExtras).toHaveLength(31);
 		for (const stored of [null, "", "[", "null", '{"off":3}'])
 			expect(readChoice(stored)).toEqual(all);
 		expect(readChoice('{"off":["city","later"]}').off).toEqual(["city"]);
@@ -27,9 +27,25 @@ describe("extra features", () => {
 	});
 
 	it("are all gone in the original, which forgets no choice", () => {
-		const choice = { original: true, off: ["city"] as const };
+		const choice = { original: true, off: ["city"] as const, on: [] };
 		expect(allExtras.some((id) => isOn(id, choice))).toBe(false);
 		const back = { ...choice, original: false };
-		expect(allExtras.filter((id) => !isOn(id, back))).toEqual(["city"]);
+		expect(allExtras.filter((id) => !isOn(id, back))).toEqual([
+			"city",
+			"localNotices",
+		]);
+	});
+
+	it("leaves one that has to be asked for off until then", () => {
+		const id = "localNotices";
+		expect(isOn(id, all)).toBe(false);
+		const asked = withExtra(all, { id, on: true });
+		expect(isOn(id, asked)).toBe(true);
+		expect(isOn(id, readChoice(JSON.stringify(asked)))).toBe(true);
+		expect(isOn(id, { ...asked, original: true })).toBe(false);
+		expect(neededBy("background", asked)).toEqual([id]);
+		const without = withExtra(asked, { id: "background", on: false });
+		expect(isOn(id, without)).toBe(false);
+		expect(withExtra(without, { id, on: true })).toEqual(asked);
 	});
 });

@@ -22,7 +22,16 @@ export const getOrCreateConversationsState = accountScoped(
 					conversation.data.participants[0]?.profileId,
 					conversation.data.name,
 				);
-				announceMessage({ message, sender: name ?? "" });
+				announceMessage({
+					message,
+					sender: name ?? "",
+					from: {
+						profileId: conversation.data.participants[0]?.profileId,
+						mediaHash:
+							conversation.data.participants[0]
+								?.primaryMediaHash ?? null,
+					},
+				});
 				if (inView) return;
 				showIncomingMessageToast({
 					message,

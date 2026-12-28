@@ -92,6 +92,22 @@ function draw(
 	return copy;
 }
 
+/** The square in the middle of a photo, for a notification. */
+export async function copyForNotice(url: string): Promise<string> {
+	const picture = await openPicture({ url });
+	const { left, top, side } = cropSquare(picture, {
+		x: 0.5,
+		y: 0.5,
+		zoom: 1,
+	});
+	const face = Math.min(FACE_PX, side);
+	return draw(
+		picture,
+		{ left, top, width: side, height: side },
+		{ width: face, height: face },
+	);
+}
+
 /** A small copy of its own, so the vault can stay locked. */
 export function copyOf(picture: ImageBitmap): string {
 	const { width, height } = picture;

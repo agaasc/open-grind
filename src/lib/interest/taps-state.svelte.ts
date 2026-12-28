@@ -9,6 +9,7 @@ import { onProfileEdit } from "#lib/api/users/profiles.ts";
 import { t } from "#lib/i18n/index.ts";
 import { tapsLastViewed } from "#lib/interest/taps-last-viewed.ts";
 import { announceTap } from "#lib/push/announce.ts";
+import { withdrawTapNotices } from "#lib/push/local-notices.ts";
 import { ReconcilingListState } from "#lib/util/reconciling-list-state.svelte.ts";
 import { tapV1TapSentEventSchema, ws } from "#lib/ws.svelte.ts";
 import type { TapProfile } from "#lib/model/interest/tap-profile.ts";
@@ -20,6 +21,7 @@ type TapsSnapshot = { profiles: TapProfile[] };
 type IncomingTapHandler = (tap: {
 	senderId: number;
 	senderName: string | null;
+	senderPhoto: string | null;
 }) => void;
 
 export class TapsState extends ReconcilingListState<TapProfile, TapsSnapshot> {
@@ -75,6 +77,7 @@ export class TapsState extends ReconcilingListState<TapProfile, TapsSnapshot> {
 	}
 
 	markViewed(): void {
+		withdrawTapNotices();
 		this.#tappedSinceViewed = false;
 		if (this.#newestTapAt <= this.#lastViewedAt) return;
 		this.#lastViewedAt = this.#newestTapAt;
@@ -150,6 +153,7 @@ export class TapsState extends ReconcilingListState<TapProfile, TapsSnapshot> {
 				this.#onIncomingTap?.({
 					senderId: tap.senderId,
 					senderName: tap.senderDisplayName,
+					senderPhoto: tap.senderProfileImageHash,
 				});
 				this.upsert({
 					distance: null,

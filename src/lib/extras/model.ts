@@ -31,7 +31,14 @@ export const extraGroups = [
 	{ id: "accounts", extras: ["moods", "accounts", "favorites"] },
 	{
 		id: "app",
-		extras: ["backup", "sync", "color", "background", "fastMode"],
+		extras: [
+			"backup",
+			"sync",
+			"color",
+			"background",
+			"localNotices",
+			"fastMode",
+		],
 	},
 	{ id: "corrections", extras: ["autoLocation", "typing"] },
 ] as const;
@@ -45,7 +52,11 @@ export const allExtras: readonly ExtraId[] = extraGroups.flatMap(
 const NEEDS: Partial<Record<ExtraId, ExtraId>> = {
 	saveFromChats: "vault",
 	sync: "backup",
+	localNotices: "background",
 };
+
+/** Off until someone asks for it. */
+const ASKED_FOR: readonly ExtraId[] = ["localNotices"];
 
 export const needsOf = (id: ExtraId): ExtraId | undefined => NEEDS[id];
 
@@ -53,10 +64,17 @@ export type ExtrasChoice = {
 	/** The original app, whatever else is chosen. */
 	original: boolean;
 	off: readonly ExtraId[];
+	/** Those of the ones off at first that someone turned on. */
+	on: readonly ExtraId[];
 };
 
-export const isOn = (id: ExtraId, { original, off }: ExtrasChoice): boolean =>
-	!original && !off.includes(id);
+export const isOn = (
+	id: ExtraId,
+	{ original, off, on }: ExtrasChoice,
+): boolean =>
+	!original &&
+	!off.includes(id) &&
+	(!ASKED_FOR.includes(id) || on.includes(id));
 
 /** Those that are on and can not be without this one. */
 export const neededBy = (id: ExtraId, choice: ExtrasChoice): ExtraId[] =>
@@ -64,33 +82,45 @@ export const neededBy = (id: ExtraId, choice: ExtrasChoice): ExtraId[] =>
 
 /** One that is turned on brings what it needs, turned off it takes the others. */
 export function withExtra(
-	{ original, off }: ExtrasChoice,
+	choice: ExtrasChoice,
 	{ id, on }: { id: ExtraId; on: boolean },
 ): ExtrasChoice {
-	const now = new Set(off);
+	const now = new Set(choice.off);
+	const asked = new Set(choice.on);
 	const needed = NEEDS[id];
 	if (on) {
 		now.delete(id);
+		if (ASKED_FOR.includes(id)) asked.add(id);
 		if (needed !== undefined) now.delete(needed);
 	} else
-		for (const one of [id, ...neededBy(id, { original, off })])
-			now.add(one);
-	return { original, off: allExtras.filter((one) => now.has(one)) };
+		for (const one of [id, ...neededBy(id, choice)])
+			if (ASKED_FOR.includes(one)) asked.delete(one);
+			else now.add(one);
+	return {
+		original: choice.original,
+		off: allExtras.filter((one) => now.has(one)),
+		on: allExtras.filter((one) => asked.has(one)),
+	};
 }
 
 /** One that this version does not know is left out. */
 export function readChoice(stored: string | null): ExtrasChoice {
 	try {
-		const { original, off } = JSON.parse(stored ?? "{}") as {
+		const { original, off, on } = JSON.parse(stored ?? "{}") as {
 			original?: unknown;
 			off?: unknown;
+			on?: unknown;
 		};
-		const names: unknown[] = Array.isArray(off) ? off : [];
+		const known = (names: unknown) =>
+			allExtras.filter(
+				(id) => Array.isArray(names) && names.includes(id),
+			);
 		return {
 			original: original === true,
-			off: allExtras.filter((id) => names.includes(id)),
+			off: known(off),
+			on: known(on),
 		};
 	} catch {
-		return { original: false, off: [] };
+		return { original: false, off: [], on: [] };
 	}
 }

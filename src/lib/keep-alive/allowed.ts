@@ -11,7 +11,7 @@ export function keepAliveOn(): boolean {
 	return (
 		extra("background") &&
 		keepAliveOffered() &&
-		preferencesSnapshot().keepAlive !== "off"
+		(preferencesSnapshot().keepAlive !== "off" || extra("localNotices"))
 	);
 }
 

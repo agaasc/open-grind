@@ -3,6 +3,7 @@ import { goto } from "$app/navigation";
 
 import { registerPushToken } from "#lib/api/settings/account.ts";
 import { onSignOut } from "#lib/api/sign-out.ts";
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { isDesktopPlatform } from "#lib/platform/os.ts";
 import { loadNotificationCategories } from "./categories.svelte";
 import { watchChatWithdrawals } from "./chat-withdrawals";
@@ -35,6 +36,8 @@ import {
 
 export async function startPushWatch(): Promise<void> {
 	if (deliversThroughHelperOnIos()) {
+		// Those that the app makes itself are taken back here as well.
+		if (extra("localNotices")) await watchChatWithdrawals();
 		await watchSignals();
 		return;
 	}

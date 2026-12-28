@@ -36,12 +36,24 @@ test("turns single features off and on, with what needs them", async ({
 	await openGrid(page);
 	await page.goto("/settings/app");
 	const row = main(page).getByRole("link", { name: /^Extra Features/ });
-	await expect(row).toContainText("30 of 30 on");
+	await expect(row).toContainText("30 of 31 on");
 	await row.scrollIntoViewIfNeeded();
 	await shot(page, "1-row");
 	await row.click();
-	await expect(page.getByRole("switch")).toHaveCount(31);
+	await expect(page.getByRole("switch")).toHaveCount(32);
 	await shot(page, "2-page");
+
+	// Off until someone asks for it.
+	const notices = page.getByRole("switch", {
+		...{ name: "Local notifications", exact: true },
+	});
+	await expect(notices).not.toBeChecked();
+	await notices.click();
+	await expect(notices).toBeChecked();
+	await notices.scrollIntoViewIfNeeded();
+	await shot(page, "2b-notices");
+	await notices.click();
+	await expect(notices).not.toBeChecked();
 
 	await flip(page, "Photo Vault");
 	const ask = page.getByRole("alertdialog");

@@ -8,6 +8,7 @@ import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import { favoritesTransfer } from "#lib/favorites-transfer/favorites-transfer.svelte.ts";
 import type { PlainMessageKey } from "#lib/i18n/index.ts";
 import { vault } from "#lib/vault/vault.svelte.ts";
+import { localNoticesOn } from "#lib/push/local-notices.ts";
 import { keepAliveOffered } from "./allowed";
 
 export type RunningWork = {
@@ -96,6 +97,8 @@ export function keepAppAlive(): () => void {
 	return $effect.root(() => {
 		const wanted = $derived.by(() => {
 			if (!extra("background")) return false;
+			// A message can come at any time.
+			if (localNoticesOn()) return true;
 			switch (preferencesSnapshot().keepAlive) {
 				case "off":
 					return false;

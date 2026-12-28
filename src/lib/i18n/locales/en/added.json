@@ -1097,6 +1097,8 @@
 		"note": "iOS lets an app run on only while it uses your location. The app asks for the roughest location and does not use, save, or send it. iOS shows the location sign, and the battery drains faster. Closing the app in the app switcher stops everything.",
 		"offNote": "While this is off, chat cache, backups, sync, and moving favorites pause when you leave the app and go on when you come back.",
 		"noLocation": "Allow location for Open Grind in the Settings app first",
+		"noNotices": "Allow notifications for Open Grind in the Settings app first",
+		"forNotices": "On all the time, for local notifications",
 		"backup": "Making a backup",
 		"restore": "Restoring a backup",
 		"exportChats": "Exporting chats",
@@ -1620,6 +1622,7 @@
 			"sync": "iCloud sync",
 			"color": "Own color",
 			"background": "Run in the background",
+			"localNotices": "Local notifications",
 			"fastMode": "Notifications for any signature",
 			"autoLocation": "Automatic location",
 			"typing": "Typing in long chats"
@@ -1650,6 +1653,7 @@
 			"backup": "A file you keep, and restoring",
 			"color": "In place of the yellow",
 			"background": "While work is being done",
+			"localNotices": "With the name and picture you gave him. The app keeps running in the background. Turn off other Open Grind notifications, or each message shows twice.",
 			"fastMode": "Fast Mode with your own signing",
 			"autoLocation": "Keeps trying when it fails",
 			"typing": "Stays fast"
