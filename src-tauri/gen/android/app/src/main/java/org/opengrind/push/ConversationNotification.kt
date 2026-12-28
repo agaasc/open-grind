@@ -15,6 +15,12 @@ object ConversationNotification {
 	private const val EXTRA_DEDUPE_KEY = "org.opengrind.push.extra.DEDUPE_KEY"
 	private const val EXTRA_CONVERSATION_ID = "org.opengrind.push.extra.CONVERSATION_ID"
 
+	enum class Withdrawal {
+		Untouched,
+		Updated,
+		Removed,
+	}
+
 	fun post(
 		context: Context,
 		channel: String,
@@ -47,16 +53,17 @@ object ConversationNotification {
 		return PushPoll.ShownConversation(conversationId, linesOf(style).map(Line::dedupeKey))
 	}
 
-	fun withdraw(context: Context, posted: StatusBarNotification, dedupeKeys: Set<String>): Boolean {
-		val style = MessagingStyle.extractMessagingStyleFromNotification(posted.notification) ?: return false
+	fun withdraw(context: Context, posted: StatusBarNotification, dedupeKeys: Set<String>): Withdrawal {
+		val style = MessagingStyle.extractMessagingStyleFromNotification(posted.notification)
+			?: return Withdrawal.Untouched
 		val shown = linesOf(style)
 		val lines = ConversationLines.remove(shown, dedupeKeys)
-		if (lines == shown) return false
+		if (lines == shown) return Withdrawal.Untouched
 		val manager = NotificationManagerCompat.from(context)
 		val peer = style.messages.firstNotNullOfOrNull { it.person }
 		if (lines.isEmpty() || peer == null) {
 			manager.cancel(posted.tag, posted.id)
-			return true
+			return Withdrawal.Removed
 		}
 		val notification = NotificationCompat.Builder(context, posted.notification)
 			.setStyle(style(context, peer, lines))
@@ -64,7 +71,7 @@ object ConversationNotification {
 			.setOnlyAlertOnce(true)
 			.build()
 		manager.notify(posted.tag, posted.id, notification)
-		return true
+		return Withdrawal.Updated
 	}
 
 	private fun linesOf(style: MessagingStyle): List<Line> = style.messages.mapNotNull { message ->
