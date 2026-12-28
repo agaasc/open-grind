@@ -1,0 +1,299 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tap": "Inbox"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tapAt": [
+			0.2,
+			0.36
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-chat.png"
+	},
+	{
+		"tree": "SHOTS/01-chat.txt"
+	},
+	{
+		"tapAt": [
+			0.68,
+			0.925
+		]
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tapIfPresent": "Write a message..."
+	},
+	{
+		"wait": 1
+	},
+	{
+		"type": "Hello from the simulator"
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-typing.png"
+	},
+	{
+		"tree": "SHOTS/02-typing.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "App Settings"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"press": "App Settings",
+		"seconds": 4
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tap": "Turn on"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tap": "I saved it"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tap": "Browse"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 5
+	},
+	{
+		"press": "Add to favorites",
+		"seconds": 1.2
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tap": "Met Favorite, plus meetings you log"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-met.png"
+	},
+	{
+		"tree": "SHOTS/03-met.txt"
+	},
+	{
+		"tap": "Add meeting"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-editor.png"
+	},
+	{
+		"tree": "SHOTS/04-editor.txt"
+	},
+	{
+		"tapIfPresent": "No condom"
+	},
+	{
+		"tapIfPresent": "5 of 5 stars"
+	},
+	{
+		"tap": "Save"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/05-saved.png"
+	},
+	{
+		"tree": "SHOTS/05-saved.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/06-grid.png"
+	},
+	{
+		"tree": "SHOTS/06-grid.txt"
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tap": "Meets Journal"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/07-people.png"
+	},
+	{
+		"tree": "SHOTS/07-people.txt"
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.4
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/08-person.png"
+	},
+	{
+		"tree": "SHOTS/08-person.txt"
+	}
+]
