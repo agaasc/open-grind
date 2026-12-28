@@ -165,8 +165,8 @@ export function offeredName({
 	if (inNote !== undefined && isNewName(owner, inNote.name))
 		return { name: inNote.name, from: "note" };
 	const onProfile = nameInProfile({ displayName: owner.name, about });
-	if (onProfile !== null && isNewName(owner, onProfile))
-		return { name: onProfile, from: "profile" };
+	if (onProfile?.sure && isNewName(owner, onProfile.name))
+		return { name: onProfile.name, from: "profile" };
 	const written = nameFromChat({ profileId, ourProfileId });
 	return written !== null && isNewName(owner, written)
 		? { name: written, from: "chat" }
@@ -186,14 +186,14 @@ export function possibleNames({
 	written,
 }: {
 	note: string;
-	onProfile: string | null;
+	onProfile: FoundName | null;
 	written: string | null;
 }): FoundName[] {
 	const names = namesInNote(note);
-	const isNew = (told: string | null): told is string =>
-		told !== null && !names.some(({ name }) => same(name, told));
-	if (isNew(written)) names.unshift({ name: written, sure: true });
+	const isNew = (told: string) => !names.some(({ name }) => same(name, told));
+	if (written !== null && isNew(written))
+		names.unshift({ name: written, sure: true });
 	// Our own note knows better than what he shows to everyone.
-	if (isNew(onProfile)) names.push({ name: onProfile, sure: true });
+	if (onProfile !== null && isNew(onProfile.name)) names.push(onProfile);
 	return names;
 }

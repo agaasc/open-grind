@@ -84,6 +84,8 @@ describe("a name in a chat", () => {
 });
 
 describe("a name on a profile", () => {
+	const found = (displayName: string | null, about: string | null) =>
+		nameInProfile({ displayName, about });
 	it.each([
 		["Nikos 28", null, "Nikos"],
 		["nikos_34 ⬇️", null, "Nikos"],
@@ -93,16 +95,40 @@ describe("a name on a profile", () => {
 		["Discreet top", "Hi, my name is Qasim, new here", "Qasim"],
 		["", "I'm Theo. Ask me anything", "Theo"],
 	])("finds it in “%s” and “%s”", (displayName, about, name) => {
-		expect(nameInProfile({ displayName, about })).toBe(name);
+		expect(found(displayName, about)).toEqual({ name, sure: true });
+	});
+
+	it.each([
+		...["Hiroshi", "Wei 28", "Raj", "Oluwaseun", "Kwame 31", "Jędrzej"],
+		...["Dmitriy", "Дмитрий 30", "محمد", "Søren", "Łukasz 33", "Minh 25"],
+		...["Ji-hoon", "Emeka", "Çağlar", "Itay 29", "Juhani", "Gheorghe"],
+		...["Somchai", "Aigars", "Dimitar", "Thabo", "Aarav", "Eirik", "Xabi"],
+		...["Siobhan", "Nurlan", "Levan", "Bayu", "Ognjen", "Ciarán", "יוסי"],
+	])("knows %s from anywhere in the world", (displayName) => {
+		expect(found(displayName, null)?.sure).toBe(true);
+	});
+
+	it("finds a small one, and only guesses one it never heard of", () => {
+		expect(found("hiroshi 28", null)).toEqual({
+			...{ name: "Hiroshi", sure: true },
+		});
+		expect(found("Zqorvan 40", null)).toEqual({
+			...{ name: "Zqorvan", sure: false },
+		});
 	});
 
 	it.each([
 		["Discreet top", "I'm new here"],
 		["Masc 30", null],
+		["Top", null],
+		["Horny now", null],
 		["From Paris", "looking for someone like Alex"],
-		["Alex & Sam", null],
+		["Athens 35", null],
+		["Μόνο τώρα", null],
+		["mono tora", null],
+		["Kile i Stockholm", null],
 		[null, null],
-	])("finds none in “%s” and “%s”", (displayName, about) => {
-		expect(nameInProfile({ displayName, about })).toBeNull();
+	])("is sure of none in “%s” and “%s”", (displayName, about) => {
+		expect(found(displayName, about)?.sure ?? false).toBe(false);
 	});
 });
