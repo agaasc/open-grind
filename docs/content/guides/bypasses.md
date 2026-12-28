@@ -84,7 +84,7 @@ Grindr API did not enforce entitlement check for Incognito until ~August 17th, 2
 
 ## Distant profiles
 
-Since ~December 15th, 2026, Grindr only lets free accounts favorite, tap and message profiles near them. Other profiles show without photos, and acting on them fails with HTTP status 403. Messages get the following error[^distant-profiles]:
+Since ~December 15th, 2026, Grindr only lets free accounts favorite, tap and message profiles near them. Other profiles show only their main photo, and acting on them fails with HTTP status 403. Messages get the following error[^distant-profiles]:
 
 ```json
 {

@@ -104,19 +104,22 @@
 			? (row?.displayName ?? null)
 			: profile.displayName;
 	});
-	const medias = $derived(
-		(gone !== null && saved !== null ? savedMedias(saved) : null) ??
-			profile?.medias ??
-			(heroHash === null
-				? []
-				: [
-						{
-							mediaHash: heroHash,
-							takenOnGrindr: null,
-							createdAt: null,
-						},
-					]),
-	);
+	const locked = $derived(profile?.profileType === "PARTIAL");
+	const mainPhotoHash = $derived(profile?.profileImageMediaHash ?? heroHash);
+	const medias = $derived.by(() => {
+		const kept =
+			gone !== null && saved !== null ? savedMedias(saved) : null;
+		if (kept !== null) return kept;
+		if (profile && (!locked || profile.medias.length > 0)) {
+			return profile.medias;
+		}
+		if (mainPhotoHash === null) {
+			return [];
+		}
+		return [
+			{ mediaHash: mainPhotoHash, takenOnGrindr: null, createdAt: null },
+		];
+	});
 </script>
 
 {#if active}
@@ -201,7 +204,7 @@
 						<ImageCarousel
 							{medias}
 							own={ourProfile}
-							locked={profile?.profileType === "PARTIAL"}
+							{locked}
 							onreply={profile &&
 							!ourProfile &&
 							active &&
