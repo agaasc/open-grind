@@ -11,7 +11,6 @@ const current = {
 	moods: {},
 	revealMessageRead: false,
 	revealProfileViews: false,
-	showMatureContent: false,
 	stayOnline: true,
 	units: "metric" as const,
 };

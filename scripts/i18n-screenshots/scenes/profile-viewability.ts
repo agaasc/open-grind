@@ -84,7 +84,15 @@ const LOCKED_ID = 100026;
 
 export const lockedProfile: Scene = {
 	platform: "phone",
-	demo: { profiles: { [LOCKED_ID]: { profileType: "PARTIAL", medias: [] } } },
+	demo: {
+		profiles: {
+			[LOCKED_ID]: {
+				profileType: "PARTIAL",
+				medias: [],
+				profileImageMediaHash: null,
+			},
+		},
+	},
 	views: [
 		{
 			id: "profile/locked",
