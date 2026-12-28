@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
 	filtersHistory,
-	hidingNotForMe,
+	hiding,
 	type HistoryFacts,
 	type HistoryFilter,
 	NO_HISTORY_FILTER,
@@ -41,17 +41,25 @@ describe("the history filter", () => {
 		expect(passes({ marks }, { status: "notForMe" })).toBe(false);
 	});
 
-	it("hides those he is not interested in, and only them", () => {
-		const hiding = hidingNotForMe({ ...NO_HISTORY_FILTER }, true);
-		expect(filtersHistory(hiding)).toBe(true);
-		expect(passes(hiding, { status: "notForMe" })).toBe(false);
-		expect(passes(hiding, { status: "notIntoMe" })).toBe(true);
-		expect(passes(hiding)).toBe(true);
+	it("hides either side that is not interested", () => {
+		const mine = hiding(NO_HISTORY_FILTER, {
+			...{ status: "notForMe", on: true },
+		});
+		expect(filtersHistory(mine)).toBe(true);
+		expect(passes(mine, { status: "notForMe" })).toBe(false);
+		expect(passes(mine, { status: "notIntoMe" })).toBe(true);
+		expect(passes(mine)).toBe(true);
+		const both = hiding(mine, { status: "notIntoMe", on: true });
+		expect(passes(both, { status: "notForMe" })).toBe(false);
+		expect(passes(both, { status: "notIntoMe" })).toBe(false);
+		expect(hiding(both, { status: "notIntoMe", on: false })).toEqual(mine);
 		// Hiding them and showing only them can not both be.
-		const only = togglingMark(hiding, "notForMe");
-		expect(only).toEqual({ marks: ["notForMe"], hideNotForMe: false });
-		expect(hidingNotForMe(only, true)).toEqual(hiding);
-		expect(togglingMark(hiding, "dating").hideNotForMe).toBe(true);
+		const only = togglingMark(both, "notForMe");
+		expect(only).toEqual({ marks: ["notForMe"], hide: ["notIntoMe"] });
+		expect(hiding(only, { status: "notForMe", on: true }).marks).toEqual(
+			[],
+		);
+		expect(togglingMark(both, "dating").hide).toEqual(both.hide);
 	});
 
 	it("finds favorites without a status, and everyone in the journal", () => {

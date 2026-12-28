@@ -795,8 +795,8 @@ export interface Messages {
 	"added.private.errors.tooLarge": undefined;
 	"added.private.errors.wrongCode": undefined;
 	"added.private.filter.clear": undefined;
-	"added.private.filter.hideNotForMe": undefined;
-	"added.private.filter.hideNotForMeNote": undefined;
+	"added.private.filter.hide.notForMe": undefined;
+	"added.private.filter.hide.notIntoMe": undefined;
 	"added.private.filter.hint.favorite": undefined;
 	"added.private.filter.hint.inJournal": undefined;
 	"added.private.filter.hint.met": undefined;

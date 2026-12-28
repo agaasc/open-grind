@@ -381,8 +381,10 @@
 		"filter": {
 			"title": "Journal",
 			"status": "Status",
-			"hideNotForMe": "Hide people I’m not interested in",
-			"hideNotForMeNote": "Stays on until you turn it off",
+			"hide": {
+				"notForMe": "Hide people I’m not interested in",
+				"notIntoMe": "Hide people not interested in me"
+			},
 			"only": "Show only",
 			"note": "Grindr can’t filter by these, so the app checks the people it has loaded.",
 			"shown": "{{shown}} of {{checked}} loaded people",

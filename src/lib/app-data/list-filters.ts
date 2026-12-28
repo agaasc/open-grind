@@ -2,11 +2,11 @@ import z from "zod";
 
 import { textsChoices } from "#lib/chat/texts-filter.ts";
 import { filterPositionSchema } from "#lib/model/browse/grid/filters.ts";
-import { journalMarks } from "#lib/private-history/history-filter.ts";
+import { hidable, journalMarks } from "#lib/private-history/history-filter.ts";
 
 const marksSchema = z.object({
 	marks: z.array(z.enum(journalMarks)).default([]).catch([]),
-	hideNotForMe: z.boolean().default(false).catch(false),
+	hide: z.array(z.enum(hidable)).default([]).catch([]),
 });
 const NO_MARKS = marksSchema.parse({});
 const textsSchema = z.enum(textsChoices).nullable().default(null).catch(null);

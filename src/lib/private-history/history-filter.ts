@@ -18,19 +18,22 @@ export const journalMarks = [
 ] as const satisfies (PersonStatus | Relation | "favorite" | "inJournal")[];
 export type JournalMark = (typeof journalMarks)[number];
 
+/** Whom he may want to leave out. */
+export const hidable = ["notForMe", "notIntoMe"] as const;
+export type Hidable = (typeof hidable)[number];
+
 export type HistoryFilter = {
 	marks: readonly JournalMark[];
-	/** Leaves out those he is not interested in. */
-	hideNotForMe: boolean;
+	hide: readonly Hidable[];
 };
 
 export const NO_HISTORY_FILTER: HistoryFilter = {
 	marks: [],
-	hideNotForMe: false,
+	hide: [],
 };
 
 export const filtersHistory = (filter: HistoryFilter): boolean =>
-	filter.marks.length > 0 || filter.hideNotForMe;
+	filter.marks.length > 0 || filter.hide.length > 0;
 
 /** Which of these kinks he is known to like. */
 export const likedOf = ({
@@ -49,24 +52,27 @@ export type HistoryFacts = {
 };
 
 /** Only them, or everyone but them. */
-export const hidingNotForMe = (
-	filter: HistoryFilter,
-	hideNotForMe: boolean,
-): HistoryFilter => ({
-	marks: hideNotForMe
-		? filter.marks.filter((mark) => mark !== "notForMe")
-		: filter.marks,
-	hideNotForMe,
-});
+export const hiding = (
+	{ marks, hide }: HistoryFilter,
+	{ status, on }: { status: Hidable; on: boolean },
+): HistoryFilter => {
+	const others = hide.filter((one) => one !== status);
+	return on
+		? {
+				marks: marks.filter((mark) => mark !== status),
+				hide: [...others, status],
+			}
+		: { marks, hide: others };
+};
 
 export const togglingMark = (
-	{ marks, hideNotForMe }: HistoryFilter,
+	{ marks, hide }: HistoryFilter,
 	mark: JournalMark,
 ): HistoryFilter => {
 	const chosen = marks.includes(mark);
 	return {
 		marks: chosen ? marks.filter((one) => one !== mark) : [...marks, mark],
-		hideNotForMe: hideNotForMe && (chosen || mark !== "notForMe"),
+		hide: chosen ? hide : hide.filter((one) => one !== mark),
 	};
 };
 
@@ -81,7 +87,7 @@ export function passesHistoryFilter({
 	/** The favorite of Grindr. */
 	favorite: boolean;
 }): boolean {
-	if (filter.hideNotForMe && status === "notForMe") return false;
+	if (filter.hide.some((one) => one === status)) return false;
 	return (
 		filter.marks.length === 0 ||
 		filter.marks.some((mark) => {

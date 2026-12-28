@@ -11,7 +11,8 @@
 	import { markNames } from "#lib/private-history/describe.ts";
 	import {
 		filtersHistory,
-		hidingNotForMe,
+		hidable,
+		hiding,
 		type HistoryFilter,
 		journalMarks,
 		NO_HISTORY_FILTER,
@@ -65,23 +66,25 @@
 			class="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto px-4 py-1"
 			data-autofocus
 		>
-			<SwitchField
-				class="shrink-0"
-				title={t("added.private.filter.hideNotForMe")}
-				description={t("added.private.filter.hideNotForMeNote")}
-				bind:checked={
-					() => draft.hideNotForMe,
-					(on) => (draft = hidingNotForMe(draft, on))
-				}
-			>
-				{#snippet icon()}
-					<StatusIcon
-						status="notForMe"
-						named={false}
-						class="size-6 shrink-0"
-					/>
-				{/snippet}
-			</SwitchField>
+			<div class="flex shrink-0 flex-col gap-2">
+				{#each hidable as status (status)}
+					<SwitchField
+						title={t(`added.private.filter.hide.${status}`)}
+						bind:checked={
+							() => draft.hide.includes(status),
+							(on) => (draft = hiding(draft, { status, on }))
+						}
+					>
+						{#snippet icon()}
+							<StatusIcon
+								{status}
+								named={false}
+								class="size-6 shrink-0"
+							/>
+						{/snippet}
+					</SwitchField>
+				{/each}
+			</div>
 			<h3 class="px-2 text-sm text-muted-foreground">
 				{t("added.private.filter.only")}
 			</h3>
