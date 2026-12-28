@@ -15,7 +15,6 @@ const SHARED = [
 	"hapticFeedback",
 	"revealMessageRead",
 	"revealProfileViews",
-	"showMatureContent",
 	"stayOnline",
 	"units",
 ] as const satisfies (keyof Preferences)[];
