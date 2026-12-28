@@ -336,6 +336,13 @@
 				"standards": "Open Grind’s child safety standards",
 				"a11y": {
 					"description": "How to report a child safety concern in Open Grind."
+				},
+				"form": {
+					"message": "What happened?",
+					"replyTo": "Your email, if you want a reply",
+					"send": "Send to Open Grind",
+					"sent": "Sent to Open Grind.",
+					"failed": "Couldn’t send. Email the address above instead."
 				}
 			}
 		},
