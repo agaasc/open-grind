@@ -18,14 +18,22 @@ export const journalMarks = [
 ] as const satisfies (PersonStatus | Relation | "favorite" | "inJournal")[];
 export type JournalMark = (typeof journalMarks)[number];
 
+/** Whom he may want to leave out. */
+export const hidable = ["notForMe", "notIntoMe"] as const;
+export type Hidable = (typeof hidable)[number];
+
 export type HistoryFilter = {
 	marks: readonly JournalMark[];
+	hide: readonly Hidable[];
 };
 
-export const NO_HISTORY_FILTER: HistoryFilter = { marks: [] };
+export const NO_HISTORY_FILTER: HistoryFilter = {
+	marks: [],
+	hide: [],
+};
 
 export const filtersHistory = (filter: HistoryFilter): boolean =>
-	filter.marks.length > 0;
+	filter.marks.length > 0 || filter.hide.length > 0;
 
 /** Which of these kinks he is known to like. */
 export const likedOf = ({
@@ -43,6 +51,31 @@ export type HistoryFacts = {
 	inJournal: boolean;
 };
 
+/** Only them, or everyone but them. */
+export const hiding = (
+	{ marks, hide }: HistoryFilter,
+	{ status, on }: { status: Hidable; on: boolean },
+): HistoryFilter => {
+	const others = hide.filter((one) => one !== status);
+	return on
+		? {
+				marks: marks.filter((mark) => mark !== status),
+				hide: [...others, status],
+			}
+		: { marks, hide: others };
+};
+
+export const togglingMark = (
+	{ marks, hide }: HistoryFilter,
+	mark: JournalMark,
+): HistoryFilter => {
+	const chosen = marks.includes(mark);
+	return {
+		marks: chosen ? marks.filter((one) => one !== mark) : [...marks, mark],
+		hide: chosen ? hide : hide.filter((one) => one !== mark),
+	};
+};
+
 /** Any of the chosen marks. */
 export function passesHistoryFilter({
 	filter,
@@ -54,6 +87,7 @@ export function passesHistoryFilter({
 	/** The favorite of Grindr. */
 	favorite: boolean;
 }): boolean {
+	if (filter.hide.some((one) => one === status)) return false;
 	return (
 		filter.marks.length === 0 ||
 		filter.marks.some((mark) => {

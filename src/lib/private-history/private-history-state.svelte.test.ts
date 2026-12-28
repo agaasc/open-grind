@@ -261,7 +261,38 @@ describe("hiding", () => {
 			.mockRejectedValue(new Error("no"));
 		await next.showAgain();
 		expect(confirm).toHaveBeenCalledTimes(1);
-		expect([next.open, memory.on]).toEqual([false, false]);
+		// It is hidden for now, and not turned off.
+		expect([next.open, memory.on]).toEqual([false, true]);
+		await next.showAgain();
+		expect(confirm).toHaveBeenCalledTimes(1);
+		confirm.mockResolvedValue();
+		next.mayAskAgain();
+		await next.showAgain();
+		expect([next.open, next.covered]).toEqual([true, false]);
+	});
+
+	it("shows although the sync looks at the same moment", async () => {
+		await history.setUp();
+		await settled();
+		const next = new PrivateHistoryState({ store, memory: { on: true } });
+		await Promise.all([next.showAgain(), next.renew({ changed: true })]);
+		expect(next.open).toBe(true);
+		const other = new PrivateHistoryState({ store, memory: { on: true } });
+		await Promise.all([other.renew({ changed: true }), other.showAgain()]);
+		expect(other.open).toBe(true);
+	});
+
+	it("tries again after the phone was locked", async () => {
+		await history.setUp();
+		await settled();
+		const next = new PrivateHistoryState({ store, memory: { on: true } });
+		const reopen = vi
+			.spyOn(store, "reopen")
+			.mockRejectedValueOnce(new Error("locked"));
+		await expect(next.showAgain()).rejects.toThrow("locked");
+		expect(next.open).toBe(false);
+		await next.showAgain();
+		expect([next.open, reopen.mock.calls.length]).toEqual([true, 2]);
 	});
 
 	it("shows nothing while hidden and everything again after Face ID", async () => {
