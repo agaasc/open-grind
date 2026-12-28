@@ -1,0 +1,286 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 10
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 2,
+		"screenshot": "SHOTS/a00-start.png",
+		"tree": "SHOTS/a00-start.txt"
+	},
+	{
+		"expect": "Position"
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/01-me.png",
+		"tree": "SHOTS/01-me.txt"
+	},
+	{
+		"tapIfPresent": "Photo Vault\nSaved photos and albums"
+	},
+	{
+		"tapIfPresent": "Photo Vault"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 1,
+		"screenshot": "SHOTS/02-lock.png",
+		"tree": "SHOTS/02-lock.txt"
+	},
+	{
+		"tapIfPresent": "Unlock"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/03-vault.png",
+		"tree": "SHOTS/03-vault.txt"
+	},
+	{
+		"tapIfPresent": "Vault Settings"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/04-vault-settings.png",
+		"tree": "SHOTS/04-vault-settings.txt"
+	},
+	{
+		"tapIfPresent": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tapIfPresent": "Me"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tapIfPresent": "My Albums"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapAt": [
+			0.48,
+			0.22
+		]
+	},
+	{
+		"wait": 5
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/05-album.png",
+		"tree": "SHOTS/05-album.txt"
+	},
+	{
+		"tapIfPresent": "Album menu"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/06-menu.png",
+		"tree": "SHOTS/06-menu.txt"
+	},
+	{
+		"tapIfPresent": "Save to vault"
+	},
+	{
+		"wait": 6
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/07-save.png",
+		"tree": "SHOTS/07-save.txt"
+	},
+	{
+		"tapIfPresent": "Save the whole album"
+	},
+	{
+		"wait": 8
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/08-saved.png",
+		"tree": "SHOTS/08-saved.txt"
+	},
+	{
+		"tapIfPresent": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tapIfPresent": "Me"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tapIfPresent": "App Settings"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"drag": [
+			0.5,
+			0.7,
+			0.5,
+			0.35
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tapIfPresent": "Background\nKeep the app running for long work"
+	},
+	{
+		"tapIfPresent": "Background"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/09-background.png",
+		"tree": "SHOTS/09-background.txt"
+	},
+	{
+		"tapIfPresent": "Keep the app running\nWhen you leave it or lock the screen"
+	},
+	{
+		"tapIfPresent": "Keep the app running"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/10-background-on.png",
+		"tree": "SHOTS/10-background-on.txt"
+	},
+	{
+		"tapIfPresent": "Always\nUntil you close the app"
+	},
+	{
+		"tapIfPresent": "Always"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/11-always.png",
+		"tree": "SHOTS/11-always.txt"
+	},
+	{
+		"tapIfPresent": "Browse"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tapAt": [
+			0.415,
+			0.915
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/12-inbox.png",
+		"tree": "SHOTS/12-inbox.txt"
+	},
+	{
+		"tapIfPresent": "Search"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Messages"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tapIfPresent": "Any date"
+	},
+	{
+		"tapIfPresent": "Date"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/13-date.png",
+		"tree": "SHOTS/13-date.txt"
+	},
+	{
+		"tapIfPresent": "Last 12 months"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/14-by-date.png",
+		"tree": "SHOTS/14-by-date.txt"
+	}
+]
