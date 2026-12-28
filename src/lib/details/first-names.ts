@@ -1,6 +1,7 @@
 import { fold } from "#lib/search/match.ts";
+import { WEAK_NAMES, WORLD_NAMES } from "./world-names";
 
-/** Common first names of men, to tell a name from another word. */
+/** The most common ones, which are a name in small letters as well. */
 const NAMES = `
 aaron abbas abdul abdullah abel abraham adam adan adem adil adnan adonis adrian adriano
 afonso agustin ahmad ahmed ahmet akis alan albert alberto albin alec alejandro aleksandar
@@ -94,11 +95,27 @@ jay jesus jordan junior kent lee mark max may miles minas noel pat per paris ray
 rock roman romain san sid stan thor tino victor ville will wim αρης ηλιας
 `;
 
-const read = (list: string): ReadonlySet<string> =>
-	new Set(list.trim().split(/\s+/).map(fold));
+/** Letters that stay as they are without their accents. */
+const PLAIN: Record<string, string> = {
+	...{ ø: "o", ł: "l", đ: "d", ð: "d", þ: "th" },
+	...{ æ: "ae", œ: "oe", ß: "ss", ı: "i", ə: "e" },
+};
+const plain = (word: string): string =>
+	fold(word).replace(/[øłđðþæœßıə]/gu, (letter) => PLAIN[letter] ?? letter);
+
+const list = (names: string): string[] => names.trim().split(/\s+/);
+const read = (names: string): ReadonlySet<string> =>
+	new Set(list(names).map(fold));
 
 let names: ReadonlySet<string> | null = null;
 let words: ReadonlySet<string> | null = null;
+let world: ReadonlySet<string> | null = null;
+let weak: ReadonlySet<string> | null = null;
+
+/** “Ji-hoon” and “Jean-Luc” are known by their parts. */
+const isIn = (names: ReadonlySet<string>, word: string): boolean =>
+	names.has(word) ||
+	(word.includes("-") && word.split("-").every((part) => names.has(part)));
 
 const GREEK = /^[\u0370-\u03ff\u1f00-\u1fff]+$/u;
 
@@ -111,11 +128,21 @@ const asSubject = (word: string): string[] =>
 /** Null when it is no first name that is known here. */
 export function firstName(
 	word: string,
-): { name: string; ambiguous: boolean } | null {
+): { name: string; ambiguous: boolean; weak: boolean } | null {
 	names ??= read(NAMES);
 	words ??= read(WORDS);
 	const known = names;
-	const name = asSubject(word).find((one) => known.has(fold(one)));
-	if (name === undefined) return null;
-	return { name, ambiguous: words.has(fold(name)) };
+	const name = asSubject(word).find(
+		(one) => known.has(fold(one)) || known.has(plain(one)),
+	);
+	if (name !== undefined)
+		return { name, ambiguous: words.has(fold(name)), weak: false };
+	world ??= new Set(list(WORLD_NAMES));
+	weak ??= new Set(list(WEAK_NAMES));
+	const folded = plain(word);
+	if (isIn(world, folded) || isIn(world, folded.replaceAll("-", "")))
+		return { name: word, ambiguous: true, weak: false };
+	return isIn(weak, folded)
+		? { name: word, ambiguous: true, weak: true }
+		: null;
 }

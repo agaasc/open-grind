@@ -72,13 +72,11 @@
 					about,
 				});
 				const best =
-					onProfile === null || inNote?.sure
+					onProfile === null ||
+					inNote?.sure ||
+					(inNote !== undefined && !onProfile.sure)
 						? inNote && { ...inNote, from: "note" as const }
-						: {
-								name: onProfile,
-								sure: true,
-								from: "profile" as const,
-							};
+						: { ...onProfile, from: "profile" as const };
 				if (best === undefined || wasDeclined(profileId, best.name))
 					continue;
 				// The same as on Grindr is worth keeping too: he may change it.

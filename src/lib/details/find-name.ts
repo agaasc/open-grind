@@ -33,7 +33,9 @@ const FILLER = new Set(
 		.split(/\s+/),
 );
 
-const capital = (word: string): boolean => /^\p{Lu}/u.test(word);
+/** Many scripts have no capitals, so there every word counts as one. */
+const capital = (word: string): boolean =>
+	/^\p{Lu}/u.test(word) || word.toLowerCase() === word.toUpperCase();
 const asName = (word: string): string =>
 	(word.charAt(0).toLocaleUpperCase() + word.slice(1)).slice(0, MAX_NAME);
 
@@ -67,7 +69,7 @@ export function namesInNote(note: string): FoundName[] {
 				(!capital(word) || (first && /^\s+\p{Ll}/u.test(after)));
 			if (JOINED.test(before)) weight = found.at(-1)?.weight ?? 1;
 			else if (SOMEONE_ELSE.test(before)) weight = 1;
-			else weight = other ? 1 : 3;
+			else weight = other || known.weak ? 1 : 3;
 		} else if (
 			first &&
 			capital(word) &&
@@ -136,7 +138,8 @@ export function nameInChat(
 			if (
 				known !== null &&
 				PERHAPS_NAMED.test(before) &&
-				(capital(word) || !known.ambiguous)
+				(capital(word) || !known.ambiguous) &&
+				!known.weak
 			)
 				return asName(known.name);
 		}
@@ -153,6 +156,34 @@ export function nameInChat(
 	return null;
 }
 
+/** What people call themselves there that is no name. */
+const PROFILE_WORDS = new Set(
+	`top bottom vers versatile versa side masc masculine manly fem femme hung
+	bear cub otter daddy dad discreet discrete anon anonymous active act
+	passive pass raw bare bareback bb safe hot fun horny gay bi bisexual bicurious
+	curious straight str8 guy boy man men male lad dude twink twunk jock muscle
+	muscular athletic gym fit fitness slim tall short big thick hairy smooth
+	young mature older married single couple open partnered sub dom submissive
+	dominant master slave pig pup kink kinky fetish leather rubber feet
+	hello hey hi hola ciao welcome now today tonight late here near visiting
+	visitor tourist traveler traveller travel looking host hosting hotel
+	chill chat dates date friends relationship love lover kiss kisses cuddle
+	cuddles massage nsa fwb ons party sober clean new local nice good cool sexy
+	cute handsome hunk hunky stud beast wolf fox tiger lion king prince sir
+	military army cop doctor teacher student trans tv cd bdsm dick cock ass
+	oral anal suck sucker rimming greek turkish arab latin latino asian black
+	white italian french german swedish spanish english brazilian russian
+	athens athina thessaloniki kypseli stockholm malmo goteborg london berlin
+	ενεργητικος παθητικος αρρενωπος διακριτικος βερς αντρας αγορι μονο τωρα
+	σημερα αθηνα θεσσαλονικη παντρεμενος energitikos pathitikos arrenopos
+	diakritikos mono tora simera kile snygg diskret aktiv passiv bara idag nu
+	hoy ahora activo pasivo discreto solo hombre chico attivo passivo
+	suche heute mann jetzt actif passif homme`
+		.trim()
+		.split(/\s+/)
+		.map(fold),
+);
+
 /** The name in what he calls himself, as in “Nikos 28”, or in his own text. */
 export function nameInProfile({
 	displayName,
@@ -160,10 +191,16 @@ export function nameInProfile({
 }: {
 	displayName: string | null;
 	about: string | null;
-}): string | null {
-	const apart = (displayName ?? "").replace(/(\p{Ll})(?=\p{Lu})/gu, "$1 ");
-	const called = namesInNote(apart).find(({ sure }) => sure);
-	return (
-		called?.name ?? nameInChat([{ at: 0, mine: false, text: about ?? "" }])
+}): FoundName | null {
+	const apart = (displayName ?? "")
+		.replace(/(\p{Ll})(?=\p{Lu})/gu, "$1 ")
+		// Many write themselves small.
+		.replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase());
+	const called = namesInNote(apart).filter(
+		({ name }) => !PROFILE_WORDS.has(fold(name)),
 	);
+	const sure = called.find((one) => one.sure);
+	if (sure !== undefined) return sure;
+	const told = nameInChat([{ at: 0, mine: false, text: about ?? "" }]);
+	return told === null ? (called[0] ?? null) : { name: told, sure: true };
 }
