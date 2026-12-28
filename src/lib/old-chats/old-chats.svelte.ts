@@ -9,6 +9,7 @@ import {
 	faceId,
 } from "#lib/chat-cache/model.ts";
 import { call } from "#lib/private-history/store.ts";
+import { readBitByBit } from "#lib/util/unhurried.ts";
 
 const recordSchema = z.object({
 	account: z.number(),
@@ -37,12 +38,13 @@ export type OldChat = CachedChat & {
 export const newestIn = (chat: CachedChat): number =>
 	chat.messages[0]?.at ?? chat.lastActivity;
 
-export function readOldAccounts(records: unknown): OldAccount[] {
+async function readOldAccounts(
+	bytes: ArrayBuffer | number[],
+): Promise<OldAccount[]> {
 	const accounts = new Map<number, OldAccount>();
-	if (!Array.isArray(records)) return [];
-	for (const one of records) {
+	await readBitByBit(bytes, (one) => {
 		const parsed = recordSchema.safeParse(one);
-		if (!parsed.success) continue;
+		if (!parsed.success) return;
 		const { account: id, record } = parsed.data;
 		const account = accounts.get(id) ?? {
 			id,
@@ -54,7 +56,7 @@ export function readOldAccounts(records: unknown): OldAccount[] {
 		if (record.kind === "chat") account.chats.push(record);
 		else if (record.kind === "owner") account.name = record.name;
 		else account.size = record.size;
-	}
+	});
 	for (const { chats } of accounts.values())
 		chats.sort((a, b) => newestIn(b) - newestIn(a));
 	return [...accounts.values()].filter(({ chats }) => chats.length > 0);
@@ -75,9 +77,7 @@ class OldChats {
 
 	async reload(): Promise<void> {
 		const bytes = await call<ArrayBuffer | number[]>("old_chats_load");
-		this.accounts = readOldAccounts(
-			JSON.parse(new TextDecoder().decode(new Uint8Array(bytes))),
-		);
+		this.accounts = await readOldAccounts(bytes);
 	}
 
 	account(id: number): OldAccount | undefined {

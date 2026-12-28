@@ -1,5 +1,6 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 
+import { readBitByBit } from "#lib/util/unhurried.ts";
 import { recordSchema, type SavedGrid, type SavedProfile } from "./model";
 
 export type SavedRecord = SavedProfile | SavedGrid;
@@ -24,13 +25,12 @@ export const nativeSavedProfiles: SavedProfilesStore = {
 		const bytes = await invoke<ArrayBuffer | number[]>(
 			"saved_profiles_load",
 		);
-		const records: unknown = JSON.parse(
-			new TextDecoder().decode(new Uint8Array(bytes)),
-		);
-		return (Array.isArray(records) ? records : []).flatMap((record) => {
+		const records: SavedRecord[] = [];
+		await readBitByBit(bytes, (record) => {
 			const parsed = recordSchema.safeParse(record);
-			return parsed.success ? [parsed.data] : [];
+			if (parsed.success) records.push(parsed.data);
 		});
+		return records;
 	},
 	write: (records) =>
 		invoke<void>("saved_profiles_write", {

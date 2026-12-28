@@ -6,7 +6,8 @@ import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { PrivateHistoryError } from "#lib/private-history/store.ts";
 import { vault, vaultSettings } from "#lib/vault/vault.svelte.ts";
 import { nativeArchive } from "./native";
-import { adoptSettings, readStamped } from "./settings";
+import { whenNotTyping } from "#lib/util/unhurried.ts";
+import { adoptSettings, readStamped, settingsMark } from "./settings";
 import {
 	isDue,
 	readPeriod,
@@ -50,6 +51,7 @@ class SyncState {
 	failure = $state.raw<unknown>(null);
 	media = $state(localStorage.getItem(WITHOUT_MEDIA) === null);
 	#again = false;
+	#settled: { theirs: string; own: string } | null = null;
 
 	async load(): Promise<void> {
 		const { folder, signedAs } = await nativeArchive.state();
@@ -73,6 +75,7 @@ class SyncState {
 	}
 
 	#forgetTimes(): void {
+		this.#settled = null;
 		this.#done = {};
 		this.#triedAt = 0;
 		localStorage.removeItem(DONE);
@@ -133,6 +136,7 @@ class SyncState {
 		try {
 			do {
 				this.#again = false;
+				await whenNotTyping();
 				await this.#exchange();
 			} while (this.#again);
 			this.failure = null;
@@ -153,8 +157,18 @@ class SyncState {
 
 	async #exchange(): Promise<void> {
 		const theirs = await nativeArchive.folderSettings();
-		const merged = JSON.stringify(await adoptSettings(readStamped(theirs)));
-		if (merged !== theirs) await nativeArchive.saveFolderSettings(merged);
+		// With the same on both sides since last time there is nothing to do.
+		if (
+			theirs !== this.#settled?.theirs ||
+			settingsMark() !== this.#settled.own
+		) {
+			const merged = JSON.stringify(
+				await adoptSettings(readStamped(theirs)),
+			);
+			if (merged !== theirs)
+				await nativeArchive.saveFolderSettings(merged);
+			this.#settled = { theirs: merged, own: settingsMark() };
+		}
 		this.#note("settings");
 		if (privateHistory.open) {
 			const changed = await nativeArchive.syncFolder(this.media);

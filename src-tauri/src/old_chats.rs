@@ -389,7 +389,7 @@ impl OldChats {
 			);
 			for record in parts {
 				if json.len() > 1 {
-					json.push(b',');
+					json.extend_from_slice(b",\n");
 				}
 				// The chat alone does not say whose it is.
 				json.extend_from_slice(
