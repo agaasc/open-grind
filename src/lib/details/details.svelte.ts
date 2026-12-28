@@ -190,8 +190,10 @@ export function possibleNames({
 	written: string | null;
 }): FoundName[] {
 	const names = namesInNote(note);
-	for (const told of [onProfile, written])
-		if (told !== null && !names.some(({ name }) => same(name, told)))
-			names.unshift({ name: told, sure: true });
+	const isNew = (told: string | null): told is string =>
+		told !== null && !names.some(({ name }) => same(name, told));
+	if (isNew(written)) names.unshift({ name: written, sure: true });
+	// Our own note knows better than what he shows to everyone.
+	if (isNew(onProfile)) names.push({ name: onProfile, sure: true });
 	return names;
 }

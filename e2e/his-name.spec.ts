@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { installTauriShim, openGrid } from "./support/app";
 import { seedPreferences } from "./support/app-data";
+import { installChatCacheShim } from "./support/chat-cache";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -154,10 +155,10 @@ test("finds the names in all favorite notes", async ({ page }) => {
 
 test("takes the name he has on his profile", async ({ page }) => {
 	await installTauriShim(page, { platform: "ios" });
+	await installChatCacheShim(page);
 	await openGrid(page);
-	await page.goto("/profile/100001");
-	const heading = main(page).getByRole("heading", { level: 1 });
-	await expect(heading).toBeVisible();
+	// Until the chats are kept, with who is in them.
+	await page.waitForTimeout(15_000);
 	await page.evaluate(() => {
 		const link = document.createElement("a");
 		link.href = "/settings/app/names";
@@ -165,7 +166,9 @@ test("takes the name he has on his profile", async ({ page }) => {
 		link.click();
 		link.remove();
 	});
-	await expect(main(page).getByRole("status")).toContainText("found");
+	await expect(main(page).getByRole("status")).toContainText(
+		/[1-9]\d* names? found/,
+	);
 	await expect(
 		main(page).getByText("From his profile").first(),
 	).toBeVisible();
