@@ -22,10 +22,10 @@ on:
         description: "Demo build (fake data, no Grindr API) for testing screens"
         type: boolean
         default: false
-      pair:
-        description: "Installed name with its own icon: planner, checklist, notebook, converter, budget, timer, forecast or scanner (empty = Open Grind)"
-        type: string
-        default: ""
+      own_keys:
+        description: "A second copy with a key storage of its own. Not published, only kept as a hidden draft release"
+        type: boolean
+        default: false
       vitest_paths:
         description: "Space separated test paths for our own changes (empty = none)"
         type: string
@@ -119,13 +119,11 @@ jobs:
         # Upstream's own build command also refuses incomplete translations,
         # which only matters for its releases, so the frontend is built directly.
         run: |
-          bun tauri ios build --no-sign --archive-only --ci \
+          bun tauri ios build --no-sign --archive-only --ci ${{ inputs.own_keys && '--features own-keys' || '' }} \
             --config '{"build":{"beforeBuildCommand":"bun run patch-deps && bunx vite build"}}'
 
       - name: Package the unsigned IPA
         id: package
-        env:
-          PAIR: ${{ inputs.pair }}
         # A sideloaded copy cannot carry the notification service extension,
         # upstream drops it from its sideload IPA too.
         run: |
@@ -135,13 +133,12 @@ jobs:
           ditto --norsrc --noextattr --noacl "$archive/Products/Applications/Open Grind.app" "ipa-work/Payload/Open Grind.app"
           rm -rf "ipa-work/Payload/Open Grind.app/"{PlugIns,_CodeSignature,embedded.mobileprovision}
           tools=.release-tools/.github/ios
-          if [ -n "$PAIR" ]; then python3 "$tools/pair.py" "ipa-work/Payload/Open Grind.app" "$PAIR"; fi
           # Standing rule: every Mach-O carries a plain ad-hoc signature.
           python3 "$tools/check_ipa.py" list "ipa-work/Payload/Open Grind.app" entries-before.json
           "$tools/sign-adhoc.sh" "ipa-work/Payload/Open Grind.app"
           version="$(jq -r .version src-tauri/tauri.conf.json)"
           suffix=""; if [ "${{ inputs.demo }}" = "true" ]; then suffix="-demo"; fi
-          if [ -n "$PAIR" ]; then suffix="-$PAIR$suffix"; fi
+          if [ "${{ inputs.own_keys }}" = "true" ]; then suffix="${suffix}-second-copy"; fi
           sha="$(git rev-parse HEAD)"
           name="OpenGrind-${version}-${sha::7}${suffix}-unsigned.ipa"
           (cd ipa-work && zip -qry "../$name" Payload)
@@ -161,8 +158,26 @@ jobs:
           test ! -d "$app/_CodeSignature"
           test ! -d "$app/PlugIns"
           lipo -info "$app/Open Grind"
+          # Two copies must never share their keys, and the usual app has to find its own.
+          for service in app photo-vault private-history account-switch; do
+            found="$(LC_ALL=C grep -a -c "org.opengrind.$service.second" "$app/Open Grind" || true)"
+            echo "$service: own keys $found"
+            if [ "${{ inputs.own_keys }}" = "true" ]; then test "$found" -gt 0; else test "$found" = 0; fi
+          done
+
+      # Installed over the usual app it would not find its keys, so it is never
+      # offered as a release.
+      - name: Keep the second copy as a hidden draft
+        if: ${{ inputs.own_keys }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "second-copy-run${GITHUB_RUN_NUMBER}" "${{ steps.package.outputs.name }}" --draft \
+            --target "${{ steps.package.outputs.sha }}" --title "Second copy, not for normal use" \
+            --notes "Uses a key storage of its own. Do not install it over the usual app."
 
       - name: Publish as a release asset
+        if: ${{ !inputs.own_keys }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
