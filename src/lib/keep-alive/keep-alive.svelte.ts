@@ -2,6 +2,7 @@ import { extra } from "#lib/extras/extras.svelte.ts";
 import { invoke } from "@tauri-apps/api/core";
 import { SvelteMap } from "svelte/reactivity";
 
+import { appLifecycle } from "#lib/api/app-lifecycle.svelte.ts";
 import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 import { sharedFolder } from "#lib/archive/sync.svelte.ts";
 import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
@@ -94,7 +95,7 @@ export function runningWork(): RunningWork[] {
 /** Tells iOS to let the app go on, exactly for as long as it is wanted. */
 export function keepAppAlive(): () => void {
 	if (__DEMO__ || !keepAliveOffered()) return () => undefined;
-	return $effect.root(() => {
+	const stop = $effect.root(() => {
 		const wanted = $derived.by(() => {
 			if (!extra("background")) return false;
 			// A message can come at any time.
@@ -114,4 +115,9 @@ export function keepAppAlive(): () => void {
 			);
 		});
 	});
+	appLifecycle.staysConnected = () => extra("background") && localNoticesOn();
+	return () => {
+		appLifecycle.staysConnected = () => false;
+		stop();
+	};
 }
