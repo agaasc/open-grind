@@ -32,6 +32,7 @@
 		passesHistoryFilter,
 	} from "#lib/private-history/history-filter.ts";
 	import { repliesByProfile } from "#lib/private-history/texted.svelte.ts";
+	import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import { below } from "#lib/util/breakpoints.svelte.ts";
@@ -73,7 +74,7 @@
 
 	const conversations: ConversationsState = getConversations();
 	const ourProfileId = $derived(signedInProfileIdSnapshot());
-	const historyFilter = $derived(privateHistory.inboxFilter);
+	const historyFilter = $derived(historyFilters.inbox);
 	const byHistory = $derived(
 		privateHistory.open && filtersHistory(historyFilter),
 	);
@@ -497,7 +498,7 @@
 								? () => (checkedFrom = hiddenByFilter)
 								: null}
 							onclear={() => {
-								privateHistory.inboxFilter = NO_HISTORY_FILTER;
+								historyFilters.inbox = NO_HISTORY_FILTER;
 								textsFilter.inbox = null;
 								cityFilter.inbox = null;
 								albumAccess.toggle(false);

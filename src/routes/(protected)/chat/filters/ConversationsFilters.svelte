@@ -16,6 +16,7 @@
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
+	import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
@@ -164,7 +165,7 @@
 		{/if}
 		{#if privateHistory.open}
 			<QuickFilterButton
-				active={filtersHistory(privateHistory.inboxFilter)}
+				active={filtersHistory(historyFilters.inbox)}
 				drawerOpen={open.history}
 				onclick={() => (open.history = true)}
 				{@attach chips.item("history")}
@@ -230,8 +231,8 @@
 />
 <HistoryQuickFilter
 	bind:open={open.history}
-	filter={privateHistory.inboxFilter}
-	onapply={(filter) => (privateHistory.inboxFilter = filter)}
+	filter={historyFilters.inbox}
+	onapply={(filter) => (historyFilters.inbox = filter)}
 />
 <DistanceQuickFilter
 	bind:open={open.distance}

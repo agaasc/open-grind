@@ -6,6 +6,7 @@ const NONE = "{}";
 type SealedName =
 	| "cities"
 	| "details"
+	| "filters"
 	| "phones"
 	| "phrases"
 	| "places"

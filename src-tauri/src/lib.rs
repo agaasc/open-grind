@@ -481,6 +481,8 @@ pub fn run() {
             archive::details_save,
             archive::socials_load,
             archive::socials_save,
+            archive::filters_load,
+            archive::filters_save,
             archive::phrases_load,
             archive::phrases_save,
             archive::places_load,
