@@ -2,17 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const GATED_ACCOUNT = 858049792;
 
-const preferences = vi.hoisted(() => ({
-	preferencesSnapshot: vi.fn(() => ({ showMatureContent: false })),
-}));
 const session = vi.hoisted(() => ({
 	signedInProfileIdSnapshot: vi.fn<() => number | null>(() => 858049792),
 }));
 
-vi.mock("#lib/app-data/preferences.svelte.ts", () => preferences);
 vi.mock("#lib/api/current-session.ts", () => session);
 
 import { screenshotScene } from "#lib/demo/screenshot-scene.ts";
+import { setMatureContentShown } from "#lib/platform/mature-content-opt-in.svelte.ts";
 import {
 	MATURE_CONTENT_SETTING_HREF,
 	matureContentCovered,
@@ -23,6 +20,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.clearAllMocks();
 	screenshotScene.playBuild = false;
+	setMatureContentShown(false);
 });
 
 describe("matureContentCovered", () => {
@@ -34,9 +32,7 @@ describe("matureContentCovered", () => {
 
 	it("stops covering on the Google Play build once mature content is shown", () => {
 		vi.stubEnv("OPEN_GRIND_STORE", "play");
-		preferences.preferencesSnapshot.mockReturnValueOnce({
-			showMatureContent: true,
-		});
+		setMatureContentShown(true);
 
 		expect(matureContentCovered()).toBe(false);
 	});

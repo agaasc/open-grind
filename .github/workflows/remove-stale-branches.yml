@@ -1,0 +1,116 @@
+# Deletes the branches in this list, and nothing else. Only by hand: open it under
+# Actions, choose "Run workflow", and type DELETE. Without the word it only shows
+# what it would do. A branch that has changed since the list was made is kept.
+# Their work is in the feature branches and in `extended`. Older ones from
+# November were replaced and are only in the safety copy.
+name: Remove stale branches
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type DELETE to delete the 70 branches in the list
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Go through the list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -uo pipefail
+          failed=0
+          while read -r sha branch; do
+            [ -n "$branch" ] || continue
+            case "$branch" in main|extended|simulator-shots) continue ;; esac
+            now=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha 2>/dev/null) || now=""
+            if [ "$now" != "$sha" ]; then
+              echo "kept, gone or changed: $branch"
+            elif [ "$CONFIRM" != DELETE ]; then
+              echo "would delete: $branch"
+            elif gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"; then
+              echo "deleted: $branch"
+            else
+              echo "could not delete: $branch"; failed=1
+            fi
+          done <<'LIST' | tee -a "$GITHUB_STEP_SUMMARY"
+          844dde9d3a4287cd82ea0f759ee9bcf0248e4e0d feature/backup-choice
+          bf2fca625bb49b53886fc0ca11de064aeb5fe064 feature/chat-pictures
+          9081a8a691a1c5b37859742e9529b14275bc1675 feature/chat-profiles
+          d754f41e6090a56eb11aa10579e20bbfd1a34506 feature/city-for-everyone
+          9c503aaf808a0b10c0759453068400d12bbed60b feature/home-screen-disguise
+          ad70737cebc2628d1252df0fef2ec4eb28d68789 feature/hookup-journal-name
+          d18bc9fa81e99aa25c28788fd08127b522309b87 feature/journal-filter
+          32f678db57ce15902ffdafb62b0044221cdb2949 feature/keep-official-accounts
+          2c9fb4f7706bd50cfaf23e01701eb54d13e218aa feature/link-by-id
+          697c120a0e8ab29bc164779822ccb716a3de6d8c feature/link-from-profile
+          cc51d4429413acd268eefb7e9e646aee4cd54423 feature/meeting-kinds
+          010320608df36dfafe5fa35011b64f0a811fe0d2 feature/meets-journal-name
+          652ed1c361c653821a7df7306a4c5e280f1aa2e2 feature/mood-filters
+          3f64248b5d002d184aa71c9d9d509ed9cabac0af feature/own-key-storage
+          15eb9c62a31979219580ecccab91a9b72c3279ae feature/own-photos-on-profile
+          a7ad21714f5599b39b9c6b4f32c53f0219ca67c8 feature/person-picture
+          7cb4386d26242547fe4ace32aaaf4a23c14cd9cd feature/private-albums
+          f220894f873f87104b40db1d58bb840caf4c1f0a feature/private-body-details
+          3bc9054078b23b88baf4b3a4f88542011b4d3f31 feature/private-history
+          b5c7e0d3c42aa8122e1fedf47c57274245f118d1 feature/private-history-people
+          fcaf1b7adff95f22f1e9c5344525b50b5444316b feature/private-tags
+          d695dc4270c3ef5e319e75b0dbfaccd5bb1ab1f7 feature/prospective-meets
+          db25af9a53bddd64b8a7ea6d11d39cd971865830 feature/relations
+          f8e65fa64bfa1f4da3f4684dcbf9579aa0911c57 feature/replied-filter
+          355a75ad71fe10f6fedd8f9e74bab7fdf96fff43 feature/restore-scan
+          d07a40b3bc9fd0fc40c0400c0c595f5fb5127960 feature/right-now-distance
+          59aae96b8d49dc9cf07b4adfc9f9ee6c21c7e007 feature/save-while-viewing
+          3d1ae85fea7881c376d43175d6da0563719e247b feature/sealed-moods
+          7291df655cc162fad7e4c8eead004a9169c6f07b feature/search-about-me
+          ef71665f8cba11d423558e67b9038f2c9c9133bb feature/search-by-date
+          3024abd731c7cca3d30ecd6f5a72a6ed1eee82cd feature/search-open-message
+          469d9f7880c5f961ef38f357e04c310d7f9a0a0f feature/shared-albums-button
+          970d7542b27755c429dc59d9e6eea568e835eee8 feature/vault-in-chat
+          3a8ad3b84bc37954ab7f17af81812443a215d28a feature/vault-profile
+          5d20cad777b2981b79062776acb15804b0cca96b feature/who-was-it
+          9698b5aa1c2b30961586c4e9218779075a41a480 feature/whole-profile-mood
+          4d73935e590e66b74404e366f698d6ae5d0a566c fix/album-end-date
+          cfdd1912f0b94dac9c7501a0bda9795108bf1a08 fix/album-leave
+          01c93e951ce198842bf623c490d88739778a3a3d fix/album-limit-number
+          ad38665e5186e29ee14cb3458603686b44985816 fix/album-moving-date
+          ca88f0599182c3ef42c59d8361b110e73a49fb37 fix/album-no-limit
+          2e146d9be7e88e8deed76089cfa4e6ac62aef86d fix/album-removal
+          f6ddf0ab297210de98a13ff75fba632d20479491 fix/album-stays-open
+          7641435a533fc957d676866b46c253ce47789df7 fix/blocked-photos
+          a3a7b47591068ab2a5996c8b5fb0c00d9ff52e37 fix/cache-uses-backup
+          6531770f0e588edf386b3836145f389ebac7152b fix/chats-by-date
+          3f3f5a8e285c20b7194c287b2d3fc5083fe718c3 fix/contacts-on-ios
+          d7c812d6d319683619b14acf4773a333ba141dea fix/folder-other-name
+          24cf1ddd2608790fe115ecabe7ac0745f0c1a89d fix/gone-profiles
+          29b1d50cdd7b5295e79403087b30a33a7c5528ec fix/hidden-distance
+          3c6ab51f4ee21f712878518848fd3a9b08171fa5 fix/journal-filter-met
+          e57ca7b77a05d6824932d72d42b9c19763f4da60 fix/journal-linked
+          0ee6f9cec0f1c8092224a915b225f74a99f3fab4 fix/notifications-after-switch
+          6498a3830b20e910b6171635494ddfec28f26120 fix/private-hold
+          016b3ee7f246d8d6e6b8e4c956de63da41ff16c6 fix/settings-copy
+          51b380cef8d6283072d560d65ffdbd5fafb51696 fix/where-backups-are
+          cbf274767ba15ae9a5961e88efcc17afdfeb18e1 ios-location-notifications
+          0b797406a395e128a8791cca27b186b9a608142a ipad-enter-to-send
+          158cb8be3e3bc8c31a6f37d2b101a9f42154930c keep-alive-diagnostics
+          74c832a67606cbd53a2da4b0cf39d80aa450e5cf notification-deeplinks
+          243166b3d640e0f9498f96fb7332d5b2ca79f5d2 notification-deeplinks-standalone
+          6e9eee152bc1db242c4009a06f2142e1c8bfeee1 notification-per-message
+          465389fd013e5cc6fde7c4dcc869252d131fe45f notifications-all
+          5678dadca905278da472a1e75451c72a3132c07c remove/home-screen-icon
+          661d45cc6736a5302a5271e9da1e66a3283e7bbb right-now
+          5de59b95fc6ff2800912ca281015d7a94044521c right-now-demo
+          f3994be36647c25305bbc080d63067ca78f60045 right-now-upstream
+          4e112cecf46c5b1bd03570dfa48702de8b1839cc tmp-baseline-profile
+          0ee4524d12fd2741620648a9404489d8941803f5 tmp-upstream-probe
+          a9cb50ce2e8a98a089f41a46a57bb296a3fbcf3b upstream-snapshot
+          LIST
+          exit "$failed"
