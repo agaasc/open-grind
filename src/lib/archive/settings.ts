@@ -30,7 +30,6 @@ const SHARED = [
 	"details",
 	"revealMessageRead",
 	"revealProfileViews",
-	"showMatureContent",
 	"socials",
 	"stayOnline",
 	"units",
