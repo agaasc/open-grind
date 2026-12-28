@@ -750,6 +750,46 @@ test("filters the grid by the history", async ({ page }) => {
 	await shot(page, "filter-4-inbox");
 });
 
+test("hides whom he is not interested in, in the grid and the chats", async ({
+	page,
+}) => {
+	await turnOn(page);
+	await openFirstProfile(page);
+	const id = new URL(page.url()).pathname.split("/").pop();
+	await holdStatus(page);
+	await page.getByRole("menuitem", { name: /^I’m not interested/ }).click();
+	await page.getByRole("dialog").getByRole("button").first().click();
+	await page.keyboard.press("Escape");
+	await page.goBack();
+	const him = page.locator(
+		`main:not([inert]) [data-slot="grid-cells"] a[href="/profile/${id}"]`,
+	);
+	await expect(him).toBeVisible();
+	const sheet = page.getByRole("dialog", { name: "Journal" });
+	const hide = sheet.getByRole("switch", { name: /^Hide people/ });
+	await page.getByRole("button", { name: "Journal", exact: true }).click();
+	await hide.click();
+	await shot(page, "hide-1-sheet");
+	await sheet.getByRole("button", { name: "Apply" }).click();
+	await expect(him).toHaveCount(0);
+
+	await page.locator('nav a[href="/chat"]').click();
+	const rows = page.locator(
+		'main:not([inert]) [data-slot="conversation-row"]',
+	);
+	await expect(rows.nth(1)).toBeVisible();
+	const all = await rows.count();
+	await page
+		.getByRole("button", { name: "Journal", exact: true })
+		.last()
+		.click();
+	await expect(hide).not.toBeChecked();
+	await hide.click();
+	await sheet.getByRole("button", { name: "Apply" }).click();
+	await expect(rows).toHaveCount(all - 1);
+	await shot(page, "hide-2-chats");
+});
+
 test("marks someone as a prospective meet and finds him by it", async ({
 	page,
 }) => {

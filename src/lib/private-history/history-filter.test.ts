@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
 	filtersHistory,
+	hidingNotForMe,
 	type HistoryFacts,
 	type HistoryFilter,
 	NO_HISTORY_FILTER,
 	passesHistoryFilter,
+	togglingMark,
 } from "./history-filter";
 
 const stranger: HistoryFacts = {
@@ -37,6 +39,19 @@ describe("the history filter", () => {
 		const marks = ["met", "dating"] as const;
 		expect(passes({ marks }, { status: "dating" })).toBe(true);
 		expect(passes({ marks }, { status: "notForMe" })).toBe(false);
+	});
+
+	it("hides those he is not interested in, and only them", () => {
+		const hiding = hidingNotForMe({ ...NO_HISTORY_FILTER }, true);
+		expect(filtersHistory(hiding)).toBe(true);
+		expect(passes(hiding, { status: "notForMe" })).toBe(false);
+		expect(passes(hiding, { status: "notIntoMe" })).toBe(true);
+		expect(passes(hiding)).toBe(true);
+		// Hiding them and showing only them can not both be.
+		const only = togglingMark(hiding, "notForMe");
+		expect(only).toEqual({ marks: ["notForMe"], hideNotForMe: false });
+		expect(hidingNotForMe(only, true)).toEqual(hiding);
+		expect(togglingMark(hiding, "dating").hideNotForMe).toBe(true);
 	});
 
 	it("finds favorites without a status, and everyone in the journal", () => {

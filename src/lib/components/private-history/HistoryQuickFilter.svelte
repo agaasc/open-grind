@@ -4,15 +4,18 @@
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 
 	import * as Drawer from "#lib/components/ui/drawer/index.ts";
+	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { Button, buttonVariants } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { markNames } from "#lib/private-history/describe.ts";
 	import {
 		filtersHistory,
+		hidingNotForMe,
 		type HistoryFilter,
 		journalMarks,
 		NO_HISTORY_FILTER,
+		togglingMark,
 	} from "#lib/private-history/history-filter.ts";
 	import StatusIcon from "./StatusIcon.svelte";
 
@@ -62,6 +65,26 @@
 			class="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto px-4 py-1"
 			data-autofocus
 		>
+			<SwitchField
+				class="shrink-0"
+				title={t("added.private.filter.hideNotForMe")}
+				description={t("added.private.filter.hideNotForMeNote")}
+				bind:checked={
+					() => draft.hideNotForMe,
+					(on) => (draft = hidingNotForMe(draft, on))
+				}
+			>
+				{#snippet icon()}
+					<StatusIcon
+						status="notForMe"
+						named={false}
+						class="size-6 shrink-0"
+					/>
+				{/snippet}
+			</SwitchField>
+			<h3 class="px-2 text-sm text-muted-foreground">
+				{t("added.private.filter.only")}
+			</h3>
 			<div
 				role="group"
 				aria-label={t("added.private.filter.status")}
@@ -72,13 +95,7 @@
 					<button
 						type="button"
 						aria-pressed={chosen}
-						onclick={() =>
-							(draft = {
-								...draft,
-								marks: chosen
-									? draft.marks.filter((one) => one !== mark)
-									: [...draft.marks, mark],
-							})}
+						onclick={() => (draft = togglingMark(draft, mark))}
 						class="flex min-h-14 w-full items-center gap-3 border-b px-2 py-2 text-start last:border-b-0"
 					>
 						{#if mark === "favorite"}

@@ -6,7 +6,9 @@ import { journalMarks } from "#lib/private-history/history-filter.ts";
 
 const marksSchema = z.object({
 	marks: z.array(z.enum(journalMarks)).default([]).catch([]),
+	hideNotForMe: z.boolean().default(false).catch(false),
 });
+const NO_MARKS = marksSchema.parse({});
 const textsSchema = z.enum(textsChoices).nullable().default(null).catch(null);
 const citySchema = z.string().nullable().default(null).catch(null);
 
@@ -16,8 +18,8 @@ export const listFiltersSchema = z.object({
 	inboxTexts: textsSchema,
 	gridCity: citySchema,
 	inboxCity: citySchema,
-	gridMarks: marksSchema.default({ marks: [] }).catch({ marks: [] }),
-	inboxMarks: marksSchema.default({ marks: [] }).catch({ marks: [] }),
+	gridMarks: marksSchema.default(NO_MARKS).catch(NO_MARKS),
+	inboxMarks: marksSchema.default(NO_MARKS).catch(NO_MARKS),
 	/** Those of the chats that Grindr knows itself. */
 	inbox: z
 		.object({
