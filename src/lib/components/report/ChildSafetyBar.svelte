@@ -6,10 +6,16 @@
 	import ChildSafetyGuide from "./ChildSafetyGuide.svelte";
 	import ChildSafetyReportButton from "./ChildSafetyReportButton.svelte";
 
+	let { signedOut = false }: { signedOut?: boolean } = $props();
+
 	let guideOpen = $state(false);
 
-	const shown = $derived(childSafetyBarShown({ routeId: page.route.id }));
-	const floating = $derived(shown && !softKeyboardShrinksPage());
+	const shown = $derived(
+		childSafetyBarShown({ signedOut, routeId: page.route.id }),
+	);
+	const floating = $derived(
+		shown && !signedOut && !softKeyboardShrinksPage(),
+	);
 
 	$effect(() => {
 		if (!floating) return;
@@ -21,7 +27,12 @@
 
 {#if shown}
 	<ChildSafetyGuide bind:open={guideOpen} />
-	{#if floating}
+	{#if signedOut}
+		<ChildSafetyReportButton
+			class="mx-auto mt-4 max-w-sm"
+			onclick={() => (guideOpen = true)}
+		/>
+	{:else if floating}
 		<div
 			data-slot="child-safety-bar"
 			class="pointer-events-none fixed inset-x-0 bottom-[calc(var(--content-pb)-var(--child-safety-bar-height))] z-50 flex h-(--child-safety-bar-height) items-center px-safe-4"
