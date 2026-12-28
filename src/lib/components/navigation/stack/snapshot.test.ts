@@ -282,6 +282,63 @@ describe("snapshotScreen", () => {
 		expect(snapshot.path).toBe("/");
 	});
 
+	it("copies only the list rows near the viewport and keeps the room the others take", () => {
+		const root = mountPane(
+			["near", "far", "above", "last"]
+				.map(
+					(name) =>
+						`<div data-slot="conversation-row" data-name="${name}"><input value="${name}" /><p>${name}</p></div>`,
+				)
+				.join(""),
+		);
+		const tops: Record<string, number> = {
+			near: innerHeight,
+			far: innerHeight * 3,
+			above: -innerHeight * 2,
+			last: 0,
+		};
+		for (const row of root.querySelectorAll<HTMLElement>("[data-name]"))
+			vi.spyOn(row, "getBoundingClientRect").mockReturnValue(
+				new DOMRect(0, tops[row.dataset.name!], 390, 98.5),
+			);
+		root.querySelector<HTMLInputElement>("[data-name=last] input")!.value =
+			"typed";
+
+		const { node, restore } = snapshotScreen({ root, path: "/chat" });
+		restore();
+		const rows = [...node.querySelectorAll<HTMLElement>("[data-name]")];
+
+		expect(rows.map((row) => row.textContent)).toEqual([
+			"near",
+			"",
+			"",
+			"last",
+		]);
+		expect(rows.map((row) => row.style.blockSize)).toEqual([
+			"",
+			"98.5px",
+			"98.5px",
+			"",
+		]);
+		expect(rows[3]!.querySelector("input")!.value).toBe("typed");
+		expect(root.textContent).toBe("nearfarabovelast");
+	});
+
+	it("leaves out the rows of an inbox covered by the chat over it without measuring them", () => {
+		const root = mountPane(
+			'<div data-covered><div data-slot="conversation-row"><p>Inbox</p></div></div><main><div data-slot="message"><p>Chat</p></div></main>',
+		);
+		const measured = vi.spyOn(
+			root.querySelector('[data-slot="conversation-row"]')!,
+			"getBoundingClientRect",
+		);
+
+		const { node } = snapshotScreen({ root, path: "/chat/1:2" });
+
+		expect(node.textContent).toBe("Chat");
+		expect(measured).not.toHaveBeenCalled();
+	});
+
 	it("leaves the live fixed header the only one a page query finds", () => {
 		const root = mountPane("<header data-fixed-header></header>");
 
