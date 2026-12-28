@@ -17,6 +17,7 @@ import {
 	type DetailChanges,
 	type Details,
 	type OwnDetails,
+	withPassed,
 } from "./model";
 
 const details = (): Details => preferencesSnapshot().details ?? {};
@@ -111,6 +112,24 @@ export const giveDetails = (
 		applyChanges({ known: before, changes: given, now: Date.now() }),
 	);
 
+export type GivenTo = { owner: Owner; changes: DetailChanges };
+
+/** Several people in one go. */
+export const giveToAll = (list: readonly GivenTo[]): Promise<void> => {
+	const wanted = new Map(
+		list.map(({ owner, changes: all }) => [owner.profileId, all]),
+	);
+	return change(
+		list.map(({ owner }) => owner),
+		(before, { profileId }) =>
+			applyChanges({
+				known: before,
+				changes: wanted.get(profileId) ?? {},
+				now: Date.now(),
+			}),
+	);
+};
+
 export const giveNames = (
 	named: readonly { owner: Owner; name: string }[],
 ): Promise<void> =>
@@ -131,6 +150,14 @@ export const giveNames = (
 /** Not to be offered again. */
 export const declineName = (owner: Owner, name: string): Promise<void> =>
 	change([owner], ({ declined }) => ({ declined: [...declined, name] }));
+
+/** What we gave him, when, and what is not to be offered again. */
+export const noted = (
+	profileId: number,
+): Pick<OwnDetails, "given" | "at" | "passed"> => known(profileId);
+
+export const passOver = (owner: Owner, ids: readonly string[]): Promise<void> =>
+	change([owner], ({ passed = [] }) => withPassed([...passed, ...ids]));
 
 const same = (one: string, other: string | null) =>
 	other !== null && fold(one) === fold(other);

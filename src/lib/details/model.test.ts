@@ -44,3 +44,17 @@ it("does not bring back what was taken away later", () => {
 	expect(mergeDetails(kept, removed)["7"]?.given).toEqual({});
 	expect(mergeDetails(removed, kept)["7"]?.given).toEqual({});
 });
+
+it("keeps what was passed over on either device", () => {
+	const one = (passed?: string[]) => ({
+		"7": {
+			...{ given: {}, at: {}, declined: [], name: null, photo: null },
+			...(passed && { passed }),
+		},
+	});
+	expect(mergeDetails(one(["a"]), one(["a", "b"]))["7"]?.passed).toEqual([
+		"a",
+		"b",
+	]);
+	expect(mergeDetails(one(), one())["7"]).not.toHaveProperty("passed");
+});

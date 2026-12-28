@@ -55,6 +55,7 @@ const preferencesSchema = z.object({
 	chatCacheEnabled: z.boolean().default(true),
 	chatCacheMedia: z.boolean().default(false),
 	chatCachePaused: z.boolean().default(false),
+	chatDetailsOffered: z.boolean().default(true),
 	cities: citiesSchema.default({}).catch({}),
 	commandCenter: z.boolean().default(true),
 	confirmAccountSwitch: z.boolean().default(false),

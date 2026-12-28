@@ -21,6 +21,7 @@
 	} from "./conversation-state.svelte";
 	import MessageComposer from "./message-composer/MessageComposer.svelte";
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
+	import ChatSuggestions from "./ChatSuggestions.svelte";
 	import OldChatBanner from "./OldChatBanner.svelte";
 	import SharedAlbums from "./shared-albums/SharedAlbums.svelte";
 	import PrivateStatusBanner from "./PrivateStatusBanner.svelte";
@@ -122,6 +123,12 @@
 				<PrivateStatusBanner {profileId} />
 			{/if}
 			<OldChatBanner {profileId} {ourProfileId} />
+			{#if extra("chatDetails") && !leaving}
+				<ChatSuggestions
+					profile={conversationState.profile}
+					{ourProfileId}
+				/>
+			{/if}
 		</div>
 	{/if}
 	<ConversationMessages

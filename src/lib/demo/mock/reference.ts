@@ -168,6 +168,17 @@ export const demoTags = [
 					{ tagId: 5, text: "Gaming", key: "gaming" },
 				],
 			},
+			{
+				text: "Kinks",
+				possessiveText: null,
+				tags: [
+					{ tagId: 6, text: "feet", key: "feet" },
+					{ tagId: 7, text: "pits", key: "pits" },
+					{ tagId: 8, text: "kissing", key: "kissing" },
+					{ tagId: 9, text: "cuddling", key: "cuddling" },
+					{ tagId: 10, text: "condoms only", key: "condomsonly" },
+				],
+			},
 		],
 	},
 ];
