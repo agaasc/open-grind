@@ -150,7 +150,8 @@
 			"otherTapsHint": "Maj + F10 ou le bouton suivant affiche les autres taps"
 		},
 		"errors": {
-			"sendFailed": "Impossible d’envoyer le tap"
+			"sendFailed": "Impossible d’envoyer le tap",
+			"dailyLimit": "Vous ne pouvez envoyer un tap à chaque profil qu’une fois toutes les 24 heures"
 		}
 	},
 	"onlineStatus": {
