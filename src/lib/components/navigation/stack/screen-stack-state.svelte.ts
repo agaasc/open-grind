@@ -16,7 +16,12 @@ import {
 } from "./screen-root";
 import type { ScreenSnapshots } from "./screen-snapshots.svelte";
 import { capturesScreen, hidesNavBar, slidesIn } from "./screen-swipe-routes";
-import { type Snapshot, snapshotScreen } from "./snapshot";
+import {
+	countSeenElements,
+	type Snapshot,
+	snapshotScreen,
+	unseenRows,
+} from "./snapshot";
 import type { StackSurface } from "./surface";
 import { SwipeBackCore } from "./swipe-back-core.svelte";
 
@@ -261,7 +266,8 @@ export class ScreenStackState {
 		)
 			return;
 
-		const elements = root.getElementsByTagName("*").length;
+		const unseen = unseenRows(root);
+		const elements = countSeenElements({ root, unseen });
 		if (elements > SCREEN_ELEMENT_BUDGET) {
 			console.info(
 				`No swipe back to a screen of ${elements} elements, over the budget of ${SCREEN_ELEMENT_BUDGET}`,
@@ -271,7 +277,9 @@ export class ScreenStackState {
 
 		performance.mark(CAPTURE_START);
 		const navBar = hidesNavBar(to.route.id) ? this.#navBar() : null;
-		const snapshot = withFixup(snapshotScreen({ root, path, navBar }));
+		const snapshot = withFixup(
+			snapshotScreen({ root, path, navBar, unseen }),
+		);
 		this.#snapshots.remember({ snapshot, kind: "screen" });
 		performance.measure(CAPTURE_MEASURE, {
 			start: CAPTURE_START,
