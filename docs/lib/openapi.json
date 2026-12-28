@@ -2,7 +2,7 @@
 	"openapi": "3.0.3",
 	"info": {
 		"title": "Grindr API",
-		"version": "26.28.0.201109 (2026-12-15)"
+		"version": "26.29.0.201849 (2026-12-25)"
 	},
 	"servers": [
 		{
@@ -1271,6 +1271,114 @@
 				"description": "Searches GIPHY. Page through results with `offset`, see `pagination` in the response. Send a result with a [GiphyBody](/grindr-api/messaging/messages#giphybody)."
 			}
 		},
+		"/v3.1/store/grindrstore/coupons/evaluate": {
+			"post": {
+				"tags": [
+					"commerce/grindrstore"
+				],
+				"operationId": "evaluateGrindrStoreCoupon",
+				"security": [
+					{
+						"Grindr3Auth": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"couponCode"
+								],
+								"properties": {
+									"couponCode": {
+										"type": "string"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"scenario": {
+											"type": "string",
+											"description": "string, `\"NO_ACTIVE_SUBSCRIPTION\"`, `\"NON_SUBSCRIPTION_COUPON\"`, `\"COUPON_LOWER_TIER\"`, `\"COUPON_HIGHER_TIER\"`, `\"SAME_TIER_AUTO_RENEWING\"`, `\"SAME_TIER_LONGER_COUPON\"` or `\"SAME_TIER_SHORTER_OR_EQUAL_COUPON\"`"
+										},
+										"overwritesExistingSubscription": {
+											"type": "boolean"
+										},
+										"coupon": {
+											"type": "object",
+											"properties": {
+												"tier": {
+													"type": "string",
+													"description": "string, subscription tier, e.g. `\"EDGE\"`"
+												},
+												"duration": {
+													"type": "integer"
+												},
+												"interval": {
+													"type": "string",
+													"description": "string, unit of `duration`: `\"MINUTE\"`, `\"HOUR\"`, `\"DAY\"`, `\"WEEK\"`, `\"MONTH\"` or `\"YEAR\"`"
+												},
+												"redeemBy": {
+													"type": "integer",
+													"format": "int64",
+													"description": "unix timestamp in milliseconds, when the coupon expires"
+												}
+											}
+										},
+										"existingSubscription": {
+											"type": "object",
+											"properties": {
+												"tier": {
+													"type": "string",
+													"description": "string, subscription tier, e.g. `\"EDGE\"`"
+												},
+												"duration": {
+													"type": "integer"
+												},
+												"interval": {
+													"type": "string",
+													"description": "string, unit of `duration`: `\"MINUTE\"`, `\"HOUR\"`, `\"DAY\"`, `\"WEEK\"`, `\"MONTH\"` or `\"YEAR\"`"
+												},
+												"expiresAt": {
+													"type": "integer",
+													"format": "int64",
+													"description": "unix timestamp in milliseconds, when the subscription ends"
+												},
+												"automaticRenewalEnabled": {
+													"type": "boolean"
+												},
+												"shouldPromptCancellation": {
+													"type": "boolean"
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "`urn:gr:err:internal_error` when the body does not parse, including `{}`."
+					},
+					"404": {
+						"description": "`urn:gr:err:coupon.not_available` when the coupon does not exist."
+					}
+				},
+				"summary": "Evaluate coupon",
+				"description": "Compares a coupon with the current subscription before it is redeemed."
+			}
+		},
 		"/v3.1/store/grindrstore/coupons": {
 			"post": {
 				"tags": [
@@ -2043,7 +2151,7 @@
 						"schema": {
 							"type": "string"
 						},
-						"description": "string, `\"AI_CONSENT\"` or `\"AI_GUYS\"` ([Roger](/grindr-api/messaging/roger)); `\"PRIVACY_SETTINGS\"` is accepted but publishes no experience"
+						"description": "string, `\"AI_CONSENT\"`, `\"AI_GUYS\"` ([Roger](/grindr-api/messaging/roger)) or `\"SENSITIVE_DATA_NOTICE\"`; `\"PRIVACY_SETTINGS\"` is accepted but publishes no experience"
 					},
 					{
 						"name": "variant",
@@ -2075,7 +2183,7 @@
 										},
 										"experienceType": {
 											"type": "string",
-											"description": "string, `\"AGREEMENT\"` (accept or decline each consent) or `\"NOTICE\"` (informational)"
+											"description": "string, `\"AGREEMENT\"` (accept or decline each consent), `\"NOTICE\"` (informational) or `\"DIALOG\"` (informational, see [Acknowledge consent notice](#acknowledge-consent-notice))"
 										},
 										"experienceVersion": {
 											"type": "string",
@@ -2143,7 +2251,7 @@
 						"schema": {
 							"type": "string"
 						},
-						"description": "string, `experienceVersion` from [Get consent experience](#get-consent-experience), e.g. `\"ai-consent.agreement.1\"` or `\"ai-consent.notice.1\"`"
+						"description": "string, `experienceVersion` from [Get consent experience](#get-consent-experience), e.g. `\"ai-consent.agreement.1\"`, `\"ai-consent.notice.1\"` or `\"sensitive-data-notice.1\"`"
 					}
 				],
 				"responses": {
@@ -2171,7 +2279,7 @@
 											"additionalProperties": {
 												"type": "string"
 											},
-											"description": "object of strings keyed by text id. `ai-consent.agreement.1` has `aiConsent.agreement.` + `screenTitle`, `eyebrow`, `title`, `body`, `offLimitsBody`, `personalizationTitle`, `personalizationBody`, `trainingTitle`, `trainingBody`, `accept`, `decline`, `continue`, `confirm`, `incomplete`, `incompleteConfirm`; `ai-consent.notice.1` has `aiConsent.agreement.` + `screenTitle`, `eyebrow`, `title`, `nonEuBody`, `nonEuOffLimits`, `nonEuWithdrawal`, `gotIt`; the `AI_GUYS` copy has `aiGuys.agreement.` + `title`, `intro`, `howItWorks`, `dataSharing`, `accept`, `decline`"
+											"description": "object of strings keyed by text id. `ai-consent.agreement.1` has `aiConsent.agreement.` + `screenTitle`, `eyebrow`, `title`, `body`, `offLimitsBody`, `personalizationTitle`, `personalizationBody`, `trainingTitle`, `trainingBody`, `accept`, `decline`, `continue`, `confirm`, `incomplete`, `incompleteConfirm`; `ai-consent.notice.1` has `aiConsent.agreement.` + `screenTitle`, `eyebrow`, `title`, `nonEuBody`, `nonEuOffLimits`, `nonEuWithdrawal`, `gotIt`; the `AI_GUYS` copy has `aiGuys.agreement.` + `title`, `intro`, `howItWorks`, `dataSharing`, `accept`, `decline`; `sensitive-data-notice.1` has `dialog.` + `title`, `body`, `button`"
 										}
 									}
 								}
@@ -2183,6 +2291,53 @@
 						"description": "`urn:gr:err:parameter` when `version` is missing; `urn:gr:err:bad_request` when the version is not published."
 					}
 				}
+			}
+		},
+		"/v1/consent/notices/acknowledgement": {
+			"post": {
+				"tags": [
+					"safety/legal-agreements"
+				],
+				"operationId": "acknowledgeConsentNotice",
+				"security": [
+					{
+						"Grindr3Auth": []
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"required": [
+									"surface",
+									"experienceVersion"
+								],
+								"properties": {
+									"surface": {
+										"type": "string",
+										"description": "string, `surface` of the notice, e.g. `\"SENSITIVE_DATA_NOTICE\"`"
+									},
+									"experienceVersion": {
+										"type": "string",
+										"description": "string, `experienceVersion` from [Get consent experience](#get-consent-experience), e.g. `\"sensitive-data-notice.1\"`"
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"400": {
+						"description": "`urn:gr:err:internal_error` when the body does not parse, including `{}`, or `surface` is unknown."
+					}
+				},
+				"summary": "Acknowledge consent notice",
+				"description": "Acknowledges a notice that takes no consent decisions."
 			}
 		},
 		"/v1/consent": {
@@ -7140,6 +7295,10 @@
 										},
 										"hasMore": {
 											"type": "boolean"
+										},
+										"ranking_uuid": {
+											"type": "string",
+											"description": "string, may be absent"
 										}
 									}
 								}
@@ -14020,7 +14179,19 @@
 															"properties": {
 																"type": {
 																	"type": "string",
-																	"description": "string, `upgrade_card`"
+																	"description": "string, `upgrade_card` or `content_card`"
+																},
+																"cardId": {
+																	"type": "string",
+																	"description": "string, only for `content_card`"
+																},
+																"storeHeadline": {
+																	"type": "string",
+																	"description": "string, only for `content_card`"
+																},
+																"storeHeadlineId": {
+																	"type": "string",
+																	"description": "string, only for `content_card`"
 																},
 																"theme": {
 																	"type": "string"
@@ -20901,7 +21072,7 @@
 								},
 								"paywallStatus": {
 									"type": "string",
-									"description": "`ALLOW` or `PAYWALL` (locked)"
+									"description": "`ALLOW`, `UNLOCK` or `PAYWALL` (locked)"
 								},
 								"seen": {
 									"type": "boolean"

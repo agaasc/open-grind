@@ -26,7 +26,6 @@ const SHARED = [
 	"places",
 	"revealMessageRead",
 	"revealProfileViews",
-	"showMatureContent",
 	"socials",
 	"stayOnline",
 	"units",

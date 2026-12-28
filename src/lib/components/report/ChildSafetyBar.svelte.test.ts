@@ -40,7 +40,7 @@ afterEach(() => {
 	page.route.id = "/(protected)/(navbar)/(root)";
 });
 
-describe("the child safety bar", () => {
+describe("the signed-in child safety bar", () => {
 	it("floats above the nav bar for Google Play's reviewers", () => {
 		render(ChildSafetyBar);
 		expect(screen.getByRole("button", BUTTON)).toBeTruthy();
@@ -99,5 +99,13 @@ describe("the child safety bar", () => {
 		expect(document.documentElement.hasAttribute(ROOT_ATTRIBUTE)).toBe(
 			false,
 		);
+	});
+});
+
+describe("the signed-out child safety bar", () => {
+	it("is switched off, even in the Google Play build", () => {
+		signedInMock.mockReturnValue(null);
+		render(ChildSafetyBar, { props: { signedOut: true } });
+		expect(screen.queryByRole("button", BUTTON)).toBeNull();
 	});
 });
