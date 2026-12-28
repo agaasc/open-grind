@@ -49,6 +49,7 @@ const TITLES: Record<string, string> = {
 	"/moods": "Mood Board",
 	"/moods/new": "New mood",
 	"/moods/[moodId]": "Edit Mood",
+	"/details/[profileId]": "Edit details",
 	"/app/background": "Background",
 	"/app/extras": "Extra Features",
 	"/app/backup": "Backup and Sync",
