@@ -49,6 +49,8 @@ object Disguise {
 		return all.firstOrNull { isEnabled(context, it) } ?: all.first { it.id == ORIGINAL }
 	}
 
+	fun isActive(context: Context): Boolean = current(context).id != ORIGINAL
+
 	fun select(context: Context, id: String) {
 		val all = aliases(context)
 		val target = all.firstOrNull { it.id == id } ?: throw IllegalArgumentException("unknown disguise $id")
@@ -66,7 +68,7 @@ object Disguise {
 			.setComponent(current(context).component)
 
 	fun notificationExtras(context: Context): Bundle = Bundle().apply {
-		if (current(context).id != ORIGINAL) putBoolean(EXTRA_PREFER_SMALL_ICON, true)
+		if (isActive(context)) putBoolean(EXTRA_PREFER_SMALL_ICON, true)
 	}
 
 	private fun isEnabled(context: Context, alias: Alias) =
