@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { installTauriShim, openGrid } from "./support/app";
+import { leaveDetails, openDetails } from "./support/details";
 import { installChatCacheShim } from "./support/chat-cache";
 import { installPhotoVaultShim } from "./support/photo-vault";
 import { installPrivateHistoryShim } from "./support/private-history";
@@ -487,12 +488,11 @@ test("notes what someone is into, only while the journal is open", async ({
 	await shot(page, "taste-1-kinks");
 	await page.keyboard.press("Escape");
 	await openFirstProfile(page);
-	const profile = page
-		.locator("main:not([inert])")
-		.filter({ has: page.locator('[data-slot="edit-details"]') });
-	const details = page.getByRole("dialog", { name: /^Details of/ });
-	await profile.locator('[data-slot="edit-details"]').click();
-	await details.getByRole("button", { name: /^Likes/ }).click();
+	const profile = page.locator("main:not([inert])").filter({
+		has: page.locator('[data-slot="profile-status-row"]'),
+	});
+	const details = await openDetails(page);
+	await details.locator('[data-slot="tastes-likes"]').click();
 	const sheet = page.getByRole("dialog", { name: /into\?/ });
 	await sheet.getByRole("button", { name: "Likes Feet" }).click();
 	await sheet.getByRole("button", { name: "Likes Massage" }).click();
@@ -501,9 +501,11 @@ test("notes what someone is into, only while the journal is open", async ({
 	await sheet.getByRole("textbox").fill("Leather jackets");
 	await sheet.getByRole("button", { name: "Add" }).click();
 	await sheet.getByRole("button", { name: "Done" }).click();
-	await details.locator('[data-slot="tastes-rows"]').scrollIntoViewIfNeeded();
+	await details
+		.locator('[data-slot="tastes-dislikes"]')
+		.scrollIntoViewIfNeeded();
 	await shot(page, "taste-3-details");
-	await details.getByRole("button", { name: "Done", exact: true }).click();
+	await leaveDetails(page);
 	await expect(profile).toContainText("Leather jackets");
 	await expect(profile.getByLabel("Your kink too")).toHaveCount(1);
 	await expect(profile).toContainText("Doesn’t like");

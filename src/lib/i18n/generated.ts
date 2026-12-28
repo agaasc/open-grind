@@ -271,7 +271,6 @@ export interface Messages {
 	"added.details.noProfile": undefined;
 	"added.details.notOnGrindr": undefined;
 	"added.details.note": undefined;
-	"added.details.of": { name: string };
 	"added.details.onGrindr": { value: string };
 	"added.details.picture.another": undefined;
 	"added.details.picture.chat": undefined;
@@ -296,11 +295,15 @@ export interface Messages {
 	"added.details.picture.yourChoice": undefined;
 	"added.details.picture.yours": undefined;
 	"added.details.picture.zoom": undefined;
-	"added.details.remove": undefined;
 	"added.details.saveFailed": undefined;
+	"added.details.saved": undefined;
+	"added.details.takeBack": undefined;
 	"added.details.title": undefined;
 	"added.details.tribes": undefined;
 	"added.details.tribesInto": undefined;
+	"added.details.wrongAccount": undefined;
+	"added.details.wrongNumber": undefined;
+	"added.details.yours": undefined;
 	"added.distance.everyone": { distance: string };
 	"added.distance.further": { distance: string };
 	"added.distance.hidden": undefined;
@@ -562,7 +565,6 @@ export interface Messages {
 	"added.names.a11y.change": { name: string };
 	"added.names.a11y.edit": undefined;
 	"added.names.a11y.save": { name: string };
-	"added.names.add": undefined;
 	"added.names.change": undefined;
 	"added.names.copy": undefined;
 	"added.names.dismiss": undefined;
@@ -2820,7 +2822,6 @@ export interface RichMessages {
 	"added.cityForAll.done": { city: "placeholder"; count: "count" };
 	"added.cityForAll.get": { city: "placeholder"; count: "count" };
 	"added.cityForAll.left": { further: "placeholder"; having: "placeholder"; unknown: "placeholder" };
-	"added.details.of": { name: "placeholder" };
 	"added.details.onGrindr": { value: "placeholder" };
 	"added.details.picture.of": { name: "placeholder" };
 	"added.details.picture.photo": { number: "placeholder" };

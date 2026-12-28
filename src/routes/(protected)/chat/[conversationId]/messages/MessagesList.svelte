@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from "$app/navigation";
 	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { onMount, tick } from "svelte";
 	import { toast } from "svelte-sonner";
@@ -16,7 +17,10 @@
 		offerEntitlementBypass,
 		reportRefusedDespiteBypass,
 	} from "#lib/entitlements/bypass.svelte.ts";
-	import { detailsFromChat } from "#lib/details/open-details.svelte.ts";
+	import {
+		detailsFromChat,
+		detailsHref,
+	} from "#lib/details/open-details.svelte.ts";
 	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { focusIsLost } from "#lib/platform/reveal-keyboard-focus.ts";
@@ -326,7 +330,7 @@
 				? undefined
 				: (text) => {
 						detailsFromChat.quote = text;
-						detailsFromChat.open = true;
+						void goto(detailsHref(message.senderId));
 					}}
 			onLeaveAlbum={received && !sharedWithUs.hasLeft(received.albumId)
 				? () => void leave(received)

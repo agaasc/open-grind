@@ -1,5 +1,4 @@
 <script lang="ts">
-	import IdentificationCardIcon from "phosphor-svelte/lib/IdentificationCardIcon";
 	import XIcon from "phosphor-svelte/lib/XIcon";
 	import { toast } from "svelte-sonner";
 
@@ -102,18 +101,6 @@
 		dismiss: () => (using = false),
 	});
 </script>
-
-{#if name === null}
-	<button
-		type="button"
-		data-slot="add-name"
-		onclick={() => (writing = true)}
-		class="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-dashed border-primary ps-3.5 pe-4.5 font-medium text-primary"
-	>
-		<IdentificationCardIcon weight="bold" class="size-5 shrink-0" />
-		{t("added.names.add")}
-	</button>
-{/if}
 
 {#if offered !== null}
 	<div

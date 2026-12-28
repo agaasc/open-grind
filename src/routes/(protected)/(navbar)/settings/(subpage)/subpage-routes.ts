@@ -143,6 +143,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.private.person.title",
 		back: "/settings/history",
 	},
+	[`${base}/details/[profileId]`]: {
+		title: "added.details.title",
+		back: "/settings",
+	},
 	[`${base}/accounts`]: {
 		title: "added.accounts.title",
 		back: "/settings",

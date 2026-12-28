@@ -10,11 +10,13 @@
 		value = $bindable(),
 		icon: Icon,
 		maxLength = 64,
+		placeholder = t("settings.profile.socialPlaceholder"),
 	}: {
 		label: string;
 		value: string | null;
 		icon?: Component<{ class?: string }>;
 		maxLength?: number;
+		placeholder?: string;
 	} = $props();
 </script>
 
@@ -37,7 +39,7 @@
 							newValue.trim() === "" ? null : newValue.trim())
 				}
 				maxlength={maxLength}
-				placeholder={t("settings.profile.socialPlaceholder")}
+				{placeholder}
 				autocapitalize="off"
 				autocomplete="off"
 				spellcheck={false}

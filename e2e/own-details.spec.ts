@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { DEMO_CONVERSATION, installTauriShim, openGrid } from "./support/app";
 import { seedPreferences } from "./support/app-data";
+import { leaveDetails, openDetails, saveDetails } from "./support/details";
 import { installPhotoVaultShim } from "./support/photo-vault";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -21,66 +22,60 @@ test("shows what we know as if it were his profile", async ({ page }) => {
 	await installTauriShim(page, { platform: "ios" });
 	await openGrid(page);
 	await page.goto("/profile/100001");
-	const edit = main(page).locator('[data-slot="edit-details"]');
-	await expect(edit).toHaveText("Add details");
-	await edit.scrollIntoViewIfNeeded();
+	await expect(main(page).getByText("Add details")).toHaveCount(0);
 	await shot(page, "1-profile");
-	await edit.click();
-	const sheet = page.getByRole("dialog");
-	await expect(sheet).toContainText("Details of");
-	await shot(page, "2-list");
+	await main(page).getByRole("button", { name: "Profile menu" }).click();
+	await expect(page.locator('[data-slot="edit-details"]')).toHaveText(
+		"Add details",
+	);
+	await shot(page, "1-menu");
+	await page.keyboard.press("Escape");
+	const form = await openDetails(page);
+	await shot(page, "2-form");
+	const own = form.locator('[data-slot="own-detail"]');
+	await expect(own).toHaveCount(0);
 
-	const row = (name: string) =>
-		sheet.getByRole("button", { name: new RegExp(`^${name}`) });
-	await row("Position").click();
-	await expect(sheet.getByRole("radio")).toHaveCount(6);
-	await shot(page, "3-position");
-	await sheet.getByRole("radio", { name: "Vers Top" }).click();
-	const own = sheet.locator('[data-slot="own-detail"]');
-	await expect(own).toHaveText("Vers Top");
-	await expect(row("Position")).toContainText("On Grindr: Side");
-
-	await row("Weight").click();
-	await sheet.getByRole("textbox").fill("500");
-	const save = sheet.getByRole("button", { name: "Save", exact: true });
-	await expect(save).toBeDisabled();
-	await sheet.getByRole("textbox").fill("82,5");
-	await save.click();
-	await row("Meet at").click();
-	await sheet.getByRole("checkbox").first().click();
-	await save.click();
-	await row("Tags").click();
-	await sheet.getByRole("checkbox", { name: "Music" }).click();
-	await shot(page, "4-tags");
-	await save.click();
-	await row("Last tested").click();
-	await sheet.locator('input[type="date"]').fill("2026-11-05");
-	await save.click();
+	const field = (name: string) => form.getByRole("button", { name });
+	await field("Position").click();
+	await page.getByRole("menuitemradio", { name: "Vers Top" }).click();
+	await expect(own).toHaveCount(1);
+	await expect(own).toContainText("On Grindr: Side");
+	await form.getByRole("textbox", { name: "Weight" }).fill("82.5");
+	await field("Meet at").click();
+	await page.getByRole("menuitemcheckbox").first().click();
+	await page.keyboard.press("Escape");
+	await form.getByLabel("Last tested").fill("2026-11-05");
+	await form.getByRole("textbox", { name: "Display name" }).fill("Theo");
 	await expect(own).toHaveCount(5);
-	await shot(page, "5-added");
-	await row("Name").click();
-	const naming = page.getByRole("dialog");
-	await naming.getByRole("textbox").fill("Theo");
-	await naming.getByRole("button", { name: "Save", exact: true }).click();
-	await expect(
-		page.getByRole("dialog", { name: "Details of Theo" }),
-	).toBeVisible();
-	await expect(sheet).toHaveCount(1);
-	await sheet.getByRole("button", { name: "Done" }).click();
-	await expect(edit).toHaveText("Edit details");
+	await shot(page, "3-changed");
+	await saveDetails(page);
+	await form.getByText("Health", { exact: true }).scrollIntoViewIfNeeded();
+	await shot(page, "4-health");
+	await form.getByText("Facebook").scrollIntoViewIfNeeded();
+	await shot(page, "5-socials");
+	await leaveDetails(page);
 	await expect(main(page)).toContainText("Vers Top");
 	await expect(main(page)).toContainText("November 2026");
-	await expect(main(page)).toContainText("Music");
 	await expect(main(page).getByRole("heading", { level: 1 })).toContainText(
 		"Theo",
 	);
 	await shot(page, "6-after");
 
-	await edit.click();
-	await row("Position").click();
-	await sheet.getByRole("button", { name: "Remove what I added" }).click();
-	await expect(row("Position")).toContainText("Side");
-	await expect(row("Position")).not.toContainText("On Grindr");
+	await openDetails(page);
+	await expect(own).toHaveCount(5);
+	await form
+		.locator('[data-detail="sexualPosition"]')
+		.getByRole("button", { name: "Remove" })
+		.click();
+	await expect(field("Position")).toContainText("Side");
+	await expect(own).toHaveCount(4);
+	// Nothing is lost by leaving too early.
+	await page.goBack();
+	await expect(page.getByRole("alertdialog")).toBeVisible();
+	await page.getByRole("button", { name: /keep|cancel/i }).click();
+	await saveDetails(page);
+	await leaveDetails(page);
+	await expect(main(page)).not.toContainText("Vers Top");
 	expect(uncaught).toEqual([]);
 });
 
@@ -103,13 +98,16 @@ test("adds a detail from his message", async ({ page }) => {
 	}
 	await shot(page, "7-menu");
 	await item.click();
-	const sheet = page.getByRole("dialog");
-	await expect(sheet.locator('[data-slot="detail-quote"]')).toBeVisible();
+	const quote = main(page).locator('[data-slot="detail-quote"]');
+	await expect(quote).toBeVisible();
 	await shot(page, "8-from-chat");
-	await sheet.getByRole("button", { name: /^Position/ }).click();
-	await expect(sheet.locator('[data-slot="detail-quote"]')).toBeVisible();
-	await sheet.getByRole("radio", { name: "Top", exact: true }).click();
-	await expect(sheet.locator('[data-slot="own-detail"]')).toHaveText("Top");
+	const form = main(page).locator('[data-slot="details-form"]');
+	await form.getByRole("button", { name: "Position" }).click();
+	await page.getByRole("menuitemradio", { name: "Top", exact: true }).click();
+	await expect(form.locator('[data-slot="own-detail"]')).toHaveCount(1);
+	await saveDetails(page);
+	await leaveDetails(page);
+	await expect(page).toHaveURL(/chat/);
 });
 
 test("counts the position we know in the filter of the chats", async ({
@@ -172,10 +170,9 @@ test("gives him a profile picture out of the vault", async ({ page }) => {
 	await expect(page.getByText("1 saved to the vault")).toBeVisible();
 
 	await page.locator('a[href="/profile/100002"]:visible').first().click();
-	const edit = main(page).locator('[data-slot="edit-details"]');
-	await edit.click();
+	const form = await openDetails(page);
 	const sheet = page.getByRole("dialog");
-	const row = sheet.locator('[data-slot="picture-row"]');
+	const row = form.locator('[data-slot="picture-row"]');
 	await expect(row).toContainText("From Grindr");
 	await shot(page, "p1-row");
 	await row.click();
@@ -207,7 +204,7 @@ test("gives him a profile picture out of the vault", async ({ page }) => {
 	await shot(page, "p3-move");
 	await sheet.getByRole("button", { name: "Use this picture" }).click();
 	await expect(row).toContainText("Your choice");
-	await sheet.getByRole("button", { name: "Done" }).click();
+	await leaveDetails(page);
 
 	const label = main(page).locator('[data-slot="own-picture"]');
 	await label.scrollIntoViewIfNeeded();
@@ -223,7 +220,7 @@ test("gives him a profile picture out of the vault", async ({ page }) => {
 	await shot(page, "p5-chats");
 	await page.goBack();
 
-	await edit.click();
+	await openDetails(page);
 	await row.click();
 	await expect(sheet.last()).toContainText("On Grindr");
 	await shot(page, "p6-change");
@@ -244,7 +241,7 @@ test("gives him a profile picture out of the vault", async ({ page }) => {
 	await row.click();
 	await sheet.getByRole("button", { name: /^Remove, show/ }).click();
 	await expect(row).toContainText("From Grindr");
-	await sheet.getByRole("button", { name: "Done" }).click();
+	await leaveDetails(page);
 	await expect(label).toHaveCount(0);
 	expect(uncaught).toEqual([]);
 });
