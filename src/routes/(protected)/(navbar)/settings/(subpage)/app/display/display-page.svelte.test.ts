@@ -31,10 +31,11 @@ vi.mock("#lib/api/current-session.ts", () => ({
 	signedInProfileId: () => Promise.resolve(858049792),
 }));
 
+import { hydratePreferences } from "#lib/app-data/preferences.svelte.ts";
 import {
-	hydratePreferences,
-	preferencesSnapshot,
-} from "#lib/app-data/preferences.svelte.ts";
+	matureContentShown,
+	setMatureContentShown,
+} from "#lib/platform/mature-content-opt-in.svelte.ts";
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 import DisplayPage from "./+page.svelte";
 
@@ -108,22 +109,53 @@ describe("the Display settings", () => {
 });
 
 describe("the mature content switch of the Display settings", () => {
-	afterEach(() => vi.unstubAllEnvs());
+	afterEach(() => {
+		vi.unstubAllEnvs();
+		setMatureContentShown(false);
+	});
 
-	it("comes first on the Google Play build for the gated account and goes away for good once flipped", async () => {
+	async function renderOnPlay() {
 		vi.stubEnv("OPEN_GRIND_STORE", "play");
 		await hydratePreferences();
 		render(DisplayPage);
-		const matureContentSwitch = matureContent();
+		return matureContent()!;
+	}
+
+	const confirm = () =>
+		screen.findByRole("button", { name: "I’m 18 or older" });
+
+	it("comes first on the Google Play build for the gated account", async () => {
+		const matureContentSwitch = await renderOnPlay();
+
 		expect(
-			matureContentSwitch?.closest("#show-mature-content"),
+			matureContentSwitch.closest("#show-mature-content"),
 		).not.toBeNull();
 		expect(inDocumentOrder([matureContentSwitch, units()])).toBe(true);
+	});
 
-		await fireEvent.click(matureContentSwitch!);
+	it("turns on only after the age question, stays visible and turns off at once", async () => {
+		const matureContentSwitch = await renderOnPlay();
 
-		await waitFor(() => expect(matureContent()).toBeNull());
-		expect(preferencesSnapshot().showMatureContent).toBe(true);
+		await fireEvent.click(matureContentSwitch);
+		const yes = await confirm();
+		expect(matureContentShown()).toBe(false);
+
+		await fireEvent.click(yes);
+		await waitFor(() => expect(matureContentShown()).toBe(true));
+		expect(matureContent()?.getAttribute("aria-checked")).toBe("true");
+
+		await fireEvent.click(matureContent()!);
+		expect(matureContentShown()).toBe(false);
+	});
+
+	it("stays off when the age question is cancelled", async () => {
+		await fireEvent.click(await renderOnPlay());
+		await confirm();
+
+		await fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+		expect(matureContentShown()).toBe(false);
+		expect(matureContent()?.getAttribute("aria-checked")).toBe("false");
 	});
 
 	it("never shows on any other build", () => {
