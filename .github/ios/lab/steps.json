@@ -1,0 +1,49 @@
+[
+ {
+  "app": "APPID"
+ },
+ {
+  "launch": true
+ },
+ {
+  "wait": 3
+ },
+ {
+  "tap": "CopyOut"
+ },
+ {
+  "wait": 12,
+  "screenshot": "SHOTS-1.png"
+ },
+ {
+  "tapAt": [
+   0.865,
+   0.125
+  ]
+ },
+ {
+  "wait": 8,
+  "screenshot": "SHOTS-2.png"
+ },
+ {
+  "wait": 2
+ },
+ {
+  "tap": "Again"
+ },
+ {
+  "wait": 4
+ },
+ {
+  "launch": true
+ },
+ {
+  "wait": 3
+ },
+ {
+  "tap": "Again"
+ },
+ {
+  "wait": 4
+ }
+]
