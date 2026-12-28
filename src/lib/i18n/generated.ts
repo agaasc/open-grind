@@ -325,6 +325,7 @@ export interface Messages {
 	"added.extras.about.fastMode": undefined;
 	"added.extras.about.favorites": undefined;
 	"added.extras.about.gone": undefined;
+	"added.extras.about.localNotices": undefined;
 	"added.extras.about.moods": undefined;
 	"added.extras.about.oldChats": undefined;
 	"added.extras.about.phones": undefined;
@@ -360,6 +361,7 @@ export interface Messages {
 	"added.extras.names.fastMode": undefined;
 	"added.extras.names.favorites": undefined;
 	"added.extras.names.gone": undefined;
+	"added.extras.names.localNotices": undefined;
 	"added.extras.names.moods": undefined;
 	"added.extras.names.oldChats": undefined;
 	"added.extras.names.phones": undefined;
@@ -454,9 +456,11 @@ export interface Messages {
 	"added.keepAlive.always.title": undefined;
 	"added.keepAlive.backup": undefined;
 	"added.keepAlive.exportChats": undefined;
+	"added.keepAlive.forNotices": undefined;
 	"added.keepAlive.howLong": undefined;
 	"added.keepAlive.importChats": undefined;
 	"added.keepAlive.noLocation": undefined;
+	"added.keepAlive.noNotices": undefined;
 	"added.keepAlive.note": undefined;
 	"added.keepAlive.nothing": undefined;
 	"added.keepAlive.offNote": undefined;

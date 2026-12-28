@@ -25,6 +25,7 @@ import {
 	watchPush,
 } from "./index";
 import { deliversThroughHelperOnIos } from "./ios-delivery.svelte";
+import { localNoticesOn } from "./local-notices";
 import { reconcileNotifications } from "./notifications.svelte";
 import { whileOpeningPushDeeplink } from "./opening-deeplink";
 import { recheckReadsWhileAway, resyncWhileShown } from "./read-sync";
@@ -35,6 +36,8 @@ import {
 
 export async function startPushWatch(): Promise<void> {
 	if (deliversThroughHelperOnIos()) {
+		// Those that the app makes itself are taken back here as well.
+		if (localNoticesOn()) await watchChatWithdrawals();
 		await watchSignals();
 		return;
 	}

@@ -16,6 +16,7 @@
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { runningWork } from "#lib/keep-alive/keep-alive.svelte.ts";
+	import { localNoticesOn } from "#lib/push/local-notices.ts";
 	import { mayUseLocation } from "#lib/keep-alive/permission.ts";
 
 	let busy = $state(false);
@@ -52,7 +53,11 @@
 		() => mode !== "off", (on) => void choose(on ? "work" : "off")
 	}
 />
-{#if mode === "off"}
+{#if localNoticesOn()}
+	<p class="px-1 text-sm text-primary">
+		{t("added.keepAlive.forNotices")}
+	</p>
+{:else if mode === "off"}
 	<p class="px-1 text-sm text-muted-foreground">
 		{t("added.keepAlive.offNote")}
 	</p>
