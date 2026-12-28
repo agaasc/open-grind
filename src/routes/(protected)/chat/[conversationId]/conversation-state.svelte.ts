@@ -1,5 +1,6 @@
 /* eslint max-lines: ["error", { "max": 606, "skipBlankLines": true, "skipComments": true }] -- Keep the fetch snapshot beside its reconciliation. */
 
+import { onWindowReturn } from "#lib/platform/window-focus.ts";
 import { extra } from "#lib/extras/extras.svelte.ts";
 import { createContext } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
@@ -649,6 +650,14 @@ export class ConversationState {
 				timestamp <= this.lastReadTimestamp)
 		)
 			return;
+		// It came while the app was not in front, so nobody has read it yet.
+		if (document.hidden) {
+			const stop = onWindowReturn(() => {
+				stop();
+				if (!this.#destroyed) this.reportRead({ messageId, timestamp });
+			});
+			return;
+		}
 		this.#readReceipts.push({ messageId, timestamp });
 	}
 
