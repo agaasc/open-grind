@@ -56,6 +56,7 @@ const MOODS: &str = "moods";
 const CITIES: &str = "cities";
 const PHONES: &str = "phones";
 const PHRASES: &str = "phrases";
+const FILTERS: &str = "filters";
 const SOCIALS: &str = "socials";
 const DETAILS: &str = "details";
 const PLACES: &str = "places";
@@ -1140,6 +1141,17 @@ pub async fn phrases_load(app: AppHandle) -> Outcome<Option<String>> {
 #[tauri::command]
 pub async fn phrases_save(app: AppHandle, content: String) -> Outcome<()> {
 	save_sealed(&app, PHRASES, content).await
+}
+
+/// What he left out of the lists, with names of cities.
+#[tauri::command]
+pub async fn filters_load(app: AppHandle) -> Outcome<Option<String>> {
+	load_sealed(&app, FILTERS).await
+}
+
+#[tauri::command]
+pub async fn filters_save(app: AppHandle, content: String) -> Outcome<()> {
+	save_sealed(&app, FILTERS, content).await
 }
 
 /// The places he set his location to, by name.

@@ -47,6 +47,7 @@ vi.mock("#lib/ws.svelte.ts", async (importOriginal) => ({
 
 import { mergeProfileEditIntoCaches } from "#lib/api/users/profiles.ts";
 import { defaultConversationFilters } from "#lib/model/messaging/conversation-filters.ts";
+import { keepListFilters } from "#lib/app-data/list-filters.svelte.ts";
 import { runningOn } from "#lib/test/platform.ts";
 import { ConversationsState } from "./conversations-state.svelte";
 import {
@@ -141,6 +142,8 @@ function serveFilterAwareInbox() {
 }
 
 beforeEach(() => {
+	// They stay for the next one that is opened.
+	keepListFilters({ inbox: null });
 	vi.clearAllMocks();
 	localStorage.clear();
 	reconcileHandlers.length = 0;

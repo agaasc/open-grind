@@ -6,6 +6,7 @@ import {
 	filtersHistory,
 	passesHistoryFilter,
 } from "#lib/private-history/history-filter.ts";
+import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import {
 	repliesByProfile,
@@ -24,7 +25,7 @@ export const CHECK_AT_ONCE = 300;
  * to what it sent, and to whoever swipes from one profile to the next as well.
  */
 class ShownGrid {
-	readonly #historyFilter = $derived(privateHistory.gridFilter);
+	readonly #historyFilter = $derived(historyFilters.grid);
 	readonly #byHistory = $derived(
 		privateHistory.open && filtersHistory(this.#historyFilter),
 	);

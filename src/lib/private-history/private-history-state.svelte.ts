@@ -15,11 +15,7 @@ import {
 	type Tastes,
 } from "./model";
 import type { PickedMedia } from "#lib/platform/media-picker.ts";
-import {
-	type HistoryFacts,
-	type HistoryFilter,
-	NO_HISTORY_FILTER,
-} from "./history-filter";
+import type { HistoryFacts } from "./history-filter";
 import {
 	type KeyProtection,
 	PrivateHistoryError,
@@ -67,8 +63,6 @@ export class PrivateHistoryState {
 	settings = $state.raw<PrivateSettings>(defaultSettings());
 	/** Shown instead of the app until Face ID says who came back. */
 	covered = $state(false);
-	gridFilter = $state.raw<HistoryFilter>(NO_HISTORY_FILTER);
-	inboxFilter = $state.raw<HistoryFilter>(NO_HISTORY_FILTER);
 
 	/** Counts what was written, for whoever copies it elsewhere. */
 	changes = $state(0);
@@ -299,8 +293,6 @@ export class PrivateHistoryState {
 		this.#people.clear();
 		this.#meetings.clear();
 		this.settings = defaultSettings();
-		this.gridFilter = NO_HISTORY_FILTER;
-		this.inboxFilter = NO_HISTORY_FILTER;
 		// Whatever is still being saved needs the key.
 		void this.#queue(() =>
 			this.open ? Promise.resolve() : this.#store.lock(),

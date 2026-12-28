@@ -10,6 +10,7 @@
 	import { cityFilter } from "#lib/cities/cities.svelte.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
+	import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
 	import { revealedGridScrollTop, revealInGhostGrid } from "./grid-reveal";
@@ -24,7 +25,7 @@
 		textsFilter.grid !== null ||
 		cityFilter.grid !== null ||
 		gridLimit() !== null ||
-		(privateHistory.open && filtersHistory(privateHistory.gridFilter))
+		(privateHistory.open && filtersHistory(historyFilters.grid))
 			? -1
 			: gridState.indexInProfiles(profileId);
 

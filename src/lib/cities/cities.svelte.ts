@@ -1,3 +1,7 @@
+import {
+	keepListFilters,
+	listFilters,
+} from "#lib/app-data/list-filters.svelte.ts";
 import { extra } from "#lib/extras/extras.svelte.ts";
 import {
 	preferencesSnapshot,
@@ -6,23 +10,19 @@ import {
 import type { NamedProfile } from "./everyone";
 import type { Cities, City, CityChoice } from "./model";
 
-/** Until the app is opened again, like the other filters. */
-const chosen = $state<{ grid: CityChoice; inbox: CityChoice }>({
-	grid: null,
-	inbox: null,
-});
+/** Stays set until it is taken away, like the other filters. */
 export const cityFilter = {
 	get grid(): CityChoice {
-		return extra("city") ? chosen.grid : null;
+		return extra("city") ? listFilters().gridCity : null;
 	},
 	set grid(choice) {
-		chosen.grid = choice;
+		keepListFilters({ gridCity: choice });
 	},
 	get inbox(): CityChoice {
-		return extra("city") ? chosen.inbox : null;
+		return extra("city") ? listFilters().inboxCity : null;
 	},
 	set inbox(choice) {
-		chosen.inbox = choice;
+		keepListFilters({ inboxCity: choice });
 	},
 };
 

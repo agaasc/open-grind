@@ -27,6 +27,7 @@
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
+	import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { sentFilterKeysWithoutQuickFilter } from "./quick-filters";
 
@@ -123,7 +124,7 @@
 {/if}
 {#if privateHistory.open}
 	<QuickFilterButton
-		active={filtersHistory(privateHistory.gridFilter)}
+		active={filtersHistory(historyFilters.grid)}
 		drawerOpen={historyOpen}
 		onclick={() => (historyOpen = true)}
 		{@attach chips.chip("history")}
@@ -132,8 +133,8 @@
 	</QuickFilterButton>
 	<HistoryQuickFilter
 		bind:open={historyOpen}
-		filter={privateHistory.gridFilter}
-		onapply={(filter) => (privateHistory.gridFilter = filter)}
+		filter={historyFilters.grid}
+		onapply={(filter) => (historyFilters.grid = filter)}
 	/>
 {/if}
 <QuickFilterButton
