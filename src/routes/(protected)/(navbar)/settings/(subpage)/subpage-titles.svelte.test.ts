@@ -38,7 +38,7 @@ const TITLES: Record<string, string> = {
 	"/app/discreet-icon": "Discreet App Icon",
 	"/app/chat-cache": "Chat Cache",
 	"/app/phone-numbers": "Phone Numbers",
-	"/app/names": "Names from Favorites",
+	"/app/names": "Find Names",
 	"/app/saved-profiles": "Saved Profiles",
 	"/app/saved-profiles/settings": "Saved Profiles Settings",
 	"/app/color": "Color",

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { nameInChat, namesInNote, otherWords } from "./find-name";
+import {
+	nameInChat,
+	nameInProfile,
+	namesInNote,
+	otherWords,
+} from "./find-name";
 
 const best = (note: string) => namesInNote(note)[0] ?? null;
 
@@ -75,5 +80,29 @@ describe("a name in a chat", () => {
 		[["my name is on the door"]],
 	])("finds none in %j", (lines) => {
 		expect(chat(...lines)).toBeNull();
+	});
+});
+
+describe("a name on a profile", () => {
+	it.each([
+		["Nikos 28", null, "Nikos"],
+		["nikos_34 ⬇️", null, "Nikos"],
+		["ErikSthlm", null, "Erik"],
+		["Γιώργος Κυψέλη", null, "Γιώργος"],
+		["Marco", null, "Marco"],
+		["Discreet top", "Hi, my name is Qasim, new here", "Qasim"],
+		["", "I'm Theo. Ask me anything", "Theo"],
+	])("finds it in “%s” and “%s”", (displayName, about, name) => {
+		expect(nameInProfile({ displayName, about })).toBe(name);
+	});
+
+	it.each([
+		["Discreet top", "I'm new here"],
+		["Masc 30", null],
+		["From Paris", "looking for someone like Alex"],
+		["Alex & Sam", null],
+		[null, null],
+	])("finds none in “%s” and “%s”", (displayName, about) => {
+		expect(nameInProfile({ displayName, about })).toBeNull();
 	});
 });

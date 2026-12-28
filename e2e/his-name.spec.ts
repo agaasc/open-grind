@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { installTauriShim, openGrid } from "./support/app";
 import { seedPreferences } from "./support/app-data";
+import { installChatCacheShim } from "./support/chat-cache";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -128,10 +129,20 @@ test("finds the names in all favorite notes", async ({ page }) => {
 		link.click();
 		link.remove();
 	});
-	await expect(main(page).getByRole("status")).toContainText("2 names found");
+	const found = main(page).getByRole("status");
+	const only = main(page).getByRole("group", { name: "Where to look" });
+	await expect(found).toContainText("names found");
+	await shot(page, "8-everywhere");
+	await only.getByRole("button", { name: "Profiles" }).click();
+	await expect(found).toContainText("2 names found");
 	const boxes = main(page).getByRole("checkbox");
 	await expect(boxes.first()).toHaveAttribute("aria-checked", "true");
 	await expect(boxes.last()).toHaveAttribute("aria-checked", "false");
+	await main(page).getByRole("button", { name: "Tick all" }).click();
+	await expect(boxes.last()).toHaveAttribute("aria-checked", "true");
+	await main(page).getByRole("button", { name: "Untick all" }).click();
+	await expect(boxes.first()).toHaveAttribute("aria-checked", "false");
+	await boxes.first().click();
 	await shot(page, "8-favorites");
 	await main(page).getByRole("button", { name: "Change Alex" }).click();
 	const sheet = page.getByRole("dialog");
@@ -139,5 +150,27 @@ test("finds the names in all favorite notes", async ({ page }) => {
 	await sheet.getByRole("button", { name: "Save", exact: true }).click();
 	await expect(boxes.last()).toHaveAttribute("aria-checked", "true");
 	await main(page).getByRole("button", { name: "Save 2 names" }).click();
-	await expect(main(page).getByRole("status")).toContainText("0 names found");
+	await expect(found).toContainText("0 names found");
+});
+
+test("takes the name he has on his profile", async ({ page }) => {
+	await installTauriShim(page, { platform: "ios" });
+	await installChatCacheShim(page);
+	await openGrid(page);
+	// Until the chats are kept, with who is in them.
+	await page.waitForTimeout(15_000);
+	await page.evaluate(() => {
+		const link = document.createElement("a");
+		link.href = "/settings/app/names";
+		document.body.append(link);
+		link.click();
+		link.remove();
+	});
+	await expect(main(page).getByRole("status")).toContainText(
+		/[1-9]\d* names? found/,
+	);
+	await expect(
+		main(page).getByText("From his profile").first(),
+	).toBeVisible();
+	await shot(page, "9-profiles");
 });

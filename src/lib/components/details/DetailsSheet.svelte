@@ -406,6 +406,7 @@
 	onGrindr={profile.displayName}
 	current={given.displayName ?? null}
 	note={note ?? ""}
+	about={profile.aboutMe}
 	{written}
 	onsave={async (wanted) => {
 		const field = detailGroups[0]?.fields[0];
