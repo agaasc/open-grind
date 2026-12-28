@@ -50,6 +50,11 @@ const photoLabels = (container: HTMLElement) =>
 		item.getAttribute("aria-label"),
 	);
 
+const pageDots = (container: HTMLElement) =>
+	container.querySelectorAll(
+		'[data-slot="page-indicator"] > :not([data-slot])',
+	).length;
+
 function galleryOf({
 	container,
 	photoHeight,
@@ -120,16 +125,53 @@ describe("ImageCarousel", () => {
 		).toBe(DISTANT_PROFILES_GUIDE);
 	});
 
-	it("shows the photos a locked profile still has", () => {
+	it("explains the missing photos in a tile after the one a locked profile still has", () => {
 		const { container } = render(ImageCarousel, {
-			props: { medias: MEDIAS, locked: true },
+			props: { medias: MEDIAS.slice(0, 1), locked: true },
 		});
 
-		expect(photoLabels(container)).toEqual([
-			"Profile photo 1 of 2",
-			"Profile photo 2 of 2",
-		]);
+		const [photo, explanation, ...rest] =
+			container.querySelector(".carousel")!.children;
+		expect(photo?.getAttribute("aria-label")).toBe("Profile photo 1 of 1");
+		expect(
+			within(explanation as HTMLElement).getByRole("link", {
+				name: "Learn more",
+			}),
+		).toBeTruthy();
+		expect(rest).toEqual([]);
+		expect(pageDots(container)).toBe(2);
+	});
+
+	it("drops the explanation once the photos arrive", async () => {
+		const { container, rerender } = render(ImageCarousel, {
+			props: { medias: MEDIAS.slice(0, 1), locked: true },
+		});
+		const photo = container.querySelector("img");
+
+		await rerender({ medias: MEDIAS, locked: false });
+
 		expect(screen.queryByRole("link", { name: "Learn more" })).toBeNull();
+		expect(container.querySelector("img")).toBe(photo);
+		expect(pageDots(container)).toBe(2);
+	});
+
+	it("reaches the explanation's link with the down arrow", async () => {
+		render(ImageCarousel, {
+			props: { medias: MEDIAS.slice(0, 1), locked: true },
+		});
+		await tick();
+		const photo = screen.getByRole("link", {
+			name: "Profile photo 1 of 1",
+		});
+		photo.focus();
+
+		await fireEvent.keyDown(photo, { key: "ArrowDown" });
+
+		await vi.waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("link", { name: "Learn more" }),
+			),
+		);
 	});
 
 	it("waits for the viewer to open before sending a normalized reply", async () => {
@@ -495,5 +537,22 @@ describe("ImageCarousel with mature content covered", () => {
 		await fireEvent.keyDown(first!, { key: "ArrowDown" });
 
 		await vi.waitFor(() => expect(document.activeElement).toBe(second));
+	});
+
+	it("walks from the last Show link to a locked profile's guide link", async () => {
+		render(ImageCarousel, {
+			props: { medias: THREE_PHOTOS.slice(0, 1), locked: true },
+		});
+		await tick();
+		const [show] = showLinks();
+		show!.focus();
+
+		await fireEvent.keyDown(show!, { key: "ArrowDown" });
+
+		await vi.waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("link", { name: "Learn more" }),
+			),
+		);
 	});
 });
