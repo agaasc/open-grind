@@ -269,16 +269,21 @@ describe("ScreenStackState capturing the screen behind", () => {
 		expect(harness.stack.staged).toBeNull();
 	});
 
-	it("skips a screen over the element budget, with a note and no swipe", () => {
+	it.each([
+		{ rows: "in view", top: 0, offered: false },
+		{ rows: "far out of view", top: innerHeight * 3, offered: true },
+	])("budgets a list by the rows seen: $rows", ({ top, offered }) => {
 		const info = vi.spyOn(console, "info").mockImplementation(() => {});
-		const harness = makeScreenStack({ at: "/" });
-		harness.root.innerHTML = "<i></i>".repeat(SCREEN_ELEMENT_BUDGET + 1);
+		const measured = vi.spyOn(Element.prototype, "getBoundingClientRect");
+		measured.mockReturnValue(rect({ top }));
+		const harness = makeScreenStack({ at: "/chat" });
+		const row = "<i></i>".repeat(SCREEN_ELEMENT_BUDGET + 1);
+		harness.root.innerHTML = `<p data-slot="message">${row}</p>`;
 
 		go({ harness, to: "/profile/7", toRoute: PROFILE });
 
-		expect(harness.stack.staged).toBeNull();
-		expect(harness.stack.offersSwipeBack).toBe(false);
-		expect(info).toHaveBeenCalledOnce();
+		expect(harness.stack.offersSwipeBack).toBe(offered);
+		expect(info).toHaveBeenCalledTimes(offered ? 0 : 1);
 	});
 
 	it("measures each capture", () => {

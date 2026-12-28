@@ -23,7 +23,6 @@ const SHARED = [
 	"places",
 	"revealMessageRead",
 	"revealProfileViews",
-	"showMatureContent",
 	"stayOnline",
 	"units",
 ] as const satisfies (keyof Preferences)[];
