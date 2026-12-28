@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { installTauriShim, openGrid } from "./support/app";
 import { seedPreferences } from "./support/app-data";
+import { leaveDetails, openDetails, saveDetails } from "./support/details";
 import { installChatCacheShim } from "./support/chat-cache";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -39,18 +40,20 @@ test("gives someone the name from the favorite note", async ({ page }) => {
 	await offer.scrollIntoViewIfNeeded();
 	await shot(page, "1-offer");
 
-	await main(page).locator('[data-slot="add-name"]').click();
+	await expect(main(page).getByText("Add name")).toHaveCount(0);
+	const form = await openDetails(page);
+	const name = form.getByRole("textbox", { name: "Display name" });
+	await form.getByRole("button", { name: "Marco" }).click();
+	await expect(name).toHaveValue("Marco");
+	await form.getByRole("button", { name: "Theo" }).click();
+	await expect(name).toHaveValue("Theo");
+	await shot(page, "2-details");
+	await saveDetails(page);
+	await leaveDetails(page);
 	const sheet = page.getByRole("dialog");
-	await expect(sheet.getByRole("textbox")).toHaveValue("Theo");
-	await sheet.getByRole("button", { name: "Marco" }).click();
-	await expect(sheet.getByRole("textbox")).toHaveValue("Marco");
-	await sheet.getByRole("button", { name: "Theo" }).click();
-	await shot(page, "2-sheet");
-	await sheet.getByRole("button", { name: "Save", exact: true }).click();
 	const heading = main(page).getByRole("heading", { level: 1 });
 	await expect(heading).toContainText("Theo");
 	await expect(offer).toHaveCount(0);
-	await expect(main(page).locator('[data-slot="add-name"]')).toHaveCount(0);
 	await expect(
 		main(page).locator('[data-slot="name-on-grindr"]'),
 	).toBeVisible();
