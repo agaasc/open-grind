@@ -151,6 +151,34 @@
 		"tree": "SHOTS/06-back-in-browse.txt"
 	},
 	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 3
+	},
+	{
+		"screenshot": "SHOTS/07-back-second.png"
+	},
+	{
+		"tree": "SHOTS/07-back-second.txt"
+	},
+	{
+		"tapIfPresent": "Back"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"screenshot": "SHOTS/08-back-button.png"
+	},
+	{
+		"tree": "SHOTS/08-back-button.txt"
+	},
+	{
 		"launch": true
 	},
 	{
@@ -300,5 +328,33 @@
 	},
 	{
 		"tree": "SHOTS/z06-back-in-browse.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 3
+	},
+	{
+		"screenshot": "SHOTS/z07-back-second.png"
+	},
+	{
+		"tree": "SHOTS/z07-back-second.txt"
+	},
+	{
+		"tapIfPresent": "Back"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"screenshot": "SHOTS/z08-back-button.png"
+	},
+	{
+		"tree": "SHOTS/z08-back-button.txt"
 	}
 ]
