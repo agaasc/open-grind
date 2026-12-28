@@ -11,6 +11,7 @@
 	import UsersThreeIcon from "phosphor-svelte/lib/UsersThreeIcon";
 
 	import { childSafetyReportShown } from "#lib/components/report/child-safety.ts";
+	import ChangeCard from "#lib/components/chat-details/ChangeCard.svelte";
 	import ProfileName from "#lib/components/details/ProfileName.svelte";
 	import ProfileCity from "#lib/components/cities/ProfileCity.svelte";
 	import ProfileAccounts from "#lib/components/socials/ProfileAccounts.svelte";
@@ -304,6 +305,12 @@
 				</ProfileField>
 			{/if}
 		</ProfileSection>
+		{#if !ourProfile && extra("chatDetails")}
+			<ChangeCard
+				profile={official}
+				ourProfileId={profileState.ourProfileId}
+			/>
+		{/if}
 		<ProfileSection title={t("common.profileSections.health")}>
 			<LookupField
 				icon={HivStatusIcon}

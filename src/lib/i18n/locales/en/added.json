@@ -1484,6 +1484,72 @@
 			"nobody": "No longer on Grindr for you, saved on {{date}}"
 		}
 	},
+	"chatDetails": {
+		"title": "Details from Chats",
+		"row": "Fill their profiles with what they told you",
+		"card": {
+			"label": "Found in this chat",
+			"title": "Add to his profile?",
+			"addAll": "Add all",
+			"choose": "Choose",
+			"notNow": "Not now"
+		},
+		"sheet": {
+			"title": "What {{name}} told you",
+			"titleNoName": "What he told you",
+			"note": "Read on this device and saved only here. Neither Grindr nor he can see it.",
+			"tag": "Tag",
+			"asked": "You asked: “{{question}}”",
+			"said": "He wrote: “{{said}}”",
+			"health": "Health is never ticked for you",
+			"add_one": "Add {{count}}",
+			"add_other": "Add {{count}}",
+			"never": "None of these, don’t ask again"
+		},
+		"change": {
+			"label": "Something new in the chat",
+			"title": "Change {{before}} to {{after}}?",
+			"note": "He wrote later: “{{said}}”",
+			"change": "Change",
+			"keep": "Keep"
+		},
+		"no": {
+			"label": "He said no",
+			"title": "Mark as “He’s not interested”?",
+			"mark": "Mark",
+			"no": "No"
+		},
+		"page": {
+			"suggest": "Suggest from new messages",
+			"suggestNote": "Shows at the top of the chat",
+			"reading": "Reading old chats",
+			"count": "{{done}} of {{total}} chats, all accounts. You can go on using the app.",
+			"stop": "Stop",
+			"stopped": "Stopped at {{done}} of {{total}} chats",
+			"finished": "{{total}} chats read, all accounts",
+			"again": "Read again",
+			"goOn": "Go on",
+			"people_one": "{{count}} person",
+			"people_other": "{{count}} people",
+			"addAll": "Add all",
+			"addFor": "Add for {{name}}",
+			"show": "What {{name}} wrote",
+			"note": "Tap a person to see what he wrote. Health is left out of “Add all”.",
+			"none": "Nothing new was found."
+		},
+		"his": {
+			"place": "His place",
+			"yourPlace": "Your place",
+			"prep": "On PrEP",
+			"doxyPep": "On doxyPEP"
+		},
+		"noName": "No name",
+		"readFailed": "Couldn’t read the chats",
+		"saved": "Added to his profile",
+		"savedCount_one": "Added for {{count}} person",
+		"savedCount_other": "Added for {{count}} people",
+		"saveFailed": "Couldn’t add the details"
+	},
 	"names": {
 		"title": "Find Names",
 		"row": "In your favorite notes and on their profiles",
@@ -1606,6 +1672,7 @@
 			"enter": "Enter sends",
 			"savedProfiles": "Saved profiles",
 			"details": "Names and details",
+			"chatDetails": "Details from chats",
 			"city": "City",
 			"phones": "Phone numbers",
 			"socials": "Social accounts",
@@ -1639,6 +1706,7 @@
 			"enter": "With a keyboard",
 			"savedProfiles": "Profiles kept after they are gone",
 			"details": "What you add to a profile, with picture",
+			"chatDetails": "Suggests what people told you, read on this device",
 			"city": "On profiles, and as a filter",
 			"phones": "Found in chats, or from Contacts",
 			"socials": "Links on a profile",

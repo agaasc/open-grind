@@ -14,7 +14,14 @@ export const extraGroups = [
 	},
 	{
 		id: "people",
-		extras: ["savedProfiles", "details", "city", "phones", "socials"],
+		extras: [
+			"savedProfiles",
+			"details",
+			"chatDetails",
+			"city",
+			"phones",
+			"socials",
+		],
 	},
 	{
 		id: "albums",
@@ -51,6 +58,7 @@ export const allExtras: readonly ExtraId[] = extraGroups.flatMap(
 
 const NEEDS: Partial<Record<ExtraId, ExtraId>> = {
 	saveFromChats: "vault",
+	chatDetails: "details",
 	sync: "backup",
 	localNotices: "background",
 };
