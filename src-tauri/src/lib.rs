@@ -22,6 +22,7 @@ mod context_menu;
 mod desktop_entry;
 mod disguise;
 mod error;
+mod feedback;
 mod haptics;
 mod hex;
 mod keep_alive;
@@ -296,6 +297,7 @@ pub fn run() {
         .manage(api::auth::hidden_account::HiddenAccountRequests::default())
         .register_asynchronous_uri_scheme_protocol(media::SCHEME, media::handle)
         .invoke_handler(voice::commands::expecting_starts(tauri::generate_handler![
+            feedback::send_feedback,
             api::auth::sign_in_with_email,
             api::auth::sign_in_with_google,
             api::auth::sign_in_with_google_token,

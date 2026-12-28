@@ -3,10 +3,12 @@
 	import Link from "#lib/components/ui/link/Link.svelte";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { playReviewerSignedIn } from "#lib/platform/play-review.ts";
 	import {
 		CHILD_SAFETY_CONTACT,
 		CHILD_SAFETY_STANDARDS,
 	} from "./child-safety";
+	import ChildSafetyFeedbackForm from "./ChildSafetyFeedbackForm.svelte";
 
 	let { open = $bindable() }: { open: boolean } = $props();
 </script>
@@ -39,6 +41,9 @@
 					>{CHILD_SAFETY_CONTACT}</span
 				>
 			</p>
+			{#if playReviewerSignedIn()}
+				<ChildSafetyFeedbackForm />
+			{/if}
 			<Link
 				href={CHILD_SAFETY_STANDARDS}
 				class="text-primary underline underline-offset-4"

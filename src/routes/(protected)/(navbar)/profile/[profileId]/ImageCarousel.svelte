@@ -53,19 +53,24 @@
 	const PHOTOS_LOADED_AHEAD = 2;
 	const SUBPIXEL_SNAP_PX = 1;
 	const COVER_SHOW_LINK = '[data-slot="mature-content-cover"] a[href]';
+	const LOCKED_TILE = "locked";
 
 	const covered = $derived(!own && matureContentCovered());
 
-	function coverShowLinks(item: HTMLElement) {
-		return [...item.querySelectorAll<HTMLElement>(COVER_SHOW_LINK)];
+	const tileCount = $derived(medias.length + (locked ? 1 : 0));
+
+	function linksUnderCover(item: HTMLElement) {
+		return item.matches("a[href]")
+			? [item]
+			: [...item.querySelectorAll<HTMLElement>(COVER_SHOW_LINK)];
 	}
 
-	const photos = new RovingFocusState({
-		keys: () => [...medias.keys()],
+	const tiles = new RovingFocusState({
+		keys: () => [...medias.keys(), ...(locked ? [LOCKED_TILE] : [])],
 		orientation: "vertical",
 		followScroll: "first-visible",
 		get cells() {
-			return covered ? coverShowLinks : undefined;
+			return covered ? linksUnderCover : undefined;
 		},
 	});
 
@@ -194,12 +199,12 @@
 	class="relative aspect-3/4 h-auto max-h-photo w-full"
 	{@attach devicePixelHeight}
 >
-	{#if medias.length}
+	{#if tileCount > 0}
 		<div
 			data-slot="image-carousel-scroller"
 			class="carousel relative flex size-full max-h-(--device-pixel-height) snap-y snap-mandatory flex-col overflow-auto *:snap-center"
 			bind:this={gallery}
-			{@attach photos.container}
+			{@attach tiles.container}
 			onscroll={() => {
 				if (!gallery) return;
 				const photoHeight = gallery.getBoundingClientRect().height;
@@ -214,7 +219,7 @@
 				{@const src =
 					copy ?? profileMediaUrl({ mediaHash, size: "full" })}
 				<ImageCarouselItem
-					{@attach photos.item(index)}
+					{@attach tiles.item(index)}
 					{src}
 					{mediaHash}
 					eager={index <= reach}
@@ -226,6 +231,26 @@
 					})}
 				/>
 			{/each}
+			{#if locked}
+				<div
+					data-slot="image-carousel-locked"
+					class="flex h-full max-h-[inherit] w-full shrink-0 snap-always flex-col items-center justify-center gap-3 bg-neutral-700 p-8 text-center font-medium text-balance text-neutral-100"
+				>
+					<LockIcon
+						weight="fill"
+						class="aspect-square h-auto w-1/6"
+						aria-hidden="true"
+					/>
+					<p>{t("profile.imageCarousel.locked")}</p>
+					<Link
+						{@attach tiles.item(LOCKED_TILE)}
+						href={DISTANT_PROFILES_GUIDE}
+						class={buttonVariants({ variant: "secondary" })}
+					>
+						{t("common.actions.learnMore")}
+					</Link>
+				</div>
+			{/if}
 		</div>
 		{#if medias[0]?.mediaHash === OWN_PICTURE && scrollPosition < 0.5}
 			<span
@@ -236,29 +261,13 @@
 				{t("added.details.picture.yours")}
 			</span>
 		{/if}
-		<PageIndicator
-			count={medias.length}
-			position={scrollPosition}
-			class="absolute top-1/2 right-2 -translate-y-1/2"
-		/>
-	{:else if locked}
-		<div
-			data-slot="image-carousel-locked"
-			class="absolute flex size-full flex-col items-center justify-center gap-3 bg-neutral-700 p-8 text-center font-medium text-balance text-neutral-100"
-		>
-			<LockIcon
-				weight="fill"
-				class="aspect-square h-auto w-1/6"
-				aria-hidden="true"
+		{#if medias.length > 0}
+			<PageIndicator
+				count={tileCount}
+				position={scrollPosition}
+				class="absolute top-1/2 right-2 -translate-y-1/2"
 			/>
-			<p>{t("profile.imageCarousel.locked")}</p>
-			<Link
-				href={DISTANT_PROFILES_GUIDE}
-				class={buttonVariants({ variant: "secondary" })}
-			>
-				{t("common.actions.learnMore")}
-			</Link>
-		</div>
+		{/if}
 	{:else}
 		<div class="absolute size-full bg-neutral-700">
 			<UserSilhouette
