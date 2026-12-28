@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective date: 2026-12-14
+Effective date: 2026-12-25
 
 Open Grind Governance, an unregistered project represented by Viktor Shchelochkov, makes the Open Grind app and runs the servers below. Contact: [admin@opengrind.org](mailto:admin@opengrind.org)
 
@@ -46,6 +46,8 @@ Your IP address is only used to answer your requests and to limit abuse. We keep
   - _Only if you join a Matrix chat room_: keeps a copy of the messages and member names of Open Grind's Matrix rooms for as long as the rooms exist, as every server in a room does.
 - **admin@opengrind.org**:
   - _Only if you send an email_: keeps your emails until your request is handled.
+- **feedback.opengrind.org**:
+  - _Only if you send feedback from the app_: emails your message, and your email address if you enter one, to admin@opengrind.org, which keeps it until your request is handled.
 - **push.opengrind.org**: see [below](#push-opengrind-org).
 
 Legal basis: our legitimate interest in running these services (GDPR Art. 6(1)(f)), except for push.opengrind.org.

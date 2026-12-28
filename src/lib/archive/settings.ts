@@ -35,7 +35,6 @@ const SHARED = [
 	"revealProfileViews",
 	"rightNowDistance",
 	"rightNowFeedFilters",
-	"showMatureContent",
 	"socials",
 	"stayOnline",
 	"units",

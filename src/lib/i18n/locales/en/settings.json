@@ -83,7 +83,12 @@
 	"app": {
 		"showMatureContent": {
 			"title": "Show mature content",
-			"description": "I’m 18+ and want to see nudity."
+			"description": "I’m 18+ and want to see nudity.",
+			"confirm": {
+				"title": "Are you 18 or older?",
+				"description": "Photos you see may contain nudity.",
+				"action": "I’m 18 or older"
+			}
 		},
 		"sections": {
 			"display": "Display",

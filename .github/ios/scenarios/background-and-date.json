@@ -1,0 +1,164 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 10
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 2,
+		"screenshot": "SHOTS/a00-start.png",
+		"tree": "SHOTS/a00-start.txt"
+	},
+	{
+		"expect": "Position"
+	},
+	{
+		"tap": "Search"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tapIfPresent": "Messages"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/01-search.png",
+		"tree": "SHOTS/01-search.txt"
+	},
+	{
+		"tapIfPresent": "Any date"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/02-date.png",
+		"tree": "SHOTS/02-date.txt"
+	},
+	{
+		"tapIfPresent": "Last 12 months"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/03-by-date.png",
+		"tree": "SHOTS/03-by-date.txt"
+	},
+	{
+		"tapIfPresent": "Back"
+	},
+	{
+		"tapIfPresent": "Go back"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tapIfPresent": "Me"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tapIfPresent": "App Settings"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"drag": [
+			0.5,
+			0.7,
+			0.5,
+			0.35
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tapIfPresent": "Background"
+	},
+	{
+		"tapIfPresent": "Background\n\nKeep the app running for long work"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/04-background.png",
+		"tree": "SHOTS/04-background.txt"
+	},
+	{
+		"tapAt": [
+			0.85,
+			0.17
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/05-on.png",
+		"tree": "SHOTS/05-on.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.7,
+			0.5,
+			0.5
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3,
+		"screenshot": "SHOTS/06-on-lower.png",
+		"tree": "SHOTS/06-on-lower.txt"
+	}
+]
