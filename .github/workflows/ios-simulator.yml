@@ -120,8 +120,8 @@ jobs:
       - name: Walk through the app
         run: |
           mkdir -p shots
-          # A row with a second line below its title is found by its title too.
-          sed -i '' 's/"label == %@ OR identifier == %@ OR placeholderValue == %@", label, label, label/"label == %@ OR identifier == %@ OR placeholderValue == %@ OR label BEGINSWITH %@", label, label, label, label + "\\n"/' e2e/ios/Driver/*.swift
+          # A row with more below or behind its title is found by its title too.
+          sed -i '' 's/"label == %@ OR identifier == %@ OR placeholderValue == %@", label, label, label/"label == %@ OR identifier == %@ OR placeholderValue == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@", label, label, label, label + "\\n", label + ", "/' e2e/ios/Driver/*.swift
           grep -c 'BEGINSWITH' e2e/ios/Driver/*.swift
           if [ "${{ inputs.scenario }}" = all ]; then
             (while true; do

@@ -1,0 +1,436 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 12
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Use current location"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/a1-open.png"
+	},
+	{
+		"tree": "SHOTS/a1-open.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/a2-back-right-away.png"
+	},
+	{
+		"tree": "SHOTS/a2-back-right-away.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"touchPath": [
+			[
+				0.85,
+				0.5,
+				0.0
+			],
+			[
+				0.7625,
+				0.5,
+				0.03125
+			],
+			[
+				0.675,
+				0.5,
+				0.0625
+			],
+			[
+				0.5875,
+				0.5,
+				0.09375
+			],
+			[
+				0.5,
+				0.5,
+				0.125
+			],
+			[
+				0.4125,
+				0.5,
+				0.15625
+			],
+			[
+				0.32500000000000007,
+				0.5,
+				0.1875
+			],
+			[
+				0.23750000000000004,
+				0.5,
+				0.21875
+			],
+			[
+				0.15000000000000002,
+				0.5,
+				0.25
+			]
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/b1-fast-swipe.png"
+	},
+	{
+		"tree": "SHOTS/b1-fast-swipe.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/b2-back.png"
+	},
+	{
+		"tree": "SHOTS/b2-back.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"touchPath": [
+			[
+				0.85,
+				0.75,
+				0.0
+			],
+			[
+				0.7625,
+				0.75,
+				0.03125
+			],
+			[
+				0.675,
+				0.75,
+				0.0625
+			],
+			[
+				0.5875,
+				0.75,
+				0.09375
+			],
+			[
+				0.5,
+				0.75,
+				0.125
+			],
+			[
+				0.4125,
+				0.75,
+				0.15625
+			],
+			[
+				0.32500000000000007,
+				0.75,
+				0.1875
+			],
+			[
+				0.23750000000000004,
+				0.75,
+				0.21875
+			],
+			[
+				0.15000000000000002,
+				0.75,
+				0.25
+			]
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/c1-fast-swipe-below-photo.png"
+	},
+	{
+		"tree": "SHOTS/c1-fast-swipe-below-photo.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/c2-back.png"
+	},
+	{
+		"tree": "SHOTS/c2-back.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"drag": [
+			0.8,
+			0.45,
+			0.15,
+			0.45
+		]
+	},
+	{
+		"wait": 1
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/d1-slow-drag.png"
+	},
+	{
+		"tree": "SHOTS/d1-slow-drag.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/d2-back.png"
+	},
+	{
+		"tree": "SHOTS/d2-back.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/e1-scrolled.png"
+	},
+	{
+		"tree": "SHOTS/e1-scrolled.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/e2-back.png"
+	},
+	{
+		"tree": "SHOTS/e2-back.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"drag": [
+			0.8,
+			0.45,
+			0.15,
+			0.45
+		]
+	},
+	{
+		"wait": 1
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/f1-drag-and-scroll.png"
+	},
+	{
+		"tree": "SHOTS/f1-drag-and-scroll.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/f2-back.png"
+	},
+	{
+		"tree": "SHOTS/f2-back.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/f3-back-again.png"
+	},
+	{
+		"tree": "SHOTS/f3-back-again.txt"
+	}
+]
