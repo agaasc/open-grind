@@ -45,66 +45,6 @@
 		"wait": 4
 	},
 	{
-		"tap": "Inbox"
-	},
-	{
-		"wait": 2
-	},
-	{
-		"wait": 3
-	},
-	{
-		"tapAt": [
-			0.2,
-			0.36
-		]
-	},
-	{
-		"wait": 4
-	},
-	{
-		"wait": 2.5
-	},
-	{
-		"screenshot": "SHOTS/01-chat.png"
-	},
-	{
-		"tree": "SHOTS/01-chat.txt"
-	},
-	{
-		"tapAt": [
-			0.68,
-			0.925
-		]
-	},
-	{
-		"wait": 3
-	},
-	{
-		"tapIfPresent": "Write a message..."
-	},
-	{
-		"wait": 1
-	},
-	{
-		"type": "Hello from the simulator"
-	},
-	{
-		"wait": 2.5
-	},
-	{
-		"screenshot": "SHOTS/02-typing.png"
-	},
-	{
-		"tree": "SHOTS/02-typing.txt"
-	},
-	{
-		"launch": true
-	},
-	{
-		"wait": 8
-	},
-	{
 		"tap": "Me"
 	},
 	{
@@ -185,10 +125,10 @@
 		"wait": 2.5
 	},
 	{
-		"screenshot": "SHOTS/03-met.png"
+		"screenshot": "SHOTS/01-met.png"
 	},
 	{
-		"tree": "SHOTS/03-met.txt"
+		"tree": "SHOTS/01-met.txt"
 	},
 	{
 		"tap": "Add meeting"
@@ -203,10 +143,10 @@
 		"wait": 2.5
 	},
 	{
-		"screenshot": "SHOTS/04-editor.png"
+		"screenshot": "SHOTS/02-editor.png"
 	},
 	{
-		"tree": "SHOTS/04-editor.txt"
+		"tree": "SHOTS/02-editor.txt"
 	},
 	{
 		"tapIfPresent": "No condom"
@@ -227,10 +167,10 @@
 		"wait": 2.5
 	},
 	{
-		"screenshot": "SHOTS/05-saved.png"
+		"screenshot": "SHOTS/03-saved.png"
 	},
 	{
-		"tree": "SHOTS/05-saved.txt"
+		"tree": "SHOTS/03-saved.txt"
 	},
 	{
 		"edgeSwipe": {
@@ -246,10 +186,10 @@
 		"wait": 2.5
 	},
 	{
-		"screenshot": "SHOTS/06-grid.png"
+		"screenshot": "SHOTS/04-grid.png"
 	},
 	{
-		"tree": "SHOTS/06-grid.txt"
+		"tree": "SHOTS/04-grid.txt"
 	},
 	{
 		"tap": "Me"
@@ -273,10 +213,10 @@
 		"wait": 2.5
 	},
 	{
-		"screenshot": "SHOTS/07-people.png"
+		"screenshot": "SHOTS/05-people.png"
 	},
 	{
-		"tree": "SHOTS/07-people.txt"
+		"tree": "SHOTS/05-people.txt"
 	},
 	{
 		"tapAt": [
@@ -291,9 +231,63 @@
 		"wait": 2.5
 	},
 	{
-		"screenshot": "SHOTS/08-person.png"
+		"screenshot": "SHOTS/06-person.png"
 	},
 	{
-		"tree": "SHOTS/08-person.txt"
+		"tree": "SHOTS/06-person.txt"
+	},
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Inbox"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tapAt": [
+			0.2,
+			0.36
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/07-chat.png"
+	},
+	{
+		"tree": "SHOTS/07-chat.txt"
+	},
+	{
+		"tapAt": [
+			0.62,
+			0.87
+		]
+	},
+	{
+		"wait": 3
+	},
+	{
+		"type": "Hello from the simulator"
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/08-typing.png"
+	},
+	{
+		"tree": "SHOTS/08-typing.txt"
 	}
 ]
