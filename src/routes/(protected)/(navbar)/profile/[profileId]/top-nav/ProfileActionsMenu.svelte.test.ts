@@ -43,7 +43,10 @@ import { applyBackGestureHandler } from "#lib/platform/android-system-back.ts";
 import ProfileActionsMenu from "./ProfileActionsMenu.svelte";
 
 const PROFILE_ID = 100010;
-const ITEMS = ["Copy profile ID", "Report user", "Hide user", "Block user"];
+const ITEMS = [
+	...["Copy profile ID", "Add details", "Report user"],
+	...["Hide user", "Block user"],
+];
 
 const failures = [
 	{

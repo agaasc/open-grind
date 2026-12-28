@@ -224,7 +224,7 @@ describe("the profile actions bar", () => {
 			expect(menu.getAttribute("aria-expanded")).toBe("true");
 			expect(
 				await screen.findAllByRole("menuitem", { hidden: true }),
-			).toHaveLength(4);
+			).toHaveLength(5);
 		},
 	);
 
