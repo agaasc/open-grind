@@ -3,6 +3,7 @@
 
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { setPreferences } from "#lib/app-data/preferences.svelte.ts";
+	import ChildSafetyBar from "#lib/components/report/ChildSafetyBar.svelte";
 	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
@@ -80,6 +81,7 @@
 		class="sticky bottom-0 flex shrink-0 flex-col items-center gap-2 bg-background pt-2 pb-[calc(2rem+var(--safe-area-bottom))]"
 		{@attach bottomChrome}
 	>
+		<ChildSafetyBar signedOut />
 		{#if updatesSelfManaged() || offerAppsMenu()}
 			<div class="flex flex-col items-start pb-1">
 				{#if updatesSelfManaged()}

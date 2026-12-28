@@ -40,7 +40,6 @@ const current = {
 	revealProfileViews: false,
 	rightNowDistance: null,
 	rightNowFeedFilters: undefined,
-	showMatureContent: false,
 	socials: {},
 	stayOnline: true,
 	units: "metric" as const,
