@@ -6,7 +6,12 @@ import {
 import type { Profile } from "#lib/model/users/profiles.ts";
 import { chatsWith } from "#lib/phones/phones.svelte.ts";
 import { fold } from "#lib/search/match.ts";
-import { type FoundName, nameInChat, namesInNote } from "./find-name";
+import {
+	type FoundName,
+	nameInChat,
+	nameInProfile,
+	namesInNote,
+} from "./find-name";
 import {
 	applyChanges,
 	type DetailChanges,
@@ -130,31 +135,38 @@ export const declineName = (owner: Owner, name: string): Promise<void> =>
 const same = (one: string, other: string | null) =>
 	other !== null && fold(one) === fold(other);
 
+export const wasDeclined = (profileId: number, name: string): boolean =>
+	known(profileId).declined.some((one) => same(name, one));
+
 /** Whether a found name says something new. */
 export const isNewName = (
 	{ profileId, name: onGrindr }: Pick<Owner, "profileId" | "name">,
 	name: string,
-): boolean =>
-	!same(name, onGrindr) &&
-	!known(profileId).declined.some((one) => same(name, one));
+): boolean => !same(name, onGrindr) && !wasDeclined(profileId, name);
 
-export type OfferedName = { name: string; from: "note" | "chat" };
+export type OfferedName = { name: string; from: "note" | "profile" | "chat" };
 
 /** A name to offer on his profile, null when he has one or none was found. */
 export function offeredName({
 	owner,
 	ourProfileId,
 	note,
+	about,
 }: {
 	owner: Pick<Owner, "profileId" | "name">;
 	ourProfileId: number;
 	note: string | null;
+	/** His own text. */
+	about: string | null;
 }): OfferedName | null {
 	const { profileId } = owner;
 	if (ownNameOf(profileId) !== null) return null;
 	const inNote = namesInNote(note ?? "").find(({ sure }) => sure);
 	if (inNote !== undefined && isNewName(owner, inNote.name))
 		return { name: inNote.name, from: "note" };
+	const onProfile = nameInProfile({ displayName: owner.name, about });
+	if (onProfile !== null && isNewName(owner, onProfile))
+		return { name: onProfile, from: "profile" };
 	const written = nameFromChat({ profileId, ourProfileId });
 	return written !== null && isNewName(owner, written)
 		? { name: written, from: "chat" }
@@ -167,16 +179,19 @@ export const nameFromChat = (who: {
 }): string | null =>
 	nameInChat(chatsWith(who).flatMap(({ messages }) => messages));
 
-/** All he could be called, from the note and the chat. */
+/** All he could be called, from the note, his profile and the chat. */
 export function possibleNames({
 	note,
+	onProfile,
 	written,
 }: {
 	note: string;
+	onProfile: string | null;
 	written: string | null;
 }): FoundName[] {
 	const names = namesInNote(note);
-	return written === null || names.some(({ name }) => same(name, written))
-		? names
-		: [{ name: written, sure: true }, ...names];
+	for (const told of [onProfile, written])
+		if (told !== null && !names.some(({ name }) => same(name, told)))
+			names.unshift({ name: told, sure: true });
+	return names;
 }

@@ -25,7 +25,10 @@
 		using = $bindable(),
 	}: {
 		/** As Grindr has him. */
-		profile: Pick<Profile, "profileId" | "displayName" | "medias">;
+		profile: Pick<
+			Profile,
+			"profileId" | "displayName" | "medias" | "aboutMe"
+		>;
 		ourProfileId: number;
 		note: string | null;
 		/** Opened from the name itself. */
@@ -41,7 +44,12 @@
 		photo: profile.medias[0]?.mediaHash ?? null,
 	});
 	const name = $derived(ownNameOf(profileId));
-	const offered = $derived(offeredName({ owner, ourProfileId, note }));
+	const offered = $derived(
+		offeredName({
+			...{ owner, ourProfileId, note },
+			about: profile.aboutMe,
+		}),
+	);
 	const written = $derived(
 		writing ? nameFromChat({ profileId, ourProfileId }) : null,
 	);
@@ -118,9 +126,13 @@
 			</span>
 			<span class="text-sm text-muted-foreground">
 				{t(
-					offered.from === "note"
-						? "added.names.fromNote"
-						: "added.names.fromChat",
+					(
+						{
+							note: "added.names.fromNote",
+							profile: "added.names.fromProfile",
+							chat: "added.names.fromChat",
+						} as const
+					)[offered.from],
 				)}
 			</span>
 		</span>
@@ -147,6 +159,7 @@
 	onGrindr={displayName}
 	current={name}
 	note={note ?? ""}
+	about={profile.aboutMe}
 	{written}
 	onsave={save}
 />

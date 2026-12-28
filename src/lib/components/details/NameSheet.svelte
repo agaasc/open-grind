@@ -7,7 +7,7 @@
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { possibleNames } from "#lib/details/details.svelte.ts";
-	import { otherWords } from "#lib/details/find-name.ts";
+	import { nameInProfile, otherWords } from "#lib/details/find-name.ts";
 	import { MAX_NAME } from "#lib/details/model.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { fold } from "#lib/search/match.ts";
@@ -17,6 +17,7 @@
 		onGrindr,
 		current,
 		note,
+		about,
 		written,
 		onsave,
 	}: {
@@ -25,6 +26,8 @@
 		current: string | null;
 		/** Our favorite note about him. */
 		note: string;
+		/** His own text on his profile. */
+		about: string | null;
 		/** What he called himself in the chat. */
 		written: string | null;
 		/** Answers whether it was saved. */
@@ -37,7 +40,15 @@
 	let busy = $state(false);
 
 	const name = $derived(typed.trim());
-	const names = $derived(open ? possibleNames({ note, written }) : []);
+	const names = $derived(
+		open
+			? possibleNames({
+					note,
+					onProfile: nameInProfile({ displayName: onGrindr, about }),
+					written,
+				})
+			: [],
+	);
 	const words = $derived(open ? otherWords(note, names) : []);
 
 	$effect(() => {

@@ -152,3 +152,18 @@ export function nameInChat(
 	}
 	return null;
 }
+
+/** The name in what he calls himself, as in “Nikos 28”, or in his own text. */
+export function nameInProfile({
+	displayName,
+	about,
+}: {
+	displayName: string | null;
+	about: string | null;
+}): string | null {
+	const apart = (displayName ?? "").replace(/(\p{Ll})(?=\p{Lu})/gu, "$1 ");
+	const called = namesInNote(apart).find(({ sure }) => sure);
+	return (
+		called?.name ?? nameInChat([{ at: 0, mine: false, text: about ?? "" }])
+	);
+}

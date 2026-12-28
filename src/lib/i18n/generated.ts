@@ -564,13 +564,16 @@ export interface Messages {
 	"added.names.dismiss": undefined;
 	"added.names.field": undefined;
 	"added.names.found": { count: number };
-	"added.names.foundNote": { notes: string };
+	"added.names.foundNote": undefined;
 	"added.names.fromChat": undefined;
 	"added.names.fromNote": undefined;
+	"added.names.fromProfile": undefined;
 	"added.names.inChat": { name: string };
+	"added.names.inNotes": undefined;
 	"added.names.likely": undefined;
 	"added.names.of": { name: string };
 	"added.names.onGrindr": { name: string };
+	"added.names.onProfiles": undefined;
 	"added.names.one": undefined;
 	"added.names.remove": undefined;
 	"added.names.removed": undefined;
@@ -579,8 +582,11 @@ export interface Messages {
 	"added.names.saveFailed": undefined;
 	"added.names.saved": { name: string };
 	"added.names.savedCount": { count: number };
+	"added.names.tickAll": undefined;
+	"added.names.tickNone": undefined;
 	"added.names.title": undefined;
 	"added.names.unsure": undefined;
+	"added.names.where": undefined;
 	"added.names.words": undefined;
 	"added.names.yourNote": undefined;
 	"added.oldChats.about": { chats: string; size: string };
@@ -2841,7 +2847,6 @@ export interface RichMessages {
 	"added.moods.view.with": { name: "placeholder" };
 	"added.names.a11y.change": { name: "placeholder" };
 	"added.names.a11y.save": { name: "placeholder" };
-	"added.names.foundNote": { notes: "placeholder" };
 	"added.names.inChat": { name: "placeholder" };
 	"added.names.of": { name: "placeholder" };
 	"added.names.onGrindr": { name: "placeholder" };
