@@ -88,6 +88,9 @@ export class PrivateHistoryState {
 	readonly #now: () => number;
 	readonly #memory: OnMemory;
 	#showing: Promise<void> | null = null;
+	#again: Promise<void> | null = null;
+	/** Face ID said no, or could not be shown. */
+	#asked = false;
 	#staying: Promise<void> = Promise.resolve();
 
 	constructor({
@@ -151,21 +154,38 @@ export class PrivateHistoryState {
 		return this.#showing;
 	}
 
+	/** The app is on screen again, so Face ID may be asked for once more. */
+	mayAskAgain(): void {
+		this.#asked = false;
+	}
+
 	/**
-	 * At every start of the app, unless he turned it off. It asks nothing, only
-	 * someone who wants to be asked on coming back is asked here as well.
+	 * Until it shows, unless he turned it off. It asks nothing, only someone
+	 * who wants to be asked on coming back is asked here as well.
 	 */
-	async showAgain(): Promise<void> {
-		if (!this.#memory.on) return;
-		await this.check();
-		if (this.phase !== "hidden") return;
+	showAgain(): Promise<void> {
+		this.#again ??= this.#openAgain().finally(() => (this.#again = null));
+		return this.#again;
+	}
+
+	async #openAgain(): Promise<void> {
+		if (!this.#memory.on || this.open || this.#asked) return;
 		const records = await this.#store.reopen();
+		if (this.open) return;
+		if (!this.#memory.on) {
+			// Turned off in the meantime.
+			await this.#store.lock();
+			return;
+		}
 		if (records === null) {
 			// From a version that always asked. After that one time it stays.
+			await this.check();
+			if (this.phase !== "hidden") return;
+			this.#asked = true;
 			await this.show();
 			return;
 		}
-		if (this.phase !== "hidden" || !this.#memory.on) return;
+		// Whatever the phase: the sync may be looking at the same moment.
 		this.#show(records);
 		this.leave();
 		await this.comeBack();
@@ -304,14 +324,18 @@ export class PrivateHistoryState {
 		if (this.open && this.settings.confirmOnReturn) this.covered = true;
 	}
 
-	/** Anyone else only finds the app without the private history. */
+	/**
+	 * Anyone else only finds the app without the private history. It is not
+	 * turned off by that, so the next time asks again.
+	 */
 	async comeBack(): Promise<void> {
 		if (!this.covered) return;
 		try {
 			await this.#store.confirm();
 			this.covered = false;
 		} catch {
-			this.turnOff();
+			this.#asked = true;
+			this.hide();
 		}
 	}
 

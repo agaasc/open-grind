@@ -5,8 +5,8 @@ import {
 import type { HistoryFilter } from "./history-filter";
 
 const copyOf = (filter: HistoryFilter) => ({
-	...filter,
 	marks: [...filter.marks],
+	hide: [...filter.hide],
 });
 
 /** Kept with the other filters, and only looked at while the journal is open. */

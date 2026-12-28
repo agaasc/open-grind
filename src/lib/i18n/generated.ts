@@ -801,12 +801,15 @@ export interface Messages {
 	"added.private.errors.tooLarge": undefined;
 	"added.private.errors.wrongCode": undefined;
 	"added.private.filter.clear": undefined;
+	"added.private.filter.hide.notForMe": undefined;
+	"added.private.filter.hide.notIntoMe": undefined;
 	"added.private.filter.hint.favorite": undefined;
 	"added.private.filter.hint.inJournal": undefined;
 	"added.private.filter.hint.met": undefined;
 	"added.private.filter.inJournal": undefined;
 	"added.private.filter.more": undefined;
 	"added.private.filter.note": undefined;
+	"added.private.filter.only": undefined;
 	"added.private.filter.shown": { checked: string; shown: string };
 	"added.private.filter.status": undefined;
 	"added.private.filter.title": undefined;
