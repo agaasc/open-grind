@@ -74,7 +74,7 @@
 			}
 		},
 		"macOS": {
-			"minimumSystemVersion": "11.6"
+			"minimumSystemVersion": "13.3"
 		},
 		"android": {
 			"autoIncrementVersionCode": false,
