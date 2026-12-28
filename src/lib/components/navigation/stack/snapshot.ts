@@ -7,6 +7,8 @@ export type Snapshot = {
 	showsNavBar?: boolean;
 };
 
+type UnseenRows = ReadonlyMap<Element, { blockSize: string }>;
+
 type SnapshotMode = {
 	slot: string;
 	stripped: readonly string[];
@@ -36,10 +38,12 @@ const TRANSIENT_LAYERS = [
 	"live-stack-dim",
 	"voice-recording-bar",
 ];
+const LIST_ROWS = ["conversation-row", "message"];
 const STACK_PANES = ["page-stack-pane", "live-stack-base", "live-stack-sheet"];
 const NAV_BAR = '[data-slot="navbar"]';
 const NAV_BAR_COPY = "screen-ghost-navbar";
-const OUT_OF_SIGHT = "[inert], [data-covered]";
+const COVERED = "[data-covered]";
+const OUT_OF_SIGHT = `[inert], ${COVERED}`;
 const STILL_VIDEO_ATTRIBUTES = ["src", "autoplay"];
 const BLOCK_EDGES = [
 	"paddingTop",
@@ -65,6 +69,85 @@ export const trackScrolled: Attachment<HTMLElement> = (pane) => {
 		scrolledIn.delete(pane);
 	};
 };
+
+function nearViewport({ top, bottom }: DOMRect): boolean {
+	return bottom > -innerHeight && top < innerHeight * 2;
+}
+
+export function unseenRows(root: HTMLElement): UnseenRows {
+	const unseen = new Map<Element, { blockSize: string }>();
+	for (const row of root.querySelectorAll(slotSelector(LIST_ROWS))) {
+		if (row.closest(COVERED)) {
+			unseen.set(row, { blockSize: "" });
+			continue;
+		}
+		const rect = row.getBoundingClientRect();
+		if (!nearViewport(rect))
+			unseen.set(row, { blockSize: `${rect.height}px` });
+	}
+	return unseen;
+}
+
+export function countSeenElements({
+	root,
+	unseen,
+}: {
+	root: HTMLElement;
+	unseen: UnseenRows;
+}): number {
+	const all = root.getElementsByTagName("*").length;
+	return [...unseen.keys()].reduce(
+		(seen, row) => seen - row.getElementsByTagName("*").length,
+		all,
+	);
+}
+
+function cloneSeen({
+	root,
+	unseen,
+}: {
+	root: HTMLElement;
+	unseen: UnseenRows;
+}): HTMLElement {
+	const holdsUnseen = new Set<Node>();
+	for (const row of unseen.keys()) {
+		let holder: Element | null = row.parentElement;
+		while (holder && root.contains(holder) && !holdsUnseen.has(holder)) {
+			holdsUnseen.add(holder);
+			holder = holder.parentElement;
+		}
+	}
+
+	const copyOf = (node: Node): Node => {
+		const blank = node instanceof Element ? unseen.get(node) : undefined;
+		if (blank) {
+			const copy = node.cloneNode(false) as HTMLElement;
+			copy.style.blockSize = blank.blockSize;
+			return copy;
+		}
+		if (!holdsUnseen.has(node)) return node.cloneNode(true);
+		const copy = node.cloneNode(false) as Element;
+		copy.append(...[...node.childNodes].map(copyOf));
+		return copy;
+	};
+	return copyOf(root) as HTMLElement;
+}
+
+function seenMatches<Match extends Element>({
+	pane,
+	selector,
+	unseen,
+}: {
+	pane: HTMLElement;
+	selector: string;
+	unseen: UnseenRows;
+}): Match[] {
+	const rows = slotSelector(LIST_ROWS);
+	return [...pane.querySelectorAll<Match>(selector)].filter((element) => {
+		const row = element.parentElement?.closest(rows);
+		return !row || !unseen.has(row);
+	});
+}
 
 function childPath({
 	root,
@@ -132,20 +215,30 @@ function contentBlockSize(element: HTMLElement): number {
 	);
 }
 
-function sizePins({ pane, clone }: { pane: HTMLElement; clone: HTMLElement }) {
+function sizePins({
+	pane,
+	clone,
+	unseen,
+}: {
+	pane: HTMLElement;
+	clone: HTMLElement;
+	unseen: UnseenRows;
+}) {
 	const copies = clone.querySelectorAll<HTMLElement>(OFFSCREEN_SKIPPED);
-	return [...pane.querySelectorAll<HTMLElement>(OFFSCREEN_SKIPPED)].flatMap(
-		(source, index) => {
-			const copy = copies[index];
-			if (!copy) return [];
-			const height = `${contentBlockSize(source)}px`;
-			return [
-				() => {
-					copy.style.containIntrinsicBlockSize = height;
-				},
-			];
-		},
-	);
+	return seenMatches<HTMLElement>({
+		pane,
+		selector: OFFSCREEN_SKIPPED,
+		unseen,
+	}).flatMap((source, index) => {
+		const copy = copies[index];
+		if (!copy) return [];
+		const height = `${contentBlockSize(source)}px`;
+		return [
+			() => {
+				copy.style.containIntrinsicBlockSize = height;
+			},
+		];
+	});
 }
 
 function formValue(field: Element) {
@@ -160,17 +253,21 @@ function formValue(field: Element) {
 function formCarriers({
 	pane,
 	clone,
+	unseen,
 }: {
 	pane: HTMLElement;
 	clone: HTMLElement;
+	unseen: UnseenRows;
 }) {
 	const copies = clone.querySelectorAll(FORM_FIELDS);
-	return [...pane.querySelectorAll(FORM_FIELDS)].flatMap((field, index) => {
-		const copy = copies[index];
-		if (!copy) return [];
-		const value = formValue(field);
-		return [() => Object.assign(copy, value)];
-	});
+	return seenMatches({ pane, selector: FORM_FIELDS, unseen }).flatMap(
+		(field, index) => {
+			const copy = copies[index];
+			if (!copy) return [];
+			const value = formValue(field);
+			return [() => Object.assign(copy, value)];
+		},
+	);
 }
 
 function slotSelector(slots: string[]): string {
@@ -235,16 +332,18 @@ function snapshot({
 	root,
 	path,
 	mode,
+	unseen,
 }: {
 	root: HTMLElement;
 	path: string;
 	mode: SnapshotMode;
+	unseen: UnseenRows;
 }): Snapshot {
-	const clone = root.cloneNode(true) as HTMLElement;
+	const clone = cloneSeen({ root, unseen });
 	const carried = [
-		...sizePins({ pane: root, clone }),
+		...sizePins({ pane: root, clone, unseen }),
 		...scrollCarriers({ pane: root, clone }),
-		...formCarriers({ pane: root, clone }),
+		...formCarriers({ pane: root, clone, unseen }),
 	];
 
 	sanitize(clone);
@@ -269,7 +368,7 @@ export function snapshotPane({
 	pane: HTMLElement;
 	path: string;
 }): Snapshot {
-	return snapshot({ root: pane, path, mode: PANE_MODE });
+	return snapshot({ root: pane, path, mode: PANE_MODE, unseen: new Map() });
 }
 
 function showsNavBar(root: HTMLElement): boolean {
@@ -294,12 +393,14 @@ export function snapshotScreen({
 	root,
 	path,
 	navBar = null,
+	unseen = unseenRows(root),
 }: {
 	root: HTMLElement;
 	path: string;
 	navBar?: HTMLElement | null;
+	unseen?: UnseenRows;
 }): Snapshot {
-	const picture = snapshot({ root, path, mode: SCREEN_MODE });
+	const picture = snapshot({ root, path, mode: SCREEN_MODE, unseen });
 	if (navBar) picture.node.append(navBarCopy(navBar));
 	return { ...picture, showsNavBar: showsNavBar(root) };
 }
