@@ -1,0 +1,125 @@
+Attributes: Application, 0x1136a7840, pid: 7815, label: 'Open Grind'
+Element subtree:
+ →Application, 0x1136a7840, pid: 7815, label: 'Open Grind'
+    Window (Main), 0x1136a7980, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x1136a7ac0, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x1136a7c00, {{0.0, 0.0}, {834.0, 1210.0}}
+          Other, 0x1136a7d40, {{0.0, 0.0}, {834.0, 1210.0}}
+            Other, 0x1136a7e80, {{0.0, 0.0}, {834.0, 1210.0}}
+              WebView, 0x1136a4c80, {{0.0, 0.0}, {834.0, 870.0}}
+                WebView, 0x1136a4b40, {{0.0, 0.0}, {834.0, 870.0}}
+                  WebView, 0x1136a4a00, {{0.0, 0.0}, {834.0, 870.0}}
+                    Other, 0x1136a48c0, {{0.0, 0.0}, {834.0, 870.0}}
+                      Other, 0x1136a4640, {{0.0, 0.0}, {834.0, 870.0}}
+                        Other, 0x1136a4140, {{0.0, 0.0}, {834.0, 870.0}}
+                          Other, 0x1136a4500, {{0.0, 0.0}, {834.0, 870.0}}, label: 'People I Met — Open Grind'
+                            Other, 0x1136a4280, {{0.0, 0.0}, {834.0, 32.0}}
+                            Other, 0x1136a43c0, {{0.0, 0.0}, {834.0, 10.0}}
+                            Other, 0x11348d7c0, {{193.0, 324.0}, {448.0, 222.0}}, label: 'Add someone not on Grindr, web dialog'
+                              Other, 0x11348c640, {{217.0, 348.0}, {400.0, 25.0}}, label: 'Add someone not on Grindr', value: 2
+                                StaticText, 0x11348f840, {{217.0, 349.0}, {201.0, 23.0}}, label: 'Add someone not on Grindr', value: Add someone not on...
+                              Other, 0x11348ca00, {{217.0, 385.0}, {400.0, 20.0}}, label: 'Name'
+                                StaticText, 0x11348f0c0, {{221.0, 385.0}, {38.0, 20.0}}, label: 'Name', value: Name
+                              TextField, 0x11348e1c0, {{217.0, 408.0}, {400.0, 37.0}}, label: 'Name', Keyboard Focused, Focused
+                              Other, 0x11348de00, {{217.0, 449.0}, {400.0, 18.0}}
+                                StaticText, 0x11348ef80, {{221.0, 449.0}, {34.0, 18.0}}, label: '0/100', value: 0/100
+                              Button, 0x11348c280, {{552.0, 481.0}, {66.0, 41.0}}, label: 'Save', Disabled
+                  Other, 0x11348d540, {{801.0, 32.0}, {30.0, 838.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x11348c780, {{828.0, 35.0}, {3.0, 575.0}}
+                  Other, 0x11348d900, {{0.0, 837.0}, {834.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x11348e800, {{35.0, 864.0}, {764.0, 3.0}}
+                  Other, 0x11348c000, {{801.0, 32.0}, {30.0, 838.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x11348f5c0, {{828.0, 35.0}, {3.0, 575.0}}
+                  Other, 0x11348e6c0, {{0.0, 837.0}, {834.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x11348dcc0, {{35.0, 864.0}, {764.0, 3.0}}
+              Other, 0x11348db80, {{0.0, 0.0}, {834.0, 1210.0}}
+    Window, 0x11348ee40, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11348e300, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11348c140, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11348c8c0, {{0.0, 870.0}, {834.0, 340.0}}
+          Other, 0x11348e580, {{0.0, 870.0}, {834.0, 340.0}}, identifier: 'inputView'
+    Window, 0x11348e940, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11348cc80, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11348c500, {{0.0, 870.0}, {834.0, 340.0}}
+          Other, 0x11348e440, {{0.0, 870.0}, {834.0, 55.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x11348f700, {{0.0, 870.0}, {834.0, 55.0}}
+              Other, 0x11348f480, {{0.0, 870.0}, {185.0, 49.0}}, identifier: 'LeftButtonBar'
+                Other, 0x11348cdc0, {{28.0, 870.0}, {157.0, 49.0}}
+                  Other, 0x11348d680, {{28.0, 871.0}, {114.0, 49.0}}
+                    Other, 0x11348fd40, {{28.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11348d180, {{28.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantUndo', label: 'undo', Disabled
+                    Other, 0x11348ea80, {{74.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11348d2c0, {{74.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantRedo', label: 'Redo', Disabled
+                    Other, 0x11348d040, {{120.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11348fac0, {{120.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantPaste:forEvent:', label: 'Paste'
+              Other, 0x11348df40, {{185.0, 876.0}, {464.0, 49.0}}, identifier: 'CenterPageView'
+                Other, 0x11348c3c0, {{185.0, 276.0}, {464.0, 1249.0}}
+                  ScrollView, 0x11348fe80, {{185.0, 876.0}, {464.0, 49.0}}
+                Other, 0x11348fc00, {{185.0, 876.0}, {464.0, 49.0}}
+                  Other, 0x11348e080, {{185.0, 876.0}, {464.0, 49.0}}, label: 'Typing Predictions'
+                    Other, 0x11348f340, {{185.0, 876.0}, {464.0, 49.0}}
+                      Other, 0x11348ebc0, {{185.0, 876.0}, {464.0, 49.0}}
+                        Other, 0x11348f200, {{185.0, 876.0}, {154.7, 49.0}}
+                        Other, 0x11348f980, {{339.7, 876.0}, {154.7, 49.0}}
+                        Other, 0x11348cb40, {{494.3, 876.0}, {154.7, 49.0}}
+              Other, 0x11348cf00, {{649.0, 870.0}, {185.0, 49.0}}, identifier: 'RightButtonBar'
+                Other, 0x11348d400, {{649.0, 870.0}, {157.0, 49.0}}
+                  Other, 0x102e17480, {{738.0, 871.0}, {68.0, 49.0}}
+                    Other, 0x1136aa580, {{738.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x1136a97c0, {{738.0, 871.0}, {22.0, 49.0}}, identifier: '_previousTapped', label: 'go up', Disabled
+                    Other, 0x1136a9900, {{784.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x1136a9680, {{784.0, 871.0}, {22.0, 49.0}}, identifier: '_nextTapped', label: 'go down', Disabled
+          Other, 0x1136a8c80, {{0.0, 870.0}, {834.0, 340.0}}
+            Other, 0x1136a9540, {{0.0, 870.0}, {834.0, 340.0}}
+              Other, 0x1136a9400, {{0.0, 870.0}, {834.0, 340.0}}
+          Other, 0x1136a92c0, {{0.0, 925.0}, {834.0, 282.0}}
+            Keyboard, 0x1136a9040, {{0.0, 925.0}, {834.0, 282.0}}
+              Other, 0x1136a9180, {{0.0, 925.0}, {834.0, 282.0}}
+                Other, 0x1136a8dc0, {{0.0, 925.0}, {834.0, 282.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Button, 0x1136a8f00, {{6.0, 932.0}, {82.5, 64.5}}, identifier: 'tab', label: 'Tab'
+                  Key, 0x1136a8b40, {{88.5, 932.0}, {66.0, 64.5}}, label: 'Q'
+                  Key, 0x1136a8a00, {{154.5, 932.0}, {66.5, 64.5}}, label: 'W'
+                  Key, 0x1136a88c0, {{221.0, 932.0}, {66.0, 64.5}}, label: 'E'
+                  Key, 0x1136a8780, {{287.0, 932.0}, {66.0, 64.5}}, label: 'R'
+                  Key, 0x1136a8640, {{353.0, 932.0}, {66.0, 64.5}}, label: 'T'
+                  Key, 0x1136a8500, {{419.0, 932.0}, {66.0, 64.5}}, label: 'Y'
+                  Key, 0x1136a83c0, {{485.0, 932.0}, {66.0, 64.5}}, label: 'U'
+                  Key, 0x1136a8280, {{551.0, 932.0}, {66.0, 64.5}}, label: 'I'
+                  Key, 0x1136a8140, {{617.0, 932.0}, {66.5, 64.5}}, label: 'O'
+                  Key, 0x1136a8000, {{683.5, 932.0}, {66.0, 64.5}}, label: 'P'
+                  Key, 0x1135a4000, {{749.5, 932.0}, {82.5, 64.5}}, identifier: 'delete', label: 'delete'
+                  Key, 0x1135a4140, {{6.0, 996.5}, {102.5, 64.5}}, identifier: 'caps-lock', label: 'Caps Lock'
+                  Key, 0x1135a43c0, {{108.5, 996.5}, {66.0, 64.5}}, label: 'A'
+                  Key, 0x1135a4500, {{174.5, 996.5}, {66.0, 64.5}}, label: 'S'
+                  Key, 0x1135a4640, {{240.5, 996.5}, {66.0, 64.5}}, label: 'D'
+                  Key, 0x1135a4780, {{306.5, 996.5}, {66.0, 64.5}}, label: 'F'
+                  Key, 0x1135a48c0, {{372.5, 996.5}, {66.5, 64.5}}, label: 'G'
+                  Key, 0x1135a7e80, {{439.0, 996.5}, {66.0, 64.5}}, label: 'H'
+                  Key, 0x1135a4f00, {{505.0, 996.5}, {66.0, 64.5}}, label: 'J'
+                  Key, 0x1135a61c0, {{571.0, 996.5}, {66.0, 64.5}}, label: 'K'
+                  Key, 0x1135a7d40, {{637.0, 996.5}, {66.0, 64.5}}, label: 'L'
+                  Button, 0x1135a7980, {{703.0, 996.5}, {129.0, 64.5}}, identifier: 'Return', label: 'return'
+                  Button, 0x1135a7ac0, {{6.0, 1061.0}, {132.0, 64.5}}, identifier: 'shift', label: 'shift', Selected
+                  Key, 0x1135a7c00, {{138.0, 1061.0}, {66.0, 64.5}}, label: 'Z'
+                  Key, 0x1135a6940, {{204.0, 1061.0}, {66.5, 64.5}}, label: 'X'
+                  Key, 0x1135a7840, {{270.5, 1061.0}, {66.0, 64.5}}, label: 'C'
+                  Key, 0x1135a7700, {{336.5, 1061.0}, {66.0, 64.5}}, label: 'V'
+                  Key, 0x1135a75c0, {{402.5, 1061.0}, {66.0, 64.5}}, label: 'B'
+                  Key, 0x1135a7480, {{468.5, 1061.0}, {66.0, 64.5}}, label: 'N'
+                  Key, 0x1135a7340, {{534.5, 1061.0}, {66.0, 64.5}}, label: 'M'
+                  Key, 0x1135a7200, {{600.5, 1061.0}, {66.5, 64.5}}, label: ','
+                  Key, 0x1135a70c0, {{667.0, 1061.0}, {66.0, 64.5}}, label: '.'
+                  Key, 0x1135a6f80, {{733.0, 1061.0}, {99.0, 64.5}}, label: 'shift', Selected
+                  Button, 0x1135a6e40, {{6.0, 1125.5}, {69.5, 64.5}}, identifier: 'emoji', label: 'Emoji'
+                  Key, 0x1135a6d00, {{75.5, 1125.5}, {70.0, 64.5}}, identifier: 'more', label: 'numbers'
+                  Button, 0x1135a6bc0, {{145.5, 1125.5}, {69.5, 64.5}}, identifier: 'dictation', label: 'Dictate'
+                  Key, 0x1135a6a80, {{215.0, 1125.5}, {419.0, 64.5}}, label: ' '
+                  Key, 0x1135a6800, {{634.0, 1125.5}, {99.0, 64.5}}, identifier: 'more', label: 'numbers'
+                  Button, 0x1135a6300, {{733.0, 1125.5}, {99.0, 64.5}}, label: 'Hide keyboard'
+Path to element:
+ →Application, 0x1136a7840, pid: 7815, label: 'Open Grind'
+Query chain:
+ →Find: Application 'org.opengrind.app'
+  Output: {
+    Application, 0x1135a4280, pid: 7815, label: 'Open Grind'
+  }

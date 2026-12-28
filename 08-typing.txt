@@ -1,0 +1,326 @@
+Attributes: Application, 0x11433cb40, pid: 15786, label: 'Open Grind'
+Element subtree:
+ →Application, 0x11433cb40, pid: 15786, label: 'Open Grind'
+    Window (Main), 0x11433cc80, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11433cdc0, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11433cf00, {{0.0, 0.0}, {834.0, 1210.0}}
+          Other, 0x11433d180, {{0.0, 0.0}, {834.0, 1210.0}}
+            Other, 0x11433d2c0, {{0.0, 0.0}, {834.0, 1210.0}}
+              Other, 0x11433d540, {{0.0, 0.0}, {834.0, 1210.0}}
+              WebView, 0x11433d680, {{0.0, 0.0}, {834.0, 1210.0}}
+                WebView, 0x11433d7c0, {{0.0, 0.0}, {834.0, 1210.0}}
+                  WebView, 0x11433ca00, {{0.0, 0.0}, {834.0, 1210.0}}
+                    Other, 0x11433c8c0, {{0.0, 0.0}, {834.0, 1210.0}}
+                      Other, 0x11433d040, {{0.0, 0.0}, {834.0, 1210.0}}
+                        Other, 0x11433d900, {{0.0, 0.0}, {834.0, 1210.0}}
+                          Other, 0x11433da40, {{0.0, 0.0}, {834.0, 1210.0}}, label: 'James — Open Grind'
+                            Other, 0x11433e080, {{0.0, 0.0}, {835.0, 1210.0}}
+                              Other, 0x11433e1c0, {{0.0, 0.0}, {834.0, 32.0}}
+                              Other, 0x11433ef80, {{0.0, 1185.0}, {834.0, 25.0}}
+                              Other, 0x11433fe80, {{0.0, 0.0}, {834.0, 10.0}}
+                                Other, 0x11433fd40, {{0.0, 0.0}, {834.0, 10.0}}, label: 'Notifications, region'
+                              Other, 0x11433fc00, {{0.0, 0.0}, {834.0, 1210.0}}, label: 'main'
+                                Other, 0x11433fac0, {{0.0, 32.0}, {834.0, 1153.0}}
+                                  Other, 0x11433f980, {{0.0, 32.0}, {352.0, 60.0}}
+                                  Other, 0x11433f840, {{0.0, 32.0}, {352.0, 60.0}}
+                                  Other, 0x11433f700, {{0.0, 32.0}, {352.0, 60.0}}
+                                  Other, 0x11433f5c0, {{0.0, 32.0}, {352.0, 60.0}}
+                                  Other, 0x11433f480, {{0.0, 32.0}, {352.0, 60.0}}
+                                  Other, 0x11433f340, {{0.0, 32.0}, {352.0, 60.0}}
+                                  Other, 0x11433f200, {{0.0, 32.0}, {352.0, 60.0}}
+                                  Other, 0x11433f0c0, {{0.0, 32.0}, {352.0, 60.0}}
+                                  Other, 0x11433ee40, {{0.0, 32.0}, {352.0, 60.0}}
+                                  Other, 0x11433ed00, {{0.0, 32.0}, {352.0, 60.0}}
+                                  Other, 0x11433ebc0, {{0.0, 32.0}, {352.0, 60.0}}, label: 'Conversation filters'
+                                    Button, 0x11433ea80, {{16.0, 48.0}, {42.0, 36.0}}, label: 'Search'
+                                    Switch, 0x11433e940, {{60.0, 48.0}, {42.0, 36.0}}, label: 'Favorites Only', value: 0
+                                    Other, 0x11433e800, {{104.0, 48.0}, {74.0, 36.0}}, label: 'Replies'
+                                    Other, 0x11433e6c0, {{179.0, 48.0}, {52.0, 36.0}}, label: 'City'
+                                    Switch, 0x11433e580, {{232.0, 48.0}, {131.0, 36.0}}, label: 'Sees my albums', value: 0
+                                    Other, 0x11433e440, {{364.0, 48.0}, {57.0, 36.0}}, label: 'Date'
+                                    Switch, 0x11433e300, {{422.0, 48.0}, {87.0, 36.0}}, label: 'I blocked', value: 0
+                                    Switch, 0x11433de00, {{508.0, 48.0}, {102.0, 36.0}}, label: 'Blocked me', value: 0
+                                    Other, 0x11433df40, {{611.0, 48.0}, {75.0, 36.0}}, label: 'Journal'
+                                    Switch, 0x11433dcc0, {{687.0, 48.0}, {74.0, 36.0}}, label: 'Unread', value: 0
+                                    Switch, 0x11433db80, {{760.0, 48.0}, {69.0, 36.0}}, label: 'Online', value: 0
+                                    Switch, 0x1136aa080, {{828.0, 48.0}, {93.0, 36.0}}, label: 'Right Now', value: 0
+                                    Other, 0x1136ab840, {{922.0, 48.0}, {83.0, 36.0}}, label: 'Distance'
+                                    Other, 0x1136aa440, {{1006.0, 48.0}, {79.0, 36.0}}, label: 'Position'
+                                  Other, 0x1136ab700, {{0.0, 32.0}, {352.0, 10.0}}
+                                    Other, 0x1136abd40, {{0.0, 32.0}, {352.0, 10.0}}
+                                    Other, 0x1136ab0c0, {{0.0, 92.0}, {352.0, 116.0}}
+                                  Other, 0x1136abac0, {{16.0, 92.0}, {333.0, 48.0}}, label: 'Chats or albums'
+                                    Switch, 0x1136abe80, {{20.0, 96.0}, {161.0, 40.0}}, label: 'Chats', value: 1
+                                    Switch, 0x1136aa940, {{184.0, 96.0}, {161.0, 40.0}}, label: 'Albums 1 new', value: 0
+                                  Other, 0x1136ab200, {{16.0, 148.0}, {333.0, 710.0}}, label: 'Inbox'
+                                    Other, 0x1136aa800, {{16.0, 148.0}, {333.0, 98.0}}
+                                      Other, 0x1136abc00, {{17.0, 149.0}, {96.0, 96.0}}
+                                        Link, 0x1136aabc0, {{17.0, 149.0}, {96.0, 96.0}}, label: 'Henry’s profile'
+                                      Other, 0x1136aa1c0, {{113.0, 149.0}, {235.0, 96.0}}
+                                        Link, 0x1136aa300, {{113.0, 149.0}, {235.0, 96.0}}, label: 'Henry
+Ut aliquip ex ea commodo.
+Pinned 52 mins'
+                                      Other, 0x1136aaa80, {{335.0, 195.0}, {2.0, 2.0}}
+                                        Other, 0x1135b9cc0, {{335.0, 195.0}, {2.0, 2.0}}, label: 'Conversation actions'
+                                    Other, 0x1135bbac0, {{16.0, 250.0}, {333.0, 98.0}}
+                                      Other, 0x1135ba580, {{17.0, 251.0}, {96.0, 96.0}}
+                                        Link, 0x1135bae40, {{17.0, 251.0}, {96.0, 96.0}}, label: 'theo 🌊’s profile'
+                                      Other, 0x1135ba6c0, {{113.0, 251.0}, {235.0, 96.0}}
+                                        Link, 0x1135babc0, {{113.0, 251.0}, {235.0, 96.0}}, label: 'Right Now · Hosting theo 🌊
+Great video!
+1 min
+1 unread message'
+                                      Other, 0x1135ba440, {{335.0, 297.0}, {2.0, 2.0}}
+                                        Other, 0x1135bb0c0, {{335.0, 297.0}, {2.0, 2.0}}, label: 'Conversation actions'
+                                    Other, 0x1135baa80, {{16.0, 352.0}, {333.0, 98.0}}
+                                      Other, 0x1135baf80, {{17.0, 353.0}, {96.0, 96.0}}
+                                        Link, 0x1135bad00, {{17.0, 353.0}, {96.0, 96.0}}, label: 'James’s profile'
+                                      Other, 0x1135bb340, {{113.0, 353.0}, {235.0, 96.0}}
+                                        Link, 0x1135ba800, {{113.0, 353.0}, {235.0, 96.0}}, label: 'Favorite Muted James
+Draft: Hello from the simulator
+4 mins'
+                                      Other, 0x1135bb200, {{335.0, 399.0}, {2.0, 2.0}}
+                                        Other, 0x1135bb5c0, {{335.0, 399.0}, {2.0, 2.0}}, label: 'Conversation actions'
+                                    Other, 0x1135bb700, {{16.0, 454.0}, {333.0, 98.0}}
+                                      Other, 0x1135bb980, {{17.0, 455.0}, {96.0, 96.0}}
+                                        Link, 0x1135bbc00, {{17.0, 455.0}, {96.0, 96.0}}, label: 'Pablo’s profile'
+                                      Other, 0x1135bb480, {{113.0, 455.0}, {235.0, 96.0}}
+                                        Link, 0x1135bbd40, {{113.0, 455.0}, {235.0, 96.0}}, label: 'Pablo
+Lorem ipsum dolor sit.
+7 mins
+3 unread messages'
+                                      Other, 0x1135ba940, {{335.0, 501.0}, {2.0, 2.0}}
+                                        Other, 0x1135bbe80, {{335.0, 501.0}, {2.0, 2.0}}, label: 'Conversation actions'
+                                    Other, 0x1135bb840, {{16.0, 556.0}, {333.0, 98.0}}
+                                      Other, 0x1135b9f40, {{17.0, 557.0}, {96.0, 96.0}}
+                                        Link, 0x1135ba300, {{17.0, 557.0}, {96.0, 96.0}}, label: 'Jack 🐺’s profile'
+                                      Other, 0x1135b9e00, {{113.0, 557.0}, {235.0, 96.0}}
+                                        Link, 0x1135b9900, {{113.0, 557.0}, {235.0, 96.0}}, label: 'Muted
+Online now Jack 🐺
+ok 👍
+18 mins'
+                                      Other, 0x1135ba080, {{335.0, 603.0}, {2.0, 2.0}}
+                                        Other, 0x1135b9b80, {{335.0, 603.0}, {2.0, 2.0}}, label: 'Conversation actions'
+                                    Other, 0x1135b97c0, {{16.0, 658.0}, {333.0, 98.0}}
+                                      Other, 0x1135b9a40, {{17.0, 659.0}, {96.0, 96.0}}
+                                        Link, 0x1135b9400, {{17.0, 659.0}, {96.0, 96.0}}, label: 'Grindr user’s profile'
+                                      Other, 0x1135ba1c0, {{113.0, 659.0}, {235.0, 96.0}}
+                                        Link, 0x1135b9680, {{113.0, 659.0}, {235.0, 96.0}}, label: 'Grindr user
+Backlog message 80
+45 mins'
+                                      Other, 0x1135b9180, {{335.0, 705.0}, {2.0, 2.0}}
+                                        Other, 0x1135b92c0, {{335.0, 705.0}, {2.0, 2.0}}, label: 'Conversation actions'
+                                    Other, 0x1135b9540, {{16.0, 760.0}, {333.0, 98.0}}
+                                      Other, 0x1134fea80, {{17.0, 761.0}, {96.0, 96.0}}
+                                        Link, 0x1135b08c0, {{17.0, 761.0}, {96.0, 96.0}}, label: '🐻’s profile'
+                                      Other, 0x1135b2580, {{113.0, 761.0}, {235.0, 96.0}}
+                                        Link, 0x1135b0780, {{113.0, 761.0}, {235.0, 96.0}}, label: '🐻
+🐻 lorem ipsum
+5 hrs'
+                                      Other, 0x1135b2800, {{335.0, 807.0}, {2.0, 2.0}}
+                                        Other, 0x1135b2440, {{335.0, 807.0}, {2.0, 2.0}}, label: 'Conversation actions'
+                                  Other, 0x1135b2d00, {{15.0, 147.0}, {1.0, 1.0}}, label: 'application status'
+                                  Other, 0x1135b2300, {{351.0, 32.0}, {17.0, 1153.0}}, label: 'Resize conversation list', value: 43.00
+                                  Other, 0x1135b2a80, {{371.0, 48.0}, {448.0, 76.0}}, label: 'Conversation, navigation'
+                                    Other, 0x1135b26c0, {{371.0, 48.0}, {448.0, 76.0}}
+                                    Other, 0x1135b2e40, {{371.0, 48.0}, {448.0, 76.0}}
+                                    Other, 0x1135b2f80, {{371.0, 48.0}, {448.0, 76.0}}
+                                    Other, 0x1135b3480, {{371.0, 48.0}, {448.0, 76.0}}
+                                    Other, 0x1135b21c0, {{371.0, 48.0}, {448.0, 76.0}}
+                                    Other, 0x1135b30c0, {{371.0, 48.0}, {448.0, 76.0}}
+                                    Other, 0x1135b2bc0, {{371.0, 48.0}, {448.0, 76.0}}
+                                    Other, 0x1135b2940, {{371.0, 48.0}, {448.0, 76.0}}
+                                    Other, 0x1135b3700, {{371.0, 48.0}, {448.0, 76.0}}
+                                    Other, 0x1135b3340, {{371.0, 48.0}, {448.0, 76.0}}
+                                    Link, 0x1135b1040, {{371.0, 48.0}, {77.0, 76.0}}, label: 'Back to Inbox'
+                                    Link, 0x1135b3840, {{439.0, 48.0}, {268.0, 76.0}}, label: 'James 328 ft'
+                                      Link, 0x1135b3980, {{501.0, 65.0}, {49.0, 22.0}}, label: 'James', value: 1
+                                        StaticText, 0x1135b3c00, {{501.0, 65.0}, {49.0, 22.0}}, label: 'James', value: James
+                                      Link, 0x1135b3ac0, {{501.0, 88.0}, {39.0, 19.0}}
+                                        StaticText, 0x1135b3d40, {{501.0, 88.0}, {39.0, 19.0}}, label: '328 ft', value: 328 ft
+                                    Button, 0x1135b35c0, {{706.0, 62.0}, {48.0, 48.0}}, label: '1 shared album'
+                                    Button, 0x1135b0140, {{762.0, 62.0}, {48.0, 48.0}}, label: 'Save from this chat'
+                                  Other, 0x1135b0a00, {{379.0, -436.0}, {432.0, 10.0}}
+                                  Other, 0x1135b3e80, {{379.0, -388.0}, {432.0, 1196.0}}
+                                    StaticText, 0x1135b0500, {{578.0, -377.0}, {33.0, 17.0}}, label: 'Today', value: Today
+                                    Other, 0x1135b3200, {{379.0, -343.0}, {432.0, 36.0}}, label: 'article'
+                                      StaticText, 0x1135b0640, {{797.0, -344.0}, {42.0, 19.0}}, label: 'James', value: James
+                                      Other, 0x1135b1400, {{391.0, -343.0}, {233.0, 36.0}}
+                                        StaticText, 0x1135b0280, {{403.0, -335.0}, {209.0, 19.0}}, label: 'Hey! Lorem ipsum dolor sit amet.', value: Hey! Lorem ipsum d...
+                                        Other, 0x1135b0000, {{391.0, -343.0}, {233.0, 10.0}}
+                                      Other, 0x1136a1180, {{797.0, -345.0}, {1.0, 2.0}}, label: 'Message actions'
+                                    StaticText, 0x1136a0140, {{391.0, -304.0}, {53.0, 17.0}}, label: '11:02 PM', value: 11:02 PM
+                                    Other, 0x1136a1040, {{379.0, -272.0}, {432.0, 36.0}}, label: 'article'
+                                      StaticText, 0x1136a1a40, {{391.0, -273.0}, {25.0, 19.0}}, label: 'You', value: You
+                                      Other, 0x1136a08c0, {{390.0, -274.0}, {2.0, 2.0}}, label: 'Message actions'
+                                      Other, 0x1136a0500, {{554.0, -272.0}, {244.0, 36.0}}
+                                        StaticText, 0x1136a0280, {{566.0, -264.0}, {220.0, 19.0}}, label: 'Hello — consectetur adipiscing elit.', value: Hello — consectetu...
+                                        Image, 0x1136a0a00, {{544.0, -278.0}, {17.0, 16.0}}, label: 'Fire reaction'
+                                    StaticText, 0x1136a0640, {{745.0, -233.0}, {53.0, 17.0}}, label: '11:09 PM', value: 11:09 PM
+                                    Other, 0x1136a0000, {{379.0, -201.0}, {432.0, 36.0}}, label: 'article'
+                                      StaticText, 0x1136a03c0, {{797.0, -202.0}, {42.0, 19.0}}, label: 'James', value: James
+                                      Other, 0x1136a0b40, {{391.0, -201.0}, {248.0, 36.0}}
+                                        StaticText, 0x1136a0f00, {{403.0, -193.0}, {224.0, 19.0}}, label: 'Sed do eiusmod tempor incididunt?', value: Sed do eiusmod tem...
+                                        Other, 0x1136a1540, {{391.0, -201.0}, {248.0, 10.0}}
+                                      Other, 0x1136a26c0, {{797.0, -203.0}, {1.0, 2.0}}, label: 'Message actions'
+                                    StaticText, 0x1136a12c0, {{391.0, -162.0}, {53.0, 17.0}}, label: '11:16 PM', value: 11:16 PM
+                                    Other, 0x1136a0dc0, {{379.0, -130.0}, {432.0, 163.0}}, label: 'article'
+                                      StaticText, 0x1136a1400, {{797.0, -131.0}, {42.0, 19.0}}, label: 'James', value: James
+                                      Button, 0x1136a1680, {{391.0, -130.0}, {164.0, 163.0}}, label: 'GIF from GIPHY Tap to load'
+                                      Other, 0x1136a0780, {{391.0, -130.0}, {164.0, 10.0}}
+                                      Other, 0x1136a17c0, {{797.0, -132.0}, {1.0, 2.0}}, label: 'Message actions'
+                                    StaticText, 0x1136a0c80, {{391.0, 35.0}, {53.0, 18.0}}, label: '11:23 PM', value: 11:23 PM
+                                    Other, 0x1136a1900, {{379.0, 67.0}, {432.0, 217.0}}, label: 'article'
+                                      StaticText, 0x1136a4780, {{797.0, 66.0}, {42.0, 20.0}}, label: 'James', value: James
+                                      Button, 0x1136a5f40, {{391.0, 67.0}, {164.0, 217.0}}, label: 'Open album'
+                                      Other, 0x1136a4280, {{797.0, 66.0}, {1.0, 1.0}}, label: 'Message actions'
+                                    StaticText, 0x1136a4640, {{391.0, 287.0}, {53.0, 18.0}}, label: '11:30 PM', value: 11:30 PM
+                                    Other, 0x1136a4500, {{379.0, 319.0}, {432.0, 217.0}}, label: 'article'
+                                      StaticText, 0x1136a43c0, {{797.0, 318.0}, {42.0, 20.0}}, label: 'James', value: James
+                                      Button, 0x1136a7480, {{391.0, 319.0}, {164.0, 217.0}}, label: 'Open album'
+                                      Other, 0x1136a52c0, {{797.0, 317.0}, {1.0, 2.0}}, label: 'Message actions'
+                                    StaticText, 0x1136a61c0, {{391.0, 538.0}, {53.0, 18.0}}, label: '11:37 PM', value: 11:37 PM
+                                    Other, 0x1136a6080, {{379.0, 570.0}, {432.0, 218.0}}, label: 'article'
+                                      StaticText, 0x1136a4140, {{391.0, 569.0}, {25.0, 20.0}}, label: 'You', value: You
+                                      Other, 0x1136a6940, {{390.0, 569.0}, {2.0, 2.0}}, label: 'Message actions'
+                                      Button, 0x1136a6300, {{635.0, 570.0}, {163.0, 218.0}}, label: 'Open album'
+                                    StaticText, 0x1136a6800, {{718.0, 790.0}, {80.0, 18.0}}, label: 'Sent 11:44 PM', value: Sent 11:44 PM
+                                  Other, 0x1136a6bc0, {{371.0, 48.0}, {448.0, 10.0}}
+                                    Other, 0x1136a6580, {{371.0, 48.0}, {448.0, 10.0}}
+                                    Other, 0x1136a6a80, {{371.0, 702.0}, {448.0, 116.0}}
+                                  Other, 0x1136a75c0, {{370.0, 47.0}, {2.0, 1.0}}
+                                  Other, 0x1136a5cc0, {{371.0, 48.0}, {448.0, 10.0}}
+                                  Other, 0x1136a5680, {{371.0, 818.0}, {448.0, 52.0}}, label: 'form'
+                                    Other, 0x1136a5180, {{378.0, 817.0}, {2.0, 1.0}}, label: 'application status'
+                                    Other, 0x1136a7200, {{379.0, 818.0}, {432.0, 10.0}}
+                                      Button, 0x1136a7700, {{379.0, 818.0}, {42.0, 44.0}}, label: 'GIFs and stickers'
+                                      Button, 0x1136a70c0, {{418.0, 818.0}, {37.0, 44.0}}, label: 'Saved messages'
+                                    TextView, 0x1136a7340, {{379.0, 818.0}, {432.0, 44.0}}, placeholderValue: 'Write a message…', value: Hello from the sim..., Keyboard Focused, Focused
+                                      Other, 0x1136a6d00, {{454.0, 830.0}, {316.0, 20.0}}, Focused
+                                        StaticText, 0x1136a6f80, {{454.0, 830.0}, {154.0, 19.0}}, label: 'Hello from the simulator', value: Hello from the sim..., Focused
+                                      StaticText, 0x1136a4f00, {{454.0, 830.0}, {154.0, 19.0}}, label: 'Hello from the simulator', value: Hello from the sim..., Focused
+                                    Other, 0x1136a5e00, {{379.0, 818.0}, {432.0, 10.0}}
+                                    Other, 0x1136a6440, {{379.0, 818.0}, {432.0, 10.0}}
+                                      Button, 0x1136a57c0, {{768.0, 818.0}, {42.0, 44.0}}, label: 'Send message'
+                              Other, 0x1136a5b80, {{0.0, 1113.0}, {834.0, 97.0}}, label: 'Main, navigation'
+                                Other, 0x1136a5540, {{0.0, 1113.0}, {834.0, 97.0}}
+                                Other, 0x1136a5900, {{0.0, 1113.0}, {834.0, 97.0}}
+                                Other, 0x1136a66c0, {{0.0, 1113.0}, {834.0, 97.0}}
+                                Other, 0x1136a5a40, {{0.0, 1113.0}, {834.0, 97.0}}
+                                Other, 0x1136a5400, {{0.0, 1113.0}, {834.0, 97.0}}
+                                Other, 0x1136a6e40, {{0.0, 1113.0}, {834.0, 97.0}}
+                                Other, 0x1136a5040, {{0.0, 1113.0}, {834.0, 97.0}}
+                                Other, 0x1136a4dc0, {{0.0, 1113.0}, {834.0, 97.0}}
+                                Other, 0x1136a4000, {{0.0, 1113.0}, {834.0, 97.0}}
+                                Other, 0x113429040, {{0.0, 1113.0}, {834.0, 97.0}}
+                                Other, 0x113428c80, {{0.0, 1121.0}, {834.0, 56.0}}, label: 'Sections'
+                                  Link, 0x11342aa80, {{259.0, 1151.0}, {41.0, 18.0}}, label: 'Browse'
+                                    StaticText, 0x113429180, {{259.0, 1151.0}, {41.0, 18.0}}, label: 'Browse', value: Browse
+                                  Link, 0x113428280, {{326.0, 1151.0}, {57.0, 18.0}}, label: 'Right Now'
+                                    StaticText, 0x11342b980, {{326.0, 1151.0}, {57.0, 18.0}}, label: 'Right Now', value: Right Now
+                                  Link, 0x113429b80, {{395.0, 1125.0}, {72.0, 48.0}}, label: 'Interest
+New taps'
+                                  Link, 0x11348c3c0, {{479.0, 1151.0}, {32.0, 18.0}}, label: 'Inbox'
+                                    StaticText, 0x11348c8c0, {{479.0, 1151.0}, {32.0, 18.0}}, label: 'Inbox', value: Inbox
+                                  Link, 0x11348e580, {{536.0, 1121.0}, {56.0, 56.0}}, label: 'Me'
+                              Other, 0x11348d540, {{0.0, 1209.0}, {1.0, 1.0}}, label: 'application status'
+                              Other, 0x11348e800, {{0.0, 0.0}, {1.0, 1.0}}
+                                StaticText, 0x11348ef80, {{0.0, 1.0}, {196.0, 22.0}}, label: 'Conversation — Open Grind', value: Conversation — Ope...
+                  Other, 0x11348c280, {{801.0, 30.0}, {30.0, 1150.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x11348c780, {{828.0, 33.0}, {3.0, 1144.0}}
+                  Other, 0x11348e1c0, {{30.0, 1177.0}, {774.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x11348f0c0, {{33.0, 1204.0}, {768.0, 3.0}}
+                  Other, 0x11348f840, {{801.0, 30.0}, {30.0, 1150.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x11348c640, {{828.0, 33.0}, {3.0, 1144.0}}
+                  Other, 0x11348ca00, {{30.0, 1177.0}, {774.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x11348de00, {{33.0, 1204.0}, {768.0, 3.0}}
+    Window, 0x11348fac0, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11348cdc0, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11348cc80, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11348e6c0, {{0.0, 870.0}, {834.0, 340.0}}
+          Other, 0x11348f700, {{0.0, 870.0}, {834.0, 340.0}}, identifier: 'inputView'
+    Window, 0x11348e440, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11348df40, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11348e080, {{0.0, 870.0}, {834.0, 340.0}}
+          Other, 0x11348fc00, {{0.0, 870.0}, {834.0, 55.0}}, identifier: 'SystemInputAssistantView'
+            Other, 0x11348ebc0, {{0.0, 870.0}, {834.0, 55.0}}
+              Other, 0x11348f340, {{0.0, 870.0}, {185.0, 49.0}}, identifier: 'LeftButtonBar'
+                Other, 0x11348cf00, {{28.0, 870.0}, {157.0, 49.0}}
+                  Other, 0x11348f200, {{28.0, 871.0}, {114.0, 49.0}}
+                    Other, 0x11348fe80, {{28.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11348d040, {{28.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantUndo', label: 'undo'
+                    Other, 0x11348d2c0, {{74.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11348dcc0, {{74.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantRedo', label: 'Redo', Disabled
+                    Other, 0x11348ee40, {{120.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x11348db80, {{120.0, 871.0}, {22.0, 49.0}}, identifier: 'assistantPaste:forEvent:', label: 'Paste'
+              Other, 0x11348e300, {{185.0, 876.0}, {464.0, 49.0}}, identifier: 'CenterPageView'
+                Other, 0x11348c140, {{185.0, 276.0}, {464.0, 1249.0}}
+                  ScrollView, 0x11348d680, {{185.0, 876.0}, {464.0, 49.0}}
+                Other, 0x11348fd40, {{185.0, 876.0}, {464.0, 49.0}}
+                  Other, 0x11348d180, {{185.0, 876.0}, {464.0, 49.0}}, label: 'Typing Predictions'
+                    Other, 0x11348ea80, {{185.0, 876.0}, {464.0, 49.0}}
+                      Other, 0x11348cb40, {{185.0, 876.0}, {464.0, 49.0}}
+                        Other, 0x11348f980, {{185.0, 876.0}, {154.7, 49.0}}, label: '“H”'
+                        Other, 0x11348f480, {{339.7, 876.0}, {154.7, 49.0}}, label: 'Hey'
+                        Other, 0x11348d7c0, {{494.3, 876.0}, {154.7, 49.0}}, label: 'How'
+              Other, 0x11348d400, {{649.0, 870.0}, {185.0, 49.0}}, identifier: 'RightButtonBar'
+                Other, 0x11348da40, {{649.0, 870.0}, {157.0, 49.0}}
+                  Other, 0x11348e940, {{738.0, 871.0}, {68.0, 49.0}}
+                    Other, 0x11348d900, {{738.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x102e17340, {{738.0, 871.0}, {22.0, 49.0}}, identifier: '_previousTapped', label: 'go up', Disabled
+                    Other, 0x102e17200, {{784.0, 871.0}, {22.0, 49.0}}
+                      Button, 0x102e17e80, {{784.0, 871.0}, {22.0, 49.0}}, identifier: '_nextTapped', label: 'go down', Disabled
+          Other, 0x102e17d40, {{0.0, 870.0}, {834.0, 340.0}}
+            Other, 0x102e17c00, {{0.0, 870.0}, {834.0, 340.0}}
+              Other, 0x102e17ac0, {{0.0, 870.0}, {834.0, 340.0}}
+          Other, 0x102e17840, {{0.0, 925.0}, {834.0, 282.0}}
+            Keyboard, 0x102e17980, {{0.0, 925.0}, {834.0, 282.0}}
+              Other, 0x102e17700, {{0.0, 925.0}, {834.0, 282.0}}
+                Other, 0x102e175c0, {{0.0, 925.0}, {834.0, 282.0}}, identifier: 'UIKeyboardLayoutStar Preview'
+                  Button, 0x1135a4000, {{6.0, 932.0}, {82.5, 64.5}}, identifier: 'tab', label: 'Tab'
+                  Key, 0x1135a4140, {{88.5, 932.0}, {66.0, 64.5}}, label: 'Q'
+                  Key, 0x1135a4280, {{154.5, 932.0}, {66.5, 64.5}}, label: 'W'
+                  Key, 0x1135a43c0, {{221.0, 932.0}, {66.0, 64.5}}, label: 'E'
+                  Key, 0x1135a4500, {{287.0, 932.0}, {66.0, 64.5}}, label: 'R'
+                  Key, 0x1135a4640, {{353.0, 932.0}, {66.0, 64.5}}, label: 'T'
+                  Key, 0x1135a4780, {{419.0, 932.0}, {66.0, 64.5}}, label: 'Y'
+                  Key, 0x1135a48c0, {{485.0, 932.0}, {66.0, 64.5}}, label: 'U'
+                  Key, 0x1135a4a00, {{551.0, 932.0}, {66.0, 64.5}}, label: 'I'
+                  Key, 0x1135a4b40, {{617.0, 932.0}, {66.5, 64.5}}, label: 'O'
+                  Key, 0x1135a4c80, {{683.5, 932.0}, {66.0, 64.5}}, label: 'P'
+                  Key, 0x1135a4dc0, {{749.5, 932.0}, {82.5, 64.5}}, identifier: 'delete', label: 'delete'
+                  Key, 0x1135a4f00, {{6.0, 996.5}, {102.5, 64.5}}, identifier: 'caps-lock', label: 'Caps Lock'
+                  Key, 0x1135a5040, {{108.5, 996.5}, {66.0, 64.5}}, label: 'A'
+                  Key, 0x1135a5180, {{174.5, 996.5}, {66.0, 64.5}}, label: 'S'
+                  Key, 0x1135a52c0, {{240.5, 996.5}, {66.0, 64.5}}, label: 'D'
+                  Key, 0x1135a5400, {{306.5, 996.5}, {66.0, 64.5}}, label: 'F'
+                  Key, 0x1135a5540, {{372.5, 996.5}, {66.5, 64.5}}, label: 'G'
+                  Key, 0x1135a5680, {{439.0, 996.5}, {66.0, 64.5}}, label: 'H'
+                  Key, 0x1135a57c0, {{505.0, 996.5}, {66.0, 64.5}}, label: 'J'
+                  Key, 0x1135a5900, {{571.0, 996.5}, {66.0, 64.5}}, label: 'K'
+                  Key, 0x1135a5a40, {{637.0, 996.5}, {66.0, 64.5}}, label: 'L'
+                  Button, 0x1135a5b80, {{703.0, 996.5}, {129.0, 64.5}}, identifier: 'Return', label: 'return'
+                  Button, 0x1135a5cc0, {{6.0, 1061.0}, {132.0, 64.5}}, identifier: 'shift', label: 'shift', Selected
+                  Key, 0x1135a5e00, {{138.0, 1061.0}, {66.0, 64.5}}, label: 'Z'
+                  Key, 0x1135a5f40, {{204.0, 1061.0}, {66.5, 64.5}}, label: 'X'
+                  Key, 0x1135a6080, {{270.5, 1061.0}, {66.0, 64.5}}, label: 'C'
+                  Key, 0x1135a61c0, {{336.5, 1061.0}, {66.0, 64.5}}, label: 'V'
+                  Key, 0x1135a6300, {{402.5, 1061.0}, {66.0, 64.5}}, label: 'B'
+                  Key, 0x1135a6440, {{468.5, 1061.0}, {66.0, 64.5}}, label: 'N'
+                  Key, 0x1135a6580, {{534.5, 1061.0}, {66.0, 64.5}}, label: 'M'
+                  Key, 0x1135a66c0, {{600.5, 1061.0}, {66.5, 64.5}}, label: '!'
+                  Key, 0x1135a6800, {{667.0, 1061.0}, {66.0, 64.5}}, label: '?'
+                  Key, 0x1135a6940, {{733.0, 1061.0}, {99.0, 64.5}}, label: 'shift', Selected
+                  Button, 0x1135a6a80, {{6.0, 1125.5}, {69.5, 64.5}}, identifier: 'emoji', label: 'Emoji'
+                  Key, 0x1135a6bc0, {{75.5, 1125.5}, {70.0, 64.5}}, identifier: 'more', label: 'numbers'
+                  Button, 0x1135a6d00, {{145.5, 1125.5}, {69.5, 64.5}}, identifier: 'dictation', label: 'Dictate'
+                  Key, 0x1135a6e40, {{215.0, 1125.5}, {419.0, 64.5}}, label: ' '
+                  Key, 0x1135a6f80, {{634.0, 1125.5}, {99.0, 64.5}}, identifier: 'more', label: 'numbers'
+                  Button, 0x1135a70c0, {{733.0, 1125.5}, {99.0, 64.5}}, label: 'Hide keyboard'
+Path to element:
+ →Application, 0x11433cb40, pid: 15786, label: 'Open Grind'
+Query chain:
+ →Find: Application 'org.opengrind.app'
+  Output: {
+    Application, 0x1135a7200, pid: 15786, label: 'Open Grind'
+  }

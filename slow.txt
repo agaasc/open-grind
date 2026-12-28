@@ -1,0 +1,5 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-28 23:37:39.934 E  searchd[2349:2b96] [com.apple.corespotlight:default] ### DISABLING UNRESPONSIVE RECEIVER com.apple.corespotlight.receiver.coreduet ####
+2026-12-28 23:37:39.978 E  searchd[2349:2b90] [com.apple.corespotlight:default] ### DISABLING UNRESPONSIVE RECEIVER com.apple.corespotlight.receiver.images ####
+2026-12-28 23:37:39.978 E  searchd[2349:2b95] [com.apple.corespotlight:default] ### DISABLING UNRESPONSIVE RECEIVER com.apple.corespotlight.receiver.corespotlight ####
+2026-12-28 23:49:41.188 Df log[18992:0] [com.apple.log:] log run noninteractively, parent: 2200 (launchd_sim), args: 'log' 'show' '--last' '15m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS[c] "unresponsive" OR eventMessage CONTAINS[c] "hang detected" OR eventMessage CONTAINS "OpenGrindBackSwipe"'

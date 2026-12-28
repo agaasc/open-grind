@@ -1,0 +1,119 @@
+Attributes: Application, 0x1136a4c80, pid: 7815, label: 'Open Grind'
+Element subtree:
+ →Application, 0x1136a4c80, pid: 7815, label: 'Open Grind'
+    Window (Main), 0x1136a4b40, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x1136a4dc0, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x1136a4f00, {{0.0, 0.0}, {834.0, 1210.0}}
+          Other, 0x1136a5040, {{0.0, 0.0}, {834.0, 1210.0}}
+            Other, 0x1136a4780, {{0.0, 0.0}, {834.0, 1210.0}}
+              Other, 0x1136a5180, {{0.0, 0.0}, {834.0, 1210.0}}
+              WebView, 0x1136a5400, {{0.0, 0.0}, {834.0, 1210.0}}
+                WebView, 0x1136a52c0, {{0.0, 0.0}, {834.0, 1210.0}}
+                  WebView, 0x1136a6080, {{0.0, 0.0}, {834.0, 1210.0}}
+                    Other, 0x1136a48c0, {{0.0, 0.0}, {834.0, 1210.0}}
+                      Other, 0x1136a4a00, {{0.0, 0.0}, {834.0, 1210.0}}
+                        Other, 0x1136a4640, {{0.0, 0.0}, {834.0, 1210.0}}
+                          Other, 0x1136a4500, {{0.0, 0.0}, {834.0, 1210.0}}, label: '🦅 — Open Grind', Focused
+                            Other, 0x1136a4280, {{0.0, 0.0}, {835.0, 1210.0}}, Focused
+                              Other, 0x1136a43c0, {{0.0, 0.0}, {834.0, 32.0}}, Focused
+                              Other, 0x1136a4140, {{0.0, 1185.0}, {834.0, 25.0}}, Focused
+                              Other, 0x1136a4000, {{0.0, 0.0}, {834.0, 10.0}}, Focused
+                                Other, 0x11342be80, {{0.0, 0.0}, {834.0, 10.0}}, label: 'Notifications, region', Focused
+                              Other, 0x11342b0c0, {{0.0, 0.0}, {834.0, 10.0}}, label: 'Back, navigation', Focused
+                                Link, 0x11342b340, {{12.0, 44.0}, {44.0, 44.0}}, label: 'Back', Focused
+                              Other, 0x113428000, {{0.0, 32.0}, {834.0, 1153.0}}, Focused
+                                Other, 0x11342aa80, {{0.0, 32.0}, {834.0, 10.0}}, Focused
+                                  Other, 0x113428f00, {{0.0, 32.0}, {834.0, 10.0}}, Focused
+                                  Other, 0x113428500, {{0.0, 32.0}, {834.0, 116.0}}, Focused
+                                Other, 0x113428280, {{17.0, 32.0}, {800.0, 1377.0}}, label: 'main', Focused
+                                  Other, 0x11342a1c0, {{17.0, 32.0}, {800.0, 500.0}}, Focused
+                                    Image, 0x11342a580, {{17.0, 32.0}, {800.0, 500.0}}, label: 'Profile photo 1 of 5', Focused, Disabled
+                                    Image, 0x11342bc00, {{17.0, 532.0}, {800.0, 500.0}}, label: 'Profile photo 2 of 5', Focused, Disabled
+                                    Image, 0x1134283c0, {{17.0, 1032.0}, {800.0, 500.0}}, label: 'Profile photo 3 of 5', Focused, Disabled
+                                    Link, 0x113428a00, {{17.0, 1532.0}, {800.0, 500.0}}, label: 'Profile photo 4 of 5', Focused
+                                    Link, 0x113429400, {{17.0, 2032.0}, {800.0, 500.0}}, label: 'Profile photo 5 of 5', Focused
+                                  Button, 0x11342a800, {{705.0, 40.0}, {105.0, 32.0}}, label: 'Add note', Focused
+                                  Other, 0x11342b700, {{707.0, 508.0}, {102.0, 48.0}}, label: 'Profile Actions, navigation', Focused
+                                    Other, 0x11342a080, {{707.0, 508.0}, {48.0, 48.0}}, label: 'Profile menu', Focused
+                                    Other, 0x113429a40, {{761.0, 508.0}, {48.0, 48.0}}, label: 'Status: Met. Opens the options', Focused
+                                  Other, 0x113429900, {{33.0, 547.0}, {768.0, 32.0}}, label: '🦅, 34', value: 1, Focused
+                                    StaticText, 0x113429b80, {{33.0, 547.0}, {25.0, 32.0}}, label: '🦅', value: 🦅, Focused
+                                    StaticText, 0x11342a940, {{58.0, 547.0}, {41.0, 32.0}}, label: ', 34', value: , 34, Focused
+                                  StaticText, 0x113428dc0, {{33.0, 583.0}, {112.0, 19.0}}, label: 'Online 2 days ago', value: Online 2 days ago, Focused
+                                  StaticText, 0x11342a440, {{174.0, 583.0}, {38.0, 19.0}}, label: '528 ft', value: 528 ft, Focused
+                                  StaticText, 0x113428640, {{51.0, 611.0}, {47.0, 19.0}}, label: 'Bottom', value: Bottom, Focused
+                                  StaticText, 0x113429180, {{127.0, 611.0}, {59.0, 19.0}}, label: 'Muscular', value: Muscular, Focused
+                                  Button, 0x11342b840, {{33.0, 643.0}, {123.0, 44.0}}, label: 'Add city', Focused
+                                  Button, 0x11342b480, {{163.0, 643.0}, {204.0, 44.0}}, label: 'Add phone number', Focused
+                                  Other, 0x113428b40, {{33.0, 703.0}, {768.0, 174.0}}, label: 'Meets Journal, region', Focused
+                                    Other, 0x11342b5c0, {{50.0, 720.0}, {131.0, 24.0}}, label: 'Meets Journal', value: 2, Focused
+                                      StaticText, 0x11342ae40, {{76.0, 721.0}, {106.0, 22.0}}, label: 'Meets Journal', value: Meets Journal, Focused
+                                    StaticText, 0x11342b980, {{692.0, 723.0}, {92.0, 18.0}}, label: 'Only you see this', value: Only you see this, Focused
+                                    StaticText, 0x11342abc0, {{74.0, 756.0}, {25.0, 19.0}}, label: 'Met', value: Met, Focused
+                                    StaticText, 0x11342bac0, {{106.0, 756.0}, {123.0, 19.0}}, label: 'Since Dec 28, 2026', value: Since Dec 28, 2026, Focused
+                                    StaticText, 0x113428780, {{50.0, 788.0}, {103.0, 19.0}}, label: 'No meetings yet', value: No meetings yet, Focused
+                                    Button, 0x11342ad00, {{50.0, 820.0}, {734.0, 40.0}}, label: 'Add meeting', Focused
+                                  Other, 0x102e17480, {{33.0, 901.0}, {768.0, 10.0}}, Focused
+                                  StaticText, 0x102e17340, {{33.0, 965.0}, {40.0, 19.0}}, label: 'STATS', value: STATS, Focused
+                                  StaticText, 0x102e170c0, {{53.0, 993.0}, {77.0, 19.0}}, label: 'Leather, Poz', value: Leather, Poz, Focused
+                                  StaticText, 0x102e17ac0, {{33.0, 1029.0}, {99.0, 19.0}}, label: 'EXPECTATIONS', value: EXPECTATIONS, Focused
+                                  Other, 0x102e17840, {{53.0, 1057.0}, {237.0, 20.0}}, Focused
+                                    StaticText, 0x102e17200, {{53.0, 1057.0}, {72.0, 19.0}}, label: 'Looking For', value: Looking For, Focused
+                                    StaticText, 0x102e17d40, {{127.0, 1057.0}, {164.0, 19.0}}, label: 'Chat, Friends, Networking', value: Chat, Friends, Net..., Focused
+                                  StaticText, 0x102e175c0, {{33.0, 1093.0}, {51.0, 19.0}}, label: 'HEALTH', value: HEALTH, Focused
+                                  Other, 0x102e17c00, {{53.0, 1121.0}, {181.0, 20.0}}, Focused
+                                    StaticText, 0x102e17e80, {{53.0, 1121.0}, {67.0, 19.0}}, label: 'HIV Status', value: HIV Status, Focused
+                                    StaticText, 0x102e17980, {{122.0, 1121.0}, {112.0, 19.0}}, label: 'Negative, on PrEP', value: Negative, on PrEP, Focused
+                                  Other, 0x102e17700, {{53.0, 1149.0}, {176.0, 20.0}}, Focused
+                                    StaticText, 0x1135ab5c0, {{53.0, 1149.0}, {71.0, 19.0}}, label: 'Last Tested', value: Last Tested, Focused
+                                    StaticText, 0x1135ab0c0, {{126.0, 1149.0}, {103.0, 19.0}}, label: 'November 2026', value: November 2026, Focused
+                                  StaticText, 0x1135aaa80, {{283.0, 1213.0}, {236.0, 19.0}}, label: 'Profile created around June 24, 2017', value: Profile created ar..., Focused
+                                  Link, 0x1135abe80, {{522.0, 1209.0}, {29.0, 28.0}}, label: 'Learn more', Focused
+                                Other, 0x1135aa940, {{88.0, 1057.0}, {502.0, 56.0}}, label: 'Chat and Tap, navigation', Focused
+                                  Link, 0x1135aabc0, {{269.0, 1075.0}, {115.0, 19.0}}, label: 'Write a message…', Focused
+                                    StaticText, 0x1135aaf80, {{269.0, 1075.0}, {115.0, 19.0}}, label: 'Write a message…', value: Write a message…, Focused
+                                  Other, 0x1135aae40, {{542.0, 1065.0}, {40.0, 40.0}}, Focused
+                                    Button, 0x1135aad00, {{542.0, 1065.0}, {40.0, 40.0}}, label: 'Send a Fire tap', Focused
+                                    Other, 0x1135ab700, {{560.0, 1065.0}, {2.0, 1.0}}, label: 'Choose a tap', Focused
+                              Other, 0x1135ab840, {{0.0, 1113.0}, {834.0, 97.0}}, label: 'Main, navigation', Focused
+                                Other, 0x1135ab980, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135ab200, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135abd40, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135abac0, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135abc00, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135ab480, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135ab340, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135aa800, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1134fb840, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1134fb700, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1134fa580, {{0.0, 1121.0}, {834.0, 56.0}}, label: 'Sections', Focused
+                                  Link, 0x1134fb5c0, {{259.0, 1151.0}, {41.0, 18.0}}, label: 'Browse', Focused
+                                    StaticText, 0x1134fbc00, {{259.0, 1151.0}, {41.0, 18.0}}, label: 'Browse', value: Browse, Focused
+                                  Link, 0x1134fbac0, {{326.0, 1151.0}, {57.0, 18.0}}, label: 'Right Now', Focused
+                                    StaticText, 0x1134fb980, {{326.0, 1151.0}, {57.0, 18.0}}, label: 'Right Now', value: Right Now, Focused
+                                  Link, 0x1134fad00, {{395.0, 1125.0}, {72.0, 48.0}}, label: 'Interest
+New taps', Focused
+                                  Link, 0x1134fb200, {{466.0, 1125.0}, {59.0, 48.0}}, label: 'Inbox
+Unread messages', Focused
+                                  Link, 0x1134fb340, {{536.0, 1121.0}, {56.0, 56.0}}, label: 'Me', Focused
+                              Other, 0x1134f9b80, {{0.0, 1209.0}, {1.0, 1.0}}, label: 'application status', Focused
+                              Other, 0x1134fbe80, {{0.0, 0.0}, {1.0, 1.0}}, Focused
+                                StaticText, 0x1134fabc0, {{0.0, 1.0}, {123.0, 22.0}}, label: '🦅 — Open Grind', value: 🦅 — Open Grind, Focused
+                  Other, 0x1134fa940, {{801.0, 32.0}, {30.0, 1146.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x1134fa800, {{828.0, 35.0}, {3.0, 1140.0}}
+                  Other, 0x1134faa80, {{32.0, 1177.0}, {770.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x1134fa080, {{35.0, 1204.0}, {764.0, 3.0}}
+                  Other, 0x1134fb0c0, {{801.0, 32.0}, {30.0, 1146.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x1134fae40, {{828.0, 35.0}, {3.0, 1140.0}}
+                  Other, 0x1134fbd40, {{32.0, 1177.0}, {770.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x1134fb480, {{35.0, 1204.0}, {764.0, 3.0}}
+    Window, 0x1134faf80, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x1134fa6c0, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x1134fa440, {{0.0, 0.0}, {834.0, 1210.0}}
+Path to element:
+ →Application, 0x1136a4c80, pid: 7815, label: 'Open Grind'
+Query chain:
+ →Find: Application 'org.opengrind.app'
+  Output: {
+    Application, 0x1134f92c0, pid: 7815, label: 'Open Grind'
+  }

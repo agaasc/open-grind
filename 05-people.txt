@@ -1,0 +1,102 @@
+Attributes: Application, 0x11342a6c0, pid: 7815, label: 'Open Grind'
+Element subtree:
+ →Application, 0x11342a6c0, pid: 7815, label: 'Open Grind'
+    Window (Main), 0x1134288c0, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11342a440, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11342bd40, {{0.0, 0.0}, {834.0, 1210.0}}
+          Other, 0x11342b200, {{0.0, 0.0}, {834.0, 1210.0}}
+            Other, 0x113429cc0, {{0.0, 0.0}, {834.0, 1210.0}}
+              Other, 0x11342b480, {{0.0, 0.0}, {834.0, 1210.0}}
+              WebView, 0x11342b840, {{0.0, 0.0}, {834.0, 1210.0}}
+                WebView, 0x1134297c0, {{0.0, 0.0}, {834.0, 1210.0}}
+                  WebView, 0x113428b40, {{0.0, 0.0}, {834.0, 1210.0}}
+                    Other, 0x11342a080, {{0.0, 0.0}, {834.0, 1210.0}}
+                      Other, 0x113428140, {{0.0, 0.0}, {834.0, 1210.0}}
+                        Other, 0x113429f40, {{0.0, 0.0}, {834.0, 1210.0}}
+                          Other, 0x113428280, {{0.0, 0.0}, {834.0, 1210.0}}, label: 'People I Met — Open Grind', Focused
+                            Other, 0x113428c80, {{0.0, 0.0}, {835.0, 1210.0}}, Focused
+                              Other, 0x11342a300, {{0.0, 0.0}, {834.0, 32.0}}, Focused
+                              Other, 0x1134292c0, {{0.0, 1185.0}, {834.0, 25.0}}, Focused
+                              Other, 0x113429680, {{0.0, 0.0}, {834.0, 10.0}}, Focused
+                                Other, 0x11342aa80, {{0.0, 0.0}, {834.0, 10.0}}, label: 'Notifications, region', Focused
+                              Other, 0x113429040, {{0.0, 0.0}, {834.0, 1210.0}}, Focused
+                                Other, 0x1136a8000, {{0.0, 0.0}, {834.0, 108.0}}, label: 'Page, navigation', Focused
+                                  Other, 0x1136a8140, {{0.0, 0.0}, {834.0, 108.0}}, Focused
+                                  Other, 0x1136a8280, {{0.0, 0.0}, {834.0, 108.0}}, Focused
+                                  Other, 0x1136a83c0, {{0.0, 0.0}, {834.0, 108.0}}, Focused
+                                  Other, 0x1136a8500, {{0.0, 0.0}, {834.0, 108.0}}, Focused
+                                  Other, 0x1136a8640, {{0.0, 0.0}, {834.0, 108.0}}, Focused
+                                  Other, 0x1136a8780, {{0.0, 0.0}, {834.0, 108.0}}, Focused
+                                  Other, 0x1136a88c0, {{0.0, 0.0}, {834.0, 108.0}}, Focused
+                                  Other, 0x1136a8a00, {{0.0, 0.0}, {834.0, 108.0}}, Focused
+                                  Other, 0x1136a8b40, {{0.0, 0.0}, {834.0, 108.0}}, Focused
+                                  Other, 0x1136a8c80, {{0.0, 0.0}, {834.0, 108.0}}, Focused
+                                  Link, 0x1136a8dc0, {{0.0, 32.0}, {76.0, 76.0}}, label: 'Back', Focused
+                                  Other, 0x1136a8f00, {{76.0, 58.0}, {736.0, 24.0}}, label: 'People I Met', value: 1, Focused
+                                    StaticText, 0x1136a9040, {{76.0, 59.0}, {91.0, 22.0}}, label: 'People I Met', value: People I Met, Focused
+                                Other, 0x1136a9180, {{0.0, 32.0}, {834.0, 1178.0}}, label: 'main', Focused
+                                  SearchField, 0x1136a92c0, {{177.0, 108.0}, {432.0, 36.0}}, label: 'Search names, notes, and tags', placeholderValue: 'Search names, notes, and tags', value: Search names, note..., Focused
+                                    Other, 0x1136a9400, {{190.0, 116.0}, {406.0, 20.0}}, Focused
+                                      StaticText, 0x1136a9540, {{190.0, 116.0}, {192.0, 20.0}}, label: 'Search names, notes, and tags', value: Search names, note..., Focused
+                                    StaticText, 0x1136a9680, {{190.0, 116.0}, {192.0, 20.0}}, label: 'Search names, notes, and tags', value: Search names, note..., Focused
+                                  Link, 0x1136a97c0, {{617.0, 108.0}, {40.0, 40.0}}, label: 'Calendar', Focused
+                                  Other, 0x1136a9900, {{177.0, 164.0}, {480.0, 184.0}}, label: 'People I Met', Focused
+                                    Switch, 0x1136a9a40, {{177.0, 164.0}, {49.0, 40.0}}, label: 'All', value: 1, Focused
+                                    Switch, 0x1136a9b80, {{234.0, 164.0}, {95.0, 40.0}}, label: 'On Grindr', value: 0, Focused
+                                    Switch, 0x1136a9cc0, {{336.0, 164.0}, {140.0, 40.0}}, label: 'Without a profile', value: 0, Focused
+                                    Switch, 0x1136a9e00, {{483.0, 164.0}, {57.0, 40.0}}, label: 'Met', value: 0, Focused
+                                    Switch, 0x1136a9f40, {{177.0, 212.0}, {144.0, 40.0}}, label: 'Prospective meet', value: 0, Focused
+                                    Switch, 0x1136aa080, {{328.0, 212.0}, {75.0, 40.0}}, label: 'Dating', value: 0, Focused
+                                    Switch, 0x1136aa1c0, {{410.0, 212.0}, {148.0, 40.0}}, label: 'I’m not interested', value: 0, Focused
+                                    Switch, 0x1136aa300, {{177.0, 260.0}, {153.0, 40.0}}, label: 'He’s not interested', value: 0, Focused
+                                    Switch, 0x1136aa440, {{337.0, 260.0}, {81.0, 40.0}}, label: 'Partner', value: 0, Focused
+                                    Switch, 0x1136aa580, {{425.0, 260.0}, {49.0, 40.0}}, label: 'Ex', value: 0, Focused
+                                    Switch, 0x1136aa6c0, {{481.0, 260.0}, {74.0, 40.0}}, label: 'Friend', value: 0, Focused
+                                    Switch, 0x1136aa800, {{177.0, 308.0}, {120.0, 40.0}}, label: 'Acquaintance', value: 0, Focused
+                                  Other, 0x1136aa940, {{177.0, 364.0}, {480.0, 83.0}}, Focused
+                                    Other, 0x1136aaa80, {{177.0, 364.0}, {480.0, 83.0}}, Focused
+                                      Link, 0x1136aabc0, {{177.0, 364.0}, {480.0, 83.0}}, label: '🦅 Met Last met Dec 28, 2026, 1 meeting On Grindr as 🦅
+5.0', Focused
+                                  Button, 0x1136aad00, {{177.0, 463.0}, {480.0, 40.0}}, label: 'Add someone not on Grindr', Focused
+                              Other, 0x1136aae40, {{0.0, 1113.0}, {834.0, 97.0}}, label: 'Main, navigation', Focused
+                                Other, 0x1136aaf80, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1136ab0c0, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1136ab200, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1136ab340, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1136ab480, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1136ab5c0, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1136ab700, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1136ab840, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1136ab980, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1136abac0, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1136abc00, {{0.0, 1121.0}, {834.0, 56.0}}, label: 'Sections', Focused
+                                  Link, 0x1136abd40, {{259.0, 1151.0}, {41.0, 18.0}}, label: 'Browse', Focused
+                                    StaticText, 0x1136abe80, {{259.0, 1151.0}, {41.0, 18.0}}, label: 'Browse', value: Browse, Focused
+                                  Link, 0x1135a4000, {{326.0, 1151.0}, {57.0, 18.0}}, label: 'Right Now', Focused
+                                    StaticText, 0x1135a4140, {{326.0, 1151.0}, {57.0, 18.0}}, label: 'Right Now', value: Right Now, Focused
+                                  Link, 0x1135a4280, {{395.0, 1125.0}, {72.0, 48.0}}, label: 'Interest
+New taps', Focused
+                                  Link, 0x1135a43c0, {{466.0, 1125.0}, {59.0, 48.0}}, label: 'Inbox
+Unread messages', Focused
+                                  Link, 0x1135a4500, {{536.0, 1121.0}, {56.0, 56.0}}, label: 'Me', Focused
+                              Other, 0x1135a4640, {{0.0, 1209.0}, {1.0, 1.0}}, label: 'application status', Focused
+                              Other, 0x1135a4780, {{0.0, 0.0}, {1.0, 1.0}}, Focused
+                                StaticText, 0x1135a48c0, {{0.0, 1.0}, {193.0, 22.0}}, label: 'People I Met — Open Grind', value: People I Met — Ope..., Focused
+                  Other, 0x1135a4a00, {{801.0, 32.0}, {30.0, 1146.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x1135a4b40, {{828.0, 35.0}, {3.0, 1140.0}}
+                  Other, 0x1135a4c80, {{32.0, 1177.0}, {770.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x1135a4dc0, {{35.0, 1204.0}, {764.0, 3.0}}
+                  Other, 0x1135a4f00, {{801.0, 32.0}, {30.0, 1146.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x1135a5040, {{828.0, 35.0}, {3.0, 1140.0}}
+                  Other, 0x1135a5180, {{32.0, 1177.0}, {770.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x1135a52c0, {{35.0, 1204.0}, {764.0, 3.0}}
+    Window, 0x1135a5400, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x1135a5540, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x1135a5680, {{0.0, 0.0}, {834.0, 1210.0}}
+Path to element:
+ →Application, 0x11342a6c0, pid: 7815, label: 'Open Grind'
+Query chain:
+ →Find: Application 'org.opengrind.app'
+  Output: {
+    Application, 0x1135a57c0, pid: 7815, label: 'Open Grind'
+  }

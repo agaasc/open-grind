@@ -1,0 +1,135 @@
+Attributes: Application, 0x11348f5c0, pid: 7815, label: 'Open Grind'
+Element subtree:
+ →Application, 0x11348f5c0, pid: 7815, label: 'Open Grind'
+    Window (Main), 0x11348fd40, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11348c3c0, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11348d040, {{0.0, 0.0}, {834.0, 1210.0}}
+          Other, 0x11348d400, {{0.0, 0.0}, {834.0, 1210.0}}
+            Other, 0x11348ebc0, {{0.0, 0.0}, {834.0, 1210.0}}
+              Other, 0x11348db80, {{0.0, 0.0}, {834.0, 1210.0}}
+              WebView, 0x11348e940, {{0.0, 0.0}, {834.0, 1210.0}}
+                WebView, 0x11348c500, {{0.0, 0.0}, {834.0, 1210.0}}
+                  WebView, 0x11348f980, {{0.0, 0.0}, {834.0, 1210.0}}
+                    Other, 0x11348fac0, {{0.0, 0.0}, {834.0, 1210.0}}
+                      Other, 0x11348f200, {{0.0, 0.0}, {834.0, 1210.0}}
+                        Other, 0x11348e080, {{0.0, 0.0}, {834.0, 1210.0}}
+                          Other, 0x11348c140, {{0.0, 0.0}, {834.0, 1210.0}}, label: '🦅 — Open Grind'
+                            Other, 0x11348f480, {{0.0, 0.0}, {834.0, 32.0}}
+                            Other, 0x11348d900, {{0.0, 1185.0}, {834.0, 25.0}}
+                            Other, 0x11348d2c0, {{193.0, 48.0}, {448.0, 1114.0}}, label: 'Add Meeting, web dialog'
+                              Other, 0x11348fc00, {{217.0, 72.0}, {400.0, 25.0}}, label: 'Add Meeting', value: 2
+                                StaticText, 0x11348f0c0, {{217.0, 73.0}, {93.0, 23.0}}, label: 'Add Meeting', value: Add Meeting
+                              Other, 0x11348c000, {{216.0, 71.0}, {1.0, 2.0}}
+                                StaticText, 0x11348d7c0, {{216.0, 71.0}, {188.0, 20.0}}, label: 'What it was, when, and where', value: What it was, when,...
+                              Other, 0x11348cb40, {{217.0, 116.0}, {400.0, 73.0}}, label: 'What was it?'
+                                Switch, 0x11348cf00, {{217.0, 116.0}, {128.0, 73.0}}, label: 'Hookup', value: 1, Focused
+                                Switch, 0x11348c780, {{353.0, 116.0}, {128.0, 73.0}}, label: 'Date', value: 0
+                                Switch, 0x11348d540, {{489.0, 116.0}, {128.0, 73.0}}, label: 'Said hi', value: 0
+                              Other, 0x11348e800, {{217.0, 208.0}, {400.0, 21.0}}, label: 'Protection', value: 3
+                                StaticText, 0x11348f340, {{221.0, 208.0}, {67.0, 20.0}}, label: 'Protection', value: Protection
+                              Other, 0x11348de00, {{217.0, 236.0}, {400.0, 41.0}}, label: 'Protection'
+                                Switch, 0x11348df40, {{217.0, 236.0}, {86.0, 41.0}}, label: 'Condom', value: 0
+                                Switch, 0x11348ee40, {{310.0, 236.0}, {105.0, 41.0}}, label: 'No condom', value: 0
+                                Switch, 0x11348e580, {{423.0, 236.0}, {107.0, 41.0}}, label: 'Not needed', value: 0
+                              Other, 0x11348dcc0, {{217.0, 296.0}, {400.0, 21.0}}, label: 'How was it?', value: 3
+                                StaticText, 0x11348ca00, {{221.0, 296.0}, {77.0, 20.0}}, label: 'How was it?', value: How was it?
+                              Switch, 0x11348da40, {{217.0, 320.0}, {48.0, 49.0}}, label: '1 of 5 stars', value: 0
+                              Switch, 0x11348c8c0, {{265.0, 320.0}, {48.0, 49.0}}, label: '2 of 5 stars', value: 0
+                              Switch, 0x11348ef80, {{313.0, 320.0}, {48.0, 49.0}}, label: '3 of 5 stars', value: 0
+                              Switch, 0x11348cc80, {{361.0, 320.0}, {48.0, 49.0}}, label: '4 of 5 stars', value: 0
+                              Switch, 0x11348c280, {{409.0, 320.0}, {48.0, 49.0}}, label: '5 of 5 stars', value: 0
+                              Other, 0x11348e440, {{217.0, 385.0}, {400.0, 20.0}}, label: 'When'
+                                StaticText, 0x11348e1c0, {{221.0, 385.0}, {37.0, 20.0}}, label: 'When', value: When
+                              Other, 0x11348f840, {{217.0, 408.0}, {400.0, 37.0}}, label: 'When', value: Dec 28, 2026 at 11...
+                              Other, 0x11348f700, {{0.0, -60.0}, {619.0, 593.0}}, label: 'With, region'
+                                Other, 0x11348d680, {{217.0, 464.0}, {400.0, 21.0}}, label: 'With', value: 3
+                                  StaticText, 0x11348c640, {{221.0, 464.0}, {30.0, 20.0}}, label: 'With', value: With
+                                Button, 0x11348ea80, {{0.0, -60.0}, {316.0, 593.0}}, label: 'Remove 🦅'
+                                Button, 0x11348fe80, {{322.0, 492.0}, {121.0, 41.0}}, label: 'Add people'
+                              Other, 0x11348e6c0, {{0.0, 0.0}, {620.0, 586.0}}
+                                Button, 0x11348cdc0, {{221.0, 556.0}, {131.0, 26.0}}, label: 'I did', Selected
+                                Button, 0x11348d180, {{351.0, 556.0}, {132.0, 26.0}}, label: 'He did'
+                                Button, 0x1136a8000, {{482.0, 556.0}, {131.0, 26.0}}, label: 'Together'
+                              Other, 0x1136a8140, {{217.0, 605.0}, {400.0, 93.0}}
+                                Other, 0x1136a8280, {{229.0, 617.0}, {72.0, 21.0}}
+                                  StaticText, 0x1136a83c0, {{229.0, 617.0}, {29.0, 20.0}}, label: 'I did', value: I did
+                                Other, 0x1136a8500, {{313.0, 617.0}, {73.0, 21.0}}
+                                  StaticText, 0x1136a8640, {{313.0, 617.0}, {73.0, 20.0}}, label: 'Nothing yet', value: Nothing yet
+                                Other, 0x1136a8780, {{229.0, 641.0}, {72.0, 21.0}}
+                                  StaticText, 0x1136a88c0, {{229.0, 641.0}, {41.0, 20.0}}, label: 'He did', value: He did
+                                Other, 0x1136a8a00, {{313.0, 641.0}, {73.0, 21.0}}
+                                  StaticText, 0x1136a8b40, {{313.0, 641.0}, {73.0, 20.0}}, label: 'Nothing yet', value: Nothing yet
+                                Other, 0x1136a8c80, {{229.0, 665.0}, {72.0, 21.0}}
+                                  StaticText, 0x1136a8dc0, {{229.0, 665.0}, {56.0, 20.0}}, label: 'Together', value: Together
+                                Other, 0x1136a8f00, {{313.0, 665.0}, {73.0, 21.0}}
+                                  StaticText, 0x1136a9040, {{313.0, 665.0}, {73.0, 20.0}}, label: 'Nothing yet', value: Nothing yet
+                              Other, 0x1136a9180, {{217.0, 717.0}, {400.0, 21.0}}, label: 'Action', value: 3
+                                StaticText, 0x1136a92c0, {{217.0, 717.0}, {41.0, 20.0}}, label: 'Action', value: Action
+                              Other, 0x1136a9400, {{217.0, 745.0}, {400.0, 89.0}}, label: 'Action'
+                                Switch, 0x1136a9540, {{217.0, 745.0}, {99.0, 41.0}}, label: 'Bottoming', value: 0
+                                Switch, 0x1136a9680, {{323.0, 745.0}, {91.0, 41.0}}, label: 'Hand job', value: 0
+                                Switch, 0x1136a97c0, {{420.0, 745.0}, {60.0, 41.0}}, label: 'Oral', value: 0
+                                Switch, 0x1136a9900, {{487.0, 745.0}, {58.0, 41.0}}, label: 'Rim', value: 0
+                                Switch, 0x1136a9a40, {{217.0, 793.0}, {83.0, 41.0}}, label: 'Topping', value: 0
+                              Other, 0x1136a9b80, {{217.0, 853.0}, {400.0, 21.0}}, label: 'Intimacy', value: 3
+                                StaticText, 0x1136a9cc0, {{217.0, 853.0}, {56.0, 20.0}}, label: 'Intimacy', value: Intimacy
+                              Other, 0x1136a9e00, {{217.0, 881.0}, {400.0, 89.0}}, label: 'Intimacy'
+                                Switch, 0x1136a9f40, {{217.0, 881.0}, {78.0, 41.0}}, label: 'Cuddle', value: 0
+                                Switch, 0x1136aa080, {{302.0, 881.0}, {59.0, 41.0}}, label: 'Kiss', value: 0
+                                Switch, 0x1136aa1c0, {{369.0, 881.0}, {103.0, 41.0}}, label: 'Making out', value: 0
+                                Switch, 0x1136aa300, {{479.0, 881.0}, {89.0, 41.0}}, label: 'Massage', value: 0
+                                Switch, 0x1136aa440, {{217.0, 929.0}, {92.0, 41.0}}, label: 'Stay over', value: 0
+                              Other, 0x1136aa580, {{217.0, 989.0}, {400.0, 21.0}}, label: 'Kink', value: 3
+                                StaticText, 0x1136aa6c0, {{217.0, 989.0}, {28.0, 20.0}}, label: 'Kink', value: Kink
+                              Other, 0x1136aa800, {{217.0, 1017.0}, {400.0, 89.0}}, label: 'Kink'
+                                Switch, 0x1136aa940, {{217.0, 1017.0}, {83.0, 41.0}}, label: 'Armpits', value: 0
+                                Switch, 0x1136aaa80, {{307.0, 1017.0}, {90.0, 41.0}}, label: 'Bondage', value: 0
+                                Switch, 0x1136aabc0, {{404.0, 1017.0}, {63.0, 41.0}}, label: 'Dom', value: 0
+                                Switch, 0x1136aad00, {{474.0, 1017.0}, {76.0, 41.0}}, label: 'Edging', value: 0
+                                Switch, 0x1136aae40, {{217.0, 1065.0}, {60.0, 41.0}}, label: 'Feet', value: 0
+                                Switch, 0x1136aaf80, {{285.0, 1065.0}, {76.0, 41.0}}, label: 'Fisting', value: 0
+                                Switch, 0x1136ab0c0, {{368.0, 1065.0}, {72.0, 41.0}}, label: 'Group', value: 0
+                                Switch, 0x1136ab200, {{447.0, 1065.0}, {58.0, 41.0}}, label: 'Sub', value: 0
+                                Switch, 0x1136ab340, {{512.0, 1065.0}, {62.0, 41.0}}, label: 'Toys', value: 0
+                              Other, 0x1136ab480, {{217.0, 1125.0}, {400.0, 21.0}}, label: 'Substance', value: 3
+                                StaticText, 0x1136ab5c0, {{217.0, 1125.0}, {66.0, 20.0}}, label: 'Substance', value: Substance
+                              Other, 0x1136ab700, {{217.0, 1153.0}, {400.0, 41.0}}, label: 'Substance'
+                                Switch, 0x1136ab840, {{217.0, 1153.0}, {80.0, 41.0}}, label: 'Alcohol', value: 0
+                                Switch, 0x1136ab980, {{305.0, 1153.0}, {86.0, 41.0}}, label: 'Poppers', value: 0
+                              Other, 0x1136abac0, {{217.0, 1213.0}, {400.0, 21.0}}, label: 'Where', value: 3
+                                StaticText, 0x1136abc00, {{221.0, 1213.0}, {42.0, 20.0}}, label: 'Where', value: Where
+                              Other, 0x1136abd40, {{217.0, 1241.0}, {400.0, 89.0}}, label: 'Where'
+                                Switch, 0x1136abe80, {{217.0, 1241.0}, {89.0, 41.0}}, label: 'My place', value: 0
+                                Switch, 0x1135a4000, {{313.0, 1241.0}, {104.0, 41.0}}, label: 'Their place', value: 0
+                                Switch, 0x1135a4140, {{424.0, 1241.0}, {68.0, 41.0}}, label: 'Hotel', value: 0
+                                Switch, 0x1135a4280, {{499.0, 1241.0}, {92.0, 41.0}}, label: 'Outdoors', value: 0
+                                Switch, 0x1135a43c0, {{217.0, 1289.0}, {69.0, 41.0}}, label: 'Other', value: 0
+                              Other, 0x1135a4500, {{217.0, 1346.0}, {400.0, 20.0}}, label: 'Area or address'
+                                StaticText, 0x1135a4640, {{221.0, 1346.0}, {101.0, 20.0}}, label: 'Area or address', value: Area or address
+                              TextField, 0x1135a4780, {{217.0, 1369.0}, {400.0, 37.0}}, label: 'Area or address', placeholderValue: 'Optional', value: Optional
+                              Other, 0x1135a48c0, {{217.0, 1410.0}, {400.0, 18.0}}
+                                StaticText, 0x1135a4a00, {{221.0, 1410.0}, {34.0, 18.0}}, label: '0/200', value: 0/200
+                              Other, 0x1135a4b40, {{217.0, 1443.0}, {400.0, 20.0}}, label: 'Notes'
+                                StaticText, 0x1135a4c80, {{221.0, 1443.0}, {38.0, 20.0}}, label: 'Notes', value: Notes
+                              TextView, 0x1135a4dc0, {{217.0, 1466.0}, {400.0, 97.0}}, label: 'Notes'
+                              StaticText, 0x1135a4f00, {{584.0, 1567.0}, {29.0, 18.0}}, label: '2000', value: 2000
+                              Button, 0x1135a5040, {{552.0, 1097.0}, {66.0, 41.0}}, label: 'Save'
+                              Button, 0x1135a5180, {{586.0, 68.0}, {32.0, 33.0}}, label: 'Close'
+                  Other, 0x1135a52c0, {{801.0, 32.0}, {30.0, 1146.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x1135a5400, {{828.0, 35.0}, {3.0, 1140.0}}
+                  Other, 0x1135a5540, {{32.0, 1177.0}, {770.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x1135a5680, {{35.0, 1204.0}, {764.0, 3.0}}
+                  Other, 0x1135a57c0, {{801.0, 32.0}, {30.0, 1146.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x1135a5900, {{828.0, 35.0}, {3.0, 1140.0}}
+                  Other, 0x1135a5a40, {{32.0, 1177.0}, {770.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x1135a5b80, {{35.0, 1204.0}, {764.0, 3.0}}
+    Window, 0x1135a5cc0, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x1135a5e00, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x1135a5f40, {{0.0, 0.0}, {834.0, 1210.0}}
+Path to element:
+ →Application, 0x11348f5c0, pid: 7815, label: 'Open Grind'
+Query chain:
+ →Find: Application 'org.opengrind.app'
+  Output: {
+    Application, 0x1135a6080, pid: 7815, label: 'Open Grind'
+  }

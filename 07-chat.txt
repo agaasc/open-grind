@@ -1,0 +1,248 @@
+Attributes: Application, 0x11348da40, pid: 15786, label: 'Open Grind'
+Element subtree:
+ →Application, 0x11348da40, pid: 15786, label: 'Open Grind'
+    Window (Main), 0x11348d7c0, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x11348cc80, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x11348f700, {{0.0, 0.0}, {834.0, 1210.0}}
+          Other, 0x11348e440, {{0.0, 0.0}, {834.0, 1210.0}}
+            Other, 0x11348df40, {{0.0, 0.0}, {834.0, 1210.0}}
+              Other, 0x11348d400, {{0.0, 0.0}, {834.0, 1210.0}}
+              WebView, 0x11348e080, {{0.0, 0.0}, {834.0, 1210.0}}
+                WebView, 0x11348fc00, {{0.0, 0.0}, {834.0, 1210.0}}
+                  WebView, 0x11348ebc0, {{0.0, 0.0}, {834.0, 1210.0}}
+                    Other, 0x11348f340, {{0.0, 0.0}, {834.0, 1210.0}}
+                      Other, 0x11348cf00, {{0.0, 0.0}, {834.0, 1210.0}}
+                        Other, 0x11348f200, {{0.0, 0.0}, {834.0, 1210.0}}
+                          Other, 0x11348f980, {{0.0, 0.0}, {834.0, 1210.0}}, label: 'James — Open Grind', Focused
+                            Other, 0x11348fe80, {{0.0, 0.0}, {835.0, 1210.0}}, Focused
+                              Other, 0x11348cdc0, {{0.0, 0.0}, {834.0, 32.0}}, Focused
+                              Other, 0x11348f480, {{0.0, 1185.0}, {834.0, 25.0}}, Focused
+                              Other, 0x11348cb40, {{0.0, 0.0}, {834.0, 10.0}}, Focused
+                                Other, 0x11348fac0, {{0.0, 0.0}, {834.0, 10.0}}, label: 'Notifications, region', Focused
+                              Other, 0x11348d040, {{0.0, 0.0}, {834.0, 1210.0}}, label: 'main', Focused
+                                Other, 0x11348d2c0, {{0.0, 32.0}, {834.0, 1153.0}}, Focused
+                                  Other, 0x11348ea80, {{0.0, 32.0}, {352.0, 60.0}}, Focused
+                                  Other, 0x11348d180, {{0.0, 32.0}, {352.0, 60.0}}, Focused
+                                  Other, 0x11348fd40, {{0.0, 32.0}, {352.0, 60.0}}, Focused
+                                  Other, 0x11348d680, {{0.0, 32.0}, {352.0, 60.0}}, Focused
+                                  Other, 0x11348c140, {{0.0, 32.0}, {352.0, 60.0}}, Focused
+                                  Other, 0x11348e300, {{0.0, 32.0}, {352.0, 60.0}}, Focused
+                                  Other, 0x11348db80, {{0.0, 32.0}, {352.0, 60.0}}, Focused
+                                  Other, 0x11348e6c0, {{0.0, 32.0}, {352.0, 60.0}}, Focused
+                                  Other, 0x11348ee40, {{0.0, 32.0}, {352.0, 60.0}}, Focused
+                                  Other, 0x11348dcc0, {{0.0, 32.0}, {352.0, 60.0}}, Focused
+                                  Other, 0x1135a6440, {{0.0, 32.0}, {352.0, 60.0}}, label: 'Conversation filters', Focused
+                                    Button, 0x1135a6580, {{16.0, 48.0}, {42.0, 36.0}}, label: 'Search', Focused
+                                    Switch, 0x1135a66c0, {{60.0, 48.0}, {42.0, 36.0}}, label: 'Favorites Only', value: 0, Focused
+                                    Other, 0x1135a4280, {{104.0, 48.0}, {74.0, 36.0}}, label: 'Replies', Focused
+                                    Other, 0x102e17ac0, {{179.0, 48.0}, {52.0, 36.0}}, label: 'City', Focused
+                                    Switch, 0x102e170c0, {{232.0, 48.0}, {131.0, 36.0}}, label: 'Sees my albums', value: 0, Focused
+                                    Other, 0x102e17c00, {{364.0, 48.0}, {57.0, 36.0}}, label: 'Date', Focused
+                                    Switch, 0x102e17e80, {{422.0, 48.0}, {87.0, 36.0}}, label: 'I blocked', value: 0, Focused
+                                    Switch, 0x102e17340, {{508.0, 48.0}, {102.0, 36.0}}, label: 'Blocked me', value: 0, Focused
+                                    Other, 0x102e17d40, {{611.0, 48.0}, {75.0, 36.0}}, label: 'Journal', Focused
+                                    Switch, 0x102e17840, {{687.0, 48.0}, {74.0, 36.0}}, label: 'Unread', value: 0, Focused
+                                    Switch, 0x102e17980, {{760.0, 48.0}, {69.0, 36.0}}, label: 'Online', value: 0, Focused
+                                    Switch, 0x102e17700, {{828.0, 48.0}, {93.0, 36.0}}, label: 'Right Now', value: 0, Focused
+                                    Other, 0x102e17200, {{922.0, 48.0}, {83.0, 36.0}}, label: 'Distance', Focused
+                                    Other, 0x102e175c0, {{1006.0, 48.0}, {79.0, 36.0}}, label: 'Position', Focused
+                                  Other, 0x1136aae40, {{0.0, 32.0}, {352.0, 10.0}}, Focused
+                                    Other, 0x1136a9a40, {{0.0, 32.0}, {352.0, 10.0}}, Focused
+                                    Other, 0x1136a9b80, {{0.0, 92.0}, {352.0, 116.0}}, Focused
+                                  Other, 0x1136aaa80, {{16.0, 92.0}, {333.0, 48.0}}, label: 'Chats or albums', Focused
+                                    Switch, 0x1136aa300, {{20.0, 96.0}, {161.0, 40.0}}, label: 'Chats', value: 1, Focused
+                                    Switch, 0x1136aa1c0, {{184.0, 96.0}, {161.0, 40.0}}, label: 'Albums 1 new', value: 0, Focused
+                                  Other, 0x1136aa6c0, {{16.0, 148.0}, {333.0, 710.0}}, label: 'Inbox', Focused
+                                    Other, 0x1136aa440, {{16.0, 148.0}, {333.0, 98.0}}, Focused
+                                      Other, 0x1136aa940, {{17.0, 149.0}, {96.0, 96.0}}, Focused
+                                        Link, 0x1136aa800, {{17.0, 149.0}, {96.0, 96.0}}, label: 'Henry’s profile', Focused
+                                      Other, 0x1136abac0, {{113.0, 149.0}, {235.0, 96.0}}, Focused
+                                        Link, 0x1136ab200, {{113.0, 149.0}, {235.0, 96.0}}, label: 'Henry
+Ut aliquip ex ea commodo.
+Pinned 52 mins', Focused
+                                      Other, 0x1136aabc0, {{335.0, 195.0}, {2.0, 2.0}}, Focused
+                                        Other, 0x1136abe80, {{335.0, 195.0}, {2.0, 2.0}}, label: 'Conversation actions', Focused
+                                    Other, 0x1136ab340, {{16.0, 250.0}, {333.0, 98.0}}, Focused
+                                      Other, 0x1136abc00, {{17.0, 251.0}, {96.0, 96.0}}, Focused
+                                        Link, 0x1136abd40, {{17.0, 251.0}, {96.0, 96.0}}, label: 'theo 🌊’s profile', Focused
+                                      Other, 0x1136ab0c0, {{113.0, 251.0}, {235.0, 96.0}}, Focused
+                                        Link, 0x1136ab840, {{113.0, 251.0}, {235.0, 96.0}}, label: 'Right Now · Hosting theo 🌊
+Great video!
+1 min
+1 unread message', Focused
+                                      Other, 0x1136ab980, {{335.0, 297.0}, {2.0, 2.0}}, Focused
+                                        Other, 0x1136ab5c0, {{335.0, 297.0}, {2.0, 2.0}}, label: 'Conversation actions', Focused
+                                    Other, 0x1136ab700, {{16.0, 352.0}, {333.0, 98.0}}, Focused
+                                      Other, 0x1136aaf80, {{17.0, 353.0}, {96.0, 96.0}}, Focused
+                                        Link, 0x1136ab480, {{17.0, 353.0}, {96.0, 96.0}}, label: 'James’s profile', Focused
+                                      Other, 0x1136a9f40, {{113.0, 353.0}, {235.0, 96.0}}, Focused
+                                        Link, 0x1136aad00, {{113.0, 353.0}, {235.0, 96.0}}, label: 'Favorite Muted James
+Album
+4 mins', Focused
+                                      Other, 0x1136aa080, {{335.0, 399.0}, {2.0, 2.0}}, Focused
+                                        Other, 0x1136a9e00, {{335.0, 399.0}, {2.0, 2.0}}, label: 'Conversation actions', Focused
+                                    Other, 0x1136a9cc0, {{16.0, 454.0}, {333.0, 98.0}}, Focused
+                                      Other, 0x113428280, {{17.0, 455.0}, {96.0, 96.0}}, Focused
+                                        Link, 0x11342b980, {{17.0, 455.0}, {96.0, 96.0}}, label: 'Pablo’s profile', Focused
+                                      Other, 0x11342a080, {{113.0, 455.0}, {235.0, 96.0}}, Focused
+                                        Link, 0x113429680, {{113.0, 455.0}, {235.0, 96.0}}, label: 'Pablo
+Lorem ipsum dolor sit.
+7 mins
+3 unread messages', Focused
+                                      Other, 0x11342aa80, {{335.0, 501.0}, {2.0, 2.0}}, Focused
+                                        Other, 0x11342a300, {{335.0, 501.0}, {2.0, 2.0}}, label: 'Conversation actions', Focused
+                                    Other, 0x11342ad00, {{16.0, 556.0}, {333.0, 98.0}}, Focused
+                                      Other, 0x11342b480, {{17.0, 557.0}, {96.0, 96.0}}, Focused
+                                        Link, 0x113428c80, {{17.0, 557.0}, {96.0, 96.0}}, label: 'Jack 🐺’s profile', Focused
+                                      Other, 0x11342a580, {{113.0, 557.0}, {235.0, 96.0}}, Focused
+                                        Link, 0x113428a00, {{113.0, 557.0}, {235.0, 96.0}}, label: 'Muted
+Online now Jack 🐺
+ok 👍
+18 mins', Focused
+                                      Other, 0x113429400, {{335.0, 603.0}, {2.0, 2.0}}, Focused
+                                        Other, 0x113429180, {{335.0, 603.0}, {2.0, 2.0}}, label: 'Conversation actions', Focused
+                                    Other, 0x113429e00, {{16.0, 658.0}, {333.0, 98.0}}, Focused
+                                      Other, 0x11342bac0, {{17.0, 659.0}, {96.0, 96.0}}, Focused
+                                        Link, 0x11342b700, {{17.0, 659.0}, {96.0, 96.0}}, label: 'Grindr user’s profile', Focused
+                                      Other, 0x11342a940, {{113.0, 659.0}, {235.0, 96.0}}, Focused
+                                        Link, 0x113429cc0, {{113.0, 659.0}, {235.0, 96.0}}, label: 'Grindr user
+Backlog message 80
+45 mins', Focused
+                                      Other, 0x11342ae40, {{335.0, 705.0}, {2.0, 2.0}}, Focused
+                                        Other, 0x11342b0c0, {{335.0, 705.0}, {2.0, 2.0}}, label: 'Conversation actions', Focused
+                                    Other, 0x11342a1c0, {{16.0, 760.0}, {333.0, 98.0}}, Focused
+                                      Other, 0x113429900, {{17.0, 761.0}, {96.0, 96.0}}, Focused
+                                        Link, 0x113428000, {{17.0, 761.0}, {96.0, 96.0}}, label: '🐻’s profile', Focused
+                                      Other, 0x113428780, {{113.0, 761.0}, {235.0, 96.0}}, Focused
+                                        Link, 0x11342b340, {{113.0, 761.0}, {235.0, 96.0}}, label: '🐻
+🐻 lorem ipsum
+5 hrs', Focused
+                                      Other, 0x11342a6c0, {{335.0, 807.0}, {2.0, 2.0}}, Focused
+                                        Other, 0x11342be80, {{335.0, 807.0}, {2.0, 2.0}}, label: 'Conversation actions', Focused
+                                  Other, 0x113428f00, {{15.0, 147.0}, {1.0, 1.0}}, label: 'application status', Focused
+                                  Other, 0x1134297c0, {{351.0, 32.0}, {17.0, 1153.0}}, label: 'Resize conversation list', value: 43.00, Focused
+                                  Other, 0x11342b840, {{371.0, 48.0}, {448.0, 76.0}}, label: 'Conversation, navigation', Focused
+                                    Other, 0x11342a440, {{371.0, 48.0}, {448.0, 76.0}}, Focused
+                                    Other, 0x1134292c0, {{371.0, 48.0}, {448.0, 76.0}}, Focused
+                                    Other, 0x11342bd40, {{371.0, 48.0}, {448.0, 76.0}}, Focused
+                                    Other, 0x113428b40, {{371.0, 48.0}, {448.0, 76.0}}, Focused
+                                    Other, 0x11342b200, {{371.0, 48.0}, {448.0, 76.0}}, Focused
+                                    Other, 0x113429f40, {{371.0, 48.0}, {448.0, 76.0}}, Focused
+                                    Other, 0x113428140, {{371.0, 48.0}, {448.0, 76.0}}, Focused
+                                    Other, 0x1134288c0, {{371.0, 48.0}, {448.0, 76.0}}, Focused
+                                    Other, 0x113428640, {{371.0, 48.0}, {448.0, 76.0}}, Focused
+                                    Other, 0x113429540, {{371.0, 48.0}, {448.0, 76.0}}, Focused
+                                    Link, 0x11342b5c0, {{371.0, 48.0}, {77.0, 76.0}}, label: 'Back to Inbox', Focused
+                                    Link, 0x11342bc00, {{439.0, 48.0}, {268.0, 76.0}}, label: 'James 328 ft', Focused
+                                      Link, 0x113429b80, {{501.0, 65.0}, {49.0, 22.0}}, label: 'James', value: 1, Focused
+                                        StaticText, 0x11342abc0, {{501.0, 65.0}, {49.0, 22.0}}, label: 'James', value: James, Focused
+                                      Link, 0x1134283c0, {{501.0, 88.0}, {39.0, 19.0}}, Focused
+                                        StaticText, 0x113428dc0, {{501.0, 88.0}, {39.0, 19.0}}, label: '328 ft', value: 328 ft, Focused
+                                    Button, 0x11342a800, {{706.0, 62.0}, {48.0, 48.0}}, label: '1 shared album', Focused
+                                    Button, 0x113429a40, {{762.0, 62.0}, {48.0, 48.0}}, label: 'Save from this chat', Focused
+                                  Other, 0x1136a6e40, {{379.0, -218.0}, {432.0, 10.0}}, Focused
+                                  Other, 0x1136a52c0, {{379.0, -170.0}, {432.0, 1196.0}}, Focused
+                                    StaticText, 0x1136a4dc0, {{578.0, -159.0}, {33.0, 17.0}}, label: 'Today', value: Today, Focused
+                                    Other, 0x1136a4f00, {{379.0, -125.0}, {432.0, 36.0}}, label: 'article', Focused
+                                      StaticText, 0x1136a66c0, {{797.0, -126.0}, {42.0, 19.0}}, label: 'James', value: James, Focused
+                                      Other, 0x1136a5180, {{391.0, -125.0}, {233.0, 36.0}}, Focused
+                                        StaticText, 0x1136a5040, {{403.0, -117.0}, {209.0, 19.0}}, label: 'Hey! Lorem ipsum dolor sit amet.', value: Hey! Lorem ipsum d..., Focused
+                                        Other, 0x1136a5400, {{391.0, -125.0}, {233.0, 10.0}}, Focused
+                                      Other, 0x1136a5900, {{797.0, -127.0}, {1.0, 2.0}}, label: 'Message actions', Focused
+                                    StaticText, 0x1136a5540, {{391.0, -86.0}, {53.0, 17.0}}, label: '11:02 PM', value: 11:02 PM, Focused
+                                    Other, 0x1136a5680, {{379.0, -54.0}, {432.0, 36.0}}, label: 'article', Focused
+                                      StaticText, 0x1136a5a40, {{391.0, -55.0}, {25.0, 19.0}}, label: 'You', value: You, Focused
+                                      Other, 0x1136a5b80, {{390.0, -56.0}, {2.0, 2.0}}, label: 'Message actions', Focused
+                                      Other, 0x1136a5e00, {{554.0, -54.0}, {244.0, 36.0}}, Focused
+                                        StaticText, 0x1136a4000, {{566.0, -46.0}, {220.0, 19.0}}, label: 'Hello — consectetur adipiscing elit.', value: Hello — consectetu..., Focused
+                                        Image, 0x1136a57c0, {{544.0, -60.0}, {17.0, 16.0}}, label: 'Fire reaction', Focused
+                                    StaticText, 0x1136a4780, {{745.0, -15.0}, {53.0, 17.0}}, label: '11:09 PM', value: 11:09 PM, Focused
+                                    Other, 0x1136a6940, {{379.0, 17.0}, {432.0, 36.0}}, label: 'article', Focused
+                                      StaticText, 0x1136a6d00, {{797.0, 16.0}, {42.0, 19.0}}, label: 'James', value: James, Focused
+                                      Other, 0x1136a6f80, {{391.0, 17.0}, {248.0, 36.0}}, Focused
+                                        StaticText, 0x1136a7200, {{403.0, 25.0}, {224.0, 19.0}}, label: 'Sed do eiusmod tempor incididunt?', value: Sed do eiusmod tem..., Focused
+                                        Other, 0x1136a70c0, {{391.0, 17.0}, {248.0, 10.0}}, Focused
+                                      Other, 0x1136a7700, {{797.0, 15.0}, {1.0, 2.0}}, label: 'Message actions', Focused
+                                    StaticText, 0x1136a6800, {{391.0, 56.0}, {53.0, 17.0}}, label: '11:16 PM', value: 11:16 PM, Focused
+                                    Other, 0x1136a6bc0, {{379.0, 88.0}, {432.0, 163.0}}, label: 'article', Focused
+                                      StaticText, 0x1136a5cc0, {{797.0, 87.0}, {42.0, 19.0}}, label: 'James', value: James, Focused
+                                      Button, 0x1136a6580, {{391.0, 88.0}, {164.0, 163.0}}, label: 'GIF from GIPHY Tap to load', Focused
+                                      Other, 0x1136a75c0, {{391.0, 88.0}, {164.0, 10.0}}, Focused
+                                      Other, 0x1136a6a80, {{797.0, 86.0}, {1.0, 2.0}}, label: 'Message actions', Focused
+                                    StaticText, 0x1136a5f40, {{391.0, 253.0}, {53.0, 18.0}}, label: '11:23 PM', value: 11:23 PM, Focused
+                                    Other, 0x1136a7340, {{379.0, 285.0}, {432.0, 217.0}}, label: 'article', Focused
+                                      StaticText, 0x1136a7480, {{797.0, 284.0}, {42.0, 20.0}}, label: 'James', value: James, Focused
+                                      Button, 0x1136a6300, {{391.0, 285.0}, {164.0, 217.0}}, label: 'Open album', Focused
+                                      Other, 0x1136a6440, {{797.0, 284.0}, {1.0, 1.0}}, label: 'Message actions', Focused
+                                    StaticText, 0x1136a6080, {{391.0, 505.0}, {53.0, 18.0}}, label: '11:30 PM', value: 11:30 PM, Focused
+                                    Other, 0x1136a61c0, {{379.0, 537.0}, {432.0, 217.0}}, label: 'article', Focused
+                                      StaticText, 0x1136a4640, {{797.0, 536.0}, {42.0, 20.0}}, label: 'James', value: James, Focused
+                                      Button, 0x1136a4140, {{391.0, 537.0}, {164.0, 217.0}}, label: 'Open album', Focused
+                                      Other, 0x1136a4500, {{797.0, 535.0}, {1.0, 2.0}}, label: 'Message actions', Focused
+                                    StaticText, 0x1136a43c0, {{391.0, 756.0}, {53.0, 18.0}}, label: '11:37 PM', value: 11:37 PM, Focused
+                                    Other, 0x1136a4280, {{379.0, 788.0}, {432.0, 218.0}}, label: 'article', Focused
+                                      StaticText, 0x1136a26c0, {{391.0, 787.0}, {25.0, 20.0}}, label: 'You', value: You, Focused
+                                      Other, 0x1136a1900, {{390.0, 787.0}, {2.0, 2.0}}, label: 'Message actions', Focused
+                                      Button, 0x1136a1a40, {{635.0, 788.0}, {163.0, 218.0}}, label: 'Open album', Focused
+                                    StaticText, 0x1136a17c0, {{718.0, 1008.0}, {80.0, 18.0}}, label: 'Sent 11:44 PM', value: Sent 11:44 PM, Focused
+                                  Other, 0x1136a0c80, {{371.0, 48.0}, {448.0, 10.0}}, Focused
+                                    Other, 0x1136a1680, {{371.0, 48.0}, {448.0, 10.0}}, Focused
+                                    Other, 0x1136a1400, {{371.0, 920.0}, {448.0, 116.0}}, Focused
+                                  Other, 0x1136a1540, {{370.0, 47.0}, {2.0, 1.0}}, Focused
+                                  Other, 0x1136a12c0, {{371.0, 48.0}, {448.0, 10.0}}, Focused
+                                  Other, 0x1136a1040, {{371.0, 1036.0}, {448.0, 52.0}}, label: 'form', Focused
+                                    Other, 0x1136a1180, {{378.0, 1035.0}, {2.0, 1.0}}, label: 'application status', Focused
+                                    Other, 0x1136a0dc0, {{379.0, 1036.0}, {432.0, 10.0}}, Focused
+                                      Button, 0x1136a0f00, {{379.0, 1036.0}, {42.0, 44.0}}, label: 'GIFs and stickers', Focused
+                                      Button, 0x1136a0b40, {{418.0, 1036.0}, {37.0, 44.0}}, label: 'Saved messages', Focused
+                                    TextView, 0x1136a0a00, {{379.0, 1036.0}, {432.0, 44.0}}, placeholderValue: 'Write a message…', value: Write a message…, Focused
+                                      Other, 0x1136a08c0, {{454.0, 1048.0}, {286.0, 20.0}}, Focused
+                                        StaticText, 0x1136a0780, {{454.0, 1048.0}, {116.0, 19.0}}, label: 'Write a message…', value: Write a message…, Focused
+                                      StaticText, 0x1136a0640, {{454.0, 1048.0}, {116.0, 19.0}}, label: 'Write a message…', value: Write a message…, Focused
+                                    Other, 0x1136a0500, {{379.0, 1036.0}, {432.0, 10.0}}, Focused
+                                      Other, 0x1136a03c0, {{738.0, 1036.0}, {38.0, 44.0}}, Focused
+                                        Button, 0x1136a0280, {{738.0, 1036.0}, {38.0, 44.0}}, label: 'Add attachment', Focused
+                                    Other, 0x1136a0140, {{379.0, 1036.0}, {432.0, 10.0}}, Focused
+                                      Button, 0x1136a0000, {{776.0, 1036.0}, {34.0, 44.0}}, label: 'Record voice message', Focused
+                              Other, 0x1135b0000, {{0.0, 1113.0}, {834.0, 97.0}}, label: 'Main, navigation', Focused
+                                Other, 0x1135b0140, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135b0280, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135b0500, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135b0640, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135b0780, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135b08c0, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135b0a00, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135b1040, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135b1400, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135b3c00, {{0.0, 1113.0}, {834.0, 97.0}}, Focused
+                                Other, 0x1135b3d40, {{0.0, 1121.0}, {834.0, 56.0}}, label: 'Sections', Focused
+                                  Link, 0x1135b3e80, {{259.0, 1151.0}, {41.0, 18.0}}, label: 'Browse', Focused
+                                    StaticText, 0x1135b3840, {{259.0, 1151.0}, {41.0, 18.0}}, label: 'Browse', value: Browse, Focused
+                                  Link, 0x1135b3ac0, {{326.0, 1151.0}, {57.0, 18.0}}, label: 'Right Now', Focused
+                                    StaticText, 0x1135b3980, {{326.0, 1151.0}, {57.0, 18.0}}, label: 'Right Now', value: Right Now, Focused
+                                  Link, 0x1135b3480, {{395.0, 1125.0}, {72.0, 48.0}}, label: 'Interest
+New taps', Focused
+                                  Link, 0x1135b3700, {{479.0, 1151.0}, {32.0, 18.0}}, label: 'Inbox', Focused
+                                    StaticText, 0x1135b35c0, {{479.0, 1151.0}, {32.0, 18.0}}, label: 'Inbox', value: Inbox, Focused
+                                  Link, 0x1135b21c0, {{536.0, 1121.0}, {56.0, 56.0}}, label: 'Me', Focused
+                              Other, 0x1135b3340, {{0.0, 1209.0}, {1.0, 1.0}}, label: 'application status', Focused
+                              Other, 0x1135b3200, {{0.0, 0.0}, {1.0, 1.0}}, Focused
+                                StaticText, 0x1135b30c0, {{0.0, 1.0}, {196.0, 22.0}}, label: 'Conversation — Open Grind', value: Conversation — Ope..., Focused
+                  Other, 0x1135b2f80, {{801.0, 30.0}, {30.0, 1150.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x1135b2e40, {{828.0, 33.0}, {3.0, 1144.0}}
+                  Other, 0x1135b2d00, {{30.0, 1177.0}, {774.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x1135b2bc0, {{33.0, 1204.0}, {768.0, 3.0}}
+                  Other, 0x1135b2a80, {{801.0, 30.0}, {30.0, 1150.0}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                    Other, 0x1135b2940, {{828.0, 33.0}, {3.0, 1144.0}}
+                  Other, 0x1135b2800, {{30.0, 1177.0}, {774.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                    Other, 0x1135b26c0, {{33.0, 1204.0}, {768.0, 3.0}}
+    Window, 0x1135b2580, {{0.0, 0.0}, {834.0, 1210.0}}
+      Other, 0x1135b2440, {{0.0, 0.0}, {834.0, 1210.0}}
+        Other, 0x1135b2300, {{0.0, 0.0}, {834.0, 1210.0}}
+Path to element:
+ →Application, 0x11348da40, pid: 15786, label: 'Open Grind'
+Query chain:
+ →Find: Application 'org.opengrind.app'
+  Output: {
+    Application, 0x1135b03c0, pid: 15786, label: 'Open Grind'
+  }

@@ -1,0 +1,80 @@
+2026-12-28 23:48:43.221 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] App orientation is 0 (not portrait) and UIRemoteKeyboardWindow window Window is not main window
+2026-12-28 23:48:43.221 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Leaving frame unchanged for Window: either already correct or we can't detect it.
+2026-12-28 23:48:43.221 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Preferring automation type 20 instead of legacy element type OTHER derived from class/trait: UIAccessibilityElementKBKey:UIAccessibilityElement 8589934641
+2026-12-28 23:48:43.221 E  Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-12-28 23:48:43.221 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Preferring automation type 20 instead of legacy element type OTHER derived from class/trait: UIAccessibilityElementKBKey:UIAccessibilityElement 8589934641
+2026-12-28 23:48:43.221 E  Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-12-28 23:48:43.221 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Preferring automation type 20 instead of legacy element type OTHER derived from class/trait: UIAccessibilityElementKBKey:UIAccessibilityElement 8589934649
+2026-12-28 23:48:43.221 E  Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934649, but AXAutomationType returned 20 which maps to 20
+2026-12-28 23:48:43.221 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Preferring automation type 20 instead of legacy element type OTHER derived from class/trait: UIAccessibilityElementKBKey:UIAccessibilityElement 8589934641
+2026-12-28 23:48:43.222 E  Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-12-28 23:48:43.222 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Preferring automation type 20 instead of legacy element type OTHER derived from class/trait: UIAccessibilityElementKBKey:UIAccessibilityElement 8589936689
+2026-12-28 23:48:43.222 E  Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589936689, but AXAutomationType returned 20 which maps to 20
+2026-12-28 23:48:43.222 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Preferring automation type 20 instead of legacy element type OTHER derived from class/trait: UIAccessibilityElementKBKey:UIAccessibilityElement 8589934641
+2026-12-28 23:48:43.222 E  Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Automation type mismatch; legacy system derived element type 9 from class UIAccessibilityElementKBKey:UIAccessibilityElement, traits 8589934641, but AXAutomationType returned 20 which maps to 20
+2026-12-28 23:48:43.222 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: about to CFRunLoopPerform
+2026-12-28 23:48:43.222 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting with 30.00s responsiveness timeout
+2026-12-28 23:48:43.222 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: inside CFRunLoopPerform
+2026-12-28 23:48:43.222 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: MT responded in time (won the race to the busy flag)
+2026-12-28 23:48:43.222 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTElementQuery: set data source for rootElementSnapshot to <XCTAutomationSession: 0x10c04a4c0>
+2026-12-28 23:48:43.222 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting 60.00s for work to complete
+2026-12-28 23:48:43.222 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Finding all matches with input Application, pid: 15786 using transformers 
+2026-12-28 23:48:43.223 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] [Match All] applied transformer `Descendants matching predicate identifier == "NotificationShortLookView" OR elementType == 7` to input {(
+2026-12-28 23:48:43.223 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] [Match All] setting out related elements in early return {(
+2026-12-28 23:48:43.227 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Current tree:
+2026-12-28 23:48:43.227 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Query ↪︎ Descendants matching predicate identifier == "NotificationShortLookView" OR elementType == 7 found matching snapshots: {(
+2026-12-28 23:48:43.227 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Found remote element in snapshot tree: RemotePlaceholder, pid: 15880
+2026-12-28 23:48:43.227 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Replying to query ↪︎ Descendants matching predicate identifier == "NotificationShortLookView" OR elementType == 7 with results: <XCTElementQueryResults: 0x17728db90> (error: (null))
+2026-12-28 23:48:43.396 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Received attributes request for element: App element pid: 15786. Attributes: (
+2026-12-28 23:48:43.396 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: about to CFRunLoopPerform
+2026-12-28 23:48:43.396 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting with 30.00s responsiveness timeout
+2026-12-28 23:48:43.396 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: inside CFRunLoopPerform
+2026-12-28 23:48:43.396 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: MT responded in time (won the race to the busy flag)
+2026-12-28 23:48:43.396 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting 60.00s for work to complete
+2026-12-28 23:48:43.396 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] Fetching AX attributes XC_kAXXCAttributeWindowDisplayId for App element pid: 15786
+2026-12-28 23:48:43.396 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] Got attributes, transferring to dictionary for return.
+2026-12-28 23:48:43.397 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Replying with attribute values: {
+2026-12-28 23:48:43.421 Df Open Grind[15786:d0ac] [com.apple.dt.xctest:Default] Received attributes request for element: AX element pid: 15786, elementOrHash.elementID: 420443611381924143.9999. Attributes: (
+2026-12-28 23:48:43.421 Df Open Grind[15786:c7e7] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: about to CFRunLoopPerform
+2026-12-28 23:48:43.421 Df Open Grind[15786:c7e7] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting with 30.00s responsiveness timeout
+2026-12-28 23:48:43.421 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: inside CFRunLoopPerform
+2026-12-28 23:48:43.421 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: MT responded in time (won the race to the busy flag)
+2026-12-28 23:48:43.422 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] Fetching AX attributes XC_kAXXCAttributeTraits for AX element pid: 15786, elementOrHash.elementID: 420443611381924143.9999
+2026-12-28 23:48:43.422 Df Open Grind[15786:c7e7] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting 60.00s for work to complete
+2026-12-28 23:48:43.422 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] Got attributes, transferring to dictionary for return.
+2026-12-28 23:48:43.422 Df Open Grind[15786:c7e7] [com.apple.dt.xctest:Default] Replying with attribute values: {
+2026-12-28 23:48:43.597 Df Open Grind[15786:c7e7] [com.apple.dt.xctest:Default] Received attributes request for element: App element pid: 15786. Attributes: (
+2026-12-28 23:48:43.597 Df Open Grind[15786:c7e7] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: about to CFRunLoopPerform
+2026-12-28 23:48:43.597 Df Open Grind[15786:c7e7] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting with 30.00s responsiveness timeout
+2026-12-28 23:48:43.597 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: inside CFRunLoopPerform
+2026-12-28 23:48:43.597 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: MT responded in time (won the race to the busy flag)
+2026-12-28 23:48:43.597 Df Open Grind[15786:c7e7] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting 60.00s for work to complete
+2026-12-28 23:48:43.597 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] Fetching AX attributes XC_kAXXCAttributeSystemAutomationProperties for App element pid: 15786
+2026-12-28 23:48:43.597 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] Got attributes, transferring to dictionary for return.
+2026-12-28 23:48:43.597 Df Open Grind[15786:c7e7] [com.apple.dt.xctest:Default] Replying with attribute values: {
+    focusContext:<contextID:3763274060 sceneID:org.opengrind.app-default>
+2026-12-28 23:48:43.615 Df Open Grind[15786:c720] [com.apple.UIKit:KeyboardArbiterClientLog] -[_UIRemoteKeyboards signalToProxyKeyboardChanged:onCompletion:]  Signaling keyboard changed <<<_UIKeyboardChangedInformation: 0x10c30e580>; appId (null) bundleId (null) animation fence <BKSAnimationFenceHandle:0x10c3066f0 -> <CAFenceHandle:0x10f92a300 name=6 fence=8b500000010 usable=YES>>; position {{0, 870}, {834, 340}}; animated YES; on screen YES; tracking NO; resizing NO; local NO, dock state: FullScreen, hasValidNotif: NO>; source canvas com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aorg.opengrind.app-default; source display Main; source bundle org.opengrind.app; host bundle (null); animation fence <BKSAnimationFenceHandle:0x10c3066f0 -> <CAFenceHandle:0x10f92a300 name=6 fence=8b500000010 usable=YES>>; position {{0, 870}, {834, 340}} (with IAV same); floating 0; on screen YES;  intersectable YES; snapshot YES>
+    focusContext:<contextID:3763274060 sceneID:org.opengrind.app-default>
+2026-12-28 23:48:50.014 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] Received attributes request for element: App element pid: 15786. Attributes: (
+2026-12-28 23:48:50.014 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: about to CFRunLoopPerform
+2026-12-28 23:48:50.014 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting with 30.00s responsiveness timeout
+2026-12-28 23:48:50.014 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: inside CFRunLoopPerform
+2026-12-28 23:48:50.014 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: MT responded in time (won the race to the busy flag)
+2026-12-28 23:48:50.014 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting 60.00s for work to complete
+2026-12-28 23:48:50.014 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] Fetching AX attributes XC_kAXXCAttributeValue for App element pid: 15786
+2026-12-28 23:48:50.014 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] Got attributes, transferring to dictionary for return.
+2026-12-28 23:48:50.014 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] Replying with attribute values: {
+2026-12-28 23:48:50.015 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] Received attributes request for element: App element pid: 15786. Attributes: (
+2026-12-28 23:48:50.015 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: about to CFRunLoopPerform
+2026-12-28 23:48:50.015 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting with 30.00s responsiveness timeout
+2026-12-28 23:48:50.015 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: inside CFRunLoopPerform
+2026-12-28 23:48:50.015 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[MT]: MT responded in time (won the race to the busy flag)
+2026-12-28 23:48:50.015 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] XCTPerformOnMainRunLoop[not MT]: waiting 60.00s for work to complete
+2026-12-28 23:48:50.015 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] Fetching AX attributes XC_kAXXCAttributePlaceholderValue for App element pid: 15786
+2026-12-28 23:48:50.015 Df Open Grind[15786:c720] [com.apple.dt.xctest:Default] Got attributes, transferring to dictionary for return.
+2026-12-28 23:48:50.015 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] Replying with attribute values: {
+2026-12-28 23:48:52.539 Df Open Grind[15786:d1a5] [com.apple.dt.xctest:Default] Connection from client with pid 7570 was invalidated.
+2026-12-28 23:48:52.564 Df Open Grind[15786:c7e1] [com.apple.dt.automationmode:Default] Handling posted change notification (com.apple.dt.automationmode.state-changed)
+2026-12-28 23:48:52.564 Df Open Grind[15786:c7e1] [com.apple.dt.automationmode:Default] XAM shared observer connecting to com.apple.dt.automationmode.reader
+2026-12-28 23:48:52.597 Df Open Grind[15786:c7e1] [com.apple.dt.automationmode:Default] Comparing previous enabled state (1) to current enabled state (0)
+2026-12-28 23:48:52.598 Df Open Grind[15786:c7e1] [com.apple.dt.xctest:Default] Automation Mode has been disabled, existing connections will be invalidated.
