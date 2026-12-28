@@ -29,31 +29,39 @@ onSignOut(async () => {
 	privateHistory.hide();
 });
 
+/** So often it tries again, as long as it could not be opened. */
+const AGAIN_EVERY_MS = 2_000;
+
 /**
- * Shows it at the start of the app, unless it was turned off, hides it on a
- * shake and asks again when the app comes back.
+ * Shows it unless it was turned off, hides it on a shake and asks again when
+ * the app comes back. The app can start without the screen, or while the phone
+ * is locked, so one try at the start is not enough.
  */
 export function guardPrivateHistory(): () => void {
 	if (isOriginal()) return () => undefined;
-	let started = false;
+	const again = () => {
+		if (document.visibilityState !== "visible") return;
+		privateHistory
+			.showAgain()
+			.catch((error: unknown) => console.error(error));
+	};
 	const watch = () => {
 		if (document.visibilityState === "hidden") privateHistory.leave();
-		else if (started) void privateHistory.comeBack();
 		else {
-			// Face ID needs the screen, and the app can start without it.
-			started = true;
-			privateHistory
-				.showAgain()
-				.catch((error: unknown) => console.error(error));
+			privateHistory.mayAskAgain();
+			if (privateHistory.open) void privateHistory.comeBack();
+			else again();
 		}
 	};
 	untrack(watch);
 	document.addEventListener("visibilitychange", watch);
+	const trying = setInterval(again, AGAIN_EVERY_MS);
 	const shaken = listen("private-history-shaken", () => {
 		if (privateHistory.settings.shakeToHide) privateHistory.turnOff();
 	});
 	shaken.catch((error: unknown) => console.error(error));
 	return () => {
+		clearInterval(trying);
 		document.removeEventListener("visibilitychange", watch);
 		void shaken.then((stop) => stop()).catch(() => undefined);
 	};
