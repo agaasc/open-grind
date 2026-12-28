@@ -19,7 +19,6 @@ const SHARED = [
 	"moods",
 	"revealMessageRead",
 	"revealProfileViews",
-	"showMatureContent",
 	"stayOnline",
 	"units",
 ] as const satisfies (keyof Preferences)[];

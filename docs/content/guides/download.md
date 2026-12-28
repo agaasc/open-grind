@@ -175,7 +175,7 @@ When you [report a rendering problem](https://git.opengrind.org/open-grind/open-
     <VPButton href="https://git.opengrind.org/open-grind/open-grind/releases/download/v0.1.0-rc.2.1/open-grind-v0.1.0-rc.2.1-macos.zip" size="medium">Download for macOS (universal)</VPButton>
 </div>
 
-Requires macOS 11.6 or later. Extract Open&nbsp;Grind.app from the zip archive and open it. Open Grind updates itself in place, so it only runs from Applications: click "Move to Applications" when it asks.
+Requires macOS 13 or later with the latest updates installed (Safari 16.4 or newer). Extract Open&nbsp;Grind.app from the zip archive and open it. Open Grind updates itself in place, so it only runs from Applications: click "Move to Applications" when it asks.
 
 - **Updating from 0.1.0-beta.5.1 or earlier**, macOS asks up to three times whether Open Grind may use what it saved in your keychain. Enter your Mac password and click "Allow" each time to stay signed in. If you deny, sign in again.
 - **To install updates**, enable the auto-updater.

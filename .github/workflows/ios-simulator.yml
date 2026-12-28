@@ -107,6 +107,12 @@ jobs:
           # Somewhere to be, so that the demo grid has people. Not a real place of anyone's.
           xcrun simctl location "$OG_SIMULATOR" set 52.5200,13.4050
           xcrun simctl privacy "$OG_SIMULATOR" grant location org.opengrind.app
+          # A folder in Files to choose, as someone would have made it there.
+          for container in ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Shared/AppGroup/*/; do
+            if plutil -extract MCMMetadataIdentifier raw "$container.com.apple.mobile_container_manager.metadata.plist" 2>/dev/null | grep -q 'group.com.apple.FileProvider.LocalStorage'; then
+              mkdir -p "${container}File Provider Storage/OpenGrind"
+            fi
+          done
           # A simulated face, which answers every Face ID question with yes.
           xcrun simctl spawn "$OG_SIMULATOR" notifyutil -s com.apple.BiometricKit.enrollmentChanged 1
           xcrun simctl spawn "$OG_SIMULATOR" notifyutil -p com.apple.BiometricKit.enrollmentChanged
@@ -137,6 +143,9 @@ jobs:
           xcrun simctl io "$OG_SIMULATOR" screenshot shots/zz-end.png || true
           xcrun simctl spawn "$OG_SIMULATOR" log show --last 15m --style compact \
             --predicate 'process == "Open Grind"' 2>/dev/null | grep -iE "private-history|panic|fault|keychain" | tail -80 > shots/log.txt || true
+          xcrun simctl spawn "$OG_SIMULATOR" log show --last 15m --style compact \
+            --predicate '(eventMessage CONTAINS[c] "bookmark" AND process != "apsd") OR eventMessage CONTAINS "archive]" OR eventMessage CONTAINS[c] "surprising bundle"' 2>/dev/null | tail -150 > shots/files-log.txt || true
+          find ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Shared/AppGroup/*/"File Provider Storage/OpenGrind" > shots/folder.txt 2>/dev/null || true
           exit $result
 
       - name: Try the release signing rule on this build
