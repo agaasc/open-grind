@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
+import { readBitByBit } from "#lib/util/unhurried.ts";
 import { type KeptChat, keptChatSchema } from "./kept";
 import { type CachedChat, cacheRecordSchema, type CacheState } from "./model";
 
@@ -38,9 +39,9 @@ export function nativeChatCacheStore(account: number): ChatCacheStore {
 				"chat_cache_load",
 				{ account },
 			);
-			return readRecords(
-				JSON.parse(new TextDecoder().decode(new Uint8Array(bytes))),
-			);
+			const loaded: LoadedCache = { chats: [], state: null };
+			await readBitByBit(bytes, (record) => take(record, loaded));
+			return loaded;
 		},
 		saveChat: (chat) => write({ record: chat.id, content: chat }),
 		saveState: (state) => write({ record: STATE_RECORD, content: state }),
@@ -62,14 +63,9 @@ export function nativeChatCacheStore(account: number): ChatCacheStore {
 	};
 }
 
-export function readRecords(records: unknown): LoadedCache {
-	const loaded: LoadedCache = { chats: [], state: null };
-	if (!Array.isArray(records)) return loaded;
-	for (const record of records) {
-		const parsed = cacheRecordSchema.safeParse(record);
-		if (!parsed.success) continue;
-		if (parsed.data.kind === "chat") loaded.chats.push(parsed.data);
-		else loaded.state = parsed.data;
-	}
-	return loaded;
+function take(record: unknown, loaded: LoadedCache): void {
+	const parsed = cacheRecordSchema.safeParse(record);
+	if (!parsed.success) return;
+	if (parsed.data.kind === "chat") loaded.chats.push(parsed.data);
+	else loaded.state = parsed.data;
 }

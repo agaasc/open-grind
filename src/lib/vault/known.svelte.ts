@@ -85,8 +85,23 @@ export class VaultKnown {
 	/** The vault is open, so this is all there is. */
 	replace(items: readonly Held[]): void {
 		this.#loading = Promise.resolve();
+		const groups = new Map<string, HeldGroup>();
+		for (const { group, origin } of items) {
+			const held = groups.get(group.id);
+			if (held === undefined)
+				groups.set(group.id, {
+					...{
+						origins: [origin],
+						profileId: group.profileId ?? null,
+					},
+				});
+			else {
+				held.origins.push(origin);
+				held.profileId = group.profileId ?? held.profileId;
+			}
+		}
 		this.#groups.clear();
-		for (const item of items) this.#hold(item);
+		for (const [id, held] of groups) this.#groups.set(id, held);
 		this.#save();
 	}
 

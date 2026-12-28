@@ -6,6 +6,19 @@ import { type OldAccount, oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 /** Who wrote something with one person. A reaction alone does not count. */
 type Wrote = { we: boolean; he: boolean };
 
+/** A chat gets another list with every change, so each is read only once. */
+const readBefore = new WeakMap<CachedChat["messages"], Wrote>();
+
+function whoWroteIn(messages: CachedChat["messages"]): Wrote {
+	const known = readBefore.get(messages);
+	if (known !== undefined) return known;
+	const wrote = (mine: boolean) =>
+		messages.some((one) => one.mine === mine && !one.reaction);
+	const found = { we: wrote(true), he: wrote(false) };
+	readBefore.set(messages, found);
+	return found;
+}
+
 function whoWrote(
 	chats: readonly CachedChat[],
 	before: ReadonlyMap<number, Wrote> = new Map(),
@@ -14,9 +27,8 @@ function whoWrote(
 	for (const { profileId, messages } of chats) {
 		if (profileId === null) continue;
 		const { we, he } = all.get(profileId) ?? { we: false, he: false };
-		const wrote = (mine: boolean) =>
-			messages.some((one) => one.mine === mine && !one.reaction);
-		all.set(profileId, { we: we || wrote(true), he: he || wrote(false) });
+		const wrote = whoWroteIn(messages);
+		all.set(profileId, { we: we || wrote.we, he: he || wrote.he });
 	}
 	return all;
 }

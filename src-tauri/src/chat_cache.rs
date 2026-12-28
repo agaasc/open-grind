@@ -165,7 +165,8 @@ impl ChatCache {
 			match record {
 				Some(record) => {
 					if json.len() > 1 {
-						json.push(b',');
+						// A line for each, so that the page can read them one by one.
+						json.extend_from_slice(b",\n");
 					}
 					json.extend_from_slice(&record);
 				}
