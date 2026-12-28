@@ -1,0 +1,66 @@
+name: picker-lab
+
+# Personal: a tiny test app asks the iPhone Simulator for a folder under
+# several signatures. No Open Grind code, no account, never makes an IPA.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lab:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        one: [other, same]
+    env:
+      OG_SIMULATOR: og-ios-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Tools
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          command -v xcodegen || brew install --quiet xcodegen
+          bun install --frozen-lockfile --no-summary
+      - name: Make the test apps
+        run: |
+          m=.github/ios/lab/make.sh
+          $m same ABCDE12345.org.example.lab.same
+          $m other ABCDE12345.com.example.other
+          $m wild 'ABCDE12345.*'
+          $m otherfix ABCDE12345.com.example.other com.example.other
+          $m wildfix 'ABCDE12345.*' '*'
+          $m bare none
+      - name: Start the simulator
+        run: |
+          xcrun simctl create "$OG_SIMULATOR" "iPhone 17 Pro"
+          xcrun simctl bootstatus "$OG_SIMULATOR" -b
+          for container in ~/Library/Developer/CoreSimulator/Devices/*/data/Containers/Shared/AppGroup/*/; do
+            if plutil -extract MCMMetadataIdentifier raw "$container.com.apple.mobile_container_manager.metadata.plist" 2>/dev/null | grep -q 'group.com.apple.FileProvider.LocalStorage'; then
+              mkdir -p "${container}File Provider Storage/OpenGrind"
+            fi
+          done
+          for app in .github/ios/lab/build/*.app; do xcrun simctl install "$OG_SIMULATOR" "$app"; done
+      - name: Pick a folder with each
+        run: |
+          mkdir -p shots
+          for one in ${{ matrix.one }}; do
+            id=org.example.lab.$one
+            sed "s#SHOTS#$PWD/shots/$one#g; s#APPID#$id#g" .github/ios/lab/steps.json > steps.json
+            since="$(date '+%Y-%m-%d %H:%M:%S')"
+            bun e2e/ios/drive.ts "$PWD/steps.json" || true
+            echo "=== RESULT $one"
+            cat "$(xcrun simctl get_app_container "$OG_SIMULATOR" $id data)/Documents/result.txt" || true
+            xcrun simctl spawn "$OG_SIMULATOR" log show --start "$since" --style compact --predicate '(process == "lab" OR process == "fileproviderd" OR process CONTAINS "DocumentManager" OR process == "filecoordinationd") AND subsystem != "com.apple.dt.xctest" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "lab" OR eventMessage CONTAINS[c] "com.example.other")' 2>/dev/null | cut -c1-600 > shots/$one.log || true
+            echo "--- log"; grep -iE "resolve|bookmarkable|257|sandbox" shots/$one.log | tail -12 || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: picker-lab-${{ matrix.one }}
+          path: shots
+          retention-days: 3

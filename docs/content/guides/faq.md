@@ -6,6 +6,56 @@ title: "FAQ"
 
 # Open Grind FAQ
 
+## Most asked questions
+
+::: details Can I get banned for using Open Grind?
+
+**As of December 2026 there are no confirmed reports of anyone being banned for using Open Grind itself**, with tens of thousands of people using it daily. Open Grind mimics the official app down to its network fingerprint and never sends your real device ID to Grindr.
+
+Bans reported so far usually had other causes, like breaking Grindr's rules. Still, third-party clients are against Grindr's Terms of Service, and Grindr's new SafetyKit detection could change this, so nobody can promise it stays that way.
+
+:::
+
+::: details Is Open Grind available on iPhone?
+
+Yes, on iPhone with iOS 16.4 or later. Install it from AltStore PAL (EU, Brazil and Japan only) or TestFlight, or sideload the IPA, see [Download → iOS](/guides/download#ios). There is no iPad build. To get notifications, see [Notifications → iOS](/guides/notifications#ios).
+
+:::
+
+::: details Why isn't the grid sorted by distance?
+
+Open Grind shows profiles in the order Grindr's API returns them, and Grindr mixes nearby profiles with some far away. Sorting is planned, but it's harder than it looks: profiles arrive in mixed batches and some hide their distance.
+
+Follow [#149](https://git.opengrind.org/open-grind/open-grind/issues/149) (sorting) and [#150](https://git.opengrind.org/open-grind/open-grind/issues/150) (distance filter) for updates.
+
+:::
+
+::: details Why can't I message, tap or favorite some profiles ("too far away for a free Grindr account")?
+
+Since December 2026 Grindr's servers limit free accounts to the profiles near the top of the grid. Others show without photos, and messaging, tapping or favoriting them fails. The limit depends on the position in the grid, not on kilometers, and not every account has it.
+
+Update to v0.1.0-rc.2.1 or newer, which unlocks many of these profiles for you, except people who hide their age. If one still fails, favorite the person first and try again, or move your location or change filters so they appear higher in the grid.
+
+See [Distant profiles](/guides/bypasses#distant-profiles)
+
+:::
+
+::: details Can I use two accounts at the same time?
+
+Not in one app yet, an account switcher is planned. On Android you can install a second copy of Open Grind in Private Space (Android 15 or later) or Secure Folder (Samsung) and sign in to the other account there.
+
+You can also use Open Grind and the official Grindr app side by side, they don't conflict.
+
+:::
+
+::: details Why does sending expiring photos or unsending messages fail?
+
+Grindr limits both for free accounts on its servers. When you hit the limit, Open Grind offers a built-in bypass that briefly sets your location to Honduras. It may take a few tries.
+
+See [Grindr API bypasses](/guides/bypasses)
+
+:::
+
 ## Open Grind status
 
 ::: details How to download Open Grind APK?
@@ -14,9 +64,21 @@ title: "FAQ"
 
 :::
 
-::: details Is Open Grind available on iPhone?
+::: details Which system versions does Open Grind support?
 
-Yes, on iPhone with iOS 16.4 or later. Install it from AltStore PAL (EU, Brazil and Japan only) or TestFlight, or sideload the IPA, see [Download → iOS](/guides/download#ios). There is no iPad build. To get notifications, see [Notifications → iOS](/guides/notifications#ios).
+- **Android:** 9 or later
+- **iPhone:** iOS 16.4 or later
+- **macOS:** 13 or later with the latest updates installed (Safari 16.4 or newer)
+- **Windows:** x86_64 and arm64
+- **Linux:** x86_64 and arm64, any distribution with WebKitGTK 4.1 (2.42 or newer)
+
+If Open Grind says "Your system WebView is too old", install your system's updates.
+
+:::
+
+::: details Won't publishing on Google Play get Open Grind shut down?
+
+Hiding the project wouldn't protect it. Open Grind is open source and anyone can mirror the code, so no store can shut it down. If it ever disappears from Google Play, you can still get it from the [download page](/guides/download), which also has newer versions, since Google often delays or rejects updates.
 
 :::
 
@@ -87,7 +149,21 @@ Open Grind is 100% transparent and has [reproducible builds](https://git.opengri
 
 Grindr Web is a client application, it's what allows you to access Grindr, i.e. its interface. Open Grind is a client application too. MVP is just a version type, i.e. v0.1.0, defining bare minimum functionality for daily Grindr use.
 
-It's not possible to run Open Grind in a web browser. There's a **[Grindr Web Unlock](https://git.opengrind.org/open-grind/grindr-web-unlock) project** by Open Grind developers (available for all browsers), that puts best efforts to remove client-side paywalls on web.grindr.com, but does have some known issues and limitations.
+It's not possible to run Open Grind in a web browser. The [Grindr Web Unlock](https://git.opengrind.org/open-grind/grindr-web-unlock) browser extension by Open Grind developers is retired: it stopped working in September 2026, and Grindr closes Grindr Web on January 20, 2027.
+
+:::
+
+::: details Does Open Grind have notifications?
+
+Yes, instant ones on Android and iPhone. On Windows, macOS and Linux they only arrive while Open Grind is running. Turn them on in App Settings → Notifications.
+
+See [Notifications](/guides/notifications)
+
+:::
+
+::: details Can I use Incognito mode or appear offline?
+
+Incognito is a paid feature that Grindr enforces on its servers, and no bypass is known. You can turn off "Stay online while the app is open" in App Settings → Privacy, but you'll still appear online for about 10 minutes after each time you load the grid.
 
 :::
 
@@ -148,6 +224,7 @@ No, and likely will never be.
 ::: details How can I help development?
 
 - **Developers, testers, reverse engineering devs:** Get involved and [contribute code](https://git.opengrind.org/open-grind/open-grind/src/branch/main/CONTRIBUTING.md).
+- **Translators:** Suggest translations and vote on them at [i18n.opengrind.org](https://i18n.opengrind.org). Sign in with your git.opengrind.org account.
 - **Everyone else:** Spread the word. Share the link to Open Grind. Tell your friends about it.
 
 :::
@@ -166,11 +243,25 @@ Currently not possible. Follow [#230](https://git.opengrind.org/open-grind/open-
 
 ## Common issues & other questions
 
-::: details Cascade shows nearby people mixed with some profiles far away.
+::: details Why does signing in ask for a captcha or the reCAPTCHA helper?
 
-That's how items are returned from API, specifically the first ten are "open" and then there's only profileId, which a client can fetch in bulk. UX improvements are planned for this issue but not in the works yet.
+Most likely the email or password is wrong: Grindr answers a wrong password and a missing captcha with the same error. Type both by hand in the official Grindr app and in Open Grind to check.
 
-Follow [#149](https://git.opengrind.org/open-grind/open-grind/issues/149) and [#150](https://git.opengrind.org/open-grind/open-grind/issues/150) for updates.
+If they only work in the official app, use the [reCAPTCHA helper](/guides/recaptcha-helper) on an Android phone with Google Play services. Windows, Linux, macOS and iOS can't pass the captcha.
+
+:::
+
+::: details Why does Open Grind say that Grindr is blocking my requests?
+
+Cloudflare, which protects Grindr's API, blocks requests mostly based on your IP address. Update Open Grind, switch networks (Wi-Fi or mobile data, VPN on or off) and tap "Rotate device parameters" in the alert. If the official app fails on the same network too, it's your IP address.
+
+Report your case in [#81](https://git.opengrind.org/open-grind/open-grind/issues/81).
+
+:::
+
+::: details What does "The client version is deprecated" mean?
+
+Grindr stopped accepting the app version that your Open Grind reports. Update Open Grind to the latest version from the [download page](/guides/download).
 
 :::
 
