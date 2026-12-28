@@ -1,0 +1,118 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "App Settings"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-settings.png"
+	},
+	{
+		"tree": "SHOTS/01-settings.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "Extra Features"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-switches.png"
+	},
+	{
+		"tree": "SHOTS/02-switches.txt"
+	},
+	{
+		"expect": "Original Open Grind"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-switches-middle.png"
+	},
+	{
+		"tree": "SHOTS/03-switches-middle.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-switches-lower.png"
+	},
+	{
+		"tree": "SHOTS/04-switches-lower.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/05-switches-end.png"
+	},
+	{
+		"tree": "SHOTS/05-switches-end.txt"
+	}
+]

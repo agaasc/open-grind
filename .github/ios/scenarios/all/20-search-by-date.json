@@ -1,0 +1,62 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Search"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-search.png"
+	},
+	{
+		"tree": "SHOTS/01-search.txt"
+	},
+	{
+		"tapIfPresent": "Messages"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tapIfPresent": "Any date"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-dates.png"
+	},
+	{
+		"tree": "SHOTS/02-dates.txt"
+	},
+	{
+		"tapIfPresent": "Last 12 months"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-found.png"
+	},
+	{
+		"tree": "SHOTS/03-found.txt"
+	}
+]

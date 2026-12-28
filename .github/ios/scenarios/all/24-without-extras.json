@@ -1,0 +1,100 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "App Settings"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "Extra Features"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tap": "Original Open Grind"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-asks.png"
+	},
+	{
+		"tree": "SHOTS/01-asks.txt"
+	},
+	{
+		"tap": "Turn off and restart"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 10
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-original.png"
+	},
+	{
+		"tree": "SHOTS/02-original.txt"
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-original-me.png"
+	},
+	{
+		"tree": "SHOTS/03-original-me.txt"
+	}
+]

@@ -1,0 +1,65 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "Photo Vault"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 5
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-lock.png"
+	},
+	{
+		"tree": "SHOTS/01-lock.txt"
+	},
+	{
+		"tapIfPresent": "Unlock"
+	},
+	{
+		"wait": 5
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-vault.png"
+	},
+	{
+		"tree": "SHOTS/02-vault.txt"
+	},
+	{
+		"tapIfPresent": "Vault Settings"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-vault-settings.png"
+	},
+	{
+		"tree": "SHOTS/03-vault-settings.txt"
+	}
+]

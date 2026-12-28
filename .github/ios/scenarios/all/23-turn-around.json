@@ -1,0 +1,56 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"rotate": "landscapeLeft"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-landscape.png"
+	},
+	{
+		"tree": "SHOTS/01-landscape.txt"
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.45
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-landscape-profile.png"
+	},
+	{
+		"tree": "SHOTS/02-landscape-profile.txt"
+	},
+	{
+		"rotate": "portrait"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-portrait.png"
+	},
+	{
+		"tree": "SHOTS/03-portrait.txt"
+	}
+]

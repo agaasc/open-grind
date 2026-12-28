@@ -1,0 +1,65 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "Mood Board"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-board.png"
+	},
+	{
+		"tree": "SHOTS/01-board.txt"
+	},
+	{
+		"tapIfPresent": "Start with Bottom, Vers, and Top"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-three-moods.png"
+	},
+	{
+		"tree": "SHOTS/02-three-moods.txt"
+	},
+	{
+		"tapIfPresent": "Preview of Top"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-preview.png"
+	},
+	{
+		"tree": "SHOTS/03-preview.txt"
+	}
+]

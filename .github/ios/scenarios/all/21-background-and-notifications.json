@@ -1,0 +1,125 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "App Settings"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "Background"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-background.png"
+	},
+	{
+		"tree": "SHOTS/01-background.txt"
+	},
+	{
+		"tapIfPresent": "Keep the app running"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-on.png"
+	},
+	{
+		"tree": "SHOTS/02-on.txt"
+	},
+	{
+		"tapIfPresent": "Always"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-always.png"
+	},
+	{
+		"tree": "SHOTS/03-always.txt"
+	},
+	{
+		"home": true
+	},
+	{
+		"wait": 20
+	},
+	{
+		"activate": true
+	},
+	{
+		"wait": 5
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-after-coming-back.png"
+	},
+	{
+		"tree": "SHOTS/04-after-coming-back.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/05-settings-again.png"
+	},
+	{
+		"tree": "SHOTS/05-settings-again.txt"
+	}
+]

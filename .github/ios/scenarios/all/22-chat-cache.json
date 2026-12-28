@@ -1,0 +1,61 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "App Settings"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "Chat Cache"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 5
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-chat-cache.png"
+	},
+	{
+		"tree": "SHOTS/01-chat-cache.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-lower.png"
+	},
+	{
+		"tree": "SHOTS/02-lower.txt"
+	}
+]

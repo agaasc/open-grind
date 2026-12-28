@@ -1,0 +1,98 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "My Albums"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-albums.png"
+	},
+	{
+		"tree": "SHOTS/01-albums.txt"
+	},
+	{
+		"tapAt": [
+			0.48,
+			0.24
+		]
+	},
+	{
+		"wait": 5
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-album.png"
+	},
+	{
+		"tree": "SHOTS/02-album.txt"
+	},
+	{
+		"tapIfPresent": "Album menu"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-album-menu.png"
+	},
+	{
+		"tree": "SHOTS/03-album-menu.txt"
+	},
+	{
+		"tapIfPresent": "Save to vault"
+	},
+	{
+		"wait": 6
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-save.png"
+	},
+	{
+		"tree": "SHOTS/04-save.txt"
+	},
+	{
+		"tapIfPresent": "Save the whole album"
+	},
+	{
+		"wait": 8
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/05-saved.png"
+	},
+	{
+		"tree": "SHOTS/05-saved.txt"
+	}
+]

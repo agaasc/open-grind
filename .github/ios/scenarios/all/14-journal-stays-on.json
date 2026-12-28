@@ -1,0 +1,116 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-browse.png"
+	},
+	{
+		"tree": "SHOTS/01-browse.txt"
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-me.png"
+	},
+	{
+		"tree": "SHOTS/02-me.txt"
+	},
+	{
+		"expect": "Meets Journal"
+	},
+	{
+		"tap": "Meets Journal"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-people.png"
+	},
+	{
+		"tree": "SHOTS/03-people.txt"
+	},
+	{
+		"tapIfPresent": "Calendar"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-calendar.png"
+	},
+	{
+		"tree": "SHOTS/04-calendar.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tapAt": [
+			0.4,
+			0.42
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/05-person.png"
+	},
+	{
+		"tree": "SHOTS/05-person.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/06-person-lower.png"
+	},
+	{
+		"tree": "SHOTS/06-person-lower.txt"
+	}
+]

@@ -1,0 +1,133 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "App Settings"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "Display"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-display.png"
+	},
+	{
+		"tree": "SHOTS/01-display.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-display-lower.png"
+	},
+	{
+		"tree": "SHOTS/02-display-lower.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.3,
+			0.5,
+			0.75
+		]
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "Color"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-color.png"
+	},
+	{
+		"tree": "SHOTS/03-color.txt"
+	},
+	{
+		"tapIfPresent": "Pink"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-pink.png"
+	},
+	{
+		"tree": "SHOTS/04-pink.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tap": "Browse"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/05-browse-in-pink.png"
+	},
+	{
+		"tree": "SHOTS/05-browse-in-pink.txt"
+	}
+]

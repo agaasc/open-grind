@@ -12,7 +12,7 @@ on:
         type: string
         default: ""
       scenario:
-        description: "Steps file in .github/ios/scenarios, without .json"
+        description: "Steps file in .github/ios/scenarios, without .json, or all for every part in the folder all"
         type: string
         default: "private-history"
       device:
@@ -120,6 +120,39 @@ jobs:
       - name: Walk through the app
         run: |
           mkdir -p shots
+          # A row with a second line below its title is found by its title too.
+          sed -i '' 's/"label == %@ OR identifier == %@ OR placeholderValue == %@", label, label, label/"label == %@ OR identifier == %@ OR placeholderValue == %@ OR label BEGINSWITH %@", label, label, label, label + "\\n"/' e2e/ios/Driver/*.swift
+          grep -c 'BEGINSWITH' e2e/ios/Driver/*.swift
+          if [ "${{ inputs.scenario }}" = all ]; then
+            (while true; do
+              xcrun simctl spawn "$OG_SIMULATOR" notifyutil -p com.apple.BiometricKit_Sim.pearl.match
+              sleep 3
+            done) >/dev/null 2>&1 &
+            face=$!
+            result=0
+            for part in .release-tools/.github/ios/scenarios/all/*.json; do
+              name="$(basename "$part" .json)"
+              mkdir -p "shots/$name"
+              sed "s#SHOTS#$PWD/shots/$name#g" "$part" > steps.json
+              for try in 1 2 3; do
+                if bun e2e/ios/drive.ts "$PWD/steps.json" > "shots/$name/result.txt" 2>&1; then said=passed; else said=FAILED; fi
+                # Now and then the simulator never answers its first request.
+                if [ $said = passed ] || ls "shots/$name/"*.png >/dev/null 2>&1; then break; fi
+                sleep 10
+              done
+              if [ $said = FAILED ]; then
+                result=1
+                xcrun simctl io "$OG_SIMULATOR" screenshot "shots/$name/zz-failed.png" || true
+              fi
+              crashes="$(ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -c '^Open Grind' || true)"
+              echo "$said $name (crash reports so far: $crashes)" | tee -a shots/results.txt
+            done
+            kill $face
+            mkdir -p shots/crashes && cp ~/Library/Logs/DiagnosticReports/Open\ Grind* shots/crashes/ 2>/dev/null || true
+            xcrun simctl spawn "$OG_SIMULATOR" log show --last 60m --style compact \
+              --predicate 'process == "Open Grind"' 2>/dev/null | grep -iE "panic|fault|keychain" | tail -120 > shots/log.txt || true
+            exit $result
+          fi
           sed "s#SHOTS#$PWD/shots#g" ".release-tools/.github/ios/scenarios/${{ inputs.scenario }}.json" > steps.json
           (while true; do
             xcrun simctl spawn "$OG_SIMULATOR" notifyutil -p com.apple.BiometricKit_Sim.pearl.match

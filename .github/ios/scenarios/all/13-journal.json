@@ -1,0 +1,233 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "App Settings"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"press": "App Settings",
+		"seconds": 4
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-private.png"
+	},
+	{
+		"tree": "SHOTS/01-private.txt"
+	},
+	{
+		"tap": "Turn on"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 5
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-code.png"
+	},
+	{
+		"tree": "SHOTS/02-code.txt"
+	},
+	{
+		"tap": "I saved it"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-open.png"
+	},
+	{
+		"tree": "SHOTS/03-open.txt"
+	},
+	{
+		"tap": "Browse"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 5
+	},
+	{
+		"press": "Add to favorites",
+		"seconds": 1.2
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-statuses.png"
+	},
+	{
+		"tree": "SHOTS/04-statuses.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tapIfPresent": "Met"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/05-met.png"
+	},
+	{
+		"tree": "SHOTS/05-met.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/06-card.png"
+	},
+	{
+		"tree": "SHOTS/06-card.txt"
+	},
+	{
+		"tapIfPresent": "Add meeting"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/07-editor.png"
+	},
+	{
+		"tree": "SHOTS/07-editor.txt"
+	},
+	{
+		"tapIfPresent": "No condom"
+	},
+	{
+		"tapIfPresent": "5 of 5 stars"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/08-editor-lower.png"
+	},
+	{
+		"tree": "SHOTS/08-editor-lower.txt"
+	},
+	{
+		"tapIfPresent": "Save"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/09-saved.png"
+	},
+	{
+		"tree": "SHOTS/09-saved.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/10-grid-with-status.png"
+	},
+	{
+		"tree": "SHOTS/10-grid-with-status.txt"
+	}
+]

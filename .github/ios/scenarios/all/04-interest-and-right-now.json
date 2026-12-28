@@ -1,0 +1,62 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Interest"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-interest.png"
+	},
+	{
+		"tree": "SHOTS/01-interest.txt"
+	},
+	{
+		"tap": "Right Now"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-right-now.png"
+	},
+	{
+		"tree": "SHOTS/02-right-now.txt"
+	},
+	{
+		"tap": "Browse"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-browse.png"
+	},
+	{
+		"tree": "SHOTS/03-browse.txt"
+	}
+]

@@ -1,0 +1,67 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "Me View your profile"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-own-profile.png"
+	},
+	{
+		"tree": "SHOTS/01-own-profile.txt"
+	},
+	{
+		"tapIfPresent": "Edit profile"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-edit.png"
+	},
+	{
+		"tree": "SHOTS/02-edit.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-edit-lower.png"
+	},
+	{
+		"tree": "SHOTS/03-edit-lower.txt"
+	}
+]

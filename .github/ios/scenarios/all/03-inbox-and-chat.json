@@ -1,0 +1,123 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Inbox"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-inbox.png"
+	},
+	{
+		"tree": "SHOTS/01-inbox.txt"
+	},
+	{
+		"tapAt": [
+			0.45,
+			0.36
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-chat.png"
+	},
+	{
+		"tree": "SHOTS/02-chat.txt"
+	},
+	{
+		"tapAt": [
+			0.45,
+			0.925
+		]
+	},
+	{
+		"wait": 2
+	},
+	{
+		"type": "Hello from the simulator"
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-typing.png"
+	},
+	{
+		"tree": "SHOTS/03-typing.txt"
+	},
+	{
+		"type": "\n"
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-sent.png"
+	},
+	{
+		"tree": "SHOTS/04-sent.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 3
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/05-inbox-again.png"
+	},
+	{
+		"tree": "SHOTS/05-inbox-again.txt"
+	},
+	{
+		"tap": "Inbox"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2
+	},
+	{
+		"tapIfPresent": "Albums"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/06-albums.png"
+	},
+	{
+		"tree": "SHOTS/06-albums.txt"
+	}
+]

@@ -1,0 +1,130 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tap": "Me"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "App Settings"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 1
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 1
+	},
+	{
+		"tap": "Backup and Sync"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "Choose a folder"
+	},
+	{
+		"wait": 20
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-files-window.png"
+	},
+	{
+		"tree": "SHOTS/01-files-window.txt"
+	},
+	{
+		"tapAt": [
+			0.714,
+			0.94
+		]
+	},
+	{
+		"wait": 6
+	},
+	{
+		"tapIfPresent": "On My iPhone"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "On My iPad"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tapIfPresent": "OpenGrind"
+	},
+	{
+		"tapIfPresent": "OpenGrind, Folder"
+	},
+	{
+		"wait": 6
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-inside.png"
+	},
+	{
+		"tree": "SHOTS/02-inside.txt"
+	},
+	{
+		"tapIfPresent": "Open"
+	},
+	{
+		"wait": 8
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-chosen.png"
+	},
+	{
+		"tree": "SHOTS/03-chosen.txt"
+	},
+	{
+		"tapIfPresent": "I saved it"
+	},
+	{
+		"wait": 4
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-syncing.png"
+	},
+	{
+		"tree": "SHOTS/04-syncing.txt"
+	}
+]

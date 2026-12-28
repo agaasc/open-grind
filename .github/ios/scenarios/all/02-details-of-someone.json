@@ -1,0 +1,89 @@
+[
+	{
+		"launch": true
+	},
+	{
+		"wait": 8
+	},
+	{
+		"tapAt": [
+			0.5,
+			0.33
+		]
+	},
+	{
+		"wait": 4
+	},
+	{
+		"tap": "Profile menu"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/01-menu.png"
+	},
+	{
+		"tree": "SHOTS/01-menu.txt"
+	},
+	{
+		"tap": "Add details"
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/02-page.png"
+	},
+	{
+		"tree": "SHOTS/02-page.txt"
+	},
+	{
+		"drag": [
+			0.5,
+			0.72,
+			0.5,
+			0.25
+		]
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/03-page-lower.png"
+	},
+	{
+		"tree": "SHOTS/03-page-lower.txt"
+	},
+	{
+		"edgeSwipe": {
+			"y": 0.5,
+			"to": 0.8,
+			"seconds": 0.3
+		}
+	},
+	{
+		"wait": 2
+	},
+	{
+		"expect": "Profile menu"
+	},
+	{
+		"wait": 2.5
+	},
+	{
+		"screenshot": "SHOTS/04-profile-again.png"
+	},
+	{
+		"tree": "SHOTS/04-profile-again.txt"
+	}
+]
