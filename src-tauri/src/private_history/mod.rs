@@ -427,10 +427,12 @@ pub async fn account_switch_confirm() -> Outcome<()> {
 	Ok(())
 }
 
-/// Face ID again, for coming back to the app.
+/// Face ID again, for coming back to the app. Only reads the key, so it does
+/// not wait for a sync: someone is looking at the screen.
 #[tauri::command]
 pub async fn private_history_confirm() -> Outcome<()> {
-	blocking(|| {
+	static LINE: Mutex<()> = Mutex::new(());
+	in_turn(&LINE, || {
 		opened()?;
 		stored_secret().map(drop)
 	})
