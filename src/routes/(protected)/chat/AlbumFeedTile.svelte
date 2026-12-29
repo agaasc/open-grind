@@ -1,15 +1,11 @@
 <script lang="ts">
 	import CheckCircleIcon from "phosphor-svelte/lib/CheckCircleIcon";
 
-	import { resolve } from "$app/paths";
-
 	import { albumFeed } from "#lib/albums/album-feed.svelte.ts";
 	import { sharedWithUs } from "#lib/chat/shared-with-us.svelte.ts";
 	import AlbumPreview from "#lib/components/album/AlbumPreview.svelte";
-	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import type { FeedAlbum } from "#lib/model/messaging/albums.ts";
-	import { proxyMediaUrl } from "#lib/util/media.ts";
 	import {
 		type NoSaving,
 		type Saving,
@@ -19,22 +15,20 @@
 
 	let {
 		album,
+		name,
 		selected = null,
 		onselect,
 	}: {
 		album: FeedAlbum;
+		/** Whose it is, as the row above says. */
+		name: string;
 		/** Null while nothing is being selected. */
 		selected?: boolean | null;
 		onselect?: () => void;
 	} = $props();
 
 	const { albumId, ownerProfileId } = $derived(album);
-	const name = $derived(
-		nameFor(album.ownerProfileId, album.profile?.name) ??
-			t("added.private.with.unnamed"),
-	);
 	const isNew = $derived(albumFeed.isNew(album));
-	const online = $derived((album.profile?.onlineUntil ?? 0) > Date.now());
 	/** Only his own word that there is no limit lets it be saved. */
 	const saving = $derived.by((): Saving | NoSaving => {
 		const limit = sharedWithUs.limitOf({
@@ -55,7 +49,7 @@
 	}
 </script>
 
-<div class="relative flex flex-col gap-1" data-slot="album-feed-tile">
+<div class="relative" data-slot="album-feed-tile">
 	<div class="relative">
 		{#if album.albumViewable}
 			<AlbumPreview
@@ -88,29 +82,6 @@
 			</span>
 		{/if}
 	</div>
-	<a
-		href={resolve("/(protected)/(navbar)/profile/[profileId]", {
-			profileId: String(ownerProfileId),
-		})}
-		aria-label={t("added.albumFeed.profile", { name })}
-		class="flex min-h-9 items-center gap-1.5 px-0.5 text-sm font-medium"
-	>
-		{#if album.profile?.profileUrl}
-			<img
-				src={proxyMediaUrl(album.profile.profileUrl)}
-				alt=""
-				loading="lazy"
-				class="size-6 shrink-0 rounded-full bg-muted object-cover"
-			/>
-		{/if}
-		{#if online}
-			<span
-				class="size-2 shrink-0 rounded-full bg-green-500"
-				aria-hidden="true"
-			></span>
-		{/if}
-		<span class="truncate" translate="no">{name}</span>
-	</a>
 	{#if selected !== null}
 		<button
 			type="button"
