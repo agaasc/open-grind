@@ -16,7 +16,7 @@
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { t } from "#lib/i18n/index.ts";
-	import { THEIR_PLACE } from "#lib/meets/fill.ts";
+	import { HIS_PLACE } from "#lib/private-history/words.ts";
 	import { agreedWith } from "#lib/meets/match.svelte.ts";
 	import { planNames, planWhen } from "#lib/meets/plan-text.svelte.ts";
 	import {
@@ -195,7 +195,7 @@
 		const next = draft.place === place ? "" : place;
 		const [only] = draft.people;
 		const his =
-			next === THEIR_PLACE && draft.people.length === 1 && only
+			next === HIS_PLACE && draft.people.length === 1 && only
 				? (privateHistory.personById(only)?.address ?? "")
 				: "";
 		change({ place: next, address: draft.address || his });

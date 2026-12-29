@@ -1,3 +1,4 @@
+import { flushSync } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { defaultSettings, type LockWhen } from "#lib/private-history/model.ts";
@@ -104,6 +105,31 @@ it("locks after some minutes elsewhere, and not while he is there", async () => 
 	now += 6 * 60_000;
 	lock.cameBack({ toTab: true });
 	expect(lock.open).toBe(false);
+});
+
+it("is locked again after signing out, although the marks come back", async () => {
+	await history.showAgain();
+	await lock.unlock();
+	expect(lock.open).toBe(true);
+	history.hide();
+	await history.showAgain();
+	expect([history.open, lock.open]).toEqual([true, false]);
+});
+
+it("tells the page when it is open again after a shake", async () => {
+	const seen: boolean[] = [];
+	const stop = $effect.root(() => {
+		$effect(() => void seen.push(lock.open));
+	});
+	flushSync();
+	await lock.unlock();
+	flushSync();
+	history.turnOff();
+	flushSync();
+	await lock.unlock();
+	flushSync();
+	expect(seen.at(-1)).toBe(true);
+	stop();
 });
 
 it("locks with a shake, whatever else is chosen", async () => {

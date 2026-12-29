@@ -5,6 +5,10 @@ export const VERSION = 2;
 export const I_BOTTOMED = "I bottomed";
 export const I_TOPPED = "I topped";
 
+/** Where he lives. */
+export const HIS_PLACE = "His place";
+export const THEIR_PLACE_BEFORE = "Their place";
+
 /** How much something matters, from "never" to "must have". */
 export const wishLevels = [0, 1, 2, 3, 4] as const;
 export type WishLevel = (typeof wishLevels)[number];

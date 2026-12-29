@@ -253,7 +253,7 @@ test("shows how well someone fits what he is into", async ({ page }) => {
 	await set("Bareback", 2);
 	await set("Condoms", -2);
 	await set("He can host", 1);
-	await set("Within 5.0 km", 1);
+	await set("Within 5 km", 1);
 	await shot(page, "into-1");
 	const search = page.getByRole("searchbox");
 	for (const tag of ["Kissing", "Pits"]) {
@@ -269,7 +269,7 @@ test("shows how well someone fits what he is into", async ({ page }) => {
 	await expect(james).toContainText("Bareback, Vers Top");
 	await expect(
 		here(page).locator('[data-slot="prospects-unknown"]'),
-	).toContainText("Not enough known yet, 1");
+	).toContainText("Not enough known yet, 2");
 	await shot(page, "into-2-next");
 
 	await page.getByRole("link", { name: "Browse", exact: true }).click();
@@ -302,7 +302,7 @@ test("plans a meet, asks after it, logs it and learns from it", async ({
 		plans: [
 			{
 				...{ id: "past", people: ["james"], at: now - 20 * HOUR },
-				...{ time: "time", place: "Their place" },
+				...{ time: "time", place: "His place" },
 				agreed: ["Bareback", "Rimming"],
 			},
 			{
@@ -350,7 +350,7 @@ test("plans a meet, asks after it, logs it and learns from it", async ({
 	await planner.getByRole("button", { name: "Done" }).click();
 	await planner.getByRole("button", { name: "Tomorrow" }).click();
 	await planner.getByLabel("Time", { exact: true }).fill("22:00");
-	await planner.getByRole("button", { name: "Their place" }).click();
+	await planner.getByRole("button", { name: "His place" }).click();
 	await planner.getByRole("textbox", { name: "Address" }).fill("Example 1");
 	await planner.getByRole("button", { name: "Add", exact: true }).click();
 	await planner.getByRole("searchbox").fill("kissing");
@@ -371,7 +371,7 @@ test("plans a meet, asks after it, logs it and learns from it", async ({
 	await expect
 		.poll(scheduled)
 		.toMatchObject([
-			{ title: "Marco at 10:00 PM", body: "Their place, in 1 hour" },
+			{ title: "Marco at 10:00 PM", body: "His place, in 1 hour" },
 			{ title: "Did you meet Marco?" },
 		]);
 

@@ -3,6 +3,7 @@ import z from "zod";
 import { isOld, upgrade } from "./upgrade.ts";
 import {
 	DONT_CARE,
+	HIS_PLACE,
 	I_BOTTOMED,
 	I_TOPPED,
 	LIKE,
@@ -227,7 +228,7 @@ export const DEFAULT_TAG_GROUPS = [
 ];
 export const DEFAULT_PLACES = [
 	"My place",
-	"Their place",
+	HIS_PLACE,
 	"Hotel",
 	"Outdoors",
 	"Other",

@@ -59,11 +59,10 @@ const TITLES: Record<string, string> = {
 	"/app/backup/chats/[accountId]/[chatId]": "Saved Chat",
 	"/app/backup/favorites": "Move Favorites",
 	"/app/backup/hookbook": "Import into Meets Journal",
-	"/app/private": "Private App Settings",
+	"/app/private": "Meets",
 	"/app/updates": "Updates",
 	"/app/credits": "Credits & Licenses",
-	"/history": "People I Met",
-	"/history/calendar": "Calendar",
+	"/into": "What I’m into",
 	"/history/[personId]": "Details",
 	"/profile": "Edit Profile",
 };

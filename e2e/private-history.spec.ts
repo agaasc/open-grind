@@ -244,6 +244,7 @@ test("sets statuses, logs a meeting, and hides all of it", async ({ page }) => {
 	await shot(page, "private-4-editor");
 	await editor.getByRole("button", { name: "Save" }).click();
 	await expect(editor).toBeHidden();
+	await page.getByRole("button", { name: "Not now" }).click();
 	const shown = card(page).first();
 	await expect(shown).toContainText("Met 1 time");
 	await expect(shown).toContainText("Bareback");
@@ -288,7 +289,9 @@ test("needs the recovery code once Face ID has changed", async ({ page }) => {
 			window as unknown as { __faceId: { answers: string } }
 		).__faceId.answers = "keyLost";
 	});
-	await locked.getByRole("button", { name: "Unlock with Face ID" }).click();
+	await locked
+		.getByRole("button", { name: "Unlock with biometrics" })
+		.click();
 	await expect(page.getByText("Recovery Code Needed")).toBeVisible();
 	const field = page.getByRole("textbox", { name: "Recovery code" });
 	await field.fill("WRONG");
@@ -1113,7 +1116,7 @@ test("shows in the journal who is linked to a profile", async ({ page }) => {
 	await page.getByRole("button", { name: "Without a profile" }).click();
 	await expect(people).toHaveCount(1);
 	await expect(dan).toHaveCount(1);
-	await main
+	await here(page)
 		.getByRole("group", { name: "Filters" })
 		.getByRole("button", { name: "All", exact: true })
 		.click();

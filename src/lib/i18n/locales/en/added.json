@@ -182,7 +182,7 @@
 		},
 		"intro": {
 			"title": "Meets",
-			"description": "Encrypted on this device. Only Face ID opens it.",
+			"description": "Encrypted on this device. Only biometrics or the passcode open it.",
 			"start": "Turn on"
 		},
 		"keyLost": {
@@ -1694,7 +1694,7 @@
 		},
 		"meets": {},
 		"descriptions": {
-			"meets": "Who you want to meet, met and said no to, behind Face ID"
+			"meets": "Who you want to meet, met and said no to, behind biometrics"
 		}
 	},
 	"meets": {
@@ -1707,7 +1707,7 @@
 		},
 		"locked": {
 			"title": "Meets is locked",
-			"unlock": "Unlock with Face ID"
+			"unlock": "Unlock with biometrics"
 		},
 		"settings": "Settings",
 		"next": {

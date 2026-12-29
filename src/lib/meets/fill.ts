@@ -3,6 +3,7 @@ import type { Meeting } from "#lib/private-history/model.ts";
 import {
 	BAREBACK,
 	CONDOMS,
+	HIS_PLACE,
 	I_BOTTOMED,
 	I_TOPPED,
 	wishOfTag,
@@ -15,9 +16,6 @@ export type Learned =
 	| { key: "profileTags"; value: string }
 	/** One of his own tags, which Grindr does not have. */
 	| { key: "tastes"; value: string };
-
-/** The place as the settings call it at first. */
-export const THEIR_PLACE = "Their place";
 
 /**
  * What a meet says about him that nobody noted yet. Nothing about health, that
@@ -72,7 +70,7 @@ export function learnedFrom({
 	};
 	if (protection === "none" && !known.has(CONDOMS)) add(BAREBACK);
 	for (const tag of did) add(tag);
-	if (place === THEIR_PLACE && (profile.meetAt ?? []).length === 0)
+	if (place === HIS_PLACE && (profile.meetAt ?? []).length === 0)
 		learned.push({ key: "meetAt", value: MeetAt.MyPlace });
 	return learned;
 }

@@ -15,6 +15,8 @@ const minutesOf = (when: LockWhen): number | null => MINUTES[when] ?? null;
  */
 export class MeetsLock {
 	#unlocked = $state(false);
+	/** Hidden and shown again, it is locked once more. */
+	#openedAs = $state(0);
 	/** Which part of him is somewhere else, and since when. */
 	#leftAt: number | null = null;
 	#timer: ReturnType<typeof setTimeout> | null = null;
@@ -35,7 +37,11 @@ export class MeetsLock {
 
 	/** A shake, signing out or an error takes the records away as well. */
 	get open(): boolean {
-		return this.#unlocked && this.#history.loaded;
+		return (
+			this.#unlocked &&
+			this.#history.loaded &&
+			this.#history.opened === this.#openedAs
+		);
 	}
 
 	get asking(): boolean {
@@ -70,6 +76,7 @@ export class MeetsLock {
 
 	#open(): void {
 		this.#stopWaiting();
+		this.#openedAs = this.#history.opened;
 		this.#unlocked = true;
 	}
 

@@ -3,7 +3,15 @@
  * happens wherever records are read, so an old backup and another device that
  * has not been updated yet come through here as well.
  */
-import { I_BOTTOMED, I_TOPPED, LIKE, VERSION, wishOfTag } from "./words.ts";
+import {
+	HIS_PLACE,
+	I_BOTTOMED,
+	I_TOPPED,
+	LIKE,
+	THEIR_PLACE_BEFORE,
+	VERSION,
+	wishOfTag,
+} from "./words.ts";
 
 type Fields = Record<string, unknown>;
 
@@ -88,16 +96,23 @@ function together(did: unknown): string[] {
 	return [...new Set([...mine, ...his, ...strings(did["both"])])];
 }
 
+/** Only the name that was there from the start, not one of his own. */
+const placeNow = (place: unknown): unknown =>
+	place === THEIR_PLACE_BEFORE ? HIS_PLACE : place;
+
 const WHAT = { hookup: "sex", date: "date", hi: "hi" } as const;
 
 function meeting(old: Fields): Fields {
 	const type = old["type"];
 	return {
 		...without(old, ["type"]),
-		...kept(old, ["type", "did"]),
+		...kept(old, ["type", "did", "place"]),
 		// All of them were hookups before there was a choice.
 		what: [type === "date" || type === "hi" ? WHAT[type] : WHAT.hookup],
 		did: together(old["did"]),
+		...(old["place"] === undefined
+			? {}
+			: { place: placeNow(old["place"]) }),
 	};
 }
 
@@ -127,10 +142,16 @@ function groups(old: unknown): unknown {
 function settings(old: Fields): Fields {
 	return {
 		...without(old, ["myKinks"]),
-		...kept(old, ["myKinks", "tagGroups"]),
+		...kept(old, ["myKinks", "tagGroups", "places", "startPlace"]),
 		...(old["tagGroups"] === undefined
 			? {}
 			: { tagGroups: groups(old["tagGroups"]) }),
+		...(old["places"] === undefined
+			? {}
+			: { places: strings(old["places"]).map(placeNow) }),
+		...(old["startPlace"] === undefined
+			? {}
+			: { startPlace: placeNow(old["startPlace"]) }),
 		wishes: Object.fromEntries(
 			strings(old["myKinks"]).map((tag) => [wishOfTag(tag), LIKE]),
 		),

@@ -65,6 +65,11 @@ describe("a meeting of an earlier version", () => {
 		expect(meeting({ type: "hi" }).what).toEqual(["hi"]);
 	});
 
+	it("happened at his place", () => {
+		expect(meeting({ place: "Their place" }).place).toBe("His place");
+		expect(meeting({ place: "Boat" }).place).toBe("Boat");
+	});
+
 	it("has one list, which says who was top and who was bottom", () => {
 		const did = {
 			me: ["Bottoming", "Oral"],
@@ -87,6 +92,7 @@ describe("settings of an earlier version", () => {
 	];
 	const old = {
 		...{ kind: "settings", shakeToHide: false, tagGroups },
+		places: ["Their place", "Boat"],
 		...{ myKinks: ["Feet"], updatedAt: 3 },
 	};
 
@@ -96,8 +102,12 @@ describe("settings of an earlier version", () => {
 		expect(settings.tagGroups).toEqual([
 			{ name: "Action", tags: ["I bottomed", "Juggling", "I topped"] },
 		]);
+		expect(settings.places).toEqual(["His place", "Boat"]);
 		expect(settings.shakeToHide).toBe(false);
-		expect(settings.before).toEqual({ myKinks: ["Feet"], tagGroups });
+		expect(settings.before).toEqual({
+			...{ myKinks: ["Feet"], tagGroups },
+			places: ["Their place", "Boat"],
+		});
 	});
 });
 

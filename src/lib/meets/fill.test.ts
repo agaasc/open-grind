@@ -1,12 +1,13 @@
 import { expect, it } from "vitest";
 
 import { MeetAt, SexualPosition } from "#lib/model/users/profiles.ts";
-import { learnedFrom, THEIR_PLACE } from "./fill";
+import { HIS_PLACE } from "#lib/private-history/words.ts";
+import { learnedFrom } from "./fill";
 
 const meeting = {
 	did: ["I bottomed", "Rim", "Armpits", "Leather jackets", "Stay over"],
 	protection: "none" as const,
-	place: THEIR_PLACE,
+	place: HIS_PLACE,
 };
 const learned = (change: Partial<Parameters<typeof learnedFrom>[0]> = {}) =>
 	learnedFrom({

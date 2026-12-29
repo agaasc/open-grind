@@ -6,7 +6,7 @@ import {
 } from "#lib/chat-details/chat-details.svelte.ts";
 import { changesFrom, type OnProfile } from "#lib/chat-details/suggest.ts";
 import { givenTo } from "#lib/details/details.svelte.ts";
-import { formatDate } from "#lib/i18n/format.ts";
+import { formatDate, formatNumber } from "#lib/i18n/format.ts";
 import { t } from "#lib/i18n/index.ts";
 import {
 	HealthPractice,
@@ -85,6 +85,12 @@ export const shownMatch = (
 const far = (metres: number) =>
 	formatDistance(metres, preferencesSnapshot().units);
 
+/** A round number stays one. */
+const withinKm = (km: number) =>
+	preferencesSnapshot().units === "imperial"
+		? far(km * 1000)
+		: formatNumber({ value: km, preset: "radiusKilometers" });
+
 /** A tag of Grindr or his own one, as he reads it. */
 function tagName(key: string): string {
 	for (const [tag, text] of tagNames())
@@ -110,7 +116,7 @@ export function wishName(key: string): string {
 			return t("added.meets.into.comes");
 		case DISTANCE:
 			return t("added.meets.into.distance", {
-				distance: far(privateHistory.settings.wishKm * 1000),
+				distance: withinKm(privateHistory.settings.wishKm),
 			});
 		case wishOfHealth("prep"):
 			return t("added.meets.into.prep");

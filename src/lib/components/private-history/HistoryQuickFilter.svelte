@@ -2,6 +2,7 @@
 	import CheckIcon from "phosphor-svelte/lib/CheckIcon";
 	import LinkIcon from "phosphor-svelte/lib/LinkIcon";
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
+	import { untrack } from "svelte";
 
 	import * as Drawer from "#lib/components/ui/drawer/index.ts";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
@@ -49,7 +50,8 @@
 
 	let draft = $state.raw(NO_HISTORY_FILTER);
 	$effect(() => {
-		if (open) draft = filter;
+		// Only as it opens, or what is chosen here would be lost again.
+		if (open) untrack(() => (draft = filter));
 	});
 
 	dismissOnBackGesture({

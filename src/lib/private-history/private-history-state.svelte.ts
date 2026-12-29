@@ -86,6 +86,9 @@ export class PrivateHistoryState {
 	/** Whether some are, for whoever makes the backup before. */
 	outdated = $state(false);
 
+	/** Counts how often it was opened, for a lock that belongs to one time. */
+	opened = $state(0);
+
 	/** Counts what was written, for whoever copies it elsewhere. */
 	changes = $state(0);
 
@@ -954,6 +957,7 @@ export class PrivateHistoryState {
 		for (const plan of plans) this.#plans.set(plan.id, plan);
 		this.settings = settings;
 		this.#marks = marks;
+		if (!this.loaded) this.opened += 1;
 		this.phase = "open";
 		this.#upgraded = upgraded;
 		this.outdated = upgraded.length > 0;
