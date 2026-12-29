@@ -28,6 +28,12 @@ define_class!(
 			notification: &UNNotification,
 			completion: &DynBlock<dyn Fn(UNNotificationPresentationOptions)>,
 		) {
+			if local::ios::shows_in_front(notification) {
+				completion.call((UNNotificationPresentationOptions::Banner
+					| UNNotificationPresentationOptions::List
+					| UNNotificationPresentationOptions::Sound,));
+				return;
+			}
 			if local::ios::is_ours(notification) {
 				// The app is in front and shows the message itself.
 				completion.call((UNNotificationPresentationOptions::empty(),));

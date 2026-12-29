@@ -4,6 +4,7 @@ import { untrack } from "svelte";
 
 import { extra } from "#lib/extras/extras.svelte.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+import { opensOwnDeeplink, PLANS_DEEPLINK } from "#lib/push/own-deeplinks.ts";
 import { inbox, meetsLock, meetsTab } from "./meets.svelte.ts";
 import { remindHere } from "./reminders.svelte.ts";
 
@@ -41,14 +42,18 @@ export function guardMeets(): () => void {
 			if (!privateHistory.covered) meetsLock.alreadyAsked();
 		});
 	};
+	const showPlans = () => {
+		inbox.page = "meets";
+		meetsTab.part = "next";
+		void goto("/chat");
+		void meetsLock.unlock().catch(() => undefined);
+	};
 	const remind = () =>
-		void remindHere(() => {
-			inbox.page = "meets";
-			meetsTab.part = "next";
-			void goto("/chat");
-			void meetsLock.unlock().catch(() => undefined);
-		}).catch((error: unknown) => console.error(error));
+		void remindHere(showPlans).catch((error: unknown) =>
+			console.error(error),
+		);
 	document.addEventListener("visibilitychange", watch);
+	const ignore = opensOwnDeeplink(PLANS_DEEPLINK, showPlans);
 	const stop = $effect.root(() => {
 		const here = $derived(inMeets(page.url.pathname));
 		$effect(() => {
@@ -61,6 +66,7 @@ export function guardMeets(): () => void {
 	});
 	return () => {
 		stop();
+		ignore();
 		document.removeEventListener("visibilitychange", watch);
 	};
 }

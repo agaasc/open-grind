@@ -30,6 +30,8 @@ static ACCOUNT: Mutex<Option<String>> = Mutex::new(None);
 
 /// Those of the plans, which wait for their time.
 const PLANS_THREAD: &str = "plans";
+/// Known to `src/lib/push/own-deeplinks.ts`.
+const PLANS_DEEPLINK: &str = "opengrind://plans";
 
 type Shown = (String, String);
 
@@ -51,6 +53,11 @@ fn request_of(notification: &UNNotification) -> Shown {
 
 pub fn is_ours(notification: &UNNotification) -> bool {
 	request_of(notification).0.starts_with(PREFIX)
+}
+
+/// The app shows a message itself while it is in front, but not these.
+pub fn shows_in_front(notification: &UNNotification) -> bool {
+	request_of(notification).1 == PLANS_THREAD
 }
 
 fn signed_in(app: &AppHandle) -> Option<String> {
@@ -330,6 +337,10 @@ pub fn tapped(response: &UNNotificationResponse) -> bool {
 	let (identifier, thread) = request_of(&response.notification());
 	if !identifier.starts_with(PREFIX) {
 		return false;
+	}
+	if thread == PLANS_THREAD {
+		taps::leave(PLANS_DEEPLINK.to_owned());
+		return true;
 	}
 	let account = ACCOUNT
 		.lock()
