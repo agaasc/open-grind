@@ -11,6 +11,7 @@ import type {
 
 type PushWatcher = (event: PushSignal) => void;
 
+const openPage = vi.hoisted(() => ({ url: new URL("http://localhost/") }));
 const goto = vi.hoisted(() => vi.fn<(route: string) => Promise<void>>());
 const signOut = vi.hoisted(() => ({
 	onSignOut: vi.fn<(release: () => Promise<void>) => void>(),
@@ -63,6 +64,7 @@ const iosDelivery = vi.hoisted(() => ({
 }));
 
 vi.mock("$app/navigation", () => ({ goto }));
+vi.mock("$app/state", () => ({ page: openPage }));
 vi.mock("#lib/api/sign-out.ts", () => signOut);
 vi.mock("#lib/api/settings/account.ts", () => account);
 vi.mock("./teardown", () => teardown);
@@ -106,6 +108,7 @@ beforeEach(() => {
 	runningOn("android");
 	focusListeners.length = 0;
 	goto.mockResolvedValue(undefined);
+	openPage.url = new URL("http://localhost/");
 	push.pushAvailableHere.mockReturnValue(true);
 	iosDelivery.deliversThroughHelperOnIos.mockReturnValue(false);
 	push.inFastMode.mockResolvedValue(true);
@@ -256,6 +259,33 @@ describe("watching push", () => {
 		await module.startPushWatch();
 
 		expect(goto).toHaveBeenCalledWith("/chat/1%3A2");
+	});
+
+	it.each(["/chat/1:2", "/chat/1%3A2"])(
+		"leaves the chat alone that is open already as %s",
+		async (pathname) => {
+			openPage.url = new URL(pathname, "http://localhost");
+			push.takePushDeeplink.mockResolvedValue(
+				"grindr://conversation?id=1:2&senderId=2",
+			);
+			const module = await freshModule();
+
+			await module.startPushWatch();
+
+			expect(goto).not.toHaveBeenCalled();
+		},
+	);
+
+	it("opens the chat of someone else over the one that is open", async () => {
+		openPage.url = new URL("http://localhost/chat/1:3");
+		push.takePushDeeplink.mockResolvedValue(
+			"grindr://conversation?id=1:2&senderId=2",
+		);
+		const module = await freshModule();
+
+		await module.startPushWatch();
+
+		expect(goto).toHaveBeenCalledExactlyOnceWith("/chat/1%3A2");
 	});
 
 	it("counts a tapped notification as opening until its chat has opened", async () => {
