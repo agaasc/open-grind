@@ -31,6 +31,7 @@
 	import { keepAppAlive } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { copyPhrases } from "#lib/phrases/phrases.svelte.ts";
 	import { guardVault } from "#lib/vault/vault.svelte.ts";
+	import { guardHealth } from "#lib/health/guard.svelte.ts";
 	import { guardMeets } from "#lib/meets/guard.svelte.ts";
 	import { meetsLock } from "#lib/meets/meets.svelte.ts";
 	import { keepReminders } from "#lib/meets/reminders.svelte.ts";
@@ -89,6 +90,9 @@
 
 	$effect(() => guardPrivateHistory({ onShake: () => meetsLock.lock() }));
 	$effect(() => untrack(() => guardMeets()));
+	$effect(() =>
+		preferencesLoaded() ? untrack(() => guardHealth()) : undefined,
+	);
 	$effect(() =>
 		extra("meets") ? untrack(() => keepReminders()) : undefined,
 	);

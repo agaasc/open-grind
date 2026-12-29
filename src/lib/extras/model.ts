@@ -22,6 +22,7 @@ export const extraGroups = [
 			"phones",
 			"socials",
 			"meets",
+			"health",
 		],
 	},
 	{

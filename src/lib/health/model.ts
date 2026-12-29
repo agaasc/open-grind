@@ -82,10 +82,13 @@ const testDaySchema = z.object({
 });
 
 /** Stays as a button for every later test day or vaccine. */
-const ownSchema = z.object({
-	kind: z.enum(["ownTest", "ownVaccine"]),
+const own = {
 	name: z.string(),
-});
+	/** No longer offered, but old results still need the name. */
+	hidden: z.boolean().default(false),
+};
+const ownTestSchema = z.object({ kind: z.literal("ownTest"), ...own });
+const ownVaccineSchema = z.object({ kind: z.literal("ownVaccine"), ...own });
 
 const vaccineSchema = z.object({
 	kind: z.literal("vaccine"),
@@ -116,8 +119,25 @@ const toldSchema = z.object({
 	done: z.boolean().default(false),
 });
 
-/** Bareback without the Meets tab, noted by hand. */
-const sexSchema = z.object({ kind: z.literal("sex"), at: z.number() });
+/** Bareback, noted by hand or by a meet, of which it has only the id. */
+const sexSchema = z.object({
+	kind: z.literal("sex"),
+	at: z.number(),
+	meet: z.string().nullable().default(null),
+});
+
+/**
+ * A meet that is still to come, so that reminders can be set while the meets
+ * are locked. Who it is stays in the meets.
+ */
+const plannedSchema = z.object({
+	kind: z.literal("planned"),
+	at: z.number(),
+	bareback: z.boolean(),
+	/** The id of his medicine, null when he does not want it for this one. */
+	prep: z.string().nullable().default(null),
+	helper: z.string().nullable().default(null),
+});
 
 export const healthLocks = ["tab", "app", "min1", "min5", "min15"] as const;
 
@@ -134,6 +154,7 @@ const settingsSchema = z.object({
 	doxyLastHours: z.number().default(6),
 	testMonths: z.number().default(3),
 	testRemindDays: z.number().default(7),
+	helperHours: z.number().default(2),
 	pepHint: z.boolean().default(false),
 	marks: z.boolean().default(true),
 	lockWhen: z.enum(healthLocks).default("app"),
@@ -145,10 +166,12 @@ const itemSchema = z.discriminatedUnion("kind", [
 	medicineSchema,
 	doseSchema,
 	testDaySchema,
-	ownSchema,
+	ownTestSchema,
+	ownVaccineSchema,
 	vaccineSchema,
 	toldSchema,
 	sexSchema,
+	plannedSchema,
 	settingsSchema,
 ]);
 export type HealthItem = z.infer<typeof itemSchema>;
@@ -158,6 +181,8 @@ export type Medicine = ItemOf<"medicine">;
 export type Dose = ItemOf<"dose">;
 export type TestDay = ItemOf<"testDay">;
 export type Vaccine = ItemOf<"vaccine">;
+export type Planned = ItemOf<"planned">;
+export type Sex = ItemOf<"sex">;
 export type Told = ItemOf<"told">;
 export type HealthSettings = ItemOf<"settings">;
 export type WithId<T> = T & { id: string };

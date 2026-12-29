@@ -32,6 +32,7 @@
 	import { inbox } from "#lib/meets/meets.svelte.ts";
 	import AlbumFeedPage from "./AlbumFeedPage.svelte";
 	import ConversationsList from "./ConversationsList.svelte";
+	import HealthPage from "./health/HealthPage.svelte";
 	import MeetsPage from "./meets/MeetsPage.svelte";
 	import SearchPanel from "./search/SearchPanel.svelte";
 	import LiveStack from "./live-stack/LiveStack.svelte";
@@ -169,6 +170,8 @@
 						/>
 					{:else if inbox.page === "meets"}
 						<MeetsPage />
+					{:else if inbox.page === "health"}
+						<HealthPage />
 					{:else if inbox.page === "albums"}
 						<AlbumFeedPage {covered} />
 					{:else}
@@ -214,6 +217,8 @@
 					<SearchPanel ourProfileId={data.ourProfileId} />
 				{:else if inbox.page === "meets"}
 					<MeetsPage class="pe-0.75" />
+				{:else if inbox.page === "health"}
+					<HealthPage class="pe-0.75" />
 				{:else if inbox.page === "albums"}
 					<AlbumFeedPage class="pe-0.75" />
 				{:else}

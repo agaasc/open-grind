@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { albumFeed } from "#lib/albums/album-feed.svelte.ts";
 	import { extra } from "#lib/extras/extras.svelte.ts";
+	import { healthLock } from "#lib/health/health.svelte.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
@@ -17,6 +18,7 @@
 		chats: "added.albumFeed.chats",
 		albums: "added.albumFeed.albums",
 		meets: "added.meets.tab",
+		health: "added.health.tab",
 	} as const;
 
 	function show(page: InboxPage) {
@@ -25,6 +27,10 @@
 		if (page === "meets" && !meetsLock.open)
 			meetsLock.unlockIfSetUp().catch((error: unknown) => {
 				console.warn("Meets stays locked", error);
+			});
+		if (page === "health")
+			healthLock.unlock().catch((error: unknown) => {
+				console.warn("Health stays locked", error);
 			});
 	}
 </script>

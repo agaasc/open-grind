@@ -1,0 +1,131 @@
+<script lang="ts">
+	import GearIcon from "phosphor-svelte/lib/GearIcon";
+	import PlusIcon from "phosphor-svelte/lib/PlusIcon";
+
+	import MedicineEditor from "#lib/components/health/MedicineEditor.svelte";
+	import TestDayEditor from "#lib/components/health/TestDayEditor.svelte";
+	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
+	import { Button } from "#lib/components/ui/button/index.ts";
+	import {
+		healthLock,
+		healthParts,
+		healthTab,
+	} from "#lib/health/health.svelte.ts";
+	import { t } from "#lib/i18n/index.ts";
+	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
+	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
+	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
+	import InboxTabs from "../InboxTabs.svelte";
+	import HistoryPart from "./HistoryPart.svelte";
+	import LockedHealth from "./LockedHealth.svelte";
+	import TestsPart from "./TestsPart.svelte";
+	import TodayPart from "./TodayPart.svelte";
+
+	let { class: className }: { class?: import("svelte/elements").ClassValue } =
+		$props();
+
+	let addingMedicine = $state(false);
+	let addingTest = $state(false);
+
+	let container: HTMLDivElement | null = $state(null);
+	restoreScrollOnce({
+		container: () => container,
+		state: {
+			get loading() {
+				return !healthLock.open;
+			},
+			error: null,
+			get scrollY() {
+				return healthTab.scrollY[healthTab.part];
+			},
+		},
+	});
+</script>
+
+<div class="flex h-full w-full min-w-list-rail flex-col">
+	<div class="relative flex min-h-0 flex-1 flex-col">
+		{#if healthLock.open}
+			<ProgressiveBlur
+				direction="topToBottom"
+				data-fixed-header
+				class="absolute inset-x-0 top-0 z-10"
+				bgClass="bg-linear-to-b from-background to-transparent"
+				{@attach topChrome}
+			>
+				<div class="flex min-h-10 items-center px-4 pt-4 pb-2">
+					<div
+						role="group"
+						aria-label={t("added.health.parts")}
+						data-scroll-intent="x"
+						class="scrollbar-thin flex min-w-0 flex-1 gap-1.5 overflow-x-auto"
+					>
+						{#each healthParts as part (part)}
+							<button
+								type="button"
+								aria-pressed={healthTab.part === part}
+								onclick={() => {
+									healthTab.part = part;
+									container?.scrollTo({ top: 0 });
+								}}
+								class="min-h-10 rounded-full bg-secondary px-4 text-sm font-medium aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+							>
+								{t(`added.health.part.${part}`)}
+							</button>
+						{/each}
+					</div>
+					<Button
+						variant="ghost"
+						size="icon-lg"
+						href="/settings/health"
+						aria-label={t("added.health.settings.title")}
+					>
+						<GearIcon weight="bold" class="size-5.5" />
+					</Button>
+					<Button
+						variant="ghost"
+						size="icon-lg"
+						aria-label={t(
+							healthTab.part === "tests"
+								? "added.health.test.title"
+								: "added.health.today.addMedicine",
+						)}
+						onclick={() => {
+							if (healthTab.part === "tests") addingTest = true;
+							else addingMedicine = true;
+						}}
+					>
+						<PlusIcon weight="bold" class="size-5.5" />
+					</Button>
+				</div>
+			</ProgressiveBlur>
+		{/if}
+		<div
+			bind:this={container}
+			data-slot="health"
+			{@attach scrollsToTopOnStatusBarTap}
+			onscroll={() =>
+				(healthTab.scrollY[healthTab.part] = container?.scrollTop ?? 0)}
+			class={[
+				"flex min-h-0 flex-1 scroll-pt-header-clear-15 flex-col gap-3 overflow-auto overscroll-contain px-4 pt-header-clear-15",
+				className,
+			]}
+		>
+			<div class="flex shrink-0 flex-col gap-4 pb-nav-clear">
+				<InboxTabs />
+				{#if !healthLock.open}
+					<LockedHealth />
+				{:else if healthTab.part === "today"}
+					<TodayPart onadd={() => (addingMedicine = true)} />
+				{:else if healthTab.part === "tests"}
+					<TestsPart onadd={() => (addingTest = true)} />
+				{:else}
+					<HistoryPart />
+				{/if}
+			</div>
+		</div>
+	</div>
+</div>
+{#if healthLock.open}
+	<MedicineEditor medicine={null} bind:open={addingMedicine} />
+	<TestDayEditor test={null} bind:open={addingTest} />
+{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HealthMarkBadge from "#lib/components/health/HealthMarkBadge.svelte";
 	import type { KeptConversation } from "#lib/chat/kept-conversation.ts";
 	import DisplayName from "#lib/components/profile/DisplayName.svelte";
 	import DistanceFormatted from "#lib/components/profile/DistanceFormatted.svelte";
@@ -62,5 +63,6 @@
 				</Card.Description>
 			{/if}
 		</div>
+		<HealthMarkBadge profileId={profile.profileId} />
 	</Card.Header>
 </a>

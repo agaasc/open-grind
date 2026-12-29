@@ -36,7 +36,7 @@ test("turns single features off and on, with what needs them", async ({
 	await openGrid(page);
 	await page.goto("/settings/app");
 	const row = main(page).getByRole("link", { name: /^Extra Features/ });
-	await expect(row).toContainText("33 of 34 on");
+	await expect(row).toContainText("34 of 35 on");
 	await row.scrollIntoViewIfNeeded();
 	await shot(page, "1-row");
 	await row.click();

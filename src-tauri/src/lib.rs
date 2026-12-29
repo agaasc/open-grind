@@ -517,6 +517,7 @@ pub fn run() {
             private_history::private_history_confirm,
             private_history::account_switch_guard,
             private_history::account_switch_confirm,
+            private_history::health_confirm,
             private_history::private_history_code,
             private_history::private_history_protect,
             private_history::private_history_write,

@@ -9,17 +9,23 @@ import {
 	mergeHealth,
 } from "./model";
 
-const sex = (at: number) => ({ item: { kind: "sex" as const, at }, at });
+const sex = (at: number) => ({
+	item: { kind: "sex" as const, at, meet: null },
+	at,
+});
 
 describe("the health list", () => {
 	it("gives each kind with its id, without what was deleted", () => {
 		const health: Health = {
 			a: sex(1),
 			b: { item: null, at: 5 },
-			c: { item: { kind: "ownTest", name: "Mycoplasma" }, at: 2 },
+			c: {
+				item: { kind: "ownTest", name: "Mycoplasma", hidden: false },
+				at: 2,
+			},
 		};
 		expect(listHealth(health, "sex")).toEqual([
-			{ kind: "sex", at: 1, id: "a" },
+			{ kind: "sex", at: 1, meet: null, id: "a" },
 		]);
 		expect(listHealth(health, "ownTest")).toHaveLength(1);
 	});
