@@ -17,7 +17,8 @@ function scrolledInView(scroller: HTMLElement): boolean {
 	return scroller.scrollTop > 0 && uncoveredCenter(scroller) !== null;
 }
 
-function scrollTappedScreenToTop(): void {
+/** Of the lists that answer, the one that can be seen. */
+export function scrollTappedScreenToTop(): void {
 	if (overlayOpen() || stackInMotion()) return;
 	const tapped = targets.findLast(({ scroller }) =>
 		scrolledInView(scroller),
@@ -30,29 +31,16 @@ function scrollTappedScreenToTop(): void {
 	else jumpThenGlideToTop({ element: tapped });
 }
 
-function answerIosStatusBarTaps(target: StatusBarTapTarget): () => void {
+/** Also a tap on the tab one is on already, which there is everywhere. */
+export function answerStatusBarTaps(target: StatusBarTapTarget): () => void {
 	targets.push(target);
-	if (targets.length === 1)
+	if (targets.length === 1 && currentPlatform() === "ios")
 		window.__iosStatusBarTap = scrollTappedScreenToTop;
 	return () => {
 		const index = targets.indexOf(target);
 		if (index !== -1) targets.splice(index, 1);
 		if (targets.length === 0) delete window.__iosStatusBarTap;
 	};
-}
-
-export function answerStatusBarTaps(
-	target: StatusBarTapTarget,
-): (() => void) | undefined {
-	switch (currentPlatform()) {
-		case "ios":
-			return answerIosStatusBarTaps(target);
-		case "android":
-		case "linux":
-		case "macos":
-		case "windows":
-			return;
-	}
 }
 
 export const scrollsToTopOnStatusBarTap: Attachment<HTMLElement> = (scroller) =>

@@ -390,6 +390,7 @@ export interface Messages {
 	"added.extras.about.search": undefined;
 	"added.extras.about.socials": undefined;
 	"added.extras.about.stopSharing": undefined;
+	"added.extras.about.tabToTop": undefined;
 	"added.extras.about.typing": undefined;
 	"added.extras.about.vault": undefined;
 	"added.extras.groups.accounts": undefined;
@@ -429,6 +430,7 @@ export interface Messages {
 	"added.extras.names.socials": undefined;
 	"added.extras.names.stopSharing": undefined;
 	"added.extras.names.sync": undefined;
+	"added.extras.names.tabToTop": undefined;
 	"added.extras.names.typing": undefined;
 	"added.extras.names.vault": undefined;
 	"added.extras.needs": { name: string };
