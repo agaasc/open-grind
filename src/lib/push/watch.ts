@@ -29,6 +29,7 @@ import {
 import { deliversThroughHelperOnIos } from "./ios-delivery.svelte";
 import { reconcileNotifications } from "./notifications.svelte";
 import { whileOpeningPushDeeplink } from "./opening-deeplink";
+import { followOwnDeeplink } from "./own-deeplinks";
 import { recheckReadsWhileAway, resyncWhileShown } from "./read-sync";
 import {
 	forgetFastAddonRegistration,
@@ -90,6 +91,7 @@ function alreadyOpen(route: string): boolean {
 function openPendingDeeplink(): Promise<void> {
 	return whileOpeningPushDeeplink(async () => {
 		const deeplink = await takePushDeeplink().catch(() => null);
+		if (deeplink !== null && followOwnDeeplink(deeplink)) return;
 		const route = deeplink === null ? null : routeForDeeplink(deeplink);
 		if (!route || alreadyOpen(route)) return;
 		await goto(route).catch((error: unknown) => {
