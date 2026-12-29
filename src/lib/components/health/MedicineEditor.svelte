@@ -231,29 +231,31 @@
 			</div>
 		{/if}
 	</Rows>
-	<Rows>
-		{#if draft.use !== "erection"}
-			<SwitchRow
-				label={t("added.health.medicine.alert")}
-				checked={draft.alert}
-				onChange={(alert) => change({ alert })}
-			/>
-		{/if}
-		{#if draft.use === "hiv" || draft.use === "other"}
-			<SwitchRow
-				label={t("added.health.medicine.boosted")}
-				checked={draft.boosted}
-				onChange={(boosted) => change({ boosted })}
-			/>
-		{/if}
-		{#if medicine !== null}
-			<SwitchRow
-				label={t("added.health.medicine.paused")}
-				checked={draft.paused}
-				onChange={(paused) => change({ paused })}
-			/>
-		{/if}
-	</Rows>
+	{#if draft.use !== "erection" || medicine !== null}
+		<Rows>
+			{#if draft.use !== "erection"}
+				<SwitchRow
+					label={t("added.health.medicine.alert")}
+					checked={draft.alert}
+					onChange={(alert) => change({ alert })}
+				/>
+			{/if}
+			{#if draft.use === "hiv" || draft.use === "other"}
+				<SwitchRow
+					label={t("added.health.medicine.boosted")}
+					checked={draft.boosted}
+					onChange={(boosted) => change({ boosted })}
+				/>
+			{/if}
+			{#if medicine !== null}
+				<SwitchRow
+					label={t("added.health.medicine.paused")}
+					checked={draft.paused}
+					onChange={(paused) => change({ paused })}
+				/>
+			{/if}
+		</Rows>
+	{/if}
 </HealthSheet>
 <AskDelete
 	bind:open={asking}

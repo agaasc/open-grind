@@ -6,7 +6,14 @@
 	import { t } from "#lib/i18n/index.ts";
 
 	/** Whether he still has to hear of a test, or said something himself. */
-	let { profileId }: { profileId: number | null | undefined } = $props();
+	let {
+		profileId,
+		iconOnly = false,
+	}: {
+		profileId: number | null | undefined;
+		/** Where his name needs the room. */
+		iconOnly?: boolean;
+	} = $props();
 	const mark = $derived(healthMarks.of(profileId));
 	const told = $derived(healthMarks.toldBy(profileId));
 </script>
@@ -14,17 +21,28 @@
 {#snippet badge(isDone: boolean, text: string)}
 	<span
 		data-slot="health-mark"
+		role="img"
+		aria-label={text}
 		class={[
-			"inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
+			"inline-flex shrink-0 items-center gap-1 rounded-full text-xs font-semibold",
+			iconOnly ? "p-1.5" : "px-2 py-0.5",
 			isDone ? "bg-green-900 text-green-200" : "bg-red-950 text-red-200",
 		]}
 	>
 		{#if isDone}
-			<CheckIcon weight="bold" class="size-3" aria-hidden="true" />
+			<CheckIcon
+				weight="bold"
+				class={iconOnly ? "size-4" : "size-3"}
+				aria-hidden="true"
+			/>
 		{:else}
-			<WarningIcon weight="fill" class="size-3" aria-hidden="true" />
+			<WarningIcon
+				weight="fill"
+				class={iconOnly ? "size-4" : "size-3"}
+				aria-hidden="true"
+			/>
 		{/if}
-		{text}
+		{iconOnly ? "" : text}
 	</span>
 {/snippet}
 

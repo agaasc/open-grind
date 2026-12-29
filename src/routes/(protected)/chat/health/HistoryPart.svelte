@@ -18,7 +18,10 @@
 	import { getNow } from "#lib/util/now.ts";
 
 	const now = $derived(getNow());
-	const all = $derived(medicines());
+	/** Those with a time of the day first: they have the calendar. */
+	const all = $derived(
+		medicines().toSorted((a, b) => Number(isDaily(b)) - Number(isDaily(a))),
+	);
 	let chosen = $state<string | null>(null);
 	const medicine = $derived(
 		all.find(({ id }) => id === chosen) ?? all[0] ?? null,

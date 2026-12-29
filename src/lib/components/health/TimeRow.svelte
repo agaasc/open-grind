@@ -29,7 +29,7 @@
 	<Input
 		{id}
 		type="time"
-		class="w-28 appearance-none bg-background text-end"
+		class="w-34 appearance-none bg-background text-end"
 		bind:value={() => toTimeText(minutes), set}
 	/>
 	{@render end?.()}

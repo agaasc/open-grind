@@ -36,7 +36,9 @@ export function doxyClock({
 	const lastDose = Math.max(...doses, -Infinity);
 	const covered = Math.max(lastDose, dismissed ?? -Infinity);
 	const open = sex.filter(
-		(at) => at > covered && at <= now && now < at + DOXY_WINDOW,
+		(at) =>
+			// The clock of the page can be half a minute behind.
+			at > covered && at <= now + 60_000 && now < at + DOXY_WINDOW,
 	);
 	if (open.length === 0) return null;
 	const since = Math.min(...open);

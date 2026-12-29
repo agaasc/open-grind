@@ -24,7 +24,7 @@
 </script>
 
 {#snippet inside()}
-	<span class="min-w-0 flex-1 text-start font-medium">{label}</span>
+	<span class="min-w-20 flex-1 text-start font-medium">{label}</span>
 	{#if value !== undefined}
 		<span class={["text-end text-sm", tones[tone]]}>{value}</span>
 	{/if}

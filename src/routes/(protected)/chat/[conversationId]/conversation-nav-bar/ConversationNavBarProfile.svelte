@@ -63,6 +63,6 @@
 				</Card.Description>
 			{/if}
 		</div>
-		<HealthMarkBadge profileId={profile.profileId} />
+		<HealthMarkBadge profileId={profile.profileId} iconOnly />
 	</Card.Header>
 </a>

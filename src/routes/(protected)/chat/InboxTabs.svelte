@@ -51,12 +51,14 @@
 			>
 				{t(NAMES[page])}
 				{#if page === "albums" && albumFeed.newCount > 0}
+					{@const count = formatInteger(albumFeed.newCount)}
+					{@const text = t("added.albumFeed.new", { number: count })}
 					<span
-						class="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"
+						role="img"
+						aria-label={text}
+						class="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-foreground"
 					>
-						{t("added.albumFeed.new", {
-							number: formatInteger(albumFeed.newCount),
-						})}
+						{inbox.pages.length > 3 ? count : text}
 					</span>
 				{/if}
 			</button>

@@ -277,7 +277,7 @@
 						them,
 						formatRelativeTime({
 							date: clock.since,
-							baseDate: now,
+							baseDate: Math.max(now, clock.since),
 						}),
 					]
 						.filter(Boolean)

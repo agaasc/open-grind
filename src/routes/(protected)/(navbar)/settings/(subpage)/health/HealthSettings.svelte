@@ -9,7 +9,7 @@
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { act } from "#lib/health/act.ts";
-	import { toTimeText } from "#lib/health/days.ts";
+	import { startOfDay } from "#lib/health/doses.ts";
 	import {
 		medicines,
 		ownHealthSettings,
@@ -21,6 +21,7 @@
 		type Medicine,
 		type WithId,
 	} from "#lib/health/model.ts";
+	import { formatClockTime } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 
 	const MAX_TEXT = 40;
@@ -37,7 +38,11 @@
 		if (use === "prepOnDemand" || use === "erection")
 			return t("added.health.settings.beforeMeet");
 		return t("added.health.settings.everyDay", {
-			times: times.map(toTimeText).join(", "),
+			times: times
+				.map((time) =>
+					formatClockTime(startOfDay(Date.now()) + time * 60_000),
+				)
+				.join(", "),
 		});
 	};
 	const minutes = (count: number) =>
