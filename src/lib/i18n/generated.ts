@@ -68,6 +68,7 @@ export interface Messages {
 	"added.albumFeed.albums": undefined;
 	"added.albumFeed.all": undefined;
 	"added.albumFeed.chats": undefined;
+	"added.albumFeed.count": { count: number };
 	"added.albumFeed.filter.isFavorite": undefined;
 	"added.albumFeed.filter.isOnline": undefined;
 	"added.albumFeed.filter.onlyNew": undefined;

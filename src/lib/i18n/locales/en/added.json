@@ -1454,6 +1454,8 @@
 		"none": "Nobody shares an album with you right now",
 		"noneFiltered": "No album fits this filter",
 		"open": "Open the album of {{name}}",
+		"count_one": "{{count}} album",
+		"count_other": "{{count}} albums",
 		"profile": "Open the profile of {{name}}",
 		"locked": "Grindr doesn’t open this one",
 		"select": "Select",
