@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import { untrack } from "svelte";
@@ -36,6 +35,7 @@
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { Noted } from "#lib/private-history/private-history-state.svelte.ts";
+	import { goBack } from "#lib/util/history.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import LinkedProfile from "./LinkedProfile.svelte";
 	import LinkProfile from "./LinkProfile.svelte";
@@ -111,7 +111,7 @@
 		run(async () => {
 			confirmingDelete = false;
 			if (person !== null) await privateHistory.removePerson(person);
-			await goto("/chat", { replaceState: true });
+			goBack({ fallback: "/chat" });
 		});
 
 	function edit(meeting: Meeting | null) {

@@ -1,12 +1,18 @@
+import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import { untrack } from "svelte";
 
 import { extra } from "#lib/extras/extras.svelte.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
-import { inbox, meetsLock } from "./meets.svelte.ts";
+import { inbox, meetsLock, meetsTab } from "./meets.svelte.ts";
+import { remindHere } from "./reminders.svelte.ts";
 
 /** These pages are opened from the tab, so on them he is still in it. */
-const OF_THE_TAB = ["/settings/history", "/settings/app/private"];
+const OF_THE_TAB = [
+	"/settings/history",
+	"/settings/app/private",
+	"/settings/into",
+];
 
 export function inMeets(path: string): boolean {
 	return (
@@ -25,6 +31,7 @@ export function guardMeets(): () => void {
 			meetsLock.leftApp();
 			return;
 		}
+		remind();
 		const here = inMeets(page.url.pathname);
 		meetsLock.cameBack({ toTab: here });
 		if (!covered || !here) return;
@@ -34,9 +41,19 @@ export function guardMeets(): () => void {
 			if (!privateHistory.covered) meetsLock.alreadyAsked();
 		});
 	};
+	const remind = () =>
+		void remindHere(() => {
+			inbox.page = "meets";
+			meetsTab.part = "next";
+			void goto("/chat");
+			void meetsLock.unlock().catch(() => undefined);
+		}).catch((error: unknown) => console.error(error));
 	document.addEventListener("visibilitychange", watch);
 	const stop = $effect.root(() => {
 		const here = $derived(inMeets(page.url.pathname));
+		$effect(() => {
+			if (privateHistory.open) untrack(remind);
+		});
 		$effect(() => {
 			if (here) untrack(() => meetsLock.cameBack({ toTab: true }));
 			else untrack(() => meetsLock.leftTab());

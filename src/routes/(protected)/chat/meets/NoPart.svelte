@@ -43,6 +43,14 @@
 	const kept = $derived(shownBlocks.filter((one) => one.kept));
 	const others = $derived(shownBlocks.filter((one) => !one.kept));
 
+	/** Of someone blocked long ago often only the number is known. */
+	const named = (one: BlockedPerson) => {
+		const { name, photo } = faceOf(one);
+		const id = t("added.private.person.linkId", {
+			id: String(one.profileId),
+		});
+		return { name: name || id, photo };
+	};
 	const day = (at: number | null) =>
 		at === null ? "" : formatDate({ date: at, preset: "monthDayYear" });
 	const joined = (parts: readonly string[]) =>
@@ -56,7 +64,7 @@
 			{#each list.slice(0, most) as one (one.profileId)}
 				<PersonLine
 					person={one.person}
-					face={faceOf(one)}
+					face={named(one)}
 					href={`/profile/${one.profileId}`}
 					lines={[
 						t(goneNames[one.by]),

@@ -50,6 +50,7 @@
 	import { savedProfiles } from "#lib/saved-profiles/saved-profiles.svelte.ts";
 	import { getNow } from "#lib/util/now.ts";
 	import MeetingCalendar from "./MeetingCalendar.svelte";
+	import OnlineAgain from "./OnlineAgain.svelte";
 	import PersonLine from "./PersonLine.svelte";
 	import WeeksSheet from "./WeeksSheet.svelte";
 
@@ -221,6 +222,9 @@
 				</div>
 			{/each}
 		</dl>
+	{/if}
+	{#if !looking && !archived}
+		<OnlineAgain {last} />
 	{/if}
 	<div class="-mx-4 overflow-x-auto px-4" data-scroll-intent="x">
 		<div class="w-max">

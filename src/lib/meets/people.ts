@@ -26,11 +26,14 @@ export const TALK_COUNTS_MS = 30 * DAY;
 export function prospectsOf({
 	people,
 	hasMet,
+	isPlanned = () => false,
 	talks,
 	now,
 }: {
 	people: readonly Person[];
 	hasMet: (person: Person) => boolean;
+	/** They stand above the prospects already. */
+	isPlanned?: (person: Person) => boolean;
 	/** When he last talked with each profile. */
 	talks: ReadonlyMap<number, number>;
 	now: number;
@@ -44,7 +47,8 @@ export function prospectsOf({
 	for (const person of people) {
 		const { profileId } = person;
 		if (profileId !== null) known.add(profileId);
-		if (person.no !== null || person.archived) continue;
+		if (person.no !== null || person.archived || isPlanned(person))
+			continue;
 		const talk = talkWith(profileId);
 		// Whom he met, or who is someone to him, is one only if he says so.
 		if (

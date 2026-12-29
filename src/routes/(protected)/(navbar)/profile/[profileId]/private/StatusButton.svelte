@@ -2,10 +2,12 @@
 	import CalendarPlusIcon from "phosphor-svelte/lib/CalendarPlusIcon";
 	import HandWavingIcon from "phosphor-svelte/lib/HandWavingIcon";
 	import LinkIcon from "phosphor-svelte/lib/LinkIcon";
+	import NotePencilIcon from "phosphor-svelte/lib/NotePencilIcon";
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 	import { toast } from "svelte-sonner";
 
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
+	import PlanEditor from "#lib/components/private-history/PlanEditor.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
@@ -101,6 +103,14 @@
 		open = false;
 		askingWhy = true;
 	}
+
+	let planning = $state(false);
+	let planFor = $state<string[]>([]);
+	const planMeet = () =>
+		saving(async () => {
+			planFor = [await privateHistory.addProfile(who)];
+			planning = true;
+		});
 
 	let logging = $state(false);
 	let logFor = $state<string[]>([]);
@@ -227,10 +237,14 @@
 		</DropdownMenu.Item>
 		<DropdownMenu.Separator />
 		{@render chips(groups[0]!)}
+		<DropdownMenu.Item class="min-h-12" onclick={() => void planMeet()}>
+			<CalendarPlusIcon weight="bold" class="size-6 shrink-0" />
+			{t("added.meets.plan.title")}
+		</DropdownMenu.Item>
 		<DropdownMenu.Separator />
 		{@render chips(groups[1]!)}
 		<DropdownMenu.Item class="min-h-12" onclick={() => void logMeeting()}>
-			<CalendarPlusIcon weight="bold" class="size-6 shrink-0" />
+			<NotePencilIcon weight="bold" class="size-6 shrink-0" />
 			{t("added.private.relation.log")}
 		</DropdownMenu.Item>
 		<DropdownMenu.Item class="min-h-12" onclick={() => void sayHi()}>
@@ -257,3 +271,4 @@
 <ChooseFromJournal profile={who} bind:open={choosing} />
 <MeetingEditor startPeople={logFor} meeting={null} bind:open={logging} />
 <NoDialog profile={who} by={why} bind:open={askingWhy} />
+<PlanEditor startPeople={planFor} plan={null} bind:open={planning} />

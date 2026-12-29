@@ -22,6 +22,7 @@
 	import MessageComposer from "./message-composer/MessageComposer.svelte";
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
 	import ChatSuggestions from "./ChatSuggestions.svelte";
+	import MeetSuggestions from "./MeetSuggestions.svelte";
 	import OldChatBanner from "./OldChatBanner.svelte";
 	import SharedAlbums from "./shared-albums/SharedAlbums.svelte";
 
@@ -119,11 +120,28 @@
 			class="pointer-events-none absolute inset-x-0 top-(--chat-header-height) z-10 flex flex-col gap-2 px-4 pt-2"
 		>
 			<OldChatBanner {profileId} {ourProfileId} />
-			{#if extra("chatDetails") && !leaving}
-				<ChatSuggestions
-					profile={conversationState.profile}
-					{ourProfileId}
-				/>
+			{#snippet details(
+				profile: NonNullable<typeof conversationState.profile>,
+			)}
+				{#if extra("chatDetails")}
+					<ChatSuggestions {profile} {ourProfileId} />
+				{/if}
+			{/snippet}
+			{#if !leaving}
+				{@const { profile } = conversationState}
+				{#if extra("meets") && privateHistory.open && privateHistory.settings.showInChats}
+					<MeetSuggestions
+						owner={{
+							profileId,
+							name: profile.name || null,
+							photo: profile.mediaHash ?? null,
+						}}
+					>
+						{@render details(profile)}
+					</MeetSuggestions>
+				{:else}
+					{@render details(profile)}
+				{/if}
 			{/if}
 		</div>
 	{/if}

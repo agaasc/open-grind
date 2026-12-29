@@ -1,7 +1,10 @@
 <script lang="ts">
 	import GearIcon from "phosphor-svelte/lib/GearIcon";
+	import PlusIcon from "phosphor-svelte/lib/PlusIcon";
+	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
 
 	import RecoveryCodeDialog from "#lib/components/archive/RecoveryCodeDialog.svelte";
+	import PlanEditor from "#lib/components/private-history/PlanEditor.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
@@ -23,6 +26,7 @@
 	let { class: className }: { class?: import("svelte/elements").ClassValue } =
 		$props();
 
+	let planning = $state(false);
 	let newCode = $state<string | null>(null);
 
 	let container: HTMLDivElement | null = $state(null);
@@ -74,10 +78,26 @@
 					<Button
 						variant="ghost"
 						size="icon-lg"
+						href="/settings/into"
+						aria-label={t("added.meets.into.title")}
+					>
+						<SlidersHorizontalIcon weight="bold" class="size-5.5" />
+					</Button>
+					<Button
+						variant="ghost"
+						size="icon-lg"
 						href="/settings/app/private"
 						aria-label={t("added.meets.settings")}
 					>
 						<GearIcon weight="bold" class="size-5.5" />
+					</Button>
+					<Button
+						variant="ghost"
+						size="icon-lg"
+						aria-label={t("added.meets.plan.title")}
+						onclick={() => (planning = true)}
+					>
+						<PlusIcon weight="bold" class="size-5.5" />
 					</Button>
 				</div>
 			</ProgressiveBlur>
@@ -109,6 +129,7 @@
 	</div>
 </div>
 {#if meetsLock.open}
+	<PlanEditor plan={null} bind:open={planning} />
 	<RecoveryCodeDialog
 		bind:code={newCode}
 		description={t("added.private.code.description")}

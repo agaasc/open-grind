@@ -280,6 +280,12 @@ export const settingsSchema = z.object({
 	showInChats: z.boolean().default(true),
 	confirmOnReturn: z.boolean().default(false),
 	lockWhen: z.enum(lockTimes).default("app").catch("app"),
+	remind: z.boolean().default(true),
+	remindBefore: z.enum(remindTimes).default("60").catch("60"),
+	/** Says his own words, and nothing of who it is. */
+	remindOwnText: z.boolean().default(false),
+	remindText: z.string().default(""),
+	askIfMet: z.boolean().default(true),
 	/** After so many weeks someone to meet again counts as missing. */
 	notMetWeeks: z.int().min(1).max(MOST_WEEKS).default(4).catch(4),
 	/** Closing the app turns it off. */
@@ -300,6 +306,8 @@ export const settingsSchema = z.object({
 	tastes: z.array(z.string()).default(DEFAULT_TASTES),
 	/** What he is into, by what it is. See `wishes.ts`. */
 	wishes: z.record(z.string(), z.int().min(0).max(4)).default({}),
+	/** The farthest he would go. */
+	wishKm: z.number().positive().default(5),
 	/** Whom each account had blocked at the last look, to see who is new. */
 	blocks: z.record(z.string(), z.array(z.number())).default({}),
 	/** When the records of an earlier version were last backed up. */
@@ -319,12 +327,16 @@ const recordSchema = z.discriminatedUnion("kind", [
 ]);
 export type PrivateRecord = z.infer<typeof recordSchema>;
 
+/** Whether he likes this tag himself, one of Grindr or his own. */
+export const isLiked = (
+	{ wishes }: Pick<PrivateSettings, "wishes">,
+	tag: string,
+): boolean => (wishes[wishOfTag(tag)] ?? DONT_CARE) >= LIKE;
+
 /** Those of the tags that he likes himself. */
-export const likedTags = ({
-	tastes,
-	wishes,
-}: Pick<PrivateSettings, "tastes" | "wishes">): string[] =>
-	tastes.filter((tag) => (wishes[wishOfTag(tag)] ?? DONT_CARE) >= LIKE);
+export const likedTags = (
+	settings: Pick<PrivateSettings, "tastes" | "wishes">,
+): string[] => settings.tastes.filter((tag) => isLiked(settings, tag));
 
 export type PrivateRecords = {
 	people: Person[];

@@ -208,16 +208,11 @@ test("offers the status after a no, only while the journal is open", async ({
 	await page.waitForTimeout(1500);
 	await expect(card).toHaveCount(0);
 
-	await go(page, "/settings/app");
-	const title = page.locator("nav h1");
-	await expect(title.filter({ hasText: "App Settings" })).toBeVisible();
-	await expect(title).toHaveCount(1);
-	await page.waitForTimeout(400);
-	const box = (await title.boundingBox())!;
-	await page.mouse.move(box.x + 20, box.y + box.height / 2);
-	await page.mouse.down();
-	await page.waitForTimeout(3300);
-	await page.mouse.up();
+	await go(page, "/chat");
+	await main(page)
+		.locator('[data-slot="inbox-tabs"]')
+		.getByRole("button", { name: "Meets" })
+		.click();
 	await page.getByRole("button", { name: "Turn on" }).click();
 	await page.getByRole("button", { name: "I saved it" }).click();
 	await go(page, DEMO_CONVERSATION);

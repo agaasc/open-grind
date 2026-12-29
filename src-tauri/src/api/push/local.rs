@@ -35,6 +35,32 @@ pub async fn local_notice_show(
 	Ok(())
 }
 
+/// One that iOS shows at its time, also while the app is closed.
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+#[derive(Debug, Deserialize)]
+pub struct ScheduledNotice {
+	/// The same for a changed one, so that it takes the place of the old.
+	id: String,
+	/// In milliseconds since 1970.
+	at: f64,
+	title: String,
+	body: String,
+	/// A JPEG in base64.
+	picture: Option<String>,
+}
+
+/// These and no others wait from now on.
+#[tauri::command]
+pub async fn local_notice_schedule(
+	notices: Vec<ScheduledNotice>,
+) -> Result<(), AppError> {
+	#[cfg(target_os = "ios")]
+	ios::schedule(notices).await?;
+	#[cfg(not(target_os = "ios"))]
+	let _ = notices;
+	Ok(())
+}
+
 /// Takes back those of one thread, or only the one of a message.
 #[tauri::command]
 pub fn local_notice_withdraw(thread: String, id: Option<String>) {

@@ -11,12 +11,13 @@ use objc2_foundation::{NSArray, NSError, NSString, NSURL};
 use objc2_user_notifications::{
 	UNAuthorizationOptions, UNMutableNotificationContent, UNNotification,
 	UNNotificationAttachment, UNNotificationRequest, UNNotificationResponse,
-	UNNotificationSound, UNUserNotificationCenter,
+	UNNotificationSound, UNNotificationTrigger,
+	UNTimeIntervalNotificationTrigger, UNUserNotificationCenter,
 };
 use tauri::{AppHandle, Manager};
 use tokio::sync::oneshot;
 
-use super::LocalNotice;
+use super::{LocalNotice, ScheduledNotice};
 use crate::api::push::taps::{self, Tapped};
 use crate::api::push::{direct, PushError};
 use crate::state::AppState;
@@ -26,6 +27,9 @@ const PREFIX: &str = "local|";
 const CHAT_THREAD_PREFIX: &str = "chat:";
 
 static ACCOUNT: Mutex<Option<String>> = Mutex::new(None);
+
+/// Those of the plans, which wait for their time.
+const PLANS_THREAD: &str = "plans";
 
 type Shown = (String, String);
 
@@ -87,7 +91,10 @@ fn attachment(
 	.ok()
 }
 
-fn deliver(notice: &LocalNotice) -> oneshot::Receiver<bool> {
+fn deliver(
+	notice: &LocalNotice,
+	trigger: Option<&UNNotificationTrigger>,
+) -> oneshot::Receiver<bool> {
 	let content = UNMutableNotificationContent::new();
 	content.setTitle(&NSString::from_str(&notice.title));
 	content.setBody(&NSString::from_str(&notice.body));
@@ -100,11 +107,12 @@ fn deliver(notice: &LocalNotice) -> oneshot::Receiver<bool> {
 	let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
 		&NSString::from_str(&identifier(&notice.thread, &notice.id)),
 		&content,
-		None,
+		trigger,
 	);
 	let (sender, receiver) = oneshot::channel();
 	let sender = Mutex::new(Some(sender));
 	let completion = RcBlock::new(move |error: *mut NSError| {
+		// Now iOS has it among its own, also when it shows only later.
 		if let Some(file) = &file {
 			std::fs::remove_file(file).ok();
 		}
@@ -119,6 +127,98 @@ fn deliver(notice: &LocalNotice) -> oneshot::Receiver<bool> {
 	receiver
 }
 
+/// The plans that wait now, which iOS keeps while the app is closed.
+fn waiting_plans() -> oneshot::Receiver<Vec<String>> {
+	let (sender, receiver) = oneshot::channel();
+	let sender = Mutex::new(Some(sender));
+	let completion = RcBlock::new(
+		move |pending: NonNull<NSArray<UNNotificationRequest>>| {
+			let plans = identifier(PLANS_THREAD, "");
+			// SAFETY: iOS hands over a list that lives during this call.
+			let found = unsafe { pending.as_ref() }
+				.iter()
+				.map(|request| request.identifier().to_string())
+				.filter(|identifier| identifier.starts_with(&plans))
+				.collect();
+			if let Some(sender) = taken(&sender) {
+				sender.send(found).ok();
+			}
+		},
+	);
+	center().getPendingNotificationRequestsWithCompletionHandler(&completion);
+	receiver
+}
+
+fn seconds_until(at: f64) -> Option<f64> {
+	let now = std::time::SystemTime::now()
+		.duration_since(std::time::UNIX_EPOCH)
+		.ok()?;
+	let left = at / 1000.0 - now.as_secs_f64();
+	(left >= 1.0).then_some(left)
+}
+
+fn schedule_one(notice: ScheduledNotice) -> Option<oneshot::Receiver<bool>> {
+	let left = seconds_until(notice.at)?;
+	let ScheduledNotice {
+		id,
+		title,
+		body,
+		picture,
+		..
+	} = notice;
+	let trigger =
+		UNTimeIntervalNotificationTrigger::triggerWithTimeInterval_repeats(
+			left, false,
+		);
+	Some(deliver(
+		&LocalNotice {
+			thread: PLANS_THREAD.to_owned(),
+			id,
+			title,
+			body,
+			picture,
+		},
+		Some(&trigger),
+	))
+}
+
+pub async fn schedule(notices: Vec<ScheduledNotice>) -> Result<(), PushError> {
+	let wanted: Vec<String> = notices
+		.iter()
+		.map(|notice| identifier(PLANS_THREAD, &notice.id))
+		.collect();
+	let gone: Vec<String> = waiting_plans()
+		.await
+		.map_err(|_| PushError::Failed)?
+		.into_iter()
+		.filter(|identifier| !wanted.contains(identifier))
+		.collect();
+	remove_waiting(&gone);
+	// Each is handed over before the next one, and none of iOS is kept here.
+	for notice in notices {
+		let Some(done) = schedule_one(notice) else {
+			continue;
+		};
+		if !done.await.unwrap_or(false) {
+			return Err(PushError::Failed);
+		}
+	}
+	Ok(())
+}
+
+fn remove_waiting(identifiers: &[String]) {
+	if identifiers.is_empty() {
+		return;
+	}
+	let names: Vec<Retained<NSString>> = identifiers
+		.iter()
+		.map(|identifier| NSString::from_str(identifier))
+		.collect();
+	center().removePendingNotificationRequestsWithIdentifiers(
+		&NSArray::from_retained_slice(&names),
+	);
+}
+
 fn taken<T>(sender: &Mutex<Option<T>>) -> Option<T> {
 	sender.lock().unwrap_or_else(PoisonError::into_inner).take()
 }
@@ -128,7 +228,7 @@ pub async fn show(
 	notice: LocalNotice,
 ) -> Result<(), PushError> {
 	*ACCOUNT.lock().unwrap_or_else(PoisonError::into_inner) = signed_in(app);
-	let shown = deliver(&notice).await.unwrap_or(false);
+	let shown = deliver(&notice, None).await.unwrap_or(false);
 	count();
 	if shown {
 		Ok(())

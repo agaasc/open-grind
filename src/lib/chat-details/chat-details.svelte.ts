@@ -24,7 +24,7 @@ import { type Telling, tellingOf } from "./tell";
 let tags = $state.raw<ReadonlyMap<string, string>>(new Map());
 export const tagNames = (): ReadonlyMap<string, string> => tags;
 
-async function loadTags(): Promise<void> {
+export async function loadTags(): Promise<void> {
 	if (tags.size > 0) return;
 	try {
 		tags = tagTextByKey(await getTags());
@@ -82,6 +82,16 @@ export const suggestionsFor = (
 				tags: new Set(tags.keys()),
 				now: Date.now(),
 			});
+
+/** Tags that he wrote are not for him. His last word counts. */
+export function dislikedBy(profileId: number): string[] {
+	const said = new Map<string, boolean>();
+	if (extra("chatDetails"))
+		for (const { what, value } of tellings.get(profileId)?.told ?? [])
+			if (what === "tag" || what === "not")
+				said.set(value, what === "not");
+	return [...said].flatMap(([tag, no]) => (no ? [tag] : []));
+}
 
 export const SAID_NO = "no";
 

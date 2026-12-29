@@ -51,6 +51,7 @@ export function presences(): { of: (profileId: number | null) => Presence } {
 export const prospects = () =>
 	prospectsOf({
 		people: privateHistory.people,
+		isPlanned: (person) => privateHistory.isPlanned(person),
 		hasMet: (person) => privateHistory.hasMet(person),
 		talks: talks(),
 		now: Date.now(),

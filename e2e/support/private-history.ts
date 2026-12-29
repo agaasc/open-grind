@@ -162,6 +162,13 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 			const given = (args ?? {}) as Record<string, string>;
 			const archived = archive(cmd, given);
 			if (archived !== undefined) return archived;
+			if (cmd === "local_notice_schedule") {
+				Object.assign(window, {
+					__reminders: (args as { notices: unknown }).notices,
+				});
+				return Promise.resolve(null);
+			}
+			if (cmd === "local_notice_permission") return Promise.resolve(true);
 			if (!cmd.startsWith("private_history_")) return others(cmd, args);
 			const asksFace = ["set_up", "unlock", "confirm", "code"].some(
 				(name) => cmd === `private_history_${name}`,

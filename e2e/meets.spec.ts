@@ -1,6 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { installTauriShim, openGrid } from "./support/app";
+import {
+	DEMO_CONVERSATION,
+	DEMO_CONVERSATION_ID,
+	installTauriShim,
+	openGrid,
+} from "./support/app";
+import { seedPreferences } from "./support/app-data";
 import { installChatCacheShim } from "./support/chat-cache";
 import { openMeets, seedJournal } from "./support/meets";
 
@@ -18,10 +24,43 @@ const names = (page: Page, slot: string) =>
 		`[data-slot="${slot}"] [data-slot="meets-person"] [translate="no"].truncate`,
 	);
 
-const DAY = 24 * 60 * 60_000;
+/** Whom the demo is signed in as. */
+const OWN_PROFILE = 123_456_000;
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
 
 test.beforeEach(async ({ page }) => {
 	await installTauriShim(page, { platform: "ios" });
+	await page.addInitScript(
+		([id, own]) => {
+			if (sessionStorage.getItem("chats") !== null) return;
+			const at = Date.now();
+			const him = id
+				.split(":")
+				.map(Number)
+				.find((one) => one !== own)!;
+			const line = (text: string, mine: boolean, minutes: number) => ({
+				...{ id: `line-${minutes}`, at: at - minutes * 60_000 },
+				...{ mine, text },
+			});
+			const chat = {
+				...{ kind: "chat", id, name: "Theo", profileId: him },
+				...{ photo: null, lastActivity: at, headAt: at, syncedTo: at },
+				...{ olderKey: null, complete: true },
+				messages: [
+					line("Tomorrow at 10?", false, 1),
+					line("I'm down", false, 2),
+					line("wanna meet?", true, 3),
+					line("hey", true, 4),
+				],
+			};
+			sessionStorage.setItem(
+				"chats",
+				JSON.stringify([[`chat:${id}`, JSON.stringify(chat)]]),
+			);
+		},
+		[DEMO_CONVERSATION_ID, OWN_PROFILE] as const,
+	);
 	await installChatCacheShim(page);
 	const picture = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="96" height="96" fill="#456"/><circle cx="48" cy="40" r="20" fill="#cde"/></svg>`;
 	await page.route(/ogmedia/, (route) =>
@@ -65,10 +104,10 @@ test("has whom he met, wants to meet and said no to", async ({ page }) => {
 	});
 	await openGrid(page);
 	await openMeets(page, "Next");
-	await expect(names(page, "prospects").first()).toHaveText("Henry");
-	await expect(here(page).locator('[data-slot="prospects"]')).toContainText(
-		"We both want it",
-	);
+	await expect(names(page, "prospects-unknown").first()).toHaveText("Henry");
+	await expect(
+		here(page).locator('[data-slot="prospects-unknown"]'),
+	).toContainText("We both want it");
 	await shot(page, "meets-1-next");
 
 	await openMeets(page, "Met");
@@ -169,4 +208,261 @@ test("locks again when he leaves the tab, if he wants that", async ({
 	await expect(locked).toBeVisible();
 	await locked.getByRole("button").click();
 	await expect(parts).toBeVisible();
+});
+
+/** One of those in the demo grid, as a stranger with a few words of his. */
+const KNOWN = 123_456_489;
+const details = (given: Record<string, unknown>) => ({
+	details: {
+		[KNOWN]: {
+			...{ given, at: {}, declined: [], name: "James", photo: null },
+		},
+	},
+});
+
+test("shows how well someone fits what he is into", async ({ page }) => {
+	await seedPreferences(page, {
+		preferences: details({
+			...{ displayName: "James", sexualPosition: 5 },
+			profileTags: ["bb", "kissing", "pits"],
+			meetAt: [2],
+		}),
+	});
+	await seedJournal(page, {
+		people: [
+			{
+				...{ id: "james", profileId: KNOWN, name: "James" },
+				...{ step: "both", stepAt: Date.now() },
+			},
+			{ id: "noah", name: "Noah", step: "like", stepAt: 1 },
+		],
+	});
+	await openGrid(page);
+	await openMeets(page, "Next");
+	await page.getByRole("link", { name: "What I’m into" }).click();
+	const set = async (name: string, by: number) => {
+		const slider = page.getByRole("slider", {
+			name: new RegExp(`^${name}$`, "i"),
+		});
+		await slider.focus();
+		for (let step = 0; step < Math.abs(by); step++)
+			await page.keyboard.press(by > 0 ? "ArrowRight" : "ArrowLeft");
+		await page.waitForTimeout(100);
+	};
+	await set("Vers Top", 1);
+	await set("Bareback", 2);
+	await set("Condoms", -2);
+	await set("He can host", 1);
+	await set("Within 5.0 km", 1);
+	await shot(page, "into-1");
+	const search = page.getByRole("searchbox");
+	for (const tag of ["Kissing", "Pits"]) {
+		await search.fill(tag);
+		await set(tag, 1);
+	}
+	await search.fill("");
+	await page.goBack();
+	const james = here(page).locator(
+		'[data-slot="prospects"] [data-slot="meets-person"]',
+	);
+	await expect(james).toContainText("88%");
+	await expect(james).toContainText("Bareback, Vers Top");
+	await expect(
+		here(page).locator('[data-slot="prospects-unknown"]'),
+	).toContainText("Not enough known yet, 1");
+	await shot(page, "into-2-next");
+
+	await page.getByRole("link", { name: "Browse", exact: true }).click();
+	const tile = here(page).locator(`a[href="/profile/${KNOWN}"]`).first();
+	await expect(tile.locator('[data-slot="match"]')).toHaveText("88%");
+	await shot(page, "into-3-browse");
+	await tile.click();
+	const fit = here(page).locator('[data-slot="fit"]').first();
+	await expect(fit).toContainText("7 of 8");
+	await expect(fit).toContainText("Can’t host");
+	await fit.scrollIntoViewIfNeeded();
+	await shot(page, "into-4-profile");
+});
+
+test("plans a meet, asks after it, logs it and learns from it", async ({
+	page,
+}) => {
+	const now = Date.now();
+	await seedPreferences(page, {
+		preferences: details({ displayName: "James" }),
+	});
+	await seedJournal(page, {
+		people: [
+			{
+				...{ id: "james", profileId: KNOWN, name: "James" },
+				...{ step: "both", stepAt: now },
+			},
+			{ id: "marco", name: "Marco" },
+		],
+		plans: [
+			{
+				...{ id: "past", people: ["james"], at: now - 20 * HOUR },
+				...{ time: "time", place: "Their place" },
+				agreed: ["Bareback", "Rimming"],
+			},
+			{
+				...{ id: "old", people: ["marco"], at: now - 90 * HOUR },
+				...{ time: "time", outcome: "noShow" },
+			},
+		],
+	});
+	const uncaught: string[] = [];
+	page.on("pageerror", (error) => uncaught.push(error.message));
+	await openGrid(page);
+	const scheduled = () =>
+		page.evaluate(
+			() => (window as unknown as { __reminders?: unknown }).__reminders,
+		);
+	await openMeets(page, "Next");
+	const ask = here(page).locator('[data-slot="did-you-meet"]');
+	await expect(ask).toContainText("Did you meet James?");
+	await shot(page, "plan-1-ask");
+	await ask.getByRole("button", { name: "Yes" }).click();
+	const editor = page.getByRole("dialog", { name: "How was it?" });
+	await expect(
+		editor.getByRole("button", { name: "Bareback", exact: true }),
+	).toHaveAttribute("aria-pressed", "true");
+	await editor.getByRole("button", { name: "5 of 5 stars" }).click();
+	await editor.getByText("What we did").click();
+	await editor.getByRole("button", { name: "I bottomed" }).click();
+	await editor.getByRole("button", { name: "Save" }).click();
+	const fill = page.getByRole("dialog", { name: "Add to his profile?" });
+	await expect(fill).toContainText("Top");
+	await expect(fill).toContainText("Can host");
+	await shot(page, "plan-2-fill");
+	await fill.getByRole("checkbox").last().click();
+	await fill.getByRole("button", { name: "Add 3" }).click();
+	await expect(fill).toBeHidden();
+	await expect(ask).toHaveCount(0);
+
+	await page.getByRole("button", { name: "Plan a meet" }).click();
+	const planner = page.getByRole("dialog", { name: "Plan a meet" });
+	await planner.getByRole("button", { name: "Add people" }).click();
+	await planner
+		.getByRole("list")
+		.getByRole("button", { name: "Marco" })
+		.click();
+	await planner.getByRole("button", { name: "Done" }).click();
+	await planner.getByRole("button", { name: "Tomorrow" }).click();
+	await planner.getByLabel("Time", { exact: true }).fill("22:00");
+	await planner.getByRole("button", { name: "Their place" }).click();
+	await planner.getByRole("textbox", { name: "Address" }).fill("Example 1");
+	await planner.getByRole("button", { name: "Add", exact: true }).click();
+	await planner.getByRole("searchbox").fill("kissing");
+	await planner
+		.getByRole("button", { name: "Kissing", exact: true })
+		.first()
+		.click();
+	await shot(page, "plan-3-editor");
+	await expect(
+		planner.getByRole("switch", { name: "Remind me 1 hour before" }),
+	).toBeChecked();
+	await planner.getByRole("button", { name: "Save" }).click();
+	await expect(planner).toBeHidden();
+	const plan = here(page).locator('[data-slot="plan"]');
+	await expect(plan).toContainText("Tomorrow, 10:00 PM");
+	await expect(plan).toContainText("Kissing");
+	await shot(page, "plan-4-next");
+	await expect
+		.poll(scheduled)
+		.toMatchObject([
+			{ title: "Marco at 10:00 PM", body: "Their place, in 1 hour" },
+			{ title: "Did you meet Marco?" },
+		]);
+
+	await plan.click();
+	const summary = page.getByRole("dialog", { name: "Marco" });
+	await expect(summary).toContainText("Cancelled once");
+	await expect(summary).toContainText("Example 1");
+	await shot(page, "plan-5-summary");
+	await summary.getByRole("button", { name: "Change plan" }).click();
+	const change = page.getByRole("dialog", { name: "Change plan" });
+	await change.getByRole("button", { name: "Change", exact: true }).click();
+	await change.getByRole("button", { name: "30 min" }).click();
+	await change.getByRole("textbox", { name: "My own text" }).fill("Dentist");
+	await shot(page, "plan-6-own-text");
+	await change.getByRole("button", { name: "Save" }).click();
+	await expect
+		.poll(scheduled)
+		.toMatchObject([{ title: "Dentist", body: "" }, { title: "Dentist" }]);
+	await summary.getByRole("button", { name: "Cancel meet" }).click();
+	await expect(plan).toHaveCount(0);
+	await expect.poll(scheduled).toEqual([]);
+	expect(uncaught).toEqual([]);
+});
+
+test("suggests a plan and a step from what they wrote", async ({ page }) => {
+	await seedJournal(page, {});
+	await openGrid(page);
+	await page.evaluate((href) => {
+		const link = document.createElement("a");
+		link.href = href;
+		document.body.append(link);
+		link.click();
+		link.remove();
+	}, DEMO_CONVERSATION);
+	const card = here(page).locator('[data-slot="chat-suggestions"]');
+	await expect(card).toContainText("He wrote “Tomorrow at 10?”. Plan it?");
+	await shot(page, "chat-1-plan");
+	await card.getByRole("button", { name: "Plan", exact: true }).click();
+	const planner = page.getByRole("dialog", { name: "Plan a meet" });
+	await expect(
+		planner.getByRole("button", { name: "Tomorrow" }),
+	).toHaveAttribute("aria-pressed", "true");
+	await expect(planner.getByLabel("Time", { exact: true })).toHaveValue(
+		"22:00",
+	);
+	await page.keyboard.press("Escape");
+	await card.getByRole("button", { name: "No", exact: true }).click();
+	await expect(card).toContainText("Do you both want it?");
+	await shot(page, "chat-2-both");
+	await card.getByRole("button", { name: "Yes" }).click();
+	await expect(card).toHaveCount(0);
+});
+
+test("knows someone again, and says who of them is online", async ({
+	page,
+}) => {
+	const phones = {
+		[KNOWN]: {
+			...{ number: "+447700900123", name: "James", photo: null, at: 1 },
+		},
+	};
+	await seedPreferences(page, { preferences: { phones } });
+	await seedJournal(page, {
+		people: [
+			{ id: "marco", name: "Marco", phone: "07700 900123" },
+			{
+				...{ id: "alex", profileId: KNOWN, name: "Alex" },
+				verdict: "again",
+			},
+		],
+		meetings: [
+			{ id: "1", at: Date.now() - 35 * DAY, people: ["alex"] },
+			{ id: "2", at: Date.now() - 36 * DAY, people: ["marco"] },
+		],
+	});
+	await openGrid(page);
+	await openMeets(page, "Met");
+	const online = here(page).locator('[data-slot="online-again"]');
+	await expect(online).toContainText("Alex is online");
+	await expect(online).toContainText("Want again, 1 month ago");
+	await shot(page, "again-1-online");
+	await online.getByRole("button", { name: "Not now" }).click();
+	await expect(online).toHaveCount(0);
+
+	await page.getByRole("link", { name: "Browse", exact: true }).click();
+	await here(page).locator(`a[href="/profile/${KNOWN}"]`).first().click();
+	const same = here(page).locator('[data-slot="is-this-him"]').first();
+	await expect(same).toContainText("Is this Marco?");
+	await same.scrollIntoViewIfNeeded();
+	await shot(page, "again-2-same");
+	await same.getByRole("button", { name: "Yes" }).click();
+	await expect(same).toHaveCount(0);
+	await expect(here(page).first()).toContainText("Met 2 times");
 });

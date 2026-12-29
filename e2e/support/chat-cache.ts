@@ -3,7 +3,12 @@ import type { Page } from "@playwright/test";
 /** Answers the chat cache's native commands from memory. */
 export async function installChatCacheShim(page: Page): Promise<void> {
 	await page.addInitScript(() => {
-		const records = new Map<string, string>();
+		const records = new Map<string, string>(
+			JSON.parse(sessionStorage.getItem("chats") ?? "[]") as [
+				string,
+				string,
+			][],
+		);
 		// What the event plugin puts on the page, for when listeners stop.
 		Object.assign(window, {
 			__TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener() {} },

@@ -11,4 +11,31 @@ export type WishLevel = (typeof wishLevels)[number];
 /** What is not listed does not matter to him. */
 export const DONT_CARE = 2;
 export const LIKE = 3;
-export const wishOfTag = (tag: string): string => `tag:${tag}`;
+
+export const BAREBACK = "bareback";
+export const CONDOMS = "condoms";
+/** The same thing by another name, here the keys of Grindr and his own words. */
+const SAME: Record<string, string> = {
+	bb: BAREBACK,
+	bareback: BAREBACK,
+	condoms: CONDOMS,
+	condom: CONDOMS,
+	condomsonly: CONDOMS,
+	safersex: CONDOMS,
+	"safer sex": CONDOMS,
+	armpits: "pits",
+	fisting: "ff",
+	kiss: "kissing",
+	"making out": "kissing",
+	cuddle: "cuddling",
+	rim: "rimming",
+	watersports: "ws",
+	outdoors: "public",
+};
+
+/** The same for a tag of Grindr, by its key, and one of his own. */
+export function wishOfTag(tag: string): string {
+	const name = tag.trim().toLowerCase();
+	const same = SAME[name] ?? name;
+	return same === BAREBACK || same === CONDOMS ? same : `tag:${same}`;
+}

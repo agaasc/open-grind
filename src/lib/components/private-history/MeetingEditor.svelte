@@ -24,6 +24,7 @@
 	import {
 		MAX_STARS,
 		isMeet,
+		type Person,
 		type Meeting,
 		type MeetingKind,
 		protections,
@@ -31,6 +32,14 @@
 		verdicts,
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import {
+		loadTags,
+		tagNames,
+	} from "#lib/chat-details/chat-details.svelte.ts";
+	import { extra } from "#lib/extras/extras.svelte.ts";
+	import { learnedFrom } from "#lib/meets/fill.ts";
+	import { fillOffer } from "#lib/meets/fill-offer.svelte.ts";
+	import { knownProfile } from "#lib/meets/known.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import type {
 		MeetingDraft,
@@ -53,6 +62,8 @@
 		startPeople = [],
 		startAt = null,
 		meeting,
+		start: begun = null,
+		onsaved,
 		open = $bindable(),
 	}: {
 		/** Ids of the people a new meeting begins with. */
@@ -61,6 +72,9 @@
 		startAt?: number | null;
 		/** Null to add one. */
 		meeting: Meeting | null;
+		/** What the plan for it said already. */
+		start?: Partial<MeetingDraft> | null;
+		onsaved?: () => unknown;
 		open: boolean;
 	} = $props();
 
@@ -86,6 +100,7 @@
 			place: startPlace,
 			address: "",
 			note: "",
+			...begun,
 		};
 	}
 
@@ -101,6 +116,7 @@
 		if (!open) return;
 		untrack(() => {
 			verdict = undefined;
+			void loadTags();
 			asking = false;
 			original = start();
 			draft = original;
@@ -203,7 +219,23 @@
 					id: only.id,
 					details: { verdict },
 				});
+			offerToFill(only);
+			await onsaved?.();
 		});
+
+	/** What the meet told about him, where nobody noted it yet. */
+	function offerToFill(only: Person | null) {
+		if (meeting !== null || only === null || !isMeet(draft)) return;
+		if (only.profileId === null) return;
+		const learned = learnedFrom({
+			meeting: draft,
+			profile: knownProfile(only.profileId),
+			tastes: only.tastes,
+			tagKeys: extra("details") ? [...tagNames().keys()] : [],
+			ownTags: privateHistory.settings.tastes,
+		}).filter(({ key }) => key === "tastes" || extra("details"));
+		if (learned.length > 0) fillOffer.current = { person: only, learned };
+	}
 
 	const remove = () =>
 		run(async () => {

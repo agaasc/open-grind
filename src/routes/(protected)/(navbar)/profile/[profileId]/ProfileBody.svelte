@@ -37,7 +37,7 @@
 		tribesAfterLabel,
 		vaccines as vaccineLabels,
 	} from "#lib/model/users/profiles.ts";
-	import { likedTags } from "#lib/private-history/model.ts";
+	import { isLiked } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import AboutMe from "./AboutMe.svelte";
 	import CreationEstimate from "./CreationEstimate.svelte";
@@ -57,6 +57,7 @@
 	import ProfileSection from "./ProfileSection.svelte";
 	import ProfileTags from "./ProfileTags.svelte";
 	import OwnMedia from "./private/OwnMedia.svelte";
+	import IsThisHim from "./private/IsThisHim.svelte";
 	import HistoryCard from "./private/HistoryCard.svelte";
 	import ProfileRightNowPost from "./right-now-post/ProfileRightNowPost.svelte";
 	import RightNowBadge from "./RightNowBadge.svelte";
@@ -229,6 +230,7 @@
 			/>
 		{/if}
 		{#if !ourProfile && privateHistory.open && privateHistory.settings.showOnProfiles}
+			<IsThisHim {profile} />
 			<HistoryCard {profile} />
 		{/if}
 		{#if profileState.rightNowPost !== null}
@@ -243,9 +245,8 @@
 		<ProfileTags
 			tags={profileTags}
 			more={likes}
-			starred={privateHistory.open
-				? likedTags(privateHistory.settings)
-				: []}
+			isStarred={(tag) =>
+				privateHistory.open && isLiked(privateHistory.settings, tag)}
 		/>
 		{#if !ourProfile && privateHistory.open && privateHistory.settings.showOnProfiles}
 			<OwnMedia profileId={profile.profileId} />

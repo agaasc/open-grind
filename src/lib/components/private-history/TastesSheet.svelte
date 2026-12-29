@@ -157,9 +157,6 @@
 					{t("added.private.settings.add")}
 				</Button>
 			</form>
-			<p class="text-sm text-muted-foreground">
-				{t("added.private.taste.note")}
-			</p>
 		</Drawer.Body>
 		<Drawer.Footer>
 			<Drawer.Close class={buttonVariants({ variant: "default" })}>

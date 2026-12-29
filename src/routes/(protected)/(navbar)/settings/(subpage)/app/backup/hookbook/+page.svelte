@@ -19,7 +19,7 @@
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
-	import { inbox, meetsTab } from "#lib/meets/meets.svelte.ts";
+	import { inbox, meetsLock, meetsTab } from "#lib/meets/meets.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { Hookbook } from "#lib/hookbook/model.ts";
 
@@ -177,6 +177,7 @@
 				size="lg"
 				href="/chat"
 				onclick={() => {
+					meetsLock.alreadyAsked();
 					inbox.page = "meets";
 					meetsTab.part = "met";
 				}}

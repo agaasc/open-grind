@@ -160,7 +160,8 @@
 			"title": "Protection",
 			"condom": "Condom",
 			"none": "Bareback",
-			"notNeeded": "Not needed"
+			"notNeeded": "Not needed",
+			"condoms": "Condoms"
 		},
 		"meeting": {
 			"new": "How was it?",
@@ -230,7 +231,6 @@
 			},
 			"dateTags": "What we did on dates",
 			"hiPlaces": "Places for “Said hi”",
-			"kinks": "My kinks",
 			"tastes": "Tags for what someone is into"
 		},
 		"cover": {
@@ -431,12 +431,10 @@
 			"question": "What is {{name}} into?",
 			"questionUnnamed": "What is he into?",
 			"own": "Your own tag",
-			"note": "Yellow is what he likes, red is what he doesn’t. Tap again to clear it. A star marks your own kinks, which you choose in Private App Settings.",
 			"a11y": {
 				"likes": "Likes {{tag}}",
 				"dislikes": "Doesn’t like {{tag}}"
-			},
-			"kinksNote": "Tap what you are into. It gets a star on the profile of everyone who is into it too."
+			}
 		},
 		"ownMedia": {
 			"title": "Their photos and videos",
@@ -1714,13 +1712,15 @@
 		"settings": "Settings",
 		"next": {
 			"prospects": "Prospects",
-			"none": "Nobody here yet"
+			"none": "Nobody here yet",
+			"unknown": "Not enough known yet, {{number}}"
 		},
 		"filter": {
 			"title": "Filters",
 			"online": "Online now",
 			"host": "Can host",
-			"near": "Near me"
+			"near": "Near me",
+			"tonight": "Tonight"
 		},
 		"online": "Online now",
 		"met": {
@@ -1770,6 +1770,135 @@
 			"fewer": "One week less",
 			"more": "One week more"
 		},
-		"marksBack": "Marks are back"
+		"marksBack": "Marks are back",
+		"into": {
+			"title": "What I’m into",
+			"fill": "Fill in from my own profile",
+			"filled": "Filled in",
+			"nothing": "Nothing new in your profile",
+			"level": {
+				"never": "Never",
+				"ratherNot": "Rather not",
+				"dontCare": "Don’t care",
+				"like": "Like",
+				"mustHave": "Must have"
+			},
+			"group": {
+				"position": "His position",
+				"safe": "Protection",
+				"practical": "Practical",
+				"health": "Health",
+				"own": "Own tags"
+			},
+			"hosts": "He can host",
+			"comes": "He comes to me",
+			"distance": "Within {{distance}}",
+			"nearer": "Nearer",
+			"farther": "Farther",
+			"prep": "On PrEP",
+			"tested": "Tested in the last 6 months",
+			"status": "States his status",
+			"points": "{{points}} of {{of}}",
+			"edit": "Own tags"
+		},
+		"fit": {
+			"percent": "{{percent}}%",
+			"away": "{{distance}} away",
+			"cantHost": "Can’t host",
+			"doesntCome": "Doesn’t come to you",
+			"no": "Not {{name}}",
+			"well": "You fit well",
+			"partly": "You fit partly",
+			"badly": "You hardly fit"
+		},
+		"plan": {
+			"title": "Plan a meet",
+			"change": "Change plan",
+			"cancel": "Cancel meet",
+			"list": "Planned",
+			"open": "No day yet",
+			"weekend": "This weekend",
+			"tonight": "Tonight",
+			"today": "Today",
+			"tomorrow": "Tomorrow",
+			"yesterday": "Yesterday",
+			"time": "Time",
+			"agreed": "What we agreed",
+			"when": {
+				"now": "Now",
+				"tonight": "Tonight",
+				"tomorrow": "Tomorrow",
+				"weekend": "Weekend",
+				"day": "Pick a day"
+			}
+		},
+		"ask": {
+			"title": "Did you meet {{name}}?",
+			"yes": "Yes",
+			"no": "No",
+			"moved": "Moved",
+			"heCancelled": "He cancelled",
+			"noShow": "He didn’t show up",
+			"iCancelled": "I cancelled"
+		},
+		"remind": {
+			"title": "Reminders",
+			"on": "Remind me",
+			"before": "How long before",
+			"ask": "Ask if we met",
+			"text": "Text",
+			"name": "His name",
+			"own": "My own text",
+			"ownText": "My own text",
+			"start": "Reminder",
+			"at": "{{name}} at {{time}}",
+			"inHalf": "in 30 minutes",
+			"inHours_one": "in {{count}} hour",
+			"inHours_other": "in {{count}} hours",
+			"show": "Show",
+			"time": {
+				"t30": "30 min",
+				"t60": "1 hour",
+				"t120": "2 hours",
+				"tmorning": "Morning"
+			},
+			"me": {
+				"t30": "Remind me 30 minutes before",
+				"t60": "Remind me 1 hour before",
+				"t120": "Remind me 2 hours before",
+				"tmorning": "Remind me in the morning"
+			}
+		},
+		"fill": {
+			"title": "Add to his profile?",
+			"add": "Add {{number}}",
+			"later": "Not now"
+		},
+		"summary": {
+			"copy": "Copy address",
+			"copied": "Address copied",
+			"likes": "He likes",
+			"dislikes": "He doesn’t like",
+			"tell": "Tell a friend",
+			"message": "I’m meeting {{name}}: {{when}}",
+			"messageCopied": "Message copied",
+			"prep": "On PrEP",
+			"doxy": "DoxyPEP",
+			"tested": "last test {{date}}"
+		},
+		"letDown_one": "Cancelled once",
+		"letDown_other": "Cancelled {{count}} times",
+		"chat": {
+			"plan": "He wrote “{{said}}”. Plan it?",
+			"doPlan": "Plan",
+			"both": "Do you both want it?"
+		},
+		"same": {
+			"title": "Is this {{name}}?"
+		},
+		"again": {
+			"online": "{{name}} is online",
+			"text": "Text him"
+		}
 	}
 }

@@ -52,6 +52,14 @@ async function openMeets(page: Page, part?: "Next" | "Met" | "No") {
 	await parts.getByRole("button", { name: part, exact: true }).click();
 }
 
+async function openChats(page: Page) {
+	await page.locator('nav a[href="/chat"]').click();
+	await here(page)
+		.locator('[data-slot="inbox-tabs"]')
+		.getByRole("button", { name: "Chats" })
+		.click();
+}
+
 async function openMeetsSettings(page: Page) {
 	await openMeets(page, "Next");
 	await page.getByRole("link", { name: "Settings", exact: true }).click();
@@ -341,7 +349,7 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await editor.getByRole("button", { name: "Kiss" }).click();
 	await editor.getByRole("button", { name: "Save" }).click();
 	await expect(editor).toBeHidden();
-	const details = page.locator("main:not([inert])");
+	const details = page.locator("main.screen-nav-host:not([inert])");
 	await expect(details).toContainText("with 2 more people");
 	await shot(page, "people-3-person");
 
@@ -409,20 +417,21 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await page.getByRole("searchbox", { name: /Search names/ }).fill("");
 
 	await page.getByRole("button", { name: "Calendar" }).click();
-	await expect(details).toContainText("1 meet this month");
+	const calendar = here(page).locator('[data-slot="meets"]');
+	await expect(calendar).toContainText("1 meet this month");
 	await shot(page, "people-5-calendar");
-	const all = details.locator('[data-slot="all-meetings"]');
+	const all = calendar.locator('[data-slot="all-meetings"]');
 	await expect(all).toContainText("All meets, 1");
 	await here(page)
 		.locator('[data-slot="meets"]')
 		.getByRole("button", { name: "Date", exact: true })
 		.click();
-	await expect(details).toContainText("0 meets this month");
+	await expect(calendar).toContainText("0 meets this month");
 	await expect(all).toHaveCount(0);
 	await page.getByRole("button", { name: "Sex", exact: true }).click();
 	await expect(all).toContainText("All meets, 1");
 	await page.getByRole("button", { name: "Previous month" }).click();
-	await expect(details).toContainText("0 meets this month");
+	await expect(calendar).toContainText("0 meets this month");
 	expect(uncaught).toEqual([]);
 });
 
@@ -478,6 +487,8 @@ test("logs a date, sex or both, and says hi with one tap", async ({ page }) => {
 		.click();
 	await editor.getByRole("button", { name: "Save" }).click();
 	await expect(editor).toBeHidden();
+	const fill = page.getByRole("dialog", { name: "Add to his profile?" });
+	await fill.getByRole("button", { name: "Not now" }).click();
 	const shown = card(page).first();
 	await expect(shown).toContainText("Coffee, Museum");
 	await expect(shown).toContainText("Met 1 time");
@@ -514,12 +525,16 @@ test("notes what someone is into, only while the journal is open", async ({
 }) => {
 	await turnOn(page);
 	await openMeetsSettings(page);
-	await page.getByRole("button", { name: "My kinks" }).click();
-	const kinks = page.getByRole("group", { name: "My kinks" });
-	for (const name of ["Feet", "Bondage", "Armpits"])
-		await kinks.getByRole("button", { name, exact: true }).click();
+	await page.goBack();
+	await page.getByRole("link", { name: "What I’m into" }).click();
+	await expectTitle(page, "What I’m into");
+	for (const name of [/^feet$/i, /^bondage$/i, /^pits$/i]) {
+		const slider = page.getByRole("slider", { name });
+		await slider.focus();
+		await page.keyboard.press("ArrowRight");
+		await expect(slider).toHaveAttribute("aria-valuetext", "Like");
+	}
 	await shot(page, "taste-1-kinks");
-	await page.keyboard.press("Escape");
 	await openFirstProfile(page);
 	const profile = page.locator("main:not([inert])").filter({
 		has: page.locator('[data-slot="profile-status-row"]'),
@@ -619,7 +634,7 @@ test("shows what he keeps of someone right on the profile", async ({
 	await page.goBack();
 	await openPeople(page);
 	await peopleIn(page).locator("a").click();
-	const details = page.locator("main:not([inert])");
+	const details = page.locator("main.screen-nav-host:not([inert])");
 	const album = details.locator('[data-slot="private-album"]');
 	const chooser = page.waitForEvent("filechooser");
 	await album.getByRole("button", { name: "Add" }).click();
@@ -632,7 +647,7 @@ test("shows what he keeps of someone right on the profile", async ({
 		1,
 	);
 	await details.getByRole("link", { name: "Open profile" }).click();
-	const own = details.locator('[data-slot="own-media"]');
+	const own = here(page).locator('[data-slot="own-media"]').first();
 	const pictures = own.getByRole("button", { name: /^Their photo/ });
 	await expect(pictures).toHaveCount(1);
 	await own.scrollIntoViewIfNeeded();
@@ -695,7 +710,7 @@ test("finds who a meeting was with, among the chats of that day", async ({
 	await page.getByRole("button", { name: "Save" }).click();
 	await expectTitle(page, "Details");
 	await page.waitForTimeout(500);
-	const details = page.locator("main:not([inert])");
+	const details = page.locator("main.screen-nav-host:not([inert])");
 	await details.getByRole("button", { name: "Log a meet" }).click();
 	const editor = editorOf(page);
 	await editor.getByRole("button", { name: "Add people" }).click();
@@ -738,7 +753,7 @@ test("marks someone who gets blocked as not interesting", async ({ page }) => {
 	await page.waitForTimeout(1000);
 	await openMeets(page, "No");
 	const list = here(page).locator('[data-slot="meets-blocked"]');
-	await expect(list).toContainText("You blocked him");
+	await expect(list.first()).toContainText("You blocked him");
 	await shot(page, "blocked-status");
 });
 
@@ -764,7 +779,7 @@ test("filters the grid by the history", async ({ page }) => {
 	await page.getByRole("button", { name: "Clear filter" }).click();
 	await expect(tiles.nth(5)).toBeVisible();
 
-	await page.locator('nav a[href="/chat"]').click();
+	await openChats(page);
 	await page
 		.getByRole("toolbar", { name: /onversation|nbox|hat/ })
 		.getByRole("button", { name: "Journal", exact: true })
@@ -804,7 +819,7 @@ test("leaves a no out of Browse, and greys him out in the chats", async ({
 	await sheet.getByRole("button", { name: "Apply" }).click();
 	await expect(him).toBeVisible();
 
-	await page.locator('nav a[href="/chat"]').click();
+	await openChats(page);
 	const rows = page.locator(
 		'main:not([inert]) [data-slot="conversation-row"]',
 	);
@@ -907,7 +922,7 @@ test("links someone by the ID of a profile", async ({ page }) => {
 	await page.waitForTimeout(700);
 	await shot(page, "by-id-1");
 	await found.getByRole("button", { name: "Link this profile" }).click();
-	const details = page.locator("main:not([inert])");
+	const details = page.locator("main.screen-nav-host:not([inert])");
 	await expect(
 		details.getByRole("link", { name: /Open.*profile/i }),
 	).toHaveAttribute("href", `/profile/${id}`);
@@ -1028,7 +1043,12 @@ test("is there again after every start, until it is turned off", async ({
 	await page.evaluate(() => sessionStorage.setItem("no-face", "1"));
 	await restart();
 	await expect(badge.first()).toBeVisible();
-	await page.evaluate(() => sessionStorage.removeItem("no-face"));
+	await page.evaluate(() => {
+		sessionStorage.removeItem("no-face");
+		(
+			window as unknown as { __faceId: { answers: string } }
+		).__faceId.answers = "yes";
+	});
 	await openMeetsSettings(page);
 	await marks(page).click();
 	await expect(page.locator('[data-slot="meets-locked"]')).toBeVisible();
@@ -1068,7 +1088,7 @@ test("shows in the journal who is linked to a profile", async ({ page }) => {
 	await expect(card(page).first()).toBeVisible();
 	await page.goBack();
 	await openPeople(page);
-	const main = here(page);
+	const main = page.locator("main.screen-nav-host:not([inert])");
 	await page
 		.getByRole("button", { name: "Add someone not on Grindr" })
 		.click();

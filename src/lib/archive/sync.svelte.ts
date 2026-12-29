@@ -84,7 +84,7 @@ class SyncState {
 	async syncWhenDue(): Promise<void> {
 		const { period } = this;
 		const parts: SyncPart[] = ["settings"];
-		if (privateHistory.open) parts.push("journal");
+		if (privateHistory.loaded) parts.push("journal");
 		if (vault.open && vaultSettings().sync) parts.push("vault");
 		const [done, triedAt] = [this.#done, this.#triedAt];
 		if (isDue({ period, parts, done, triedAt, now: Date.now() }))
@@ -170,7 +170,7 @@ class SyncState {
 			this.#settled = { theirs: merged, own: settingsMark() };
 		}
 		this.#note("settings");
-		if (privateHistory.open) {
+		if (privateHistory.loaded) {
 			const changed = await nativeArchive.syncFolder(this.media);
 			if (changed) await privateHistory.renew({ changed });
 			this.#note("journal");
@@ -203,12 +203,12 @@ export function keepInSync(): () => void {
 	const stop = $effect.root(() => {
 		$effect(() => {
 			// Just opened, and maybe not for long.
-			if (privateHistory.open || vault.open)
+			if (privateHistory.loaded || vault.open)
 				untrack(() => void sharedFolder.syncWhenDue());
 		});
 		$effect(() => {
 			if (sharedFolder.period !== 0) return;
-			void [privateHistory.open, privateHistory.changes];
+			void [privateHistory.loaded, privateHistory.changes];
 			void [vault.open, vault.changes, vaultSettings().sync];
 			void preferencesSnapshot();
 			const timer = setTimeout(

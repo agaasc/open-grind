@@ -2,12 +2,12 @@
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import { toast } from "svelte-sonner";
 
-	import KinksEditor from "#lib/components/private-history/KinksEditor.svelte";
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import WeeksField from "#lib/components/private-history/WeeksField.svelte";
 	import NameListEditor from "#lib/components/private-history/NameListEditor.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import { Input } from "#lib/components/ui/input/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { formatInteger } from "#lib/i18n/format.ts";
@@ -15,11 +15,13 @@
 	import {
 		describePrivateError,
 		protectionNames,
+		remindTimeNames,
 	} from "#lib/private-history/describe.ts";
 	import {
 		lockTimes,
 		type PrivateSettings,
 		protections,
+		remindTimes,
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 
@@ -41,6 +43,10 @@
 		{ key: "showOnProfiles", title: "added.private.settings.profiles" },
 		{ key: "showInGrid", title: "added.private.settings.grid" },
 		{ key: "showInChats", title: "added.private.settings.chats" },
+	];
+	const REMIND: Row[] = [
+		{ key: "remind", title: "added.meets.remind.on" },
+		{ key: "askIfMet", title: "added.meets.remind.ask" },
 	];
 	const PRIVACY: Row[] = [
 		{
@@ -65,9 +71,9 @@
 
 	const settings = $derived(privateHistory.settings);
 
-	let editing = $state<
-		"tags" | "places" | "dateTags" | "hiPlaces" | "kinks" | null
-	>(null);
+	let editing = $state<"tags" | "places" | "dateTags" | "hiPlaces" | null>(
+		null,
+	);
 	let confirmingErase = $state(false);
 
 	function run(work: Promise<unknown>) {
@@ -148,6 +154,51 @@
 {#if privateHistory.open}
 	{@render switches(SHOW)}
 {/if}
+{@render heading(t("added.meets.remind.title"))}
+{@render switches(REMIND)}
+{#if settings.remind || settings.askIfMet}
+	<section class="flex flex-col gap-3 rounded-xl border p-4">
+		{#if settings.remind}
+			<h3 class="text-sm font-medium">
+				{t("added.meets.remind.before")}
+			</h3>
+			<ChoiceChips
+				label={t("added.meets.remind.before")}
+				options={remindTimes.map((value) => ({
+					value,
+					name: t(remindTimeNames[value]),
+				}))}
+				selected={[settings.remindBefore]}
+				onToggle={(remindBefore) => update({ remindBefore })}
+			/>
+		{/if}
+		<h3 class="text-sm font-medium">{t("added.meets.remind.text")}</h3>
+		<ChoiceChips
+			label={t("added.meets.remind.text")}
+			options={(["name", "own"] as const).map((value) => ({
+				value,
+				name: t(`added.meets.remind.${value}`),
+			}))}
+			selected={[settings.remindOwnText ? "own" : "name"]}
+			onToggle={(value) =>
+				update({
+					remindOwnText: value === "own",
+					remindText:
+						settings.remindText || t("added.meets.remind.start"),
+				})}
+		/>
+		{#if settings.remindOwnText}
+			<Input
+				value={settings.remindText}
+				aria-label={t("added.meets.remind.ownText")}
+				maxlength={60}
+				autocomplete="off"
+				onchange={(event) =>
+					update({ remindText: event.currentTarget.value.trim() })}
+			/>
+		{/if}
+	</section>
+{/if}
 {@render heading(t("added.meets.weeks.title"))}
 <WeeksField />
 {@render heading(t("added.private.settings.privacy"))}
@@ -190,10 +241,14 @@
 			update({ startPlace: settings.startPlace === place ? "" : place })}
 	/>
 </section>
-{@render row({
-	title: t("added.private.settings.kinks"),
-	onclick: () => (editing = "kinks"),
-})}
+<Button
+	variant="outline"
+	class="h-auto min-h-14 justify-between rounded-xl px-4"
+	href="/settings/into"
+>
+	{t("added.meets.into.title")}
+	<CaretRightIcon />
+</Button>
 {@render row({
 	title: t("added.private.settings.tags"),
 	onclick: () => (editing = "tags"),
@@ -248,9 +303,7 @@
 				drawerClass="px-4"
 				dialogClass="-mx-1 px-1"
 			>
-				{#if editing === "kinks"}
-					<KinksEditor {settings} onChange={update} />
-				{:else if editing !== null && editing !== "tags"}
+				{#if editing !== null && editing !== "tags"}
 					{@const list = editing}
 					<NameListEditor
 						names={settings[list]}

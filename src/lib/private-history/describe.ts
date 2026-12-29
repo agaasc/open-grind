@@ -7,6 +7,7 @@ import type {
 	NoReason,
 	NoSayer,
 	Relation,
+	RemindTime,
 	Step,
 	Verdict,
 } from "./model";
@@ -46,6 +47,20 @@ export const relationNames = {
 	friend: "added.private.relation.friend",
 	acquaintance: "added.private.relation.acquaintance",
 } as const satisfies Record<Relation, PlainMessageKey>;
+
+export const remindNames = {
+	"30": "added.meets.remind.me.t30",
+	"60": "added.meets.remind.me.t60",
+	"120": "added.meets.remind.me.t120",
+	morning: "added.meets.remind.me.tmorning",
+} as const satisfies Record<RemindTime, PlainMessageKey>;
+
+export const remindTimeNames = {
+	"30": "added.meets.remind.time.t30",
+	"60": "added.meets.remind.time.t60",
+	"120": "added.meets.remind.time.t120",
+	morning: "added.meets.remind.time.tmorning",
+} as const satisfies Record<RemindTime, PlainMessageKey>;
 
 export const markNames = {
 	planned: "added.private.mark.planned",
