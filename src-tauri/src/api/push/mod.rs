@@ -16,7 +16,7 @@ pub mod local;
 #[cfg(test)]
 mod pins;
 #[cfg(any(target_os = "ios", test))]
-mod taps;
+pub(crate) mod taps;
 #[cfg(any(mobile, test))]
 pub(crate) mod token_calls;
 

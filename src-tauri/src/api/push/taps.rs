@@ -79,7 +79,7 @@ fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 	mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-pub(super) fn leave(deeplink: String) {
+pub(crate) fn leave(deeplink: String) {
 	*locked(&DEEPLINK) = Some(deeplink);
 	if let Some(watcher) = locked(&WATCHER).as_ref() {
 		watcher
