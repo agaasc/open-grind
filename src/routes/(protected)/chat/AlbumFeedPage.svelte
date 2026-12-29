@@ -20,6 +20,7 @@
 	import { byPerson } from "#lib/albums/by-person.ts";
 	import { linkedProfiles } from "#lib/private-history/linked-profile.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
+	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import AlbumFeedPerson from "./AlbumFeedPerson.svelte";
 	import InboxTabs from "./InboxTabs.svelte";
@@ -196,6 +197,7 @@
 		<div
 			bind:this={container}
 			data-slot="album-feed"
+			{@attach scrollsToTopOnStatusBarTap}
 			onscroll={() => (albumFeed.scrollY = container?.scrollTop ?? 0)}
 			class={[
 				"flex min-h-0 flex-1 scroll-pt-header-clear-15 flex-col gap-3 overflow-auto overscroll-contain px-4 pt-header-clear-15",

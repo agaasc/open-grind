@@ -34,7 +34,7 @@ export const extraGroups = [
 			"albumAccess",
 		],
 	},
-	{ id: "browse", extras: ["distance", "places"] },
+	{ id: "browse", extras: ["distance", "places", "tabToTop"] },
 	{ id: "accounts", extras: ["moods", "accounts", "favorites"] },
 	{
 		id: "app",

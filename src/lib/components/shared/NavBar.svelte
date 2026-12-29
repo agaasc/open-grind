@@ -17,9 +17,11 @@
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { Badge } from "#lib/components/ui/badge/index.ts";
 	import { tabsListVariants } from "#lib/components/ui/tabs/index.ts";
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { getTapsState } from "#lib/interest/taps-state.svelte.ts";
 	import { softKeyboardShrinksPage } from "#lib/platform/soft-keyboard.svelte.ts";
+	import { scrollTappedScreenToTop } from "#lib/platform/status-bar-tap.ts";
 	import { returnTo } from "#lib/util/history.ts";
 	import { mediaRetry } from "#lib/util/media-retry.svelte.ts";
 	import { isWithin } from "#lib/util/pathname.ts";
@@ -158,6 +160,7 @@
 			const current = page.url.pathname;
 			if (current === landsOn) {
 				event.preventDefault();
+				if (extra("tabToTop")) scrollTappedScreenToTop();
 				return;
 			}
 			if (!isWithin({ pathname: current, root: href })) return;
