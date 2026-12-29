@@ -18,7 +18,9 @@
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
 	import { profileMediaUrl } from "#lib/util/media.ts";
-	import type { PersonStatus, Relation } from "#lib/private-history/model.ts";
+	import MatchBadge from "#lib/components/private-history/MatchBadge.svelte";
+	import type { Match } from "#lib/meets/match.ts";
+	import type { Mark } from "#lib/private-history/model.ts";
 	import type { RightNowStatus } from "#lib/model/right-now/index.ts";
 
 	const UNREAD_COUNT_CAP = 99;
@@ -33,6 +35,7 @@
 		onlineUntil = null,
 		isFavorite = false,
 		status = null,
+		match = null,
 		isVisiting = false,
 		hadRecentChat = false,
 		rightNow = "NOT_ACTIVE",
@@ -52,7 +55,9 @@
 		onlineUntil?: number | null;
 		isFavorite?: boolean;
 		/** The private status, shown in place of the star. */
-		status?: PersonStatus | Relation | null;
+		status?: Mark | null;
+		/** How well he fits, above the name. */
+		match?: Match | null;
 		isVisiting?: boolean;
 		hadRecentChat?: boolean;
 		rightNow?: RightNowStatus;
@@ -159,6 +164,13 @@
 				</div>
 			{/if}
 		</div>
+	{/if}
+	{#if match !== null}
+		<span
+			class="absolute end-1 bottom-7 z-1 rounded-full bg-black/65 px-1.5 py-0.5 text-xs"
+		>
+			<MatchBadge {match} />
+		</span>
 	{/if}
 	{#if !anonymous}
 		<div class="z-1 flex w-full items-center gap-0.5 p-0.5">

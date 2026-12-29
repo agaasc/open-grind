@@ -5,12 +5,17 @@ import {
 	personSchema,
 	type PrivateSettings,
 } from "#lib/private-history/model.ts";
+import { HIS_PLACE, THEIR_PLACE_BEFORE } from "#lib/private-history/words.ts";
 import type { Hookbook } from "./model";
 
 /** The same every time, so that a second import finds the first. */
 const idOf = (id: string) => `hb-${id}`;
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** Hookbook calls his place that of a partner. */
+const placeOf = (place: string) =>
+	same(place, THEIR_PLACE_BEFORE) ? HIS_PLACE : place;
 
 /** The way he already writes it, if he has it. */
 function known(names: readonly string[], name: string): string {
@@ -45,7 +50,7 @@ export function settingsWith(
 		tagGroups: groups,
 		places: withNew(
 			settings.places,
-			activities.map(({ place }) => place),
+			activities.map(({ place }) => placeOf(place)),
 		),
 	};
 }
@@ -102,8 +107,8 @@ export function convert({
 			id: idOf(partner.id),
 			profileId: links.get(partner.id) ?? null,
 			name: partner.name,
-			status: met === null ? null : "met",
-			statusAt: met,
+			met: met !== null,
+			metAt: met,
 			note: partner.note,
 			phone: partner.phone,
 			address: partner.address,
@@ -122,12 +127,8 @@ export function convert({
 			protection: activity.protection,
 			stars: activity.stars,
 			// Hookbook does not know who did what.
-			did: {
-				me: [],
-				him: [],
-				both: activity.tags.map((tag) => known(tags, tag)),
-			},
-			place: known(settings.places, activity.place),
+			did: activity.tags.map((tag) => known(tags, tag)),
+			place: known(settings.places, placeOf(activity.place)),
 			address: activity.address,
 			note: activity.note,
 			createdAt: activity.at,

@@ -230,6 +230,7 @@
 	onapply={(choice) => (cityFilter.inbox = choice)}
 />
 <HistoryQuickFilter
+	canHide
 	bind:open={open.history}
 	filter={historyFilters.inbox}
 	onapply={(filter) => (historyFilters.inbox = filter)}

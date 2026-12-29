@@ -81,6 +81,7 @@ const datePresets = {
 	monthDay: { month: "short", day: "numeric" },
 	monthDayYear: { month: "short", day: "numeric", year: "numeric" },
 	weekdayMonthDay: { weekday: "short", month: "short", day: "numeric" },
+	month: { month: "long" },
 	monthYear: { month: "long", year: "numeric" },
 	dayMonthYear: { day: "numeric", month: "long", year: "numeric" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;

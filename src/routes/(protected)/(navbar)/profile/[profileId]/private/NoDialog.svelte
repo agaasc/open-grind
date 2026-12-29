@@ -6,63 +6,45 @@
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
-	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
-	import { statusNames } from "#lib/private-history/describe.ts";
-	import {
-		type PersonStatus,
-		type StatusReason,
-	} from "#lib/private-history/model.ts";
+	import { t } from "#lib/i18n/index.ts";
+	import { noNames, reasonNames } from "#lib/private-history/describe.ts";
+	import type { NoReason, NoSayer } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { ProfileOfPerson } from "#lib/private-history/private-history-state.svelte.ts";
 
 	const MAX_NOTE = 1000;
-	const REASONS = {
-		noReply: "added.private.reason.noReply",
-		politeNo: "added.private.reason.politeNo",
-		ghosted: "added.private.reason.ghosted",
-		notMyType: "added.private.reason.notMyType",
-		other: "added.private.reason.other",
-	} as const satisfies Record<StatusReason, PlainMessageKey>;
-	const OFFERED: Record<PersonStatus, StatusReason[]> = {
-		met: [],
-		prospective: [],
-		dating: [],
-		notForMe: ["notMyType", "other"],
-		notIntoMe: ["noReply", "politeNo", "ghosted", "other"],
+	const OFFERED: Record<NoSayer, NoReason[]> = {
+		me: ["notMyType", "other"],
+		him: ["noReply", "politeNo", "ghosted", "other"],
 	};
 
 	let {
 		profile,
-		status,
+		by,
 		open = $bindable(),
 	}: {
 		profile: ProfileOfPerson;
-		status: PersonStatus;
+		by: NoSayer;
 		open: boolean;
 	} = $props();
 
 	const person = $derived(privateHistory.person(profile.profileId));
-	const meetings = $derived(
-		person === null ? 0 : privateHistory.meetingsWith(person.id).length,
-	);
-	let reason = $state<StatusReason | null>(null);
+	let reason = $state<NoReason | null>(null);
 	let note = $state("");
 
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {
-			reason = person?.reason ?? null;
+			reason = person?.no?.reason ?? null;
 			note = person?.note ?? "";
 		});
 	});
 
 	async function save() {
 		try {
-			await privateHistory.setStatus({
+			await privateHistory.note({
 				profile,
-				status,
-				reason,
-				note: note.trim(),
+				details: { no: { by, reason }, note: note.trim() },
 			});
 			open = false;
 		} catch (error) {
@@ -80,9 +62,9 @@
 		>
 			<ResponsiveDialog.Header drawerClass="p-0">
 				<ResponsiveDialog.Title>
-					{t(statusNames[status])}
+					{t(noNames[by])}
 				</ResponsiveDialog.Title>
-				<ResponsiveDialog.Description>
+				<ResponsiveDialog.Description class="sr-only">
 					{t("added.private.reason.description")}
 				</ResponsiveDialog.Description>
 			</ResponsiveDialog.Header>
@@ -93,9 +75,9 @@
 			>
 				<ChoiceChips
 					label={t("added.private.reason.description")}
-					options={OFFERED[status].map((value) => ({
+					options={OFFERED[by].map((value) => ({
 						value,
-						name: t(REASONS[value]),
+						name: t(reasonNames[value]),
 					}))}
 					selected={reason === null ? [] : [reason]}
 					onToggle={(value) =>
@@ -106,11 +88,6 @@
 					bind:value={note}
 					maxLength={MAX_NOTE}
 				/>
-				{#if meetings > 0}
-					<p class="text-sm text-muted-foreground">
-						{t("added.private.reason.kept", { count: meetings })}
-					</p>
-				{/if}
 			</ResponsiveDialog.Body>
 			<ResponsiveDialog.Footer drawerClass="pt-0">
 				<Button size="lg" onclick={save}>

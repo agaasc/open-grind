@@ -11,6 +11,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
 	import {
+		likedTags,
 		type Taste,
 		tasteKinds,
 		type Tastes,
@@ -32,12 +33,13 @@
 
 	let draft = $state.raw<Tastes>({});
 	let own = $state("");
+	const kinks = $derived(likedTags(privateHistory.settings));
 	const offered = $derived.by(() => {
-		const { tastes: names, myKinks } = privateHistory.settings;
+		const names = privateHistory.settings.tastes;
 		const all = [...new Set([...names, ...Object.keys(draft)])];
 		return all.sort(
 			(a, b) =>
-				Number(myKinks.includes(b)) - Number(myKinks.includes(a)) ||
+				Number(kinks.includes(b)) - Number(kinks.includes(a)) ||
 				a.localeCompare(b),
 		);
 	});
@@ -100,7 +102,7 @@
 					>
 						<span class="flex min-w-0 flex-1 items-center gap-2">
 							<span class="truncate" translate="no">{tag}</span>
-							{#if privateHistory.settings.myKinks.includes(tag)}
+							{#if kinks.includes(tag)}
 								<StarIcon
 									weight="fill"
 									class="size-4 shrink-0 text-primary"
@@ -155,9 +157,6 @@
 					{t("added.private.settings.add")}
 				</Button>
 			</form>
-			<p class="text-sm text-muted-foreground">
-				{t("added.private.taste.note")}
-			</p>
 		</Drawer.Body>
 		<Drawer.Footer>
 			<Drawer.Close class={buttonVariants({ variant: "default" })}>

@@ -41,15 +41,13 @@ const HEADINGS = ["Special Thanks", ...Object.keys(SECTION_ROWS)];
 const rows = (scope: Page | Locator) =>
 	scope.locator('[data-slot="credit-row"]');
 const section = ({ page, title }: { page: Page; title: string }) =>
-	page
-		.locator('[data-slot="credit-section"]')
-		.filter({
-			has: page.getByRole("heading", {
-				level: 2,
-				name: title,
-				exact: true,
-			}),
-		});
+	page.locator('[data-slot="credit-section"]').filter({
+		has: page.getByRole("heading", {
+			level: 2,
+			name: title,
+			exact: true,
+		}),
+	});
 const suggestAnEdit = (page: Page) =>
 	page.getByRole("link", { name: "Suggest an edit" });
 const scroller = (page: Page) => page.locator('[data-slot="subpage-scroller"]');

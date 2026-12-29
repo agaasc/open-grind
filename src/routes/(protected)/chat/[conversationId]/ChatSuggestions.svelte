@@ -6,7 +6,6 @@
 </script>
 
 <script lang="ts">
-	import XIcon from "phosphor-svelte/lib/XIcon";
 	import { untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
@@ -27,6 +26,7 @@
 	import { passOver } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import SuggestionCard from "./SuggestionCard.svelte";
 	import type { ConversationState } from "./conversation-state.svelte";
 
 	let {
@@ -67,7 +67,7 @@
 		offered &&
 			privateHistory.open &&
 			!hidden.has(`no ${profileId}`) &&
-			(privateHistory.statusOf(profileId) ?? null) === null &&
+			!privateHistory.person(profileId)?.no &&
 			saidNo(profileId) !== null,
 	);
 
@@ -92,35 +92,12 @@
 	}
 </script>
 
-{#snippet card(
-	label: string,
-	title: string,
-	onclose: () => void,
-	body: import("svelte").Snippet,
-)}
-	<section
-		aria-label={label}
-		data-slot="chat-suggestions"
-		class="pointer-events-auto flex flex-col gap-3 rounded-3xl border border-border bg-popover py-3 ps-4 pe-2 shadow-lg"
-	>
-		<div class="flex items-center gap-2">
-			<h2 class="min-w-0 flex-1 font-semibold">{title}</h2>
-			<Button
-				variant="ghost"
-				size="icon"
-				class="-my-2"
-				aria-label={t("added.chatDetails.card.notNow")}
-				onclick={onclose}
-			>
-				<XIcon />
-			</Button>
-		</div>
-		<div class="flex flex-col gap-3 pe-2">{@render body()}</div>
-	</section>
-{/snippet}
-
 {#if no}
-	{#snippet body()}
+	<SuggestionCard
+		label={t("added.chatDetails.no.label")}
+		title={t("added.chatDetails.no.title")}
+		onclose={() => hidden.add(`no ${profileId}`)}
+	>
 		<div class="grid grid-cols-2 gap-2">
 			<Button
 				size="lg"
@@ -128,10 +105,11 @@
 				onclick={() =>
 					void saving(
 						() =>
-							privateHistory.setStatus({
+							privateHistory.note({
 								profile: owner,
-								status: "notIntoMe",
-								reason: "politeNo",
+								details: {
+									no: { by: "him", reason: "politeNo" },
+								},
 							}),
 						null,
 					)}
@@ -148,15 +126,13 @@
 				{t("added.chatDetails.no.no")}
 			</Button>
 		</div>
-	{/snippet}
-	{@render card(
-		t("added.chatDetails.no.label"),
-		t("added.chatDetails.no.title"),
-		() => hidden.add(`no ${profileId}`),
-		body,
-	)}
+	</SuggestionCard>
 {:else if suggestions.length > 0}
-	{#snippet body()}
+	<SuggestionCard
+		label={t("added.chatDetails.card.label")}
+		title={t("added.chatDetails.card.title")}
+		onclose={() => hidden.add(`add ${profileId}`)}
+	>
 		{#if plain.length > 0}
 			<SuggestionWords suggestions={plain} />
 		{/if}
@@ -187,13 +163,7 @@
 				{t("added.chatDetails.card.choose")}
 			</Button>
 		</div>
-	{/snippet}
-	{@render card(
-		t("added.chatDetails.card.label"),
-		t("added.chatDetails.card.title"),
-		() => hidden.add(`add ${profileId}`),
-		body,
-	)}
+	</SuggestionCard>
 {/if}
 <SuggestionSheet
 	bind:open={choosing}

@@ -53,3 +53,24 @@ export function startOnDay(day: Date, now = new Date()): number {
 		20,
 	).getTime();
 }
+
+export function dayStart(at: number): number {
+	const date = new Date(at);
+	return new Date(
+		date.getFullYear(),
+		date.getMonth(),
+		date.getDate(),
+	).getTime();
+}
+
+/** The coming Saturday, or today while it is the weekend. */
+export function weekendStart(now: number): number {
+	const date = new Date(now);
+	const day = date.getDay();
+	const until = day === 0 ? 0 : 6 - day;
+	return new Date(
+		date.getFullYear(),
+		date.getMonth(),
+		date.getDate() + until,
+	).getTime();
+}

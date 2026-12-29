@@ -348,6 +348,7 @@ pub fn run() {
             api::push::push_notification_permission,
             api::push::push_request_notification_permission,
             api::push::local::local_notice_permission,
+            api::push::local::local_notice_schedule,
             api::push::local::local_notice_show,
             api::push::local::local_notice_threads,
             api::push::local::local_notice_withdraw,

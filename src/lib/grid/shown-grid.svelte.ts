@@ -4,7 +4,7 @@ import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
 import { passesCityFilter } from "#lib/cities/model.ts";
 import {
 	filtersHistory,
-	passesHistoryFilter,
+	passesInBrowse,
 } from "#lib/private-history/history-filter.ts";
 import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
@@ -28,6 +28,12 @@ class ShownGrid {
 	readonly #historyFilter = $derived(historyFilters.grid);
 	readonly #byHistory = $derived(
 		privateHistory.open && filtersHistory(this.#historyFilter),
+	);
+	/** Whoever is a no does not show, which is no filter to tell about. */
+	readonly #leavesOutNo = $derived(
+		privateHistory.open &&
+			privateHistory.settings.showInGrid &&
+			privateHistory.people.some(({ no }) => no !== null),
 	);
 	readonly distance = $derived(gridLimit());
 	readonly filteringByList = $derived(
@@ -74,8 +80,8 @@ class ShownGrid {
 					cities: cities(),
 					profileId: profile.id,
 				}) &&
-				(!this.#byHistory ||
-					passesHistoryFilter({
+				(!(this.#byHistory || this.#leavesOutNo) ||
+					passesInBrowse({
 						filter: this.#historyFilter,
 						facts: privateHistory.factsOf(profile.id),
 						favorite:
@@ -84,8 +90,12 @@ class ShownGrid {
 		);
 	});
 
+	get #choosing(): boolean {
+		return this.filtering || this.#leavesOutNo;
+	}
+
 	get profiles(): GridProfile[] {
-		return this.filtering ? this.#passing : gridState.profiles;
+		return this.#choosing ? this.#passing : gridState.profiles;
 	}
 
 	get paging(): typeof gridState.paging {
@@ -100,7 +110,7 @@ class ShownGrid {
 	}
 
 	indexInProfiles(profileId: number): number {
-		return this.filtering
+		return this.#choosing
 			? this.profiles.findIndex(({ id }) => id === profileId)
 			: gridState.indexInProfiles(profileId);
 	}

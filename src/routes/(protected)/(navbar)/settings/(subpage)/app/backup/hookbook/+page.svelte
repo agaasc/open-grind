@@ -19,6 +19,7 @@
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
+	import { inbox, meetsLock, meetsTab } from "#lib/meets/meets.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { Hookbook } from "#lib/hookbook/model.ts";
 
@@ -172,7 +173,15 @@
 				</p>
 			{/if}
 			<p class="text-sm">{t("added.hookbook.delete")}</p>
-			<Button size="lg" href="/settings/history">
+			<Button
+				size="lg"
+				href="/chat"
+				onclick={() => {
+					meetsLock.alreadyAsked();
+					inbox.page = "meets";
+					meetsTab.part = "met";
+				}}
+			>
 				{t("added.hookbook.show")}
 			</Button>
 		{:else if busy && mediaDone !== null}

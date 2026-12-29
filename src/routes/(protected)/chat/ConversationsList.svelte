@@ -416,7 +416,7 @@
 			]}
 			onscroll={() => (conversations.scrollY = container?.scrollTop ?? 0)}
 		>
-			{#if !selecting && extra("albumsTab")}
+			{#if !selecting}
 				<InboxTabs />
 			{/if}
 			{#if blockedChats.choice !== null && ourProfileId !== null}

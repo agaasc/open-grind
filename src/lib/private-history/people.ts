@@ -3,42 +3,20 @@ import {
 	averageStars,
 	type Meeting,
 	type Person,
-	type PersonStatus,
-	type Relation,
+	relations,
+	verdicts,
 } from "./model";
 
 export type PersonRow = {
 	person: Person;
 	meetings: number;
 	last: number | null;
+	/** The last meeting, a hi as well. */
+	latest: Meeting | null;
 	stars: number | null;
 };
 
-export type PeopleFilter =
-	| "all"
-	| "linked"
-	| "noProfile"
-	| PersonStatus
-	| Relation;
-
-/** Everyone in the history, the last met first, those never met at the end. */
-export function peopleRows({
-	people,
-	meetings,
-	filter,
-	query,
-	archived,
-	isGone = () => false,
-}: {
-	people: readonly Person[];
-	/** Newest first. */
-	meetings: readonly Meeting[];
-	filter: PeopleFilter;
-	query: string;
-	archived: boolean;
-	/** Whether Grindr shows this profile no longer. */
-	isGone?: (profileId: number) => boolean;
-}): PersonRow[] {
+const byPersonOf = (meetings: readonly Meeting[]): Map<string, Meeting[]> => {
 	const byPerson = new Map<string, Meeting[]>();
 	for (const meeting of meetings) {
 		for (const id of meeting.people) {
@@ -47,31 +25,30 @@ export function peopleRows({
 			else known.push(meeting);
 		}
 	}
+	return byPerson;
+};
+
+/** Everyone in the history, the last met first, those never met at the end. */
+export function peopleRows({
+	people,
+	meetings,
+	query,
+	archived,
+}: {
+	people: readonly Person[];
+	/** Newest first. */
+	meetings: readonly Meeting[];
+	query: string;
+	archived: boolean;
+}): PersonRow[] {
+	const byPerson = byPersonOf(meetings);
 	const needle = fold(query.trim());
 	const rows: PersonRow[] = [];
 	for (const person of people) {
 		const own = byPerson.get(person.id) ?? [];
-		// Someone whose status was taken off again left nothing to list.
-		const listed =
-			own.length > 0 ||
-			person.status !== null ||
-			person.relation !== null ||
-			isKept(person);
+		// Someone of whom all was taken back again left nothing to list.
+		const listed = own.length > 0 || isNoted(person) || isKept(person);
 		if (!listed || person.archived !== archived) continue;
-		if (filter === "noProfile" && person.profileId !== null) continue;
-		if (
-			filter === "linked" &&
-			(person.profileId === null || isGone(person.profileId))
-		)
-			continue;
-		if (
-			filter !== "all" &&
-			filter !== "linked" &&
-			filter !== "noProfile" &&
-			person.status !== filter &&
-			person.relation !== filter
-		)
-			continue;
 		if (needle !== "" && !mentions({ person, meetings: own, needle })) {
 			continue;
 		}
@@ -79,6 +56,7 @@ export function peopleRows({
 			person,
 			meetings: own.length,
 			last: own[0]?.at ?? null,
+			latest: own[0] ?? null,
 			stars: averageStars(own),
 		});
 	}
@@ -87,6 +65,58 @@ export function peopleRows({
 			(b.last ?? 0) - (a.last ?? 0) ||
 			b.person.createdAt - a.person.createdAt,
 	);
+}
+
+export const metFilters = [
+	"all",
+	...verdicts,
+	"date",
+	"sex",
+	"hi",
+	...relations,
+	"noProfile",
+] as const;
+export type MetFilter = (typeof metFilters)[number];
+
+/** Those he met, said hi to, or who are someone to him. */
+export function metRows({
+	filter,
+	hasMet,
+	isLeftOut,
+	...of
+}: Parameters<typeof peopleRows>[0] & {
+	filter: MetFilter;
+	hasMet: (person: Person) => boolean;
+	isLeftOut: (person: Person) => boolean;
+}): PersonRow[] {
+	const kinds =
+		filter === "date" || filter === "sex" || filter === "hi"
+			? new Set(
+					of.meetings
+						.filter(({ what }) => what.includes(filter))
+						.flatMap(({ people }) => people),
+				)
+			: null;
+	return peopleRows(of).filter(({ person, meetings }) => {
+		if (isLeftOut(person)) return false;
+		if (
+			meetings === 0 &&
+			person.relation === null &&
+			!hasMet(person) &&
+			// Someone typed in by hand has to be somewhere.
+			(person.profileId !== null ||
+				person.step !== null ||
+				person.no !== null)
+		)
+			return false;
+		if (kinds !== null) return kinds.has(person.id);
+		return (
+			filter === "all" ||
+			(filter === "noProfile" && person.profileId === null) ||
+			person.verdict === filter ||
+			person.relation === filter
+		);
+	});
 }
 
 /**
@@ -114,11 +144,17 @@ export function peopleToLink({
 	return [false, true]
 		.flatMap((archived) =>
 			peopleRows({
-				...{ people: others, meetings, filter: "all", query, archived },
+				...{ people: others, meetings, query, archived },
 			}),
 		)
 		.sort((a, b) => rank(a) - rank(b) || (b.last ?? 0) - (a.last ?? 0));
 }
+
+export const isNoted = (person: Person): boolean =>
+	person.met ||
+	[person.step, person.verdict, person.no, person.relation].some(
+		(noted) => noted !== null,
+	);
 
 /** Typed in by hand, so nothing but deleting him may hide him. */
 const isKept = ({ profileId, note, phone, address, tastes }: Person): boolean =>
@@ -143,7 +179,7 @@ function mentions({
 		...Object.keys(person.tastes),
 		...meetings.flatMap(({ note, place, address, did }) => [
 			...[note, place, address],
-			...[...did.me, ...did.him, ...did.both],
+			...did,
 		]),
 	];
 	return texts.some((text) => fold(text).includes(needle));

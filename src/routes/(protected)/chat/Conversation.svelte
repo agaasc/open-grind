@@ -9,6 +9,7 @@
 
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
 	import { cityOf } from "#lib/cities/cities.svelte.ts";
+	import MatchBadge from "#lib/components/private-history/MatchBadge.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import FavoriteStar from "#lib/components/profile/FavoriteStar.svelte";
 	import ProfileItem from "#lib/components/profile/ProfileItem.svelte";
@@ -19,8 +20,11 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as ContextMenu from "#lib/components/ui/context-menu/index.ts";
 	import * as Item from "#lib/components/ui/item/index.ts";
+	import { nextPlanWith, planInShort } from "#lib/meets/plan-text.svelte.ts";
+	import { shownMatch } from "#lib/meets/match.svelte.ts";
 	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 	import { playHaptic } from "#lib/haptics.ts";
+	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
 	import {
@@ -28,7 +32,7 @@
 		previewLabel,
 	} from "#lib/model/messaging/message-preview.ts";
 	import { dispatchContextMenu } from "#lib/platform/context-menu-key.ts";
-	import { markColors, statusNames } from "#lib/private-history/describe.ts";
+	import { noNames } from "#lib/private-history/describe.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { firedByTouch } from "#lib/platform/touch-origin.ts";
 	import {
@@ -62,6 +66,28 @@
 			? privateHistory.markOf(participant?.profileId)
 			: null,
 	);
+	const match = $derived(
+		shownMatch("showInChats", () =>
+			participant === undefined
+				? null
+				: {
+						profileId: participant.profileId,
+						metres: participant.distanceMetres ?? null,
+					},
+		),
+	);
+	const no = $derived(
+		privateHistory.open &&
+			privateHistory.settings.showInChats &&
+			participant?.profileId !== undefined
+			? (privateHistory.person(participant.profileId)?.no ?? null)
+			: null,
+	);
+	const plan = $derived.by(() => {
+		if (status !== "planned" || participant === undefined) return null;
+		const person = privateHistory.person(participant.profileId);
+		return person === null ? null : nextPlanWith(person.id);
+	});
 	const previewText = $derived(previewLabel(preview));
 	const previewUserText = $derived(previewIsUserText(preview));
 	const conversationId = $derived(conversation.data.conversationId);
@@ -134,8 +160,12 @@
 {#snippet titleBadges()}
 	{#if status !== null}
 		<StatusIcon {status} />
-	{:else if conversation.data.favorite}
+	{/if}
+	{#if conversation.data.favorite}
 		<FavoriteStar />
+	{/if}
+	{#if match !== null}
+		<MatchBadge {match} class="text-sm" />
 	{/if}
 	<ProfileRightNowIndicator
 		status={conversation.data.rightNow}
@@ -194,12 +224,24 @@
 		menuButton={selection ? undefined : menuButton}
 	>
 		{#snippet description()}
-			{#if status === "notForMe" || status === "notIntoMe"}
-				<span
-					class={["text-xs font-medium", markColors[status]]}
-					aria-hidden="true"
-				>
-					{t(statusNames[status])}
+			{#if no !== null}
+				<span class="text-xs font-medium" data-slot="said-no">
+					{[
+						t(noNames[no.by]),
+						...(no.at === null
+							? []
+							: [
+									formatDate({
+										date: new Date(no.at),
+										preset: "monthDayYear",
+									}),
+								]),
+					].join(", ")}
+				</span>
+			{/if}
+			{#if plan !== null}
+				<span class="text-xs font-medium text-primary">
+					{planInShort(plan)}
 				</span>
 			{/if}
 			<Item.Description
@@ -282,7 +324,7 @@
 {/snippet}
 
 {#if onEnterSelection}
-	<div role="row">
+	<div role="row" class={[no !== null && "opacity-50"]}>
 		{@render row()}
 	</div>
 {:else}
@@ -296,7 +338,7 @@
 	>
 		<ContextMenu.Trigger
 			role="row"
-			class="rounded-2xl"
+			class={["rounded-2xl", no !== null && "opacity-50"]}
 			bind:ref={trigger}
 			{...triggerPress}
 		>

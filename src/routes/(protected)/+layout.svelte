@@ -10,6 +10,7 @@
 		startChatCache,
 	} from "#lib/chat-cache/chat-cache.svelte.ts";
 	import CommandCenter from "#lib/components/command-center/CommandCenter.svelte";
+	import FillProfile from "#lib/components/private-history/FillProfile.svelte";
 	import PrivateCover from "#lib/components/private-history/PrivateCover.svelte";
 	import RefreshAnnouncements from "#lib/components/feedback/refresh/RefreshAnnouncements.svelte";
 	import { trackScreenSnapshots } from "#lib/components/navigation/stack/screen-snapshots.svelte.ts";
@@ -30,6 +31,10 @@
 	import { keepAppAlive } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { copyPhrases } from "#lib/phrases/phrases.svelte.ts";
 	import { guardVault } from "#lib/vault/vault.svelte.ts";
+	import { guardMeets } from "#lib/meets/guard.svelte.ts";
+	import { meetsLock } from "#lib/meets/meets.svelte.ts";
+	import { keepReminders } from "#lib/meets/reminders.svelte.ts";
+	import { finishUpgrades } from "#lib/private-history/finish-upgrade.svelte.ts";
 	import { followBlocks } from "#lib/private-history/follow-blocks.svelte.ts";
 	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { guardDeletedPages } from "#lib/util/deleted-pages.ts";
@@ -82,10 +87,15 @@
 		return untrack(() => copyPhrases(profileId));
 	});
 
-	$effect(() => guardPrivateHistory());
+	$effect(() => guardPrivateHistory({ onShake: () => meetsLock.lock() }));
+	$effect(() => untrack(() => guardMeets()));
+	$effect(() =>
+		extra("meets") ? untrack(() => keepReminders()) : undefined,
+	);
+	$effect(() => (isOriginal() ? undefined : untrack(() => finishUpgrades())));
 	$effect(() => {
 		const profileId = ourProfileId;
-		if (profileId === null || isOriginal()) return;
+		if (profileId === null || !extra("meets")) return;
 		return untrack(() => followBlocks(profileId));
 	});
 	$effect(() => guardVault());
@@ -123,6 +133,9 @@
 	{@render children()}
 </ScreenStack>
 <PrivateCover />
+{#if extra("meets")}
+	<FillProfile />
+{/if}
 {#if ourProfileId !== null && extra("accounts")}
 	<AskFastMode />
 {/if}

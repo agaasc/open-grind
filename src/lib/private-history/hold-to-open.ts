@@ -1,29 +1,40 @@
-import { isOriginal } from "#lib/extras/extras.svelte.ts";
-import { goto } from "$app/navigation";
 import type { Attachment } from "svelte/attachments";
+import { toast } from "svelte-sonner";
+
+import { extra } from "#lib/extras/extras.svelte.ts";
+import { t } from "#lib/i18n/index.ts";
+import { describePrivateError } from "./describe.ts";
 
 import { playHaptic } from "#lib/haptics.ts";
 import { privateHistory } from "./private-history.svelte.ts";
+
+const HAS_ONE: readonly string[] = ["hidden", "open"];
 
 const HOLD_MS = 2000;
 /** A finger that keeps still for long drifts more than one thinks. */
 const DRIFT_PX = 40;
 
 async function open(): Promise<void> {
-	await privateHistory.check().catch((error: unknown) => {
+	try {
+		await privateHistory.check();
+		// Before there is a journal, there is nothing to bring back.
+		if (privateHistory.open || !HAS_ONE.includes(privateHistory.phase))
+			return;
+		playHaptic("longPress");
+		await privateHistory.show();
+		toast.success(t("added.meets.marksBack"));
+	} catch (error) {
 		console.error(error);
-	});
-	if (["checking", "unavailable"].includes(privateHistory.phase)) return;
-	playHaptic("longPress");
-	await goto("/settings/app/private");
+		toast.error(describePrivateError(error));
+	}
 }
 
 /**
- * Opens the private settings when held. Nothing on the screen tells it.
+ * Brings the marks back when held. Nothing on the screen tells it.
  * Without `touch-action` iOS takes the drifting finger for a scroll and
  * cancels the hold, so whatever is held must not scroll.
  */
-export function holdToOpenPrivate({
+export function holdForMarks({
 	accepts = () => true,
 }: {
 	accepts?: (target: Element) => boolean;
@@ -40,7 +51,8 @@ export function holdToOpenPrivate({
 		const start = (event: PointerEvent) => {
 			stop();
 			held = false;
-			if (isOriginal() || !event.isPrimary || event.button !== 0) return;
+			if (!extra("meets") || !event.isPrimary || event.button !== 0)
+				return;
 			if (!(event.target instanceof Element) || !accepts(event.target))
 				return;
 			from = { x: event.clientX, y: event.clientY };
@@ -61,11 +73,11 @@ export function holdToOpenPrivate({
 			event.stopImmediatePropagation();
 		};
 		const noDrag = (event: Event) => {
-			if (!isOriginal()) event.preventDefault();
+			if (extra("meets")) event.preventDefault();
 		};
 
 		const { touchAction } = node.style;
-		if (!isOriginal()) node.style.touchAction = "none";
+		if (extra("meets")) node.style.touchAction = "none";
 		node.addEventListener("pointerdown", start);
 		node.addEventListener("click", click, { capture: true });
 		node.addEventListener("dragstart", noDrag);

@@ -52,17 +52,17 @@ describe("the import from Hookbook", () => {
 		expect(settings.places).not.toContain("My Place");
 	});
 
-	it("keeps meetings with everyone, and what was done under together", () => {
+	it("keeps meetings with everyone, and what was done as one list", () => {
 		const { people, meetings } = converted();
 		expect(meetings[0]).toMatchObject({
 			at: 900,
 			people: ["hb-alex", "hb-bo"],
 			place: "Boat",
-			did: { me: [], him: [], both: ["Kiss"] },
+			did: ["Kiss"],
 		});
 		expect(meetings[1]).toMatchObject({ place: "My place", stars: 4 });
-		expect(people[0]).toMatchObject({ status: "met", statusAt: 300 });
-		expect(people[2]).toMatchObject({ status: null, profileId: null });
+		expect(people[0]).toMatchObject({ met: true, metAt: 300 });
+		expect(people[2]).toMatchObject({ met: false, profileId: null });
 	});
 
 	it("gives everything the same id each time", () => {

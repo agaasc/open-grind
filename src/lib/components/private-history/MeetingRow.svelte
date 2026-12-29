@@ -6,14 +6,13 @@
 	} from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
-		doerNames,
+		kindNames,
 		protectionNames,
-		typeNames,
 	} from "#lib/private-history/describe.ts";
-	import { doers, type Meeting } from "#lib/private-history/model.ts";
+	import type { Meeting } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import Stars from "./Stars.svelte";
-	import TypeIcon from "./TypeIcon.svelte";
+	import KindIcon from "./KindIcon.svelte";
 
 	let {
 		meeting,
@@ -38,8 +37,6 @@
 					t("added.private.with.unnamed"),
 			),
 	);
-	const several = $derived(meeting.people.length + meeting.unknownPeople > 1);
-	const DOERS = $derived(doerNames(several));
 	const others = $derived(
 		meeting.unknownPeople > 0
 			? t("added.private.with.others", { count: meeting.unknownPeople })
@@ -67,12 +64,16 @@
 			<Stars stars={meeting.stars} />
 		{/if}
 	</span>
-	{#if meeting.type !== "hookup"}
-		<span
-			class="flex items-center gap-1.5 self-start rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold"
-		>
-			<TypeIcon type={meeting.type} class="size-3.5" />
-			{t(typeNames[meeting.type])}
+	{#if meeting.what.some((kind) => kind !== "sex")}
+		<span class="flex gap-1.5">
+			{#each meeting.what as kind (kind)}
+				<span
+					class="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold"
+				>
+					<KindIcon {kind} class="size-3.5" />
+					{t(kindNames[kind])}
+				</span>
+			{/each}
 		</span>
 	{/if}
 	{#if meeting.protection !== null}
@@ -102,18 +103,9 @@
 	{#if others !== "" && (personId !== null || names.length > 0)}
 		<span class="text-muted-foreground">{others}</span>
 	{/if}
-	{#each doers as doer (doer)}
-		{#if meeting.did[doer].length > 0}
-			<span>
-				{#if meeting.type === "hookup"}
-					<span class="text-muted-foreground">
-						{t(DOERS[doer])}
-					</span>
-				{/if}
-				<span translate="no">{formatList(meeting.did[doer])}</span>
-			</span>
-		{/if}
-	{/each}
+	{#if meeting.did.length > 0}
+		<span translate="no">{formatList(meeting.did)}</span>
+	{/if}
 	<span class="text-xs text-muted-foreground" translate="no">
 		{[meeting.place, meeting.address, formatClockTime(meeting.at)]
 			.filter((part) => part !== "")

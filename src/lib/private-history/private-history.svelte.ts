@@ -1,4 +1,4 @@
-import { isOriginal } from "#lib/extras/extras.svelte.ts";
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { listen } from "@tauri-apps/api/event";
 
 import { untrack } from "svelte";
@@ -37,8 +37,13 @@ const AGAIN_EVERY_MS = 2_000;
  * the app comes back. The app can start without the screen, or while the phone
  * is locked, so one try at the start is not enough.
  */
-export function guardPrivateHistory(): () => void {
-	if (isOriginal()) return () => undefined;
+export function guardPrivateHistory({
+	onShake,
+}: {
+	/** Where a shake does not hide the marks, it may still lock something. */
+	onShake?: () => void;
+} = {}): () => void {
+	if (!extra("meets")) return () => undefined;
 	const again = () => {
 		if (document.visibilityState !== "visible") return;
 		privateHistory
@@ -58,6 +63,7 @@ export function guardPrivateHistory(): () => void {
 	const trying = setInterval(again, AGAIN_EVERY_MS);
 	const shaken = listen("private-history-shaken", () => {
 		if (privateHistory.settings.shakeToHide) privateHistory.turnOff();
+		else if (privateHistory.settings.lockWhen === "shake") onShake?.();
 	});
 	shaken.catch((error: unknown) => console.error(error));
 	return () => {

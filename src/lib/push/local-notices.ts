@@ -18,19 +18,26 @@ export type Sender = {
 	profileId: number | undefined;
 	/** Of his photo on Grindr. */
 	mediaHash: string | null;
+	/** Another one of ours that is on this device, before that of Grindr. */
+	own?: string | null;
 };
 
 const base64Of = (url: string): string | null => url.split(",", 2)[1] ?? null;
 
 /** Ours before the one on Grindr. The message does not wait long for it. */
-async function pictureOf({
+export async function pictureOf({
 	profileId,
 	mediaHash,
+	own: kept = null,
 }: Sender): Promise<string | null> {
 	const own = ownFace(profileId);
 	if (own !== null) return base64Of(own);
-	if (mediaHash === null) return null;
-	const url = profileMediaUrl({ mediaHash, size: "thumb" });
+	const url =
+		kept ??
+		(mediaHash === null
+			? null
+			: profileMediaUrl({ mediaHash, size: "thumb" }));
+	if (url === null) return null;
 	const late = new Promise<null>((resolve) =>
 		setTimeout(() => resolve(null), PICTURE_WAIT_MS),
 	);

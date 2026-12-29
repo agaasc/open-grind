@@ -95,16 +95,13 @@ test.describe("on Android", () => {
 	}) => {
 		const pager = page.locator(PAGER);
 		const animations = () =>
-			page
-				.locator(CHIP)
-				.evaluate((chip) => ({
-					onChip: chip.getAnimations().length,
-					running: document
-						.getAnimations()
-						.filter(
-							(animation) => animation.playState === "running",
-						).length,
-				}));
+			page.locator(CHIP).evaluate((chip) => ({
+				onChip: chip.getAnimations().length,
+				running: document
+					.getAnimations()
+					.filter((animation) => animation.playState === "running")
+					.length,
+			}));
 		const atRest = { onChip: 0, running: 0 };
 
 		await expect.poll(animations, "a fresh entry on Taps").toEqual(atRest);

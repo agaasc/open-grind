@@ -15,6 +15,7 @@ async function shot(page: Page, name: string) {
 	await page.screenshot({ path: `${dir}/${name}.png` });
 }
 
+const here = (page: Page) => page.locator("main:not([inert])");
 const card = (page: Page) =>
 	page.locator('main:not([inert]) [data-slot="private-history"]');
 const title = (page: Page, name: string) =>
@@ -41,17 +42,46 @@ async function holdTitle(page: Page, ms = 3300) {
 	await page.mouse.up();
 }
 
+/** The third page of the inbox, which asks for Face ID by itself. */
+async function openMeets(page: Page, part?: "Next" | "Met" | "No") {
+	await page.locator('nav a[href="/chat"]').click();
+	const tabs = here(page).locator('[data-slot="inbox-tabs"]');
+	await tabs.getByRole("button", { name: "Meets" }).click();
+	if (part === undefined) return;
+	const parts = page.getByRole("group", { name: "Parts of Meets" });
+	await parts.getByRole("button", { name: part, exact: true }).click();
+}
+
+async function openChats(page: Page) {
+	await page.locator('nav a[href="/chat"]').click();
+	await here(page)
+		.locator('[data-slot="inbox-tabs"]')
+		.getByRole("button", { name: "Chats" })
+		.click();
+}
+
+async function openMeetsSettings(page: Page) {
+	await openMeets(page, "Next");
+	await page.getByRole("link", { name: "Settings", exact: true }).click();
+	await expectTitle(page, "Meets");
+}
+
 async function turnOn(page: Page) {
-	await openAppSettings(page);
-	await holdTitle(page);
-	await page.getByRole("button", { name: "Turn on" }).click();
+	await openMeets(page);
+	await here(page).getByRole("button", { name: "Turn on" }).click();
 	await expect(page.locator('[data-slot="recovery-code"]')).toContainText(
 		"ABCD",
 	);
 	await shot(page, "private-1-code");
 	await page.getByRole("button", { name: "I saved it" }).click();
-	await expectTitle(page, "Private App Settings");
+	await expect(
+		page.getByRole("group", { name: "Parts of Meets" }),
+	).toBeVisible();
+	await page.waitForTimeout(300);
 }
+
+const marks = (page: Page) =>
+	page.getByRole("switch", { name: "Marks", exact: true });
 
 async function openFirstProfile(page: Page, further = 0) {
 	await page.getByRole("link", { name: "Browse", exact: true }).click();
@@ -85,6 +115,29 @@ async function holdStatus(page: Page) {
 	await expect(page.getByRole("menu")).toBeVisible();
 }
 
+/** Taps something in the menu of the star, which stays open for a chip. */
+async function choose(page: Page, name: string | RegExp) {
+	const chip = page.getByRole("menuitem", {
+		name,
+		...(typeof name === "string" && { exact: true }),
+	});
+	await chip.scrollIntoViewIfNeeded();
+	await chip.click();
+	await page.waitForTimeout(400);
+	if (await page.getByRole("menu").isVisible())
+		await page.keyboard.press("Escape");
+	await expect(page.getByRole("menu")).toHaveCount(0);
+}
+
+const editorOf = (page: Page) =>
+	page.getByRole("dialog", { name: "How was it?" });
+
+const openPeople = (page: Page) => openMeets(page, "Met");
+const peopleIn = (page: Page) =>
+	here(page).locator(
+		'[data-slot="private-people"] [data-slot="meets-person"]',
+	);
+
 test.beforeEach(async ({ page }) => {
 	await installTauriShim(page, { platform: "ios" });
 	await installChatCacheShim(page);
@@ -95,16 +148,6 @@ test.beforeEach(async ({ page }) => {
 		route.fulfill({ contentType: "image/svg+xml", body: picture }),
 	);
 	await openGrid(page);
-});
-
-test("opens only from a long hold on the title", async ({ page }) => {
-	await openAppSettings(page);
-	await expect(page.getByText("Private")).toHaveCount(0);
-	await holdTitle(page, 1500);
-	await expectTitle(page, "App Settings");
-	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
-	await shot(page, "private-0-intro");
 });
 
 /** A real finger never keeps still. */
@@ -130,107 +173,125 @@ async function holdWithFinger(
 	});
 }
 
-test("opens from the whole title bar with a drifting finger", async ({
-	page,
-}) => {
-	await openAppSettings(page);
-	const bar = (await page.locator("nav:has(h1)").boundingBox())!;
-	await holdWithFinger(
-		page,
-		{ x: bar.x + bar.width - 60, y: bar.y + bar.height - 24 },
-		2400,
-	);
-	await expectTitle(page, "Private App Settings");
-});
-
-test("opens from holding the own photo, which a tap does not", async ({
+test("brings the marks back by holding, and the tab stays as it was", async ({
 	page,
 }) => {
 	const me = page.locator('[data-slot="navbar-me"]');
 	const box = (await me.boundingBox())!;
 	const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	// Before there is a journal nothing happens.
 	await holdWithFinger(page, middle, 2400);
-	await expectTitle(page, "Private App Settings");
-	await page.goto("/");
-	await me.click();
-	await expect(page).toHaveURL(/\/settings$/);
+	await page.waitForTimeout(500);
+	await expect(page).not.toHaveURL(/settings/);
+	await expect(page.getByText("Marks are back")).toHaveCount(0);
+
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await choose(page, "Want again");
+	await page.goBack();
+	const badge = page.locator(
+		'main:not([inert]) a[href^="/profile/"] [data-slot="private-status"]',
+	);
+	await expect(badge.first()).toBeVisible();
+	await openMeetsSettings(page);
+	await shot(page, "private-2-settings");
+	await marks(page).click();
+	const locked = page.locator('[data-slot="meets-locked"]');
+	await expect(locked).toContainText("Meets is locked");
+	await shot(page, "meets-locked");
+	await page.getByRole("link", { name: "Browse", exact: true }).click();
+	await expect(
+		here(page).locator('a[href^="/profile/"]').first(),
+	).toBeVisible();
+	await expect(badge).toHaveCount(0);
+	// The tab opens without them.
+	await openMeets(page, "Met");
+	await expect(peopleIn(page)).toHaveCount(1);
+	await page.getByRole("link", { name: "Browse", exact: true }).click();
+	await expect(badge).toHaveCount(0);
+
+	await holdWithFinger(page, middle, 2400);
+	await expect(page.getByText("Marks are back")).toBeVisible();
+	await expect(badge.first()).toBeVisible();
+	await openAppSettings(page);
+	await holdTitle(page);
+	await expectTitle(page, "App Settings");
 });
 
 test("sets statuses, logs a meeting, and hides all of it", async ({ page }) => {
 	const uncaught: string[] = [];
 	page.on("pageerror", (error) => uncaught.push(error.message));
 	await turnOn(page);
-	await shot(page, "private-2-settings");
 	await openFirstProfile(page);
 
 	await holdStatus(page);
 	await shot(page, "private-3-menu");
-	await page.getByRole("menuitem", { name: /^Met/ }).click();
-	await expect(card(page).first()).toContainText("No meetings yet");
+	await choose(page, "Maybe");
+	await expect(card(page).first()).toContainText("No meets yet");
 
 	await card(page)
 		.first()
-		.getByRole("button", { name: "Add meeting" })
+		.getByRole("button", { name: "Log a meet" })
 		.click();
-	const editor = page.getByRole("dialog", { name: "Add Meeting" });
-	await editor.getByRole("button", { name: "No condom" }).click();
+	const editor = editorOf(page);
+	await editor.getByRole("button", { name: "Bareback" }).click();
 	await editor.getByRole("button", { name: "4 of 5 stars" }).click();
-	await editor.getByRole("button", { name: "Topping" }).click();
-	await editor.getByRole("tab", { name: /He did/ }).click();
+	await editor.getByText("What we did").click();
+	await editor.getByRole("button", { name: "I topped" }).click();
 	await editor.getByRole("button", { name: "Oral" }).click();
 	await editor.getByRole("button", { name: "Hotel" }).click();
 	await shot(page, "private-4-editor");
 	await editor.getByRole("button", { name: "Save" }).click();
 	await expect(editor).toBeHidden();
+	await page.getByRole("button", { name: "Not now" }).click();
 	const shown = card(page).first();
 	await expect(shown).toContainText("Met 1 time");
-	await expect(shown).toContainText("No condom");
-	await expect(shown).toContainText("I did Topping");
-	await expect(shown).toContainText("He did Oral");
+	await expect(shown).toContainText("Bareback");
+	await expect(shown).toContainText("I topped, Oral");
 	await shown.scrollIntoViewIfNeeded();
 	await shot(page, "private-5-card");
-
-	await holdStatus(page);
-	await page.getByRole("menuitem", { name: /^He’s not interested/ }).click();
-	await page.getByRole("button", { name: "Ghosted me" }).click();
-	await shot(page, "private-6-reason");
-	await page.getByRole("button", { name: "Save" }).click();
-	await expect(shown).toContainText("He’s not interested");
-	await expect(shown).toContainText("Met 1 time");
 
 	await page.goBack();
 	const badge = page.locator(
 		'a[href^="/profile/"] [data-slot="private-status"]',
 	);
-	await expect(badge.first()).toHaveAttribute("data-status", "notIntoMe");
+	await expect(badge.first()).toHaveAttribute("data-status", "met");
 	await shot(page, "private-7-grid");
+	await openFirstProfile(page);
 
-	await openAppSettings(page);
-	await holdTitle(page);
-	await page.getByRole("switch").first().click();
-	await expectTitle(page, "App Settings");
-	await page.getByRole("link", { name: "Browse", exact: true }).click();
+	await holdStatus(page);
+	await page.getByRole("menuitem", { name: "He said no" }).click();
+	await page.getByRole("button", { name: "Ghosted me" }).click();
+	await shot(page, "private-6-reason");
+	await page.getByRole("button", { name: "Save" }).click();
+	await expect(shown).toContainText("He said no, Ghosted me");
+	await expect(shown).toContainText("Met 1 time");
+	await page.goBack();
+	// Nobody who is a no shows in Browse.
 	await expect(badge).toHaveCount(0);
-	await shot(page, "private-8-hidden");
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await choose(page, "Want again");
+	await page.goBack();
 
-	await openAppSettings(page);
-	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
-	await page.getByRole("link", { name: "Browse", exact: true }).click();
-	await expect(badge.first()).toBeVisible();
 	expect(uncaught).toEqual([]);
 });
 
 test("needs the recovery code once Face ID has changed", async ({ page }) => {
 	await turnOn(page);
-	await page.getByRole("switch").first().click();
-	await expectTitle(page, "App Settings");
+	await openMeetsSettings(page);
+	await marks(page).click();
+	const locked = page.locator('[data-slot="meets-locked"]');
+	await expect(locked).toContainText("Meets is locked");
 	await page.evaluate(() => {
 		(
 			window as unknown as { __faceId: { answers: string } }
 		).__faceId.answers = "keyLost";
 	});
-	await holdTitle(page);
+	await locked
+		.getByRole("button", { name: "Unlock with biometrics" })
+		.click();
 	await expect(page.getByText("Recovery Code Needed")).toBeVisible();
 	const field = page.getByRole("textbox", { name: "Recovery code" });
 	await field.fill("WRONG");
@@ -240,7 +301,9 @@ test("needs the recovery code once Face ID has changed", async ({ page }) => {
 	).toBeVisible();
 	await field.fill("0110-ABCD-EFGH-JKMN-PQRS-TVWX");
 	await page.getByRole("button", { name: "Open" }).click();
-	await expect(page.getByRole("switch").first()).toBeVisible();
+	await expect(
+		page.getByRole("group", { name: "Parts of Meets" }),
+	).toBeVisible();
 });
 
 test("lists people, group meetings, and the calendar", async ({ page }) => {
@@ -249,18 +312,12 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);
 	await holdStatus(page);
-	await page.getByRole("menuitem", { name: /^Met/ }).click();
-	await expect(card(page).first()).toContainText("No meetings yet");
+	await choose(page, "Maybe");
+	await expect(card(page).first()).toContainText("No meets yet");
 
 	await page.goBack();
-	await page.getByRole("link", { name: "Me", exact: true }).click();
-	const link = page.locator('a[href="/settings/history"]');
-	await link.waitFor();
-	await page.waitForTimeout(500);
-	await shot(page, "people-1-me");
-	await link.click();
-	await expectTitle(page, "People I Met");
-	const people = page.locator('[data-slot="private-people"] a');
+	await openPeople(page);
+	const people = peopleIn(page);
 	await expect(people).toHaveCount(1);
 
 	await page
@@ -278,9 +335,9 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await shot(page, "people-looks");
 	await page
 		.locator('main:not([inert]) [data-slot="private-meetings"]')
-		.getByRole("button", { name: "Add meeting" })
+		.getByRole("button", { name: "Log a meet" })
 		.click();
-	const editor = page.getByRole("dialog", { name: "Add Meeting" });
+	const editor = editorOf(page);
 	await editor.getByRole("button", { name: "Condom", exact: true }).click();
 	await editor.getByRole("button", { name: "5 of 5 stars" }).click();
 	await editor.getByRole("button", { name: "Add people" }).click();
@@ -291,11 +348,11 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await editor.getByRole("region", { name: "With" }).scrollIntoViewIfNeeded();
 	await shot(page, "people-2-picker");
 	await editor.getByRole("button", { name: "Done" }).click();
-	await expect(editor.getByRole("tab", { name: /They did/ })).toBeVisible();
+	await editor.getByText("What we did").click();
 	await editor.getByRole("button", { name: "Kiss" }).click();
 	await editor.getByRole("button", { name: "Save" }).click();
 	await expect(editor).toBeHidden();
-	const details = page.locator("main:not([inert])");
+	const details = page.locator("main.screen-nav-host:not([inert])");
 	await expect(details).toContainText("with 2 more people");
 	await shot(page, "people-3-person");
 
@@ -356,113 +413,102 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await shot(page, "picture-2-person");
 
 	await page.goBack();
-	await expectTitle(page, "People I Met");
 	await expect(people).toHaveCount(2);
 	await shot(page, "people-4-list");
 	await page.getByRole("searchbox", { name: /Search names/ }).fill("dan");
 	await expect(people).toHaveCount(1);
 	await page.getByRole("searchbox", { name: /Search names/ }).fill("");
 
-	await page.getByRole("link", { name: "Calendar" }).click();
-	await expectTitle(page, "Calendar");
-	await expect(details).toContainText("1 meeting this month");
+	await page.getByRole("button", { name: "Calendar" }).click();
+	const calendar = here(page).locator('[data-slot="meets"]');
+	await expect(calendar).toContainText("1 meet this month");
 	await shot(page, "people-5-calendar");
-	const all = details.locator('[data-slot="all-meetings"]');
-	await expect(all).toContainText("All meetings, 1");
-	await page.getByRole("button", { name: "Dates", exact: true }).click();
-	await expect(details).toContainText("0 meetings this month");
+	const all = calendar.locator('[data-slot="all-meetings"]');
+	await expect(all).toContainText("All meets, 1");
+	await here(page)
+		.locator('[data-slot="meets"]')
+		.getByRole("button", { name: "Date", exact: true })
+		.click();
+	await expect(calendar).toContainText("0 meets this month");
 	await expect(all).toHaveCount(0);
-	await page.getByRole("button", { name: "Hookups", exact: true }).click();
-	await expect(all).toContainText("All meetings, 1");
+	await page.getByRole("button", { name: "Sex", exact: true }).click();
+	await expect(all).toContainText("All meets, 1");
 	await page.getByRole("button", { name: "Previous month" }).click();
-	await expect(details).toContainText("0 meetings this month");
+	await expect(calendar).toContainText("0 meets this month");
 	expect(uncaught).toEqual([]);
 });
 
-test("logs a date and a hi without sexual details", async ({ page }) => {
+test("logs a date, sex or both, and says hi with one tap", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);
 	await holdStatus(page);
-	await page.getByRole("menuitem", { name: /^Met/ }).click();
-	const add = card(page).first().getByRole("button", { name: "Add meeting" });
-	await add.click();
-	const editor = page.getByRole("dialog", { name: "Add Meeting" });
-	const type = (name: string) =>
+	await shot(page, "relation-0-top");
+	await page
+		.getByRole("menuitem", { name: "Acquaintance" })
+		.scrollIntoViewIfNeeded();
+	await shot(page, "relation-1-menu");
+	await choose(page, "Friend");
+	await expect(card(page).first()).toContainText("Friend");
+	await holdStatus(page);
+	await choose(page, "Said hi today");
+	await expect(card(page).first()).toContainText("Said hi");
+	await shot(page, "relation-2-card");
+
+	await holdStatus(page);
+	await choose(page, "Log a meet");
+	const editor = editorOf(page);
+	const what = (name: string) =>
 		editor
 			.getByRole("group", { name: "What was it?" })
 			.getByRole("button", { name });
+	await expect(what("Said hi")).toHaveCount(0);
 	await editor.getByRole("button", { name: "Condom", exact: true }).click();
-	await shot(page, "kinds-1-hookup");
-	await type("Date").click();
+	await shot(page, "kinds-1-sex");
+	await what("Date").click();
+	await what("Sex").click();
 	await expect(editor.getByText("Condom", { exact: true })).toHaveCount(0);
-	await expect(editor.getByText("Topping")).toHaveCount(0);
+	// One of them has to be left.
+	await what("Date").click();
+	await expect(what("Date")).toHaveAttribute("aria-pressed", "true");
+	await editor.getByText("What we did").click();
 	await editor.getByRole("button", { name: "Coffee" }).click();
-	await editor.getByRole("button", { name: "Add your own" }).click();
+	await editor.getByRole("button", { name: "Add your own" }).first().click();
 	await editor.getByRole("textbox", { name: "Add your own" }).fill("Museum");
 	await editor.getByRole("button", { name: "Add", exact: true }).click();
 	await expect(
 		editor.getByRole("button", { name: "Museum" }),
 	).toHaveAttribute("aria-pressed", "true");
 	await shot(page, "kinds-2-date");
-	// Going back finds what was chosen before.
-	await type("Hookup").click();
+	await what("Sex").click();
+	// It is still there from before.
 	await expect(
 		editor.getByRole("button", { name: "Condom", exact: true }),
 	).toHaveAttribute("aria-pressed", "true");
-	await type("Date").click();
+	await editor
+		.getByRole("group", { name: "Meet him again?" })
+		.getByRole("button", { name: "Regular" })
+		.click();
 	await editor.getByRole("button", { name: "Save" }).click();
 	await expect(editor).toBeHidden();
-	await expect(card(page).first()).toContainText("Coffee, Museum");
-	await expect(card(page).first()).not.toContainText("Condom");
+	const fill = page.getByRole("dialog", { name: "Add to his profile?" });
+	await fill.getByRole("button", { name: "Not now" }).click();
+	const shown = card(page).first();
+	await expect(shown).toContainText("Coffee, Museum");
+	await expect(shown).toContainText("Met 1 time");
+	await expect(shown).toContainText("Regular");
+	await shot(page, "kinds-3-card");
 
-	await add.click();
-	await type("Said hi").click();
-	await expect(editor.getByRole("button", { name: /stars/ })).toHaveCount(0);
-	await editor.getByRole("button", { name: "Gym" }).click();
-	await shot(page, "kinds-3-hi");
-	await editor.getByRole("button", { name: "Save" }).click();
-	await expect(editor).toBeHidden();
-	await expect(card(page).first()).toContainText("Met 1 time");
-
-	await add.click();
-	await editor.getByRole("button", { name: "Condom", exact: true }).click();
-	await editor.getByRole("button", { name: "Save" }).click();
-	await expect(editor).toBeHidden();
-	const row = card(page)
-		.first()
-		.getByRole("button", { name: /^Edit meeting/ });
-	await row.filter({ hasText: "Condom" }).click();
-	const edit = page.getByRole("dialog", { name: "Edit Meeting" });
-	await edit.getByRole("button", { name: "Said hi" }).click();
+	await shown
+		.getByRole("button", { name: /^Edit meet/ })
+		.filter({ hasText: "Said hi" })
+		.click();
+	const edit = page.getByRole("dialog", { name: "Edit meet" });
+	await expect(edit.getByRole("button", { name: /stars/ })).toHaveCount(0);
+	await edit.getByRole("button", { name: "Gym" }).click();
+	await shot(page, "kinds-4-hi");
 	await edit.getByRole("button", { name: "Save" }).click();
-	const warning = page.getByRole("alertdialog");
-	await expect(warning).toContainText("Delete the hookup details?");
-	await warning.getByRole("button", { name: "Cancel" }).click();
-	await edit.getByRole("button", { name: "Hookup" }).click();
-	await page.keyboard.press("Escape");
-});
+	await expect(shown).toContainText("Gym");
 
-test("knows friends, partners, and exes, and logs a meeting from the star", async ({
-	page,
-}) => {
-	await turnOn(page);
-	await openFirstProfile(page);
-	await holdStatus(page);
-	await shot(page, "relation-0-top");
-	await page
-		.getByRole("menuitem", { name: "Friend", exact: true })
-		.scrollIntoViewIfNeeded();
-	await shot(page, "relation-1-menu");
-	await page.getByRole("menuitem", { name: "Friend", exact: true }).click();
-	await expect(card(page).first()).toContainText("Friend");
-	await holdStatus(page);
-	await page.getByRole("menuitem", { name: /^Log a meeting/ }).click();
-	const editor = page.getByRole("dialog", { name: "Add Meeting" });
-	await editor.getByRole("button", { name: "Said hi" }).click();
-	await editor.getByRole("button", { name: "Save" }).click();
-	await expect(editor).toBeHidden();
-	await expect(card(page).first()).toContainText("Only said hi so far");
-	await shot(page, "relation-2-card");
 	await page.goBack();
 	const tiles = page.locator(
 		'main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/"]',
@@ -481,12 +527,17 @@ test("notes what someone is into, only while the journal is open", async ({
 	page,
 }) => {
 	await turnOn(page);
-	await page.getByRole("button", { name: "My kinks" }).click();
-	const kinks = page.getByRole("group", { name: "My kinks" });
-	for (const name of ["Feet", "Bondage", "Armpits"])
-		await kinks.getByRole("button", { name, exact: true }).click();
+	await openMeetsSettings(page);
+	await page.goBack();
+	await page.getByRole("link", { name: "What I’m into" }).click();
+	await expectTitle(page, "What I’m into");
+	for (const name of [/^feet$/i, /^bondage$/i, /^pits$/i]) {
+		const slider = page.getByRole("slider", { name });
+		await slider.focus();
+		await page.keyboard.press("ArrowRight");
+		await expect(slider).toHaveAttribute("aria-valuetext", "Like");
+	}
 	await shot(page, "taste-1-kinks");
-	await page.keyboard.press("Escape");
 	await openFirstProfile(page);
 	const profile = page.locator("main:not([inert])").filter({
 		has: page.locator('[data-slot="profile-status-row"]'),
@@ -526,11 +577,9 @@ test("notes what someone is into, only while the journal is open", async ({
 	await page.getByRole("button", { name: "Apply" }).click();
 	await expect(tiles.nth(5)).toBeVisible();
 
-	await openAppSettings(page);
-	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
-	await page.getByRole("switch").first().click();
-	await expectTitle(page, "App Settings");
+	await openMeetsSettings(page);
+	await marks(page).click();
+	await expect(page.locator('[data-slot="meets-locked"]')).toBeVisible();
 	await page.getByRole("link", { name: "Browse", exact: true }).click();
 	await tiles.nth(4).click();
 	await expect(
@@ -583,13 +632,12 @@ test("shows what he keeps of someone right on the profile", async ({
 	await turnOn(page);
 	await openFirstProfile(page);
 	await holdStatus(page);
-	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	await choose(page, "Maybe");
 	await expect(card(page).first()).toBeVisible();
 	await page.goBack();
-	await page.getByRole("link", { name: "Me", exact: true }).click();
-	await page.locator('a[href="/settings/history"]').click();
-	await page.locator('[data-slot="private-people"] a').click();
-	const details = page.locator("main:not([inert])");
+	await openPeople(page);
+	await peopleIn(page).locator("a").click();
+	const details = page.locator("main.screen-nav-host:not([inert])");
 	const album = details.locator('[data-slot="private-album"]');
 	const chooser = page.waitForEvent("filechooser");
 	await album.getByRole("button", { name: "Add" }).click();
@@ -602,7 +650,7 @@ test("shows what he keeps of someone right on the profile", async ({
 		1,
 	);
 	await details.getByRole("link", { name: "Open profile" }).click();
-	const own = details.locator('[data-slot="own-media"]');
+	const own = here(page).locator('[data-slot="own-media"]').first();
 	const pictures = own.getByRole("button", { name: /^Their photo/ });
 	await expect(pictures).toHaveCount(1);
 	await own.scrollIntoViewIfNeeded();
@@ -657,10 +705,7 @@ test("finds who a meeting was with, among the chats of that day", async ({
 				: others(cmd, args);
 	});
 	await turnOn(page);
-	await page.goBack();
-	await page.goBack();
-	await page.locator('a[href="/settings/history"]').click();
-	await expectTitle(page, "People I Met");
+	await openPeople(page);
 	await page
 		.getByRole("button", { name: "Add someone not on Grindr" })
 		.click();
@@ -668,9 +713,9 @@ test("finds who a meeting was with, among the chats of that day", async ({
 	await page.getByRole("button", { name: "Save" }).click();
 	await expectTitle(page, "Details");
 	await page.waitForTimeout(500);
-	const details = page.locator("main:not([inert])");
-	await details.getByRole("button", { name: "Add meeting" }).click();
-	const editor = page.getByRole("dialog", { name: "Add Meeting" });
+	const details = page.locator("main.screen-nav-host:not([inert])");
+	await details.getByRole("button", { name: "Log a meet" }).click();
+	const editor = editorOf(page);
 	await editor.getByRole("button", { name: "Add people" }).click();
 	await editor.getByRole("button", { name: "One more" }).click();
 	await editor.getByRole("button", { name: "Who was it?" }).click();
@@ -709,11 +754,9 @@ test("marks someone who gets blocked as not interesting", async ({ page }) => {
 	await profile.getByRole("button", { name: "Profile menu" }).first().click();
 	await page.getByRole("menuitem", { name: "Block user" }).click();
 	await page.waitForTimeout(1000);
-	await page.getByRole("link", { name: "Me", exact: true }).click();
-	await page.locator('a[href="/settings/history"]').click();
-	const people = page.locator('[data-slot="private-people"]');
-	await expect(people.locator("a")).toHaveCount(1);
-	await expect(people.locator('[data-status="notForMe"]')).toBeVisible();
+	await openMeets(page, "No");
+	const list = here(page).locator('[data-slot="meets-blocked"]');
+	await expect(list.first()).toContainText("You blocked him");
 	await shot(page, "blocked-status");
 });
 
@@ -721,7 +764,7 @@ test("filters the grid by the history", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);
 	await holdStatus(page);
-	await page.getByRole("menuitem", { name: /^Dating/ }).click();
+	await choose(page, "Dating");
 	await page.goBack();
 	const tiles = page.locator(
 		'main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/"]',
@@ -739,7 +782,7 @@ test("filters the grid by the history", async ({ page }) => {
 	await page.getByRole("button", { name: "Clear filter" }).click();
 	await expect(tiles.nth(5)).toBeVisible();
 
-	await page.locator('nav a[href="/chat"]').click();
+	await openChats(page);
 	await page
 		.getByRole("toolbar", { name: /onversation|nbox|hat/ })
 		.getByRole("button", { name: "Journal", exact: true })
@@ -752,38 +795,34 @@ test("filters the grid by the history", async ({ page }) => {
 	await shot(page, "filter-4-inbox");
 });
 
-test("hides whom he is not interested in, in the grid and the chats", async ({
+test("leaves a no out of Browse, and greys him out in the chats", async ({
 	page,
 }) => {
 	await turnOn(page);
-	const notInterested = async () => {
+	const sayNo = async () => {
 		await holdStatus(page);
-		await page
-			.getByRole("menuitem", { name: /^I’m not interested/ })
-			.click();
-		await page.getByRole("dialog").getByRole("button").first().click();
-		await page.keyboard.press("Escape");
+		await page.getByRole("menuitem", { name: "I said no" }).click();
+		await page.getByRole("button", { name: "Skip" }).click();
+		await expect(card(page).first()).toContainText("I said no");
 		await page.goBack();
 	};
 	await openFirstProfile(page);
 	const id = new URL(page.url()).pathname.split("/").pop();
-	await notInterested();
+	await sayNo();
 	const him = page.locator(
 		`main:not([inert]) [data-slot="grid-cells"] a[href="/profile/${id}"]`,
 	);
-	await expect(him).toBeVisible();
+	await expect(him).toHaveCount(0);
 	const sheet = page.getByRole("dialog", { name: "Journal" });
-	const hide = sheet.getByRole("switch", { name: /^Hide people I/ });
-	await page.getByRole("button", { name: "Journal", exact: true }).click();
-	await expect(
-		sheet.getByRole("switch", { name: /^Hide people not/ }),
-	).not.toBeChecked();
-	await hide.click();
+	const history = page.getByRole("button", { name: "Journal", exact: true });
+	await history.click();
+	await expect(sheet.getByRole("switch")).toHaveCount(0);
+	await sheet.getByRole("button", { name: "I said no" }).click();
 	await shot(page, "hide-1-sheet");
 	await sheet.getByRole("button", { name: "Apply" }).click();
-	await expect(him).toHaveCount(0);
+	await expect(him).toBeVisible();
 
-	await page.locator('nav a[href="/chat"]').click();
+	await openChats(page);
 	const rows = page.locator(
 		'main:not([inert]) [data-slot="conversation-row"]',
 	);
@@ -791,77 +830,50 @@ test("hides whom he is not interested in, in the grid and the chats", async ({
 	await rows.first().locator('a[href^="/profile/"]').click();
 	await statusButton(page).waitFor();
 	await page.waitForTimeout(600);
-	await notInterested();
-	await expect(rows.nth(1)).toBeVisible();
+	await sayNo();
+	await expect(rows.first()).toContainText("I said no");
+	await shot(page, "hide-2-grey");
 	const all = await rows.count();
 	await page
 		.getByRole("toolbar", { name: "Conversation filters" })
 		.getByRole("button", { name: "Journal", exact: true })
 		.click();
+	const hide = sheet.getByRole("switch", { name: "Hide who I said no to" });
 	await expect(hide).not.toBeChecked();
 	await hide.click();
 	await sheet.getByRole("button", { name: "Apply" }).click();
 	await expect(rows).toHaveCount(all - 1);
-	await shot(page, "hide-2-chats");
+	await shot(page, "hide-3-chats");
 });
 
-test("marks someone as a prospective meet and finds him by it", async ({
-	page,
-}) => {
+test("notes a prospect and finds him by it", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);
 	await holdStatus(page);
-	await shot(page, "prospective-1-menu");
-	await page.getByRole("menuitem", { name: /^Prospective meet/ }).click();
-	await expect(
-		page
-			.locator(
-				'main:not([inert]) [data-status="prospective"], [data-slot="status-button"] [data-status="prospective"]',
-			)
-			.first(),
-	).toBeVisible();
+	await choose(page, "We both want it");
+	await expect(card(page).first()).toContainText("We both want it");
 	await page.goBack();
 	const tiles = page.locator(
 		'main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/"]',
 	);
 	await expect(tiles.nth(5)).toBeVisible();
-	await page.waitForTimeout(500);
-	for (const inInbox of [false, true]) {
-		if (inInbox) await page.locator('nav a[href="/chat"]').click();
-		await (
-			inInbox
-				? page.getByRole("toolbar", { name: "Conversation filters" })
-				: page
-		)
-			.getByRole("button", { name: "Journal", exact: true })
-			.click();
-		const sheet = page.getByRole("dialog", { name: "Journal" });
-		await sheet.getByRole("button", { name: "Prospective meet" }).click();
-		if (!inInbox) await shot(page, "prospective-2-filter");
-		await sheet.getByRole("button", { name: "Apply" }).click();
-		if (!inInbox) {
-			await expect(tiles).toHaveCount(1);
-			await shot(page, "prospective-3-grid");
-		}
-	}
-	await expect(
-		page.locator('main:not([inert]) [data-slot="history-filter-end"]'),
-	).toBeVisible();
+	await page.waitForTimeout(1500);
+	await page.getByRole("button", { name: "Journal", exact: true }).click();
+	const sheet = page.getByRole("dialog", { name: "Journal" });
+	await sheet.getByRole("button", { name: "Prospects" }).click();
+	await sheet.getByRole("button", { name: "Apply" }).click();
+	await expect(tiles).toHaveCount(1);
+	await shot(page, "prospects-grid");
 });
 
 test("assigns a profile to someone who is in the journal", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);
 	await holdStatus(page);
-	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	await choose(page, "Maybe");
 	await expect(card(page).first()).toBeVisible();
 	await page.goBack();
-	await page.getByRole("link", { name: "Me", exact: true }).click();
-	const link = page.locator('a[href="/settings/history"]');
-	await link.waitFor();
-	await page.waitForTimeout(500);
-	await link.click();
-	await expectTitle(page, "People I Met");
+	await openPeople(page);
 	await page
 		.getByRole("button", { name: "Add someone not on Grindr" })
 		.click();
@@ -887,7 +899,9 @@ test("assigns a profile to someone who is in the journal", async ({ page }) => {
 	await shot(page, "link-2-choose");
 	await people.getByRole("button", { name: /Marco Milan/ }).click();
 	await expect(page.getByText("He is linked to this profile")).toBeVisible();
-	await expect(card(page).first()).toContainText("Meets Journal");
+	await holdStatus(page);
+	await choose(page, "Friend");
+	await expect(card(page).first()).toContainText("Friend");
 	await shot(page, "link-3-card");
 });
 
@@ -896,12 +910,7 @@ test("links someone by the ID of a profile", async ({ page }) => {
 	await openFirstProfile(page);
 	const id = /profile\/(\d+)/.exec(page.url())?.[1] ?? "";
 	await page.goBack();
-	await page.getByRole("link", { name: "Me", exact: true }).click();
-	const link = page.locator('a[href="/settings/history"]');
-	await link.waitFor();
-	await page.waitForTimeout(500);
-	await link.click();
-	await expectTitle(page, "People I Met");
+	await openPeople(page);
 	await page
 		.getByRole("button", { name: "Add someone not on Grindr" })
 		.click();
@@ -916,7 +925,7 @@ test("links someone by the ID of a profile", async ({ page }) => {
 	await page.waitForTimeout(700);
 	await shot(page, "by-id-1");
 	await found.getByRole("button", { name: "Link this profile" }).click();
-	const details = page.locator("main:not([inert])");
+	const details = page.locator("main.screen-nav-host:not([inert])");
 	await expect(
 		details.getByRole("link", { name: /Open.*profile/i }),
 	).toHaveAttribute("href", `/profile/${id}`);
@@ -943,8 +952,7 @@ test("fills the number of someone in the journal from the contacts", async ({
 				: next(cmd, args);
 	});
 	await turnOn(page);
-	await page.getByRole("link", { name: "Me", exact: true }).click();
-	await page.locator('a[href="/settings/history"]').click();
+	await openPeople(page);
 	await page
 		.getByRole("button", { name: "Add someone not on Grindr" })
 		.click();
@@ -965,50 +973,46 @@ test("fills the number of someone in the journal from the contacts", async ({
 	expect(uncaught).toEqual([]);
 });
 
-test("shows the status in place of the star in Interest and on the profile", async ({
+test("shows the mark in Interest, and never touches the favorite", async ({
 	page,
 }) => {
+	const asked: string[] = [];
+	page.on("request", (request) => asked.push(request.url()));
 	await turnOn(page);
 	const here = page.locator("main:not([inert])");
-	const mark = (id: string) =>
-		here.locator(
-			`a[href="/profile/${id}"] [data-slot="private-status"]:visible`,
-		);
-	const first = async () => {
-		const people = here.locator('a[href^="/profile/"]:visible');
-		await expect(people.first()).toBeVisible();
-		await page.waitForTimeout(700);
-		return people.first();
-	};
 	await page
 		.getByRole("link", { name: /^Interest/ })
 		.first()
 		.click();
-	for (const [tab, choice, status] of [
-		["Taps", /^Friend/, "friend"],
-		["Views", /^I’m not interested/, "notForMe"],
+	for (const [tab, choice, mark] of [
+		["Taps", "Regular", "again"],
+		["Views", "Never again", "never"],
 	] as const) {
 		await page
 			.getByRole("tab", { name: tab })
 			.or(page.getByRole("link", { name: tab, exact: true }))
 			.first()
 			.click();
-		const person = await first();
-		const id = (await person.getAttribute("href"))!.split("/")[2]!;
+		const person = here.locator('a[href^="/profile/"]:visible').first();
+		await expect(person).toBeVisible();
+		await page.waitForTimeout(700);
+		const href = await person.getAttribute("href");
 		await person.click();
 		await statusButton(page).waitFor();
 		await page.waitForTimeout(600);
+		const label = await statusButton(page).getAttribute("aria-label");
 		await holdStatus(page);
-		await page.getByRole("menuitem", { name: choice }).click();
-		const skip = page.getByRole("button", { name: "Skip" });
-		if (status === "notForMe") await skip.click();
-		await expect(
-			statusButton(page).locator('[data-slot="private-status"]'),
-		).toHaveAttribute("data-status", status);
-		await shot(page, `star-1-${status}`);
+		await choose(page, choice);
+		expect(await statusButton(page).getAttribute("aria-label")).toBe(label);
 		await page.goBack();
-		await expect(mark(id).first()).toHaveAttribute("data-status", status);
-		await shot(page, `star-2-${status}`);
+		await expect(
+			here
+				.locator(
+					`a[href="${href}"] [data-slot="private-status"]:visible`,
+				)
+				.first(),
+		).toHaveAttribute("data-status", mark);
+		await shot(page, `mark-${mark}`);
 	}
 });
 
@@ -1018,7 +1022,7 @@ test("is there again after every start, until it is turned off", async ({
 	await turnOn(page);
 	await openFirstProfile(page);
 	await holdStatus(page);
-	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	await choose(page, "Maybe");
 	await page.goBack();
 	const badge = page.locator(
 		'main:not([inert]) a[href^="/profile/"] [data-slot="private-status"]',
@@ -1042,13 +1046,15 @@ test("is there again after every start, until it is turned off", async ({
 	await page.evaluate(() => sessionStorage.setItem("no-face", "1"));
 	await restart();
 	await expect(badge.first()).toBeVisible();
-	await page.evaluate(() => sessionStorage.removeItem("no-face"));
-	await openAppSettings(page);
-	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
-	await shot(page, "always-1-settings");
-	await page.getByRole("switch").first().click();
-	await expectTitle(page, "App Settings");
+	await page.evaluate(() => {
+		sessionStorage.removeItem("no-face");
+		(
+			window as unknown as { __faceId: { answers: string } }
+		).__faceId.answers = "yes";
+	});
+	await openMeetsSettings(page);
+	await marks(page).click();
+	await expect(page.locator('[data-slot="meets-locked"]')).toBeVisible();
 	await restart();
 	await page.waitForTimeout(1500);
 	await expect(badge).toHaveCount(0);
@@ -1058,17 +1064,17 @@ test("is there again after every start, until it is turned off", async ({
 	// Held again, it is back, and stays after the next start.
 	await openAppSettings(page);
 	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
+	await expect(page.getByText("Marks are back")).toBeVisible();
 	await restart();
 	await expect(badge.first()).toBeVisible();
 
-	await openAppSettings(page);
-	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
-	const enhanced = page.getByRole("switch", { name: /^Enhanced security/ });
+	await openMeetsSettings(page);
+	const enhanced = page.getByRole("switch", {
+		name: "Marks off when the app closes",
+	});
 	await enhanced.click();
 	await enhanced.scrollIntoViewIfNeeded();
-	await expect(page.getByText(/^Turns off when the app is/)).toBeVisible();
+	await expect(enhanced).toBeChecked();
 	await shot(page, "always-2-enhanced");
 	await restart();
 	await page.waitForTimeout(1500);
@@ -1081,42 +1087,46 @@ test("shows in the journal who is linked to a profile", async ({ page }) => {
 	await turnOn(page);
 	await openFirstProfile(page);
 	await holdStatus(page);
-	await page.getByRole("menuitem", { name: /^Met/ }).click();
+	await choose(page, "Maybe");
 	await expect(card(page).first()).toBeVisible();
 	await page.goBack();
-	await page.getByRole("link", { name: "Me", exact: true }).click();
-	await page.locator('a[href="/settings/history"]').click();
-	await expectTitle(page, "People I Met");
-	const here = page.locator("main:not([inert])");
+	await openPeople(page);
+	const main = page.locator("main.screen-nav-host:not([inert])");
 	await page
 		.getByRole("button", { name: "Add someone not on Grindr" })
 		.click();
 	await page.getByRole("textbox", { name: "Name" }).fill("Dan");
 	await page.getByRole("button", { name: "Save" }).click();
 	await expectTitle(page, "Details");
-	const none = here.locator('[data-slot="no-linked-profile"]');
+	const none = main.locator('[data-slot="no-linked-profile"]');
 	await expect(none).toContainText("No profile linked");
 	await expect(
 		none.getByRole("button", { name: "Link a profile" }),
 	).toBeVisible();
 	await shot(page, "linked-1-none");
 	await page.goBack();
-	await expectTitle(page, "People I Met");
-	const people = here.locator('[data-slot="private-people"] li');
+	const people = peopleIn(page);
 	await expect(people).toHaveCount(2);
-	const linked = people.filter({ hasText: /On Grindr as / });
-	await expect(linked).toHaveCount(1);
-	await expect(linked.locator('[data-slot="link-mark"]')).toBeVisible();
+	const linked = people.filter({
+		has: page.locator('[data-slot="link-mark"]'),
+	});
 	const dan = people.filter({ hasText: "Dan" });
 	await expect(dan).toContainText("No profile linked");
-	await expect(dan.locator('[data-slot="link-mark"]')).toHaveCount(0);
 	await shot(page, "linked-2-list");
-	await page.getByRole("button", { name: "On Grindr", exact: true }).click();
+	await page.getByRole("button", { name: "Without a profile" }).click();
 	await expect(people).toHaveCount(1);
-	await expect(dan).toHaveCount(0);
-	await linked.getByRole("link").click();
+	await expect(dan).toHaveCount(1);
+	await here(page)
+		.getByRole("group", { name: "Filters" })
+		.getByRole("button", { name: "All", exact: true })
+		.click();
+	await linked
+		.or(people)
+		.filter({ hasNotText: "Dan" })
+		.getByRole("link")
+		.click();
 	await expectTitle(page, "Details");
-	const profile = here.locator('[data-slot="linked-profile"]');
+	const profile = main.locator('[data-slot="linked-profile"]');
 	await expect(profile).toContainText(/ m|km/);
 	await shot(page, "linked-3-card");
 	await expect(profile.getByRole("link", { name: "Chat" })).toHaveAttribute(
