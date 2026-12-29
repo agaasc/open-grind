@@ -49,6 +49,7 @@ const SUBSCREENS = [
 	{ name: "Chat Cache", href: "/settings/app/chat-cache" },
 	{ name: "Phone Numbers", href: "/settings/app/phone-numbers" },
 	{ name: "Find Names", href: "/settings/app/names" },
+	{ name: "Details from Chats", href: "/settings/app/chat-details" },
 	{ name: "Saved Profiles", href: "/settings/app/saved-profiles" },
 	{ name: "Backup and Sync", href: "/settings/app/backup" },
 ];
@@ -314,9 +315,11 @@ describe("the app settings menu", () => {
 				"Chat Cache": "Off",
 				"Phone Numbers": "Find them in your chats",
 				"Find Names": "In your favorite notes and on their profiles",
+				"Details from Chats":
+					"Fill their profiles with what they told you",
 				"Saved Profiles": "From Browse, also when they are gone",
 				"Backup and Sync": "iCloud Drive, backup files",
-				"Extra Features": "30 of 31 on",
+				"Extra Features": "31 of 32 on",
 			});
 			for (const [name, description] of Object.entries(expected)) {
 				expect(
@@ -346,9 +349,10 @@ describe("the app settings menu", () => {
 			"Chat Cache": "Off",
 			"Phone Numbers": "Find them in your chats",
 			"Find Names": "In your favorite notes and on their profiles",
+			"Details from Chats": "Fill their profiles with what they told you",
 			"Saved Profiles": "From Browse, also when they are gone",
 			"Backup and Sync": "iCloud Drive, backup files",
-			"Extra Features": "30 of 31 on",
+			"Extra Features": "31 of 32 on",
 			Background: "Keep the app running for long work",
 		});
 		expect(
@@ -405,7 +409,7 @@ describe("the app settings menu", () => {
 		const described = document.querySelectorAll(
 			'[data-slot="item-description"]',
 		);
-		expect(described).toHaveLength(10);
+		expect(described).toHaveLength(11);
 		for (const description of described) {
 			expect(description.textContent.trim()).toMatch(PSEUDO_MESSAGE);
 		}

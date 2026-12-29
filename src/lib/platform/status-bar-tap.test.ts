@@ -16,6 +16,7 @@ import { backGestureEventHandlers } from "#lib/platform/back-gesture-event.svelt
 import { resetPlatform, runningOn } from "#lib/test/platform.ts";
 import {
 	answerStatusBarTaps,
+	scrollTappedScreenToTop,
 	scrollsToTopOnStatusBarTap,
 	type StatusBarTapTarget,
 } from "./status-bar-tap";
@@ -166,12 +167,20 @@ describe("status-bar taps on iOS", () => {
 
 describe("status-bar taps elsewhere", () => {
 	it.each(["android", "linux", "macos", "windows"] as const)(
-		"register nothing on %s",
+		"have no status bar to tap on %s, but a tab goes up",
 		(platform) => {
 			runningOn(platform);
 
-			expect(answer({ scroller: list() })).toBeUndefined();
+			const scroller = list();
+			answer({ scroller });
+			showing(scroller);
 			expect(window.__iosStatusBarTap).toBeUndefined();
+
+			scrollTappedScreenToTop();
+
+			expect(jumpThenGlideToTop).toHaveBeenCalledExactlyOnceWith({
+				element: scroller,
+			});
 		},
 	);
 });

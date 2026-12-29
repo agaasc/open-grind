@@ -42,6 +42,7 @@ vi.mock("#lib/api/sign-out.ts", () => ({
 }));
 vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
 	getPreferences: () => Promise.resolve({ revealMessageRead: false }),
+	preferencesSnapshot: () => ({ listFilters: {} }),
 }));
 vi.mock("#lib/entitlements/honduras-hold.ts", () => ({
 	awaitHomeLocation: () => Promise.resolve(),

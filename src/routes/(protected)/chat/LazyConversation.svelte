@@ -6,6 +6,7 @@
 	import type { SelectionSet } from "#lib/util/selection.svelte.ts";
 	import Conversation from "./Conversation.svelte";
 	import type { MountQueue, MountTicket } from "./mount-queue";
+	import { lastRowHeight, rememberRowHeight } from "./row-heights.ts";
 
 	let {
 		conversation,
@@ -25,6 +26,8 @@
 
 	let mounted = $state(untrack(() => eager));
 	let ticket: MountTicket | null = null;
+	const conversationId = $derived(conversation.data.conversationId);
+	const knownHeight = $derived(lastRowHeight(conversationId));
 
 	function enqueue(node: HTMLElement) {
 		const queued = queue.add({ node, mount: () => (mounted = true) });
@@ -41,12 +44,14 @@
 </script>
 
 {#if mounted}
-	<Conversation
-		{conversation}
-		{selection}
-		{onEnterSelection}
-		{onRequestDelete}
-	/>
+	<div {@attach rememberRowHeight(conversationId)}>
+		<Conversation
+			{conversation}
+			{selection}
+			{onEnterSelection}
+			{onRequestDelete}
+		/>
+	</div>
 {:else}
 	<div role="row">
 		<div
@@ -54,6 +59,8 @@
 			data-slot="conversation-placeholder"
 			aria-busy="true"
 			class="box-content h-24 shrink-0 rounded-2xl border border-transparent bg-muted/30"
+			style:box-sizing={knownHeight === null ? null : "border-box"}
+			style:height={knownHeight === null ? null : `${knownHeight}px`}
 			onfocus={() => ticket?.promote({ inView: true })}
 			{@attach enqueue}
 			{@attach promoteInView}
