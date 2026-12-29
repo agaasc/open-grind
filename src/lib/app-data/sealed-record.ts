@@ -7,6 +7,7 @@ type SealedName =
 	| "cities"
 	| "details"
 	| "filters"
+	| "health"
 	| "phones"
 	| "phrases"
 	| "places"

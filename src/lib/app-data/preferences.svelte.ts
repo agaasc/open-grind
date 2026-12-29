@@ -14,6 +14,7 @@ import { SealedMoods } from "#lib/moods/sealed.ts";
 import { phonesSchema } from "#lib/phones/model.ts";
 import { socialsSchema } from "#lib/socials/model.ts";
 import { phrasesSchema } from "#lib/phrases/model.ts";
+import { healthSchema } from "#lib/health/model.ts";
 import { placesSchema } from "#lib/places/model.ts";
 import { rightNowFeedFiltersSchema } from "#lib/model/right-now/filters.ts";
 import {
@@ -83,6 +84,7 @@ const preferencesSchema = z.object({
 		.default({ device: {}, copies: {} })
 		.catch({ device: {}, copies: {} }),
 	places: placesSchema.default({}).catch({}),
+	health: healthSchema.default({}).catch({}),
 	revealMessageRead: z.boolean().default(false),
 	revealProfileViews: z.boolean().default(false),
 	rightNowFeedFilters: rightNowFeedFiltersSchema.optional(),
@@ -181,11 +183,13 @@ const sealedFilters = new SealedRecord({
 	schema: listFiltersSchema,
 });
 const sealedPlaces = new SealedRecord({ name: "places", schema: placesSchema });
+const sealedHealth = new SealedRecord({ name: "health", schema: healthSchema });
 
 async function writePreferences(preferences: Preferences): Promise<void> {
 	const moods = await sealedMoods.write(preferences.moods);
 	const cities = await sealedCities.write(preferences.cities);
 	const places = await sealedPlaces.write(preferences.places);
+	const health = await sealedHealth.write(preferences.health);
 	const phones = await sealedPhones.write(preferences.phones);
 	const socials = await sealedSocials.write(preferences.socials);
 	const details = await sealedDetails.write(preferences.details);
@@ -198,6 +202,7 @@ async function writePreferences(preferences: Preferences): Promise<void> {
 			moods,
 			cities,
 			places,
+			health,
 			phones,
 			socials,
 			details,
@@ -214,6 +219,7 @@ async function readStoredPreferences(): Promise<Preferences | undefined> {
 	const { moods, moved } = await sealedMoods.read(stored.moods);
 	const cities = await sealedCities.read(stored.cities);
 	const places = await sealedPlaces.read(stored.places);
+	const health = await sealedHealth.read(stored.health);
 	const phones = await sealedPhones.read(stored.phones);
 	const socials = await sealedSocials.read(stored.socials);
 	const details = await sealedDetails.read(stored.details);
@@ -224,6 +230,7 @@ async function readStoredPreferences(): Promise<Preferences | undefined> {
 		moods,
 		cities,
 		places,
+		health,
 		phones,
 		socials,
 		details,

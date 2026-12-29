@@ -492,6 +492,8 @@ pub fn run() {
             archive::filters_save,
             archive::phrases_load,
             archive::phrases_save,
+            archive::health_load,
+            archive::health_save,
             archive::places_load,
             archive::places_save,
             contacts::contact_number_pick,

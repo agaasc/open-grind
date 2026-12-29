@@ -32,6 +32,7 @@ const current = {
 	gridDistance: null,
 	gridSearchFilters: undefined,
 	hapticFeedback: true,
+	health: {},
 	moods: {},
 	phones: {},
 	phrases: { device: {}, copies: {} },
