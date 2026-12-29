@@ -5,6 +5,7 @@
 	import FitReasons from "#lib/components/private-history/FitReasons.svelte";
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
+	import PlanEditor from "#lib/components/private-history/PlanEditor.svelte";
 	import PlanSummary from "#lib/components/private-history/PlanSummary.svelte";
 	import Stars from "#lib/components/private-history/Stars.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
@@ -46,6 +47,7 @@
 	);
 	const plan = $derived(person === null ? null : nextPlanWith(person.id));
 	let showsPlan = $state(false);
+	let planning = $state(false);
 	const match = $derived(
 		matchFor({
 			profileId: profile.profileId,
@@ -191,15 +193,29 @@
 				</Button>
 			{/if}
 			{#if person.no === null}
-				<Button size="lg" onclick={() => edit(null)}>
-					{t("added.private.history.add")}
-				</Button>
+				<div class="grid grid-cols-2 gap-2">
+					<Button size="lg" onclick={() => (planning = true)}>
+						{t("added.meets.plan.title")}
+					</Button>
+					<Button
+						size="lg"
+						variant="secondary"
+						onclick={() => edit(null)}
+					>
+						{t("added.private.history.add")}
+					</Button>
+				</div>
 			{/if}
 		{/if}
 	</section>
 	{#if plan !== null}
 		<PlanSummary {plan} bind:open={showsPlan} />
 	{/if}
+	<PlanEditor
+		startPeople={person === null ? [] : [person.id]}
+		plan={null}
+		bind:open={planning}
+	/>
 	<MeetingEditor
 		startPeople={person === null ? [] : [person.id]}
 		meeting={edited}
