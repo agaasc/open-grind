@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { toast } from "svelte-sonner";
+
+	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Switch } from "#lib/components/ui/switch/index.ts";
 	import { applyFastMode, startOver } from "#lib/extras/apply.ts";
@@ -15,6 +18,7 @@
 		neededBy,
 		needsOf,
 	} from "#lib/extras/model.ts";
+	import { missingForLocalNotices } from "#lib/push/local-notices.ts";
 	import { formatList } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 
@@ -23,6 +27,8 @@
 	let leaving = $state<ExtraId | null>(null);
 	let asking = $state(false);
 	let restarting = $state(false);
+	/** iOS is being asked for what the local notifications need. */
+	let asked = $state(false);
 
 	const others = $derived(
 		leaving === null
@@ -42,14 +48,42 @@
 		set(id, on);
 	}
 
+	async function askForNotices() {
+		asked = true;
+		try {
+			const missing = await missingForLocalNotices();
+			if (missing === null) setExtra("localNotices", true);
+			else
+				toast.error(
+					t(
+						missing === "notices"
+							? "added.keepAlive.noNotices"
+							: "added.keepAlive.noLocation",
+					),
+				);
+		} catch (error) {
+			console.error(error);
+			showErrorToast({
+				label: t("settings.setting.errors.saveFailed"),
+				error,
+			});
+		} finally {
+			asked = false;
+		}
+	}
+
 	function set(id: ExtraId, on: boolean) {
+		if (id === "localNotices" && on) {
+			if (!asked) void askForNotices();
+			return;
+		}
 		setExtra(id, on);
 		if (id === "fastMode") applyFastMode();
 	}
 
 	function about(id: ExtraId): string {
 		const needed = needsOf(id);
-		return needed === undefined
+		return needed === undefined || id === "localNotices"
 			? t(`added.extras.about.${id}` as "added.extras.about.city")
 			: t("added.extras.needs", {
 					name: t(`added.extras.names.${needed}`),

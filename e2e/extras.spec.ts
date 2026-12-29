@@ -36,12 +36,24 @@ test("turns single features off and on, with what needs them", async ({
 	await openGrid(page);
 	await page.goto("/settings/app");
 	const row = main(page).getByRole("link", { name: /^Extra Features/ });
-	await expect(row).toContainText("30 of 30 on");
+	await expect(row).toContainText("31 of 32 on");
 	await row.scrollIntoViewIfNeeded();
 	await shot(page, "1-row");
 	await row.click();
-	await expect(page.getByRole("switch")).toHaveCount(31);
+	await expect(page.getByRole("switch")).toHaveCount(33);
 	await shot(page, "2-page");
+
+	// Off until someone asks for it.
+	const notices = page.getByRole("switch", {
+		...{ name: "Local notifications", exact: true },
+	});
+	await expect(notices).not.toBeChecked();
+	await notices.click();
+	await expect(notices).toBeChecked();
+	await notices.scrollIntoViewIfNeeded();
+	await shot(page, "2b-notices");
+	await notices.click();
+	await expect(notices).not.toBeChecked();
 
 	await flip(page, "Photo Vault");
 	const ask = page.getByRole("alertdialog");
@@ -56,6 +68,7 @@ test("turns single features off and on, with what needs them", async ({
 	await expect(one("Photo Vault")).not.toBeChecked();
 	await expect(one("Save from chats")).not.toBeChecked();
 	await flip(page, "Names and details");
+	await ask.getByRole("button", { name: "Turn off both" }).click();
 	await flip(page, "City");
 	await flip(page, "Mood Board");
 
@@ -112,7 +125,7 @@ test("goes to the original and back to the same choice", async ({ page }) => {
 	await openGrid(page);
 	await expect(chip.first()).toBeVisible();
 	await extras(page);
-	await expect(page.getByRole("switch", { checked: true })).toHaveCount(29);
+	await expect(page.getByRole("switch", { checked: true })).toHaveCount(30);
 	await expect(
 		page.getByRole("switch", { name: "Search", exact: true }),
 	).not.toBeChecked();

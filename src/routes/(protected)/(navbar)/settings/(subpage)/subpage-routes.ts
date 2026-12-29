@@ -83,6 +83,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.phones.title",
 		back: "/settings/app",
 	},
+	[`${base}/app/chat-details`]: {
+		title: "added.chatDetails.title",
+		back: "/settings/app",
+	},
 	[`${base}/app/names`]: {
 		title: "added.names.title",
 		back: "/settings/app",
@@ -142,6 +146,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 	[`${base}/history/[personId]`]: {
 		title: "added.private.person.title",
 		back: "/settings/history",
+	},
+	[`${base}/details/[profileId]`]: {
+		title: "added.details.title",
+		back: "/settings",
 	},
 	[`${base}/accounts`]: {
 		title: "added.accounts.title",

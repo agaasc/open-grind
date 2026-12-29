@@ -19,6 +19,8 @@ const NO_FILTERS: AlbumFeedFilters & { onlyNew: boolean } = {
 export class AlbumFeed {
 	/** The inbox shows this page and not the chats. */
 	shown = $state(false);
+	/** Where the page was left, for the way back from a profile. */
+	scrollY = 0;
 	loading = $state(false);
 	error: unknown = $state.raw(null);
 	filters = $state.raw(NO_FILTERS);
@@ -45,6 +47,7 @@ export class AlbumFeed {
 
 	setFilters(change: Partial<typeof NO_FILTERS>): void {
 		this.filters = { ...this.filters, ...change };
+		this.scrollY = 0;
 		const [only] = Object.keys(change);
 		if (only !== "onlyNew") void this.load();
 	}
@@ -141,6 +144,7 @@ export class AlbumFeed {
 	reset(): void {
 		this.#generation.next();
 		this.shown = false;
+		this.scrollY = 0;
 		this.loading = false;
 		this.error = null;
 		this.filters = NO_FILTERS;

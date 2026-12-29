@@ -1,3 +1,4 @@
+import { whenNotTyping } from "#lib/util/unhurried.ts";
 import { profilePhotoAddress } from "#lib/util/media.ts";
 import {
 	afterSeeing,
@@ -258,6 +259,7 @@ export class SavedProfilesState {
 				if (photo === undefined) break;
 				await this.#fetchPhoto(photo);
 				await new Promise((next) => setTimeout(next, this.#photoWait));
+				await whenNotTyping();
 			}
 		} finally {
 			this.#fetching = false;

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { nameInChat, namesInNote, otherWords } from "./find-name";
+import {
+	nameInChat,
+	nameInProfile,
+	namesInNote,
+	otherWords,
+} from "./find-name";
 
 const best = (note: string) => namesInNote(note)[0] ?? null;
 
@@ -75,5 +80,55 @@ describe("a name in a chat", () => {
 		[["my name is on the door"]],
 	])("finds none in %j", (lines) => {
 		expect(chat(...lines)).toBeNull();
+	});
+});
+
+describe("a name on a profile", () => {
+	const found = (displayName: string | null, about: string | null) =>
+		nameInProfile({ displayName, about });
+	it.each([
+		["Nikos 28", null, "Nikos"],
+		["nikos_34 ⬇️", null, "Nikos"],
+		["ErikSthlm", null, "Erik"],
+		["Γιώργος Κυψέλη", null, "Γιώργος"],
+		["Marco", null, "Marco"],
+		["Discreet top", "Hi, my name is Qasim, new here", "Qasim"],
+		["", "I'm Theo. Ask me anything", "Theo"],
+	])("finds it in “%s” and “%s”", (displayName, about, name) => {
+		expect(found(displayName, about)).toEqual({ name, sure: true });
+	});
+
+	it.each([
+		...["Hiroshi", "Wei 28", "Raj", "Oluwaseun", "Kwame 31", "Jędrzej"],
+		...["Dmitriy", "Дмитрий 30", "محمد", "Søren", "Łukasz 33", "Minh 25"],
+		...["Ji-hoon", "Emeka", "Çağlar", "Itay 29", "Juhani", "Gheorghe"],
+		...["Somchai", "Aigars", "Dimitar", "Thabo", "Aarav", "Eirik", "Xabi"],
+		...["Siobhan", "Nurlan", "Levan", "Bayu", "Ognjen", "Ciarán", "יוסי"],
+	])("knows %s from anywhere in the world", (displayName) => {
+		expect(found(displayName, null)?.sure).toBe(true);
+	});
+
+	it("finds a small one, and only guesses one it never heard of", () => {
+		expect(found("hiroshi 28", null)).toEqual({
+			...{ name: "Hiroshi", sure: true },
+		});
+		expect(found("Zqorvan 40", null)).toEqual({
+			...{ name: "Zqorvan", sure: false },
+		});
+	});
+
+	it.each([
+		["Discreet top", "I'm new here"],
+		["Masc 30", null],
+		["Top", null],
+		["Horny now", null],
+		["From Paris", "looking for someone like Alex"],
+		["Athens 35", null],
+		["Μόνο τώρα", null],
+		["mono tora", null],
+		["Kile i Stockholm", null],
+		[null, null],
+	])("is sure of none in “%s” and “%s”", (displayName, about) => {
+		expect(found(displayName, about)?.sure ?? false).toBe(false);
 	});
 });

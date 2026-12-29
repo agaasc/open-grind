@@ -150,6 +150,15 @@
 					},
 				]
 			: []),
+		...(extra("chatDetails")
+			? [
+					{
+						title: t("added.chatDetails.title"),
+						description: t("added.chatDetails.row"),
+						href: "/settings/app/chat-details",
+					},
+				]
+			: []),
 		...(extra("savedProfiles")
 			? [
 					{

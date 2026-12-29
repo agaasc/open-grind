@@ -1,5 +1,4 @@
 <script lang="ts">
-	import IdentificationCardIcon from "phosphor-svelte/lib/IdentificationCardIcon";
 	import XIcon from "phosphor-svelte/lib/XIcon";
 	import { toast } from "svelte-sonner";
 
@@ -25,7 +24,10 @@
 		using = $bindable(),
 	}: {
 		/** As Grindr has him. */
-		profile: Pick<Profile, "profileId" | "displayName" | "medias">;
+		profile: Pick<
+			Profile,
+			"profileId" | "displayName" | "medias" | "aboutMe"
+		>;
 		ourProfileId: number;
 		note: string | null;
 		/** Opened from the name itself. */
@@ -41,7 +43,12 @@
 		photo: profile.medias[0]?.mediaHash ?? null,
 	});
 	const name = $derived(ownNameOf(profileId));
-	const offered = $derived(offeredName({ owner, ourProfileId, note }));
+	const offered = $derived(
+		offeredName({
+			...{ owner, ourProfileId, note },
+			about: profile.aboutMe,
+		}),
+	);
 	const written = $derived(
 		writing ? nameFromChat({ profileId, ourProfileId }) : null,
 	);
@@ -95,18 +102,6 @@
 	});
 </script>
 
-{#if name === null}
-	<button
-		type="button"
-		data-slot="add-name"
-		onclick={() => (writing = true)}
-		class="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-dashed border-primary ps-3.5 pe-4.5 font-medium text-primary"
-	>
-		<IdentificationCardIcon weight="bold" class="size-5 shrink-0" />
-		{t("added.names.add")}
-	</button>
-{/if}
-
 {#if offered !== null}
 	<div
 		class="order-last flex basis-full items-center gap-2 rounded-3xl border bg-secondary/40 py-2.5 ps-4 pe-2"
@@ -118,9 +113,13 @@
 			</span>
 			<span class="text-sm text-muted-foreground">
 				{t(
-					offered.from === "note"
-						? "added.names.fromNote"
-						: "added.names.fromChat",
+					(
+						{
+							note: "added.names.fromNote",
+							profile: "added.names.fromProfile",
+							chat: "added.names.fromChat",
+						} as const
+					)[offered.from],
 				)}
 			</span>
 		</span>
@@ -147,6 +146,7 @@
 	onGrindr={displayName}
 	current={name}
 	note={note ?? ""}
+	about={profile.aboutMe}
 	{written}
 	onsave={save}
 />

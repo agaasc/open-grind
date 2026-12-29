@@ -62,7 +62,7 @@ export function codesToOffer(): string[] {
 	return likelyCodes({ numbers, region });
 }
 
-const chatsOf = (ourProfileId: number): CachedChat[] => [
+export const chatsOf = (ourProfileId: number): CachedChat[] => [
 	...(chatCache()?.chats ?? []),
 	...oldChats.besides(ourProfileId),
 ];

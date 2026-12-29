@@ -8,6 +8,7 @@ import {
 	type VaultItem,
 	type VaultSource,
 } from "./model";
+import { readBitByBit } from "#lib/util/unhurried.ts";
 
 const keptSchema = z.intersection(
 	addedMediaSchema,
@@ -39,9 +40,11 @@ export const nativeVaultStore: VaultStore = {
 	state: () => call("photo_vault_state"),
 	open: async () => {
 		const bytes = await call<ArrayBuffer | number[]>("photo_vault_open");
-		return readVaultItems(
-			JSON.parse(new TextDecoder().decode(new Uint8Array(bytes))),
+		const items: VaultItem[] = [];
+		await readBitByBit(bytes, (record) =>
+			items.push(...readVaultItems([record])),
 		);
+		return items;
 	},
 	lock: () => call("photo_vault_lock"),
 	cover: (enabled) => call("photo_vault_cover", { enabled }),

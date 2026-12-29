@@ -55,6 +55,7 @@ const preferencesSchema = z.object({
 	chatCacheEnabled: z.boolean().default(true),
 	chatCacheMedia: z.boolean().default(false),
 	chatCachePaused: z.boolean().default(false),
+	chatDetailsOffered: z.boolean().default(true),
 	cities: citiesSchema.default({}).catch({}),
 	commandCenter: z.boolean().default(true),
 	confirmAccountSwitch: z.boolean().default(false),
@@ -103,7 +104,8 @@ export type BooleanPreference = {
 }[keyof Preferences];
 
 let writeQueue: Promise<unknown> = Promise.resolve();
-let snapshot = $state<Preferences>(preferencesSchema.parse({}));
+/** Raw, so that what did not change is the very same as before. */
+let snapshot = $state.raw<Preferences>(preferencesSchema.parse({}));
 let loaded = $state(false);
 
 function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
@@ -285,13 +287,21 @@ export async function setPreferences(
 	// be cloned. One of them would keep all settings from being read again.
 	const changes = $state.snapshot(newValues) as Partial<Preferences>;
 	await enqueueWrite(async () => {
-		const oldValues = await getPreferences();
-		const preferences = preferencesSchema.parse({
+		if (cache === null) await getPreferences();
+		const oldValues = cache ?? (await getPreferences());
+		// Only the new ones are read. There can be many pictures in the others.
+		const checked = preferencesSchema.parse(changes);
+		const preferences: Preferences = {
 			...oldValues,
-			...changes,
+			...Object.fromEntries(
+				Object.keys(changes).map((key) => [
+					key,
+					checked[key as keyof Preferences],
+				]),
+			),
 			systemUnitsPending:
 				oldValues.systemUnitsPending && changes.units === undefined,
-		});
+		};
 		await writePreferences(preferences);
 		publish(preferences);
 	});

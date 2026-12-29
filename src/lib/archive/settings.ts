@@ -216,7 +216,17 @@ function noted(settings: StampedSettings): StampedSettings {
 	return notes;
 }
 
+/** They hold pictures, and the same one is asked for again and again. */
+const fingerprints = new WeakMap<object, string>();
+
 function fingerprint(value: unknown): string {
+	if (typeof value !== "object" || value === null) return madeOf(value);
+	const known = fingerprints.get(value) ?? madeOf(value);
+	fingerprints.set(value, known);
+	return known;
+}
+
+function madeOf(value: unknown): string {
 	const text = JSON.stringify(value) ?? "";
 	let [a, b] = [0x811c9dc5, 0x1000193];
 	for (let index = 0; index < text.length; index++) {
@@ -247,6 +257,9 @@ export function ownSettings(now = Date.now()): StampedSettings {
 	remember(settings);
 	return settings;
 }
+
+/** Short, and another one after any change of a shared setting. */
+export const settingsMark = (): string => JSON.stringify(noted(ownSettings()));
 
 /** Takes over the later changes. Answers all settings as they are now. */
 export async function adoptSettings(

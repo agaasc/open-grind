@@ -4,7 +4,6 @@
 	import EyesIcon from "phosphor-svelte/lib/EyesIcon";
 	import GlobeStandIcon from "phosphor-svelte/lib/GlobeStandIcon";
 	import HeartbeatIcon from "phosphor-svelte/lib/HeartbeatIcon";
-	import PencilSimpleIcon from "phosphor-svelte/lib/PencilSimpleIcon";
 	import ProhibitIcon from "phosphor-svelte/lib/ProhibitIcon";
 	import HouseIcon from "phosphor-svelte/lib/HouseIcon";
 	import SyringeIcon from "phosphor-svelte/lib/SyringeIcon";
@@ -12,7 +11,7 @@
 	import UsersThreeIcon from "phosphor-svelte/lib/UsersThreeIcon";
 
 	import { childSafetyReportShown } from "#lib/components/report/child-safety.ts";
-	import DetailsSheet from "#lib/components/details/DetailsSheet.svelte";
+	import ChangeCard from "#lib/components/chat-details/ChangeCard.svelte";
 	import ProfileName from "#lib/components/details/ProfileName.svelte";
 	import ProfileCity from "#lib/components/cities/ProfileCity.svelte";
 	import ProfileAccounts from "#lib/components/socials/ProfileAccounts.svelte";
@@ -20,7 +19,6 @@
 	import ChildSafetyReportButton from "#lib/components/report/ChildSafetyReportButton.svelte";
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
 	import {
-		givenTo,
 		nameBehind,
 		nameFor,
 		withDetails,
@@ -78,11 +76,6 @@
 	const profile = $derived(
 		official === null || ourProfile ? official : withDetails(official),
 	);
-	const detailed = $derived(
-		Object.keys(givenTo(official?.profileId)).some(
-			(key) => key !== "displayName",
-		),
-	);
 	const tastes = $derived(
 		!ourProfile &&
 			privateHistory.open &&
@@ -99,8 +92,6 @@
 	const dislikes = $derived(
 		tastes.flatMap(([tag, taste]) => (taste === "dislikes" ? [tag] : [])),
 	);
-	let detailing = $state(false);
-
 	let childSafetyReportOpen = $state(false);
 	let usingName = $state(false);
 </script>
@@ -199,7 +190,7 @@
 			</div>
 		{/if}
 		{#if !ourProfile && anyExtra("details", "city", "phones", "socials")}
-			<div class="mt-3 flex flex-wrap items-center gap-2">
+			<div class="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
 				{#if extra("details")}
 					<ProfileName
 						profile={official}
@@ -221,28 +212,6 @@
 					<ProfileAccounts
 						{profile}
 						ourProfileId={profileState.ourProfileId}
-					/>
-				{/if}
-				{#if extra("details")}
-					<button
-						type="button"
-						data-slot="edit-details"
-						onclick={() => (detailing = true)}
-						class="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-dashed border-primary ps-3.5 pe-4.5 font-medium text-primary"
-					>
-						<PencilSimpleIcon
-							weight="bold"
-							class="size-5 shrink-0"
-						/>
-						{detailed || tastes.length > 0
-							? t("added.details.edit")
-							: t("added.details.add")}
-					</button>
-					<DetailsSheet
-						bind:open={detailing}
-						profile={official}
-						ourProfileId={profileState.ourProfileId}
-						note={profileState.note?.notes ?? null}
 					/>
 				{/if}
 			</div>
@@ -336,6 +305,12 @@
 				</ProfileField>
 			{/if}
 		</ProfileSection>
+		{#if !ourProfile && extra("chatDetails")}
+			<ChangeCard
+				profile={official}
+				ourProfileId={profileState.ourProfileId}
+			/>
+		{/if}
 		<ProfileSection title={t("common.profileSections.health")}>
 			<LookupField
 				icon={HivStatusIcon}

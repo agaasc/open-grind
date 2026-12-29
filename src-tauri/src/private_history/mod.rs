@@ -156,7 +156,7 @@ impl Files {
 				continue;
 			}
 			if json.len() > 1 {
-				json.push(b',');
+				json.extend_from_slice(b",\n");
 			}
 			json.extend_from_slice(&record);
 		}

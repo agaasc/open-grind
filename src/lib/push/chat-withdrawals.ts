@@ -8,6 +8,7 @@ import {
 	pushAvailableHere,
 	shownPushConversations,
 } from "./index";
+import { withdrawLocalNotice, withdrawReadLocalNotices } from "./local-notices";
 
 export function watchChatWithdrawals(): Promise<(() => void)[]> {
 	return Promise.all([
@@ -30,6 +31,7 @@ export function watchChatWithdrawals(): Promise<(() => void)[]> {
 export function withdrawChatNotification(
 	chat: Parameters<typeof dismissPushConversation>[0],
 ): void {
+	withdrawLocalNotice(chat);
 	if (!pushAvailableHere()) return;
 	dismissPushConversation(chat).catch((error: unknown) => {
 		console.error("Failed to withdraw the chat's notification", error);
@@ -39,6 +41,7 @@ export function withdrawChatNotification(
 export async function withdrawShownReadChats(
 	conversationIds: string[],
 ): Promise<void> {
+	await withdrawReadLocalNotices(conversationIds);
 	if (!pushAvailableHere() || conversationIds.length === 0) return;
 	const read = new Set(conversationIds);
 	const shown = await shownPushConversations().catch((error: unknown) => {
