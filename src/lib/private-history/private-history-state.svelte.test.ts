@@ -373,6 +373,33 @@ describe("coming back to the app", () => {
 		expect(history.open).toBe(true);
 	});
 
+	it("asks for one Face ID, however often the button is tapped", async () => {
+		await history.setUp();
+		await history.updateSettings({ confirmOnReturn: true });
+		history.leave();
+		let recognised = () => {};
+		const confirm = vi
+			.spyOn(store, "confirm")
+			.mockImplementation(
+				() => new Promise((resolve) => (recognised = resolve)),
+			);
+		const asked = [
+			history.comeBack(),
+			history.comeBack(),
+			history.comeBack(),
+		];
+		recognised();
+		await Promise.all(asked);
+		expect(confirm).toHaveBeenCalledTimes(1);
+		expect([history.open, history.covered]).toEqual([true, false]);
+		// The next return asks again.
+		history.leave();
+		const again = history.comeBack();
+		recognised();
+		await again;
+		expect(confirm).toHaveBeenCalledTimes(2);
+	});
+
 	it("hides the history from anyone else", async () => {
 		await history.setUp();
 		await history.updateSettings({ confirmOnReturn: true });

@@ -89,6 +89,7 @@ export class PrivateHistoryState {
 	readonly #memory: OnMemory;
 	#showing: Promise<void> | null = null;
 	#again: Promise<void> | null = null;
+	#returning: Promise<void> | null = null;
 	/** Face ID said no, or could not be shown. */
 	#asked = false;
 	#staying: Promise<void> = Promise.resolve();
@@ -326,9 +327,17 @@ export class PrivateHistoryState {
 
 	/**
 	 * Anyone else only finds the app without the private history. It is not
-	 * turned off by that, so the next time asks again.
+	 * turned off by that, so the next time asks again. The return itself and
+	 * every tap on the button wait for the same Face ID.
 	 */
-	async comeBack(): Promise<void> {
+	comeBack(): Promise<void> {
+		this.#returning ??= this.#confirm().finally(
+			() => (this.#returning = null),
+		);
+		return this.#returning;
+	}
+
+	async #confirm(): Promise<void> {
 		if (!this.covered) return;
 		try {
 			await this.#store.confirm();
