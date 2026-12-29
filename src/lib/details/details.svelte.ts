@@ -5,6 +5,7 @@ import {
 } from "#lib/app-data/preferences.svelte.ts";
 import type { Profile } from "#lib/model/users/profiles.ts";
 import { chatsWith } from "#lib/phones/phones.svelte.ts";
+import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { fold } from "#lib/search/match.ts";
 import {
 	type FoundName,
@@ -66,11 +67,19 @@ export function withDetails(profile: Profile): Profile {
 		: ({ ...profile, ...given } as Profile);
 }
 
-/** What to call him, ours before the one on Grindr. */
+/** What the journal calls him, only while its marks show. */
+const journalNameOf = (profileId: number | null | undefined): string | null =>
+	(typeof profileId === "number" &&
+		privateHistory.open &&
+		privateHistory.person(profileId)?.name) ||
+	null;
+
+/** What to call him: ours, the one on Grindr, or else that of the journal. */
 export const nameFor = (
 	profileId: number | null | undefined,
 	onGrindr: string | null | undefined,
-): string | null => ownNameOf(profileId) ?? (onGrindr || null);
+): string | null =>
+	ownNameOf(profileId) ?? (onGrindr || journalNameOf(profileId));
 
 /** The name on Grindr, only when ours stands in its place. */
 export const nameBehind = (

@@ -9,6 +9,7 @@
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 	import { knownProfiles } from "#lib/private-history/known-profiles.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { fold } from "#lib/search/match.ts";
@@ -40,14 +41,17 @@
 		const needle = fold(query.trim());
 		const known = privateHistory.people
 			.filter(
-				({ id, name }) =>
-					!people.includes(id) && fold(name).includes(needle),
+				(person) =>
+					!people.includes(person.id) &&
+					[person.name, nameOfPerson(person)].some((name) =>
+						fold(name).includes(needle),
+					),
 			)
 			.map((person) => ({
 				key: person.id,
-				name: person.name,
+				name: nameOfPerson(person),
 				photo: person.photo,
-				own: person,
+				...{ own: person, profileId: person.profileId },
 				add: () => Promise.resolve(person.id),
 			}));
 		const others = knownProfiles(query)
@@ -58,7 +62,7 @@
 				key: String(profile.profileId),
 				name: profile.name ?? "",
 				photo: profile.photo,
-				own: null,
+				...{ own: null, profileId: profile.profileId },
 				add: () => privateHistory.addProfile(profile),
 			}));
 		return [...known, ...others].slice(0, 30);
@@ -88,7 +92,7 @@
 				variant="secondary"
 				class="h-10 max-w-full rounded-full ps-1 pe-3"
 				aria-label={t("added.private.with.remove", {
-					name: nameOf(person.name),
+					name: nameOf(nameOfPerson(person)),
 				})}
 				onclick={() =>
 					onChange({
@@ -102,7 +106,7 @@
 					class="size-8"
 				/>
 				<span class="truncate" translate="no">
-					{nameOf(person.name)}
+					{nameOf(nameOfPerson(person))}
 				</span>
 				<XIcon weight="bold" />
 			</Button>
@@ -135,7 +139,7 @@
 				maxlength={100}
 			/>
 			<ul class="flex max-h-60 flex-col overflow-y-auto">
-				{#each options as { key, name, photo, own, add: work } (key)}
+				{#each options as { key, name, photo, own, profileId, add: work } (key)}
 					<li>
 						<Button
 							variant="ghost"
@@ -143,7 +147,13 @@
 							disabled={busy}
 							onclick={() => add(work)}
 						>
-							<PersonPhoto {name} {photo} {own} class="size-9" />
+							<PersonPhoto
+								{name}
+								{photo}
+								{own}
+								{profileId}
+								class="size-9"
+							/>
 							<span class="truncate" translate="no">
 								{nameOf(name)}
 							</span>

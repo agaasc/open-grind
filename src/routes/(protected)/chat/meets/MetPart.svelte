@@ -32,6 +32,7 @@
 		relationNames,
 		verdictNames,
 	} from "#lib/private-history/describe.ts";
+	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 	import { linkedProfiles } from "#lib/private-history/linked-profile.ts";
 	import {
 		isMeet,
@@ -84,6 +85,7 @@
 			people: privateHistory.people,
 			meetings: privateHistory.meetings,
 			...{ filter, query, archived },
+			nameOf: nameOfPerson,
 			hasMet: (person) => privateHistory.hasMet(person),
 			// Whoever is never again and blocked is under "No" alone.
 			isLeftOut: ({ verdict, profileId }) =>

@@ -17,6 +17,7 @@
 	import { planNames, planWhen } from "#lib/meets/plan-text.svelte.ts";
 	import { letDowns } from "#lib/meets/plans.ts";
 	import type { Plan } from "#lib/private-history/model.ts";
+	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { shareText } from "#lib/meets/share.ts";
 	import MatchBadge from "./MatchBadge.svelte";
@@ -191,7 +192,8 @@
 								class="min-w-0 flex-1 truncate font-semibold"
 								translate="no"
 							>
-								{person.name || t("added.private.with.unnamed")}
+								{nameOfPerson(person) ||
+									t("added.private.with.unnamed")}
 							</span>
 							{#if match !== null}
 								<MatchBadge {match} class="text-xl" />

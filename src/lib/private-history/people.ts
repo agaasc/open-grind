@@ -34,12 +34,15 @@ export function peopleRows({
 	meetings,
 	query,
 	archived,
+	nameOf = ({ name }) => name,
 }: {
 	people: readonly Person[];
 	/** Newest first. */
 	meetings: readonly Meeting[];
 	query: string;
 	archived: boolean;
+	/** What he is called on the screen. */
+	nameOf?: (person: Person) => string;
 }): PersonRow[] {
 	const byPerson = byPersonOf(meetings);
 	const needle = fold(query.trim());
@@ -49,7 +52,10 @@ export function peopleRows({
 		// Someone of whom all was taken back again left nothing to list.
 		const listed = own.length > 0 || isNoted(person) || isKept(person);
 		if (!listed || person.archived !== archived) continue;
-		if (needle !== "" && !mentions({ person, meetings: own, needle })) {
+		if (
+			needle !== "" &&
+			!mentions({ person, meetings: own, needle, nameOf })
+		) {
 			continue;
 		}
 		rows.push({
@@ -128,16 +134,20 @@ export function peopleToLink({
 	meetings,
 	profile,
 	query,
+	nameOf = ({ name }) => name,
 }: {
 	people: readonly Person[];
 	meetings: readonly Meeting[];
 	profile: { profileId: number; name: string | null };
 	query: string;
+	nameOf?: (person: Person) => string;
 }): PersonRow[] {
 	const name = fold(profile.name?.trim() ?? "");
 	const rank = ({ person }: PersonRow) =>
-		(name !== "" && fold(person.name.trim()) === name ? 0 : 2) +
-		(person.profileId === null ? 0 : 1);
+		(name !== "" &&
+		[person.name, nameOf(person)].some((one) => fold(one.trim()) === name)
+			? 0
+			: 2) + (person.profileId === null ? 0 : 1);
 	const others = people.filter(
 		({ profileId }) => profileId !== profile.profileId,
 	);
@@ -145,6 +155,7 @@ export function peopleToLink({
 		.flatMap((archived) =>
 			peopleRows({
 				...{ people: others, meetings, query, archived },
+				nameOf,
 			}),
 		)
 		.sort((a, b) => rank(a) - rank(b) || (b.last ?? 0) - (a.last ?? 0));
@@ -166,13 +177,16 @@ function mentions({
 	person,
 	meetings,
 	needle,
+	nameOf,
 }: {
 	person: Person;
 	meetings: readonly Meeting[];
 	needle: string;
+	nameOf: (person: Person) => string;
 }): boolean {
 	const texts = [
 		person.name,
+		nameOf(person),
 		person.note,
 		person.phone,
 		person.address,

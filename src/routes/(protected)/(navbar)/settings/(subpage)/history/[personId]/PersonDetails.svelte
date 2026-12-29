@@ -16,6 +16,8 @@
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import { giveDetails } from "#lib/details/details.svelte.ts";
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
@@ -33,6 +35,10 @@
 		steps,
 		verdicts,
 	} from "#lib/private-history/model.ts";
+	import {
+		linkedTo,
+		nameOfPerson,
+	} from "#lib/private-history/face.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { Noted } from "#lib/private-history/private-history-state.svelte.ts";
 	import { goBack } from "#lib/util/history.ts";
@@ -57,18 +63,29 @@
 	);
 
 	const read = () => ({
-		name: person?.name ?? "",
+		name: nameOfPerson(person),
 		phone: person?.phone ?? "",
 		address: person?.address ?? "",
 		note: person?.note ?? "",
 	});
+	/** As it was before he typed anything. */
+	let before = $state.raw(untrack(read));
 	let draft = $state(untrack(read));
+	// What is known of him can arrive while the page is open.
+	$effect(() => {
+		const now = read();
+		untrack(() => {
+			for (const key of ["name", "phone", "address", "note"] as const)
+				if (draft[key] === before[key]) draft[key] = now[key];
+			before = now;
+		});
+	});
 	let saving = $state(false);
 	let editing = $state(false);
 	let edited = $state.raw<Meeting | null>(null);
 	let confirmingDelete = $state(false);
 
-	const dirty = $derived(!deepEqual($state.snapshot(draft), read()));
+	const dirty = $derived(!deepEqual($state.snapshot(draft), before));
 	const valid = $derived(
 		draft.name.length <= MAX_NAME &&
 			draft.phone.length <= MAX_LINE &&
@@ -99,8 +116,30 @@
 				address: draft.address.trim(),
 				note: draft.note.trim(),
 			};
-			await privateHistory.updatePerson({ id: personId, details });
-			draft = details;
+			const renamed = details.name !== before.name;
+			const profileId = person?.profileId ?? null;
+			await privateHistory.updatePerson({
+				id: personId,
+				// Unless he typed it, it can be one of another place.
+				details: {
+					...details,
+					name: renamed ? details.name : (person?.name ?? ""),
+				},
+			});
+			// One name for him, so his profile and the chats take it too.
+			if (renamed && profileId !== null && extra("details")) {
+				const known = linkedTo(profileId);
+				await giveDetails(
+					{
+						profileId,
+						name: known?.name ?? null,
+						photo: known?.photo ?? null,
+					},
+					{ displayName: details.name || null },
+				);
+			}
+			before = read();
+			draft = { ...before };
 			toast.success(t("added.private.person.saved"));
 		});
 
@@ -126,7 +165,7 @@
 			<PersonPicture {person} />
 			<div class="flex min-w-0 flex-col gap-1">
 				<h2 class="truncate text-xl font-semibold" translate="no">
-					{person.name || t("added.private.with.unnamed")}
+					{nameOfPerson(person) || t("added.private.with.unnamed")}
 				</h2>
 				{#if mark !== null}
 					<span class="flex items-center gap-1.5 text-sm">

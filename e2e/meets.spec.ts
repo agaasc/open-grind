@@ -466,3 +466,71 @@ test("knows someone again, and says who of them is online", async ({
 	await expect(same).toHaveCount(0);
 	await expect(here(page).first()).toContainText("Met 2 times");
 });
+
+test("everyone has one name and one picture everywhere", async ({ page }) => {
+	const PIXEL =
+		"/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=";
+	const profileId = 100_001;
+	await seedPreferences(page, {
+		preferences: {
+			details: {
+				[profileId]: {
+					given: {
+						displayName: "Stavros",
+						picture: {
+							...{ face: PIXEL, full: PIXEL },
+							...{ crop: { x: 0.5, y: 0.5, zoom: 1 } },
+						},
+					},
+					...{ at: {}, declined: [], name: null, photo: null },
+				},
+			},
+		},
+	});
+	const at = Date.now() - DAY;
+	await seedJournal(page, {
+		people: [
+			{ id: "s", name: "", profileId, verdict: "never" },
+			{ id: "p", name: "Petros", profileId: 987_654 },
+		],
+		meetings: [{ id: "m", at, people: ["s", "p"], stars: 2 }],
+		plans: [{ id: "n", people: ["s"], at: Date.now() + DAY, time: "time" }],
+	});
+	await openGrid(page);
+	await openMeets(page, "Next");
+	const plan = here(page).locator('[data-slot="plan"]');
+	await expect(plan).toContainText("Stavros");
+	await expect(plan.locator('img[src^="data:"]')).toBeVisible();
+	await plan.click();
+	const person = page.locator('[data-slot="plan-person"]');
+	await expect(person).toContainText("Stavros");
+	await page.keyboard.press("Escape");
+
+	await openMeets(page, "Met");
+	const row = here(page)
+		.locator('[data-slot="private-people"] [data-slot="meets-person"]')
+		.filter({ hasText: "Stavros" });
+	await expect(row.locator('img[src^="data:"]')).toBeVisible();
+	await shot(page, "names-1-list");
+	const search = here(page).getByRole("searchbox");
+	await search.fill("stavr");
+	await expect(names(page, "private-people")).toHaveText(["Stavros"]);
+	await search.fill("");
+	await row.getByRole("link").click();
+
+	await expect(
+		here(page).getByRole("heading", { level: 2 }).first(),
+	).toHaveText("Stavros");
+	const linked = here(page).locator('[data-slot="linked-profile"]');
+	await expect(linked).toContainText("Stavros");
+	await expect(linked.locator('img[src^="data:"]')).toBeVisible();
+	await expect(here(page).getByText("Petros").first()).toBeVisible();
+	await shot(page, "names-2-details");
+
+	// A new name counts everywhere at once.
+	await here(page).getByLabel("Name", { exact: true }).fill("Stavros K");
+	await here(page).getByRole("button", { name: "Save", exact: true }).click();
+	await expect(linked).toContainText("Stavros K");
+	await linked.getByRole("link", { name: "Open profile" }).click();
+	await expect(here(page).getByText("Stavros K").first()).toBeVisible();
+});
