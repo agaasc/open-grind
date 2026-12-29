@@ -1,0 +1,8 @@
+[
+ { "app": "org.example.remind" },
+ { "launch": true },
+ { "wait": 3 },
+ { "springboard": "Allow" },
+ { "expect": "Planned" },
+ { "home": true }
+]
