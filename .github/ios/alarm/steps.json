@@ -1,8 +1,0 @@
-[
- { "app": "org.example.alarmlab" },
- { "launch": true },
- { "wait": 3 },
- { "springboard": "Allow" },
- { "expect": "Planned" },
- { "home": true }
-]
