@@ -45,7 +45,11 @@ export function linkedProfiles(): (profileId: number) => LinkedProfile {
 		return {
 			name: shown?.displayName || saved?.name || chat?.name || null,
 			age: saved?.age ?? null,
-			photo: saved?.photos[0] ?? chat?.photo ?? null,
+			photo:
+				shown?.profilePhotosHashes?.[0] ??
+				saved?.photos[0] ??
+				chat?.photo ??
+				null,
 			face: saved === null ? null : savedFace(saved),
 			gone: goneOf({ saved, chat }),
 			kept: saved !== null,

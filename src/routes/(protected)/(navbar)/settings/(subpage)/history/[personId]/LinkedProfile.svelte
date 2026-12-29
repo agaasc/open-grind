@@ -13,6 +13,7 @@
 	import DistanceFormatted from "#lib/components/profile/DistanceFormatted.svelte";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
@@ -60,7 +61,9 @@
 
 	/** Grindr shows him now, whatever was noted before. */
 	const gone = $derived(profile !== null ? null : (known.gone ?? missing));
-	const name = $derived(profile?.displayName || known.name);
+	const name = $derived(
+		nameFor(profileId, profile?.displayName || known.name),
+	);
 	const age = $derived(profile?.age ?? known.age);
 	const ourProfileId = signedInProfileIdSnapshot();
 	const conversationId = $derived(
@@ -94,6 +97,7 @@
 	</h3>
 	<div class="flex items-center gap-3.5">
 		<UserAvatar
+			{profileId}
 			mediaHash={profile?.medias[0]?.mediaHash ?? known.photo}
 			saved={profile === null ? known.face : null}
 			class="size-15 shrink-0 overflow-hidden rounded-2xl"

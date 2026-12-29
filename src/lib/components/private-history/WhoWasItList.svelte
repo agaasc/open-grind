@@ -8,6 +8,7 @@
 		formatInteger,
 	} from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 	import {
 		type Candidate,
@@ -105,10 +106,16 @@
 						class="flex min-h-18 w-full items-center gap-3 py-2 text-start"
 						onclick={() => onchoose({ profileId, name, photo })}
 					>
-						<PersonPhoto {name} {photo} class="size-13" />
+						<PersonPhoto
+							{name}
+							{photo}
+							{profileId}
+							class="size-13"
+						/>
 						<span class="flex min-w-0 flex-1 flex-col">
 							<span class="truncate font-medium" translate="no">
-								{name || t("added.private.with.unnamed")}
+								{nameFor(profileId, name) ||
+									t("added.private.with.unnamed")}
 							</span>
 							<span class="text-sm text-muted-foreground">
 								{about(candidate)}

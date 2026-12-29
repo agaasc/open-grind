@@ -9,6 +9,7 @@
 		kindNames,
 		protectionNames,
 	} from "#lib/private-history/describe.ts";
+	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 	import type { Meeting } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import Stars from "./Stars.svelte";
@@ -33,7 +34,7 @@
 			.filter((id) => id !== personId)
 			.map(
 				(id) =>
-					privateHistory.personById(id)?.name ||
+					nameOfPerson(privateHistory.personById(id)) ||
 					t("added.private.with.unnamed"),
 			),
 	);

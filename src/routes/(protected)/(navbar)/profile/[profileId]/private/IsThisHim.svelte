@@ -9,6 +9,7 @@
 	import { type Reach, samePerson } from "#lib/meets/same.ts";
 	import { phoneOf, sentBy } from "#lib/phones/phones.svelte.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
+	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { accountsOf } from "#lib/socials/socials.svelte.ts";
 	import { profileOfPerson } from "./status-profile";
@@ -82,7 +83,7 @@
 		<div class="flex items-center gap-3 font-semibold">
 			<PersonPhoto name={same.name} photo={same.photo} own={same} />
 			{t("added.meets.same.title", {
-				name: same.name || t("added.private.with.unnamed"),
+				name: nameOfPerson(same) || t("added.private.with.unnamed"),
 			})}
 		</div>
 		<div class="grid grid-cols-2 gap-2">

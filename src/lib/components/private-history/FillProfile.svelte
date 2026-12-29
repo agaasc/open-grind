@@ -13,6 +13,7 @@
 	import { knownProfile } from "#lib/meets/known.svelte.ts";
 	import { wishName } from "#lib/meets/match.svelte.ts";
 	import { wishOfPosition } from "#lib/meets/match.ts";
+	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { wishOfTag } from "#lib/private-history/words.ts";
 	import PersonPhoto from "./PersonPhoto.svelte";
@@ -123,7 +124,8 @@
 							class="size-11"
 						/>
 						<span class="truncate" translate="no">
-							{person.name || t("added.private.with.unnamed")}
+							{nameOfPerson(person) ||
+								t("added.private.with.unnamed")}
 						</span>
 					</div>
 				{/if}

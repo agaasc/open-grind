@@ -7,12 +7,14 @@
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { knownProfiles } from "#lib/private-history/known-profiles.ts";
 	import {
 		profileById,
 		readProfileId,
 	} from "#lib/private-history/profile-by-id.ts";
+	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { ProfileOfPerson } from "#lib/private-history/private-history-state.svelte.ts";
 
@@ -121,6 +123,7 @@
 								<PersonPhoto
 									name={byId?.name ?? ""}
 									photo={byId?.photo ?? null}
+									{profileId}
 									class="size-14"
 								/>
 								<div class="flex min-w-0 flex-col">
@@ -128,7 +131,7 @@
 										class="truncate font-medium"
 										translate="no"
 									>
-										{byId?.name ||
+										{nameFor(profileId, byId?.name) ||
 											t("added.private.person.linkId", {
 												id: String(profileId),
 											})}
@@ -150,7 +153,7 @@
 								<p class="text-sm text-muted-foreground">
 									{t("added.private.person.linkIdKnown", {
 										name:
-											alreadyHis.name ||
+											nameOfPerson(alreadyHis) ||
 											t("added.private.with.unnamed"),
 									})}
 								</p>
@@ -184,6 +187,7 @@
 									<PersonPhoto
 										name={profile.name ?? ""}
 										photo={profile.photo}
+										profileId={profile.profileId}
 										class="size-10"
 									/>
 									<span class="truncate" translate="no">

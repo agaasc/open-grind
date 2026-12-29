@@ -1,9 +1,7 @@
 import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
-import { nameFor } from "#lib/details/details.svelte.ts";
 import { gridState } from "#lib/grid/grid-state.svelte.ts";
-import { linkedProfiles } from "#lib/private-history/linked-profile.ts";
+import { faceOf } from "#lib/private-history/face.svelte.ts";
 import { MeetAt } from "#lib/model/users/profiles.ts";
-import type { Person } from "#lib/private-history/model.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { talks } from "#lib/private-history/talking.svelte.ts";
 import { savedProfiles } from "#lib/saved-profiles/saved-profiles.svelte.ts";
@@ -64,24 +62,8 @@ export const blocked = () =>
 		saved: savedProfiles.all,
 	});
 
-/** How someone is shown, from the journal or else from this device. */
-export function faces(): (who: {
-	person: Person | null;
-	profileId: number | null;
-}) => { name: string; photo: string | null } {
-	const linked = linkedProfiles();
-	return ({ person, profileId }) => {
-		const known = profileId === null ? null : linked(profileId);
-		const given =
-			profileId === null
-				? null
-				: nameFor(profileId, known?.name ?? person?.name ?? null);
-		return {
-			name: person?.name || given || "",
-			photo: known?.photo ?? person?.photo ?? null,
-		};
-	};
-}
+/** How someone is shown. */
+export const faces = () => faceOf;
 
 /** Whether he can host, as far as his profile or anyone said it. */
 export const canHost = (profileId: number | null): boolean =>

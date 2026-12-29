@@ -1,7 +1,7 @@
-import { nameFor } from "#lib/details/details.svelte.ts";
 import { formatClockTime, formatDate, formatList } from "#lib/i18n/format.ts";
 import { t } from "#lib/i18n/index.ts";
 import { dayKey } from "#lib/private-history/calendar.ts";
+import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 import type { Plan } from "#lib/private-history/model.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { getNow } from "#lib/util/now.ts";
@@ -15,11 +15,7 @@ export function planNames({
 }: Pick<Plan, "people" | "unknownPeople">): string {
 	const names = people.map((id) => {
 		const person = privateHistory.personById(id);
-		return (
-			person?.name ||
-			nameFor(person?.profileId, null) ||
-			t("added.private.with.unnamed")
-		);
+		return nameOfPerson(person) || t("added.private.with.unnamed");
 	});
 	if (unknownPeople === 0) return formatList(names);
 	const others = t("added.private.with.others", { count: unknownPeople });

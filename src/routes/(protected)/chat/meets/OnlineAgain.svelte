@@ -15,6 +15,7 @@
 	import { askedOnline, askWhoIsOnline } from "#lib/meets/online.svelte.ts";
 	import { presences } from "#lib/meets/people.svelte.ts";
 	import { verdictNames } from "#lib/private-history/describe.ts";
+	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { getNow } from "#lib/util/now.ts";
 	import { untrack } from "svelte";
@@ -79,7 +80,9 @@
 			<span class="flex min-w-0 flex-1 flex-col">
 				<span class="truncate font-semibold">
 					{t("added.meets.again.online", {
-						name: online.name || t("added.private.with.unnamed"),
+						name:
+							nameOfPerson(online) ||
+							t("added.private.with.unnamed"),
 					})}
 				</span>
 				<span class="text-sm text-muted-foreground">

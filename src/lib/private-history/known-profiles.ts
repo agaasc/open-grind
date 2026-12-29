@@ -1,4 +1,5 @@
 import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
+import { nameFor } from "#lib/details/details.svelte.ts";
 import { gridState } from "#lib/grid/grid-state.svelte.ts";
 import { fold } from "#lib/search/match.ts";
 import type { ProfileOfPerson } from "./private-history-state.svelte";
@@ -12,8 +13,10 @@ export function knownProfiles(query: string): ProfileOfPerson[] {
 	const found = new Map<number, ProfileOfPerson>();
 	const add = (profile: ProfileOfPerson) => {
 		if (found.size >= MOST || found.has(profile.profileId)) return;
-		if (!profile.name || !fold(profile.name).includes(needle)) return;
-		found.set(profile.profileId, profile);
+		const name = nameFor(profile.profileId, profile.name);
+		const names = [name, profile.name].map((one) => fold(one ?? ""));
+		if (name === null || !names.some((one) => one.includes(needle))) return;
+		found.set(profile.profileId, { ...profile, name });
 	};
 	const chats = [...(chatCache()?.chats ?? [])].sort(
 		(a, b) => b.lastActivity - a.lastActivity,

@@ -6,6 +6,7 @@ import { formatClockTime } from "#lib/i18n/format.ts";
 import { t } from "#lib/i18n/index.ts";
 import { currentPlatform } from "#lib/platform/os.ts";
 import { privateMediaUrl } from "#lib/private-history/media.ts";
+import { faceOf } from "#lib/private-history/face.svelte.ts";
 import type { Plan } from "#lib/private-history/model.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { pictureOf } from "#lib/push/local-notices.ts";
@@ -51,12 +52,12 @@ const joined = (parts: readonly string[]) =>
 	parts.filter((part) => part !== "").join(", ");
 
 /** The one he set in the journal or for the profile, else that of Grindr. */
-async function faceOf({ people }: Plan): Promise<string | null> {
+async function pictureFor({ people }: Plan): Promise<string | null> {
 	const person = privateHistory.personById(people[0] ?? "");
 	if (person === null) return null;
 	return pictureOf({
 		profileId: person.profileId ?? undefined,
-		mediaHash: person.photo,
+		mediaHash: faceOf({ person }).photo,
 		own:
 			person.picture === null
 				? null
@@ -76,7 +77,7 @@ async function hand(reminders: readonly Reminder[]): Promise<void> {
 			...{ id: reminder.id, at: reminder.at, ...wordsOf(reminder) },
 			// With words of his own nothing may tell who it is.
 			picture:
-				reminder.text === null ? await faceOf(reminder.plan) : null,
+				reminder.text === null ? await pictureFor(reminder.plan) : null,
 		})),
 	);
 	await invoke("local_notice_schedule", { notices });
