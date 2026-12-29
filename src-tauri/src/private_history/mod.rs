@@ -427,11 +427,15 @@ pub async fn account_switch_confirm() -> Outcome<()> {
 	Ok(())
 }
 
-/// Biometrics or the passcode, before the health data show.
+/// Biometrics or the passcode, before the health data show. Does not wait for
+/// a sync: someone is looking at the screen.
 #[tauri::command]
 pub async fn health_confirm() -> Outcome<()> {
 	#[cfg(target_os = "ios")]
-	return blocking(ios::confirm_health).await;
+	{
+		static LINE: Mutex<()> = Mutex::new(());
+		in_turn(&LINE, ios::confirm_health).await
+	}
 	#[cfg(not(target_os = "ios"))]
 	Ok(())
 }
