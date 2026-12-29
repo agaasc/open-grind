@@ -28,7 +28,9 @@ define_class!(
 			notification: &UNNotification,
 			completion: &DynBlock<dyn Fn(UNNotificationPresentationOptions)>,
 		) {
-			if local::ios::shows_in_front(notification) {
+			if local::ios::shows_in_front(notification)
+				|| crate::health::ios::is_ours(notification)
+			{
 				completion.call((UNNotificationPresentationOptions::Banner
 					| UNNotificationPresentationOptions::List
 					| UNNotificationPresentationOptions::Sound,));
@@ -55,7 +57,9 @@ define_class!(
 			response: &UNNotificationResponse,
 			completion: &DynBlock<dyn Fn()>,
 		) {
-			if local::ios::tapped(response) {
+			if local::ios::tapped(response)
+				|| crate::health::ios::tapped(response)
+			{
 				completion.call(());
 				return;
 			}

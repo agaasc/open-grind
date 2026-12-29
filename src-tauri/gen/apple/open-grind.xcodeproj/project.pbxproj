@@ -50,6 +50,7 @@
 		8E7B6461CBA5184360F4C21D /* disguise-open-back-door@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 4CEEA9F6C0F528F8C9167433 /* disguise-open-back-door@3x.png */; };
 		926F42597C503E2BE1E63317 /* disguise-grindle@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = DD89875DF30B7F84B8FD271B /* disguise-grindle@3x.png */; };
 		932C328EBAA24610C39A40BC /* disguise-vibrogym@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = C753FA24E054C7F717748CD4 /* disguise-vibrogym@2x.png */; };
+		4F4748414C41524D30303032 /* HealthAlarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F4748414C41524D30303031 /* HealthAlarm.swift */; };
 		958AEB08DC253BDEBCDAD1DD /* main.mm in Sources */ = {isa = PBXBuildFile; fileRef = 24921155B146EBBBD04774DF /* main.mm */; };
 		95C694549A00500B4A288836 /* AudioToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B3D362E42A83CB6816964A53 /* AudioToolbox.framework */; };
 		A3E0DD8C7B4C90520A201E8D /* disguise-blow-today@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = 8D24EA1ED28DA5C74C4F9AD7 /* disguise-blow-today@3x.png */; };
@@ -117,6 +118,7 @@
 		131A9B2FAD0DF1F67EA76C5F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1B6E95AF8154016A9EA99825 /* disguise-cornball@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "disguise-cornball@3x.png"; sourceTree = "<group>"; };
 		1B783D6A49BB78418922B11B /* libapp.a */ = {isa = PBXFileReference; lastKnownFileType = archive.ar; path = libapp.a; sourceTree = "<group>"; };
+		4F4748414C41524D30303031 /* HealthAlarm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthAlarm.swift; sourceTree = "<group>"; };
 		24921155B146EBBBD04774DF /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
 		27FDEA9FF995069B9625A4ED /* NotificationService.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = NotificationService.m; sourceTree = "<group>"; };
 		2B58849315CA073799109097 /* disguise-navigaitor@3x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "disguise-navigaitor@3x.png"; sourceTree = "<group>"; };
@@ -259,6 +261,7 @@
 		8DE7CFF9B84691435B68979F /* open-grind */ = {
 			isa = PBXGroup;
 			children = (
+				4F4748414C41524D30303031 /* HealthAlarm.swift */,
 				24921155B146EBBBD04774DF /* main.mm */,
 				ACB269354C4450E320349E84 /* bindings */,
 			);
@@ -603,6 +606,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4F4748414C41524D30303032 /* HealthAlarm.swift in Sources */,
 				958AEB08DC253BDEBCDAD1DD /* main.mm in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -643,7 +647,7 @@
 				);
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
-				OTHER_LDFLAGS = "$(inherited) -Wl,-objc_stubs_small";
+				OTHER_LDFLAGS = "$(inherited) -Wl,-objc_stubs_small -weak_framework AlarmKit";
 				PRODUCT_BUNDLE_IDENTIFIER = org.opengrind.app;
 				PRODUCT_NAME = "Open Grind";
 				SDKROOT = iphoneos;
@@ -730,7 +734,7 @@
 				);
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
-				OTHER_LDFLAGS = "$(inherited) -Wl,-objc_stubs_small";
+				OTHER_LDFLAGS = "$(inherited) -Wl,-objc_stubs_small -weak_framework AlarmKit";
 				PRODUCT_BUNDLE_IDENTIFIER = org.opengrind.app;
 				PRODUCT_NAME = "Open Grind";
 				SDKROOT = iphoneos;
