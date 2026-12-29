@@ -293,13 +293,11 @@ test("an incoming album reaction keeps its badge and keyboard actions beside the
 		},
 		reactions: [{ profileId: ME, reactionType: 1 }],
 	});
-	const reaction = page
-		.getByRole("article")
-		.filter({
-			has: page.getByRole("button", {
-				name: "Open reacted album content",
-			}),
-		});
+	const reaction = page.getByRole("article").filter({
+		has: page.getByRole("button", {
+			name: "Open reacted album content",
+		}),
+	});
 	const fire = reaction.getByRole("img", { name: "Fire reaction" }).first();
 	const fireBox = (await fire.boundingBox())!;
 	const badge = (await reaction

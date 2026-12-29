@@ -30,6 +30,8 @@
 	import { keepAppAlive } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { copyPhrases } from "#lib/phrases/phrases.svelte.ts";
 	import { guardVault } from "#lib/vault/vault.svelte.ts";
+	import { guardMeets } from "#lib/meets/guard.svelte.ts";
+	import { meetsLock } from "#lib/meets/meets.svelte.ts";
 	import { finishUpgrades } from "#lib/private-history/finish-upgrade.svelte.ts";
 	import { followBlocks } from "#lib/private-history/follow-blocks.svelte.ts";
 	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
@@ -83,11 +85,12 @@
 		return untrack(() => copyPhrases(profileId));
 	});
 
-	$effect(() => guardPrivateHistory());
+	$effect(() => guardPrivateHistory({ onShake: () => meetsLock.lock() }));
+	$effect(() => untrack(() => guardMeets()));
 	$effect(() => (isOriginal() ? undefined : untrack(() => finishUpgrades())));
 	$effect(() => {
 		const profileId = ourProfileId;
-		if (profileId === null || isOriginal()) return;
+		if (profileId === null || !extra("meets")) return;
 		return untrack(() => followBlocks(profileId));
 	});
 	$effect(() => guardVault());

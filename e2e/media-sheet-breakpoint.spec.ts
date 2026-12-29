@@ -93,11 +93,9 @@ function mediaSendButton(page: Page) {
 }
 
 function expiringToggle(page: Page) {
-	return page
-		.locator(DRAWER)
-		.getByRole("button", {
-			name: "Set photo as expiring after 10 seconds",
-		});
+	return page.locator(DRAWER).getByRole("button", {
+		name: "Set photo as expiring after 10 seconds",
+	});
 }
 
 function selectedMediaTileIndex(page: Page): Promise<number> {

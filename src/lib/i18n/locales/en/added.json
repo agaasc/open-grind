@@ -121,7 +121,7 @@
 		"profiles": "{{done}} of {{total}} profiles"
 	},
 	"private": {
-		"title": "Private App Settings",
+		"title": "Meets",
 		"statusMenu": {
 			"a11y": {
 				"label": "Journal"
@@ -180,14 +180,9 @@
 			}
 		},
 		"intro": {
-			"title": "Keep a Meets Journal",
-			"description": "Statuses, ratings, and meetings for the people you know from Grindr. Everything is encrypted, stays on this device, and only opens with Face ID.",
+			"title": "Meets",
+			"description": "Encrypted on this device. Only Face ID opens it.",
 			"start": "Turn on"
-		},
-		"hidden": {
-			"title": "Hidden",
-			"description": "Face ID shows it again.",
-			"show": "Show with Face ID"
 		},
 		"keyLost": {
 			"title": "Recovery Code Needed",
@@ -203,26 +198,19 @@
 			"saved": "I saved it"
 		},
 		"settings": {
-			"on": "Meets Journal",
-			"onDescription": "Turn off to hide everything until you turn it on again",
-			"show": "Show",
-			"profiles": "Journal on profiles",
-			"grid": "Status icons in the grid",
-			"chats": "Status in inbox and chats",
+			"on": "Marks",
+			"profiles": "On profiles",
+			"grid": "In Browse and Interest",
+			"chats": "In chats",
 			"privacy": "Privacy",
-			"autoHide": "Stays on, also when the app is closed, until you turn it off or shake the phone. To turn it on again, hold your profile photo in the app. Then Face ID asks.",
-			"autoHideEnhanced": "Turns off when the app is closed, when you turn it off, or when you shake the phone. To turn it on again, hold your profile photo in the app. Then Face ID asks.",
-			"enhanced": "Enhanced security",
-			"enhancedDescription": "Closing the app turns the journal off, until you turn it on again with Face ID",
+			"enhanced": "Marks off when the app closes",
 			"confirm": "Ask when I come back",
-			"confirmDescription": "Face ID each time you return to the app. If it fails, the journal turns off.",
-			"shake": "Shake to hide",
+			"shake": "Shake hides the marks",
 			"cover": "Black screen in the app switcher",
 			"newFace": "Lock after a new face is added",
 			"passcode": "Allow the device passcode",
-			"passcodeDescription": "If Face ID does not work",
 			"code": "Recovery code",
-			"newMeetings": "New Meetings",
+			"newMeetings": "New meets",
 			"startProtection": "Protection to start with",
 			"startPlace": "Place to start with",
 			"noStart": "Nothing",
@@ -234,11 +222,11 @@
 			"add": "Add",
 			"remove": "Remove {{name}}",
 			"data": "Data",
-			"counts": "{{meetings}} meetings, {{people}} people",
+			"counts": "{{meetings}} meets, {{people}} people",
 			"erase": "Delete the whole journal",
 			"eraseDialog": {
 				"title": "Delete the whole Meets Journal?",
-				"description": "Every status, rating, and meeting on this device is deleted. This can’t be undone."
+				"description": "Everything you noted about people and every meet on this device is deleted. This can’t be undone."
 			},
 			"dateTags": "What we did on dates",
 			"hiPlaces": "Places for “Said hi”",
@@ -274,13 +262,9 @@
 			"others_other": "with {{count}} more people"
 		},
 		"people": {
-			"link": "Meets Journal",
-			"linkDescription": "People, ratings, and calendar",
-			"title": "People I Met",
 			"search": "Search names, notes, and tags",
 			"all": "All",
 			"none": "Nobody here yet",
-			"noneDescription": "Set a status on a profile, or add someone who is not on Grindr.",
 			"notFound": "Nobody found",
 			"add": "Add someone not on Grindr",
 			"name": "Name",
@@ -1674,7 +1658,8 @@
 			"localNotices": "Local notifications",
 			"fastMode": "Notifications for any signature",
 			"autoLocation": "Automatic location",
-			"typing": "Typing in long chats"
+			"typing": "Typing in long chats",
+			"meets": "Meets"
 		},
 		"about": {
 			"chatCache": "Chats kept offline",
@@ -1708,6 +1693,83 @@
 			"fastMode": "Fast Mode with your own signing",
 			"autoLocation": "Keeps trying when it fails",
 			"typing": "Stays fast"
+		},
+		"meets": {},
+		"descriptions": {
+			"meets": "Who you want to meet, met and said no to, behind Face ID"
 		}
+	},
+	"meets": {
+		"tab": "Meets",
+		"parts": "Parts of Meets",
+		"part": {
+			"next": "Next",
+			"met": "Met",
+			"no": "No"
+		},
+		"locked": {
+			"title": "Meets is locked",
+			"unlock": "Unlock with Face ID"
+		},
+		"settings": "Settings",
+		"next": {
+			"prospects": "Prospects",
+			"none": "Nobody here yet"
+		},
+		"filter": {
+			"title": "Filters",
+			"online": "Online now",
+			"host": "Can host",
+			"near": "Near me"
+		},
+		"online": "Online now",
+		"met": {
+			"list": "List",
+			"month": "meets in {{month}}",
+			"people": "different people",
+			"regulars": "regulars",
+			"filters": {
+				"all": "All",
+				"date": "Dates",
+				"hi": "Said hi"
+			},
+			"notFor_one": "Not met for {{count}} week",
+			"notFor_other": "Not met for {{count}} weeks",
+			"change": "Change",
+			"last": "Last on {{date}}",
+			"times_one": "met {{count}} time",
+			"times_other": "met {{count}} times",
+			"noVerdict": "Verdict missing",
+			"rate": "Rate",
+			"everyone": "Everyone"
+		},
+		"no": {
+			"filter": {
+				"all": "All",
+				"me": "I said no",
+				"him": "He said no",
+				"blocked": "Blocked"
+			},
+			"blockedKept": "Blocked, profile saved",
+			"blocked": "Blocked",
+			"notInterested": "Not interested"
+		},
+		"lock": {
+			"title": "Lock Meets",
+			"tab": "Leaving the tab",
+			"app": "Leaving the app",
+			"shake": "Only after a shake",
+			"min1": "After 1 minute",
+			"min5": "After 5 minutes",
+			"min15": "After 15 minutes"
+		},
+		"weeks": {
+			"title": "Not met for",
+			"value_one": "{{count}} week",
+			"value_other": "{{count}} weeks",
+			"fewer": "One week less",
+			"more": "One week more"
+		},
+		"marksBack": "Marks are back"
 	}
 }

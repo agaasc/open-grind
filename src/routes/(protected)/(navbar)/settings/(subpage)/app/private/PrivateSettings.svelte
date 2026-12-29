@@ -4,6 +4,7 @@
 
 	import KinksEditor from "#lib/components/private-history/KinksEditor.svelte";
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
+	import WeeksField from "#lib/components/private-history/WeeksField.svelte";
 	import NameListEditor from "#lib/components/private-history/NameListEditor.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -16,6 +17,7 @@
 		protectionNames,
 	} from "#lib/private-history/describe.ts";
 	import {
+		lockTimes,
 		type PrivateSettings,
 		protections,
 	} from "#lib/private-history/model.ts";
@@ -33,7 +35,6 @@
 	type Row = {
 		key: Switch;
 		title: PlainMessageKey;
-		description?: PlainMessageKey;
 	};
 
 	const SHOW: Row[] = [
@@ -45,12 +46,10 @@
 		{
 			key: "enhancedSecurity",
 			title: "added.private.settings.enhanced",
-			description: "added.private.settings.enhancedDescription",
 		},
 		{
 			key: "confirmOnReturn",
 			title: "added.private.settings.confirm",
-			description: "added.private.settings.confirmDescription",
 		},
 		{ key: "shakeToHide", title: "added.private.settings.shake" },
 		{ key: "coverInSwitcher", title: "added.private.settings.cover" },
@@ -61,7 +60,6 @@
 		{
 			key: "allowPasscode",
 			title: "added.private.settings.passcode",
-			description: "added.private.settings.passcodeDescription",
 		},
 	];
 
@@ -103,10 +101,9 @@
 </script>
 
 {#snippet switches(rows: Row[])}
-	{#each rows as { key, title, description } (key)}
+	{#each rows as { key, title } (key)}
 		<SwitchField
 			title={t(title)}
-			description={description && t(description)}
 			bind:checked={
 				() => settings[key],
 				(checked: boolean) => update({ [key]: checked })
@@ -128,20 +125,32 @@
 	</Button>
 {/snippet}
 
+{@render heading(t("added.meets.lock.title"))}
+<ChoiceChips
+	label={t("added.meets.lock.title")}
+	options={lockTimes.map((value) => ({
+		value,
+		name: t(`added.meets.lock.${value}`),
+	}))}
+	selected={[settings.lockWhen]}
+	onToggle={(lockWhen) => update({ lockWhen })}
+/>
+{@render heading(t("added.private.settings.on"))}
 <SwitchField
 	title={t("added.private.settings.on")}
-	description={t("added.private.settings.onDescription")}
 	class="border-primary/50"
-	bind:checked={() => true, () => privateHistory.turnOff()}
+	bind:checked={
+		() => privateHistory.open,
+		(on) =>
+			on ? run(privateHistory.show()) : void privateHistory.turnOff()
+	}
 />
-{@render heading(t("added.private.settings.show"))}
-{@render switches(SHOW)}
+{#if privateHistory.open}
+	{@render switches(SHOW)}
+{/if}
+{@render heading(t("added.meets.weeks.title"))}
+<WeeksField />
 {@render heading(t("added.private.settings.privacy"))}
-<p class="px-1 text-sm">
-	{settings.enhancedSecurity
-		? t("added.private.settings.autoHideEnhanced")
-		: t("added.private.settings.autoHide")}
-</p>
 {@render switches(PRIVACY)}
 {@render row({
 	title: t("added.private.settings.code"),

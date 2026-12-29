@@ -111,7 +111,7 @@
 		run(async () => {
 			confirmingDelete = false;
 			if (person !== null) await privateHistory.removePerson(person);
-			await goto("/settings/history", { replaceState: true });
+			await goto("/chat", { replaceState: true });
 		});
 
 	function edit(meeting: Meeting | null) {

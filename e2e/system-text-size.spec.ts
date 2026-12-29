@@ -32,16 +32,14 @@ async function openWithText(
 }
 
 const shownLabels = (page: Page) =>
-	page
-		.locator(TAB_LABEL)
-		.evaluateAll((labels) =>
-			labels
-				.filter((label) => label.getBoundingClientRect().width > 2)
-				.map((label) => ({
-					text: label.textContent,
-					cut: label.scrollWidth > label.clientWidth,
-				})),
-		);
+	page.locator(TAB_LABEL).evaluateAll((labels) =>
+		labels
+			.filter((label) => label.getBoundingClientRect().width > 2)
+			.map((label) => ({
+				text: label.textContent,
+				cut: label.scrollWidth > label.clientWidth,
+			})),
+	);
 
 const whole = (...texts: string[]) =>
 	texts.map((text) => ({ text, cut: false }));
@@ -107,33 +105,27 @@ test("unread counts keep their whole digit at 200%", async ({ page }) => {
 	);
 
 	await expect(badge.first()).toBeVisible();
-	const heights = await badge
-		.first()
-		.evaluate((element) => ({
-			box: element.clientHeight,
-			line: Number.parseFloat(getComputedStyle(element).lineHeight),
-		}));
+	const heights = await badge.first().evaluate((element) => ({
+		box: element.clientHeight,
+		line: Number.parseFloat(getComputedStyle(element).lineHeight),
+	}));
 
 	expect(heights.box).toBeGreaterThanOrEqual(heights.line);
 });
 
 const buttonsWithText = (page: Page) =>
-	page
-		.getByRole("button")
-		.evaluateAll((buttons) =>
-			buttons
-				.filter(
-					(button) =>
-						button.textContent?.trim() !== "" &&
-						button.checkVisibility({ visibilityProperty: true }),
-				)
-				.map((button) => ({
-					height: button.getBoundingClientRect().height,
-					line: Number.parseFloat(
-						getComputedStyle(button).lineHeight,
-					),
-				})),
-		);
+	page.getByRole("button").evaluateAll((buttons) =>
+		buttons
+			.filter(
+				(button) =>
+					button.textContent?.trim() !== "" &&
+					button.checkVisibility({ visibilityProperty: true }),
+			)
+			.map((button) => ({
+				height: button.getBoundingClientRect().height,
+				line: Number.parseFloat(getComputedStyle(button).lineHeight),
+			})),
+	);
 
 for (const { percent, height } of [
 	{ percent: 100, height: 36 },

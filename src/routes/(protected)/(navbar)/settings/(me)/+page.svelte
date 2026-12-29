@@ -6,14 +6,12 @@
 	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
-	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import AccountsLink from "./AccountsLink.svelte";
 	import AccountSettingsLink from "./AccountSettingsLink.svelte";
 	import AlbumsLink from "./AlbumsLink.svelte";
 	import AppSettingsLink from "./AppSettingsLink.svelte";
 	import MoodsLink from "./MoodsLink.svelte";
-	import PrivateHistoryLink from "./PrivateHistoryLink.svelte";
 	import ProfileLink from "./ProfileLink.svelte";
 	import SignOutButton from "./SignOutButton.svelte";
 	import Socials from "./Socials.svelte";
@@ -24,7 +22,6 @@
 	const LINK_KEYS = $derived([
 		"profile",
 		...(extra("moods") ? ["moods"] : []),
-		...(privateHistory.open ? ["history"] : []),
 		"albums",
 		...(extra("vault") ? ["vault"] : []),
 		...(extra("accounts") ? ["accounts"] : []),
@@ -64,9 +61,6 @@
 				/>
 				{#if extra("moods")}
 					<MoodsLink {@attach links.item("moods")} />
-				{/if}
-				{#if privateHistory.open}
-					<PrivateHistoryLink {@attach links.item("history")} />
 				{/if}
 				<AlbumsLink
 					ourProfileId={data.ourProfileId}

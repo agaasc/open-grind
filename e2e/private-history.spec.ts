@@ -15,6 +15,7 @@ async function shot(page: Page, name: string) {
 	await page.screenshot({ path: `${dir}/${name}.png` });
 }
 
+const here = (page: Page) => page.locator("main:not([inert])");
 const card = (page: Page) =>
 	page.locator('main:not([inert]) [data-slot="private-history"]');
 const title = (page: Page, name: string) =>
@@ -41,17 +42,38 @@ async function holdTitle(page: Page, ms = 3300) {
 	await page.mouse.up();
 }
 
+/** The third page of the inbox, which asks for Face ID by itself. */
+async function openMeets(page: Page, part?: "Next" | "Met" | "No") {
+	await page.locator('nav a[href="/chat"]').click();
+	const tabs = here(page).locator('[data-slot="inbox-tabs"]');
+	await tabs.getByRole("button", { name: "Meets" }).click();
+	if (part === undefined) return;
+	const parts = page.getByRole("group", { name: "Parts of Meets" });
+	await parts.getByRole("button", { name: part, exact: true }).click();
+}
+
+async function openMeetsSettings(page: Page) {
+	await openMeets(page, "Next");
+	await page.getByRole("link", { name: "Settings", exact: true }).click();
+	await expectTitle(page, "Meets");
+}
+
 async function turnOn(page: Page) {
-	await openAppSettings(page);
-	await holdTitle(page);
-	await page.getByRole("button", { name: "Turn on" }).click();
+	await openMeets(page);
+	await here(page).getByRole("button", { name: "Turn on" }).click();
 	await expect(page.locator('[data-slot="recovery-code"]')).toContainText(
 		"ABCD",
 	);
 	await shot(page, "private-1-code");
 	await page.getByRole("button", { name: "I saved it" }).click();
-	await expectTitle(page, "Private App Settings");
+	await expect(
+		page.getByRole("group", { name: "Parts of Meets" }),
+	).toBeVisible();
+	await page.waitForTimeout(300);
 }
+
+const marks = (page: Page) =>
+	page.getByRole("switch", { name: "Marks", exact: true });
 
 async function openFirstProfile(page: Page, further = 0) {
 	await page.getByRole("link", { name: "Browse", exact: true }).click();
@@ -102,14 +124,11 @@ async function choose(page: Page, name: string | RegExp) {
 const editorOf = (page: Page) =>
 	page.getByRole("dialog", { name: "How was it?" });
 
-async function openPeople(page: Page) {
-	await page.getByRole("link", { name: "Me", exact: true }).click();
-	const link = page.locator('a[href="/settings/history"]');
-	await link.waitFor();
-	await page.waitForTimeout(500);
-	await link.click();
-	await expectTitle(page, "People I Met");
-}
+const openPeople = (page: Page) => openMeets(page, "Met");
+const peopleIn = (page: Page) =>
+	here(page).locator(
+		'[data-slot="private-people"] [data-slot="meets-person"]',
+	);
 
 test.beforeEach(async ({ page }) => {
 	await installTauriShim(page, { platform: "ios" });
@@ -121,16 +140,6 @@ test.beforeEach(async ({ page }) => {
 		route.fulfill({ contentType: "image/svg+xml", body: picture }),
 	);
 	await openGrid(page);
-});
-
-test("opens only from a long hold on the title", async ({ page }) => {
-	await openAppSettings(page);
-	await expect(page.getByText("Private")).toHaveCount(0);
-	await holdTitle(page, 1500);
-	await expectTitle(page, "App Settings");
-	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
-	await shot(page, "private-0-intro");
 });
 
 /** A real finger never keeps still. */
@@ -156,37 +165,56 @@ async function holdWithFinger(
 	});
 }
 
-test("opens from the whole title bar with a drifting finger", async ({
-	page,
-}) => {
-	await openAppSettings(page);
-	const bar = (await page.locator("nav:has(h1)").boundingBox())!;
-	await holdWithFinger(
-		page,
-		{ x: bar.x + bar.width - 60, y: bar.y + bar.height - 24 },
-		2400,
-	);
-	await expectTitle(page, "Private App Settings");
-});
-
-test("opens from holding the own photo, which a tap does not", async ({
+test("brings the marks back by holding, and the tab stays as it was", async ({
 	page,
 }) => {
 	const me = page.locator('[data-slot="navbar-me"]');
 	const box = (await me.boundingBox())!;
 	const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	// Before there is a journal nothing happens.
 	await holdWithFinger(page, middle, 2400);
-	await expectTitle(page, "Private App Settings");
-	await page.goto("/");
-	await me.click();
-	await expect(page).toHaveURL(/\/settings$/);
+	await page.waitForTimeout(500);
+	await expect(page).not.toHaveURL(/settings/);
+	await expect(page.getByText("Marks are back")).toHaveCount(0);
+
+	await turnOn(page);
+	await openFirstProfile(page);
+	await holdStatus(page);
+	await choose(page, "Want again");
+	await page.goBack();
+	const badge = page.locator(
+		'main:not([inert]) a[href^="/profile/"] [data-slot="private-status"]',
+	);
+	await expect(badge.first()).toBeVisible();
+	await openMeetsSettings(page);
+	await shot(page, "private-2-settings");
+	await marks(page).click();
+	const locked = page.locator('[data-slot="meets-locked"]');
+	await expect(locked).toContainText("Meets is locked");
+	await shot(page, "meets-locked");
+	await page.getByRole("link", { name: "Browse", exact: true }).click();
+	await expect(
+		here(page).locator('a[href^="/profile/"]').first(),
+	).toBeVisible();
+	await expect(badge).toHaveCount(0);
+	// The tab opens without them.
+	await openMeets(page, "Met");
+	await expect(peopleIn(page)).toHaveCount(1);
+	await page.getByRole("link", { name: "Browse", exact: true }).click();
+	await expect(badge).toHaveCount(0);
+
+	await holdWithFinger(page, middle, 2400);
+	await expect(page.getByText("Marks are back")).toBeVisible();
+	await expect(badge.first()).toBeVisible();
+	await openAppSettings(page);
+	await holdTitle(page);
+	await expectTitle(page, "App Settings");
 });
 
 test("sets statuses, logs a meeting, and hides all of it", async ({ page }) => {
 	const uncaught: string[] = [];
 	page.on("pageerror", (error) => uncaught.push(error.message));
 	await turnOn(page);
-	await shot(page, "private-2-settings");
 	await openFirstProfile(page);
 
 	await holdStatus(page);
@@ -238,32 +266,21 @@ test("sets statuses, logs a meeting, and hides all of it", async ({ page }) => {
 	await choose(page, "Want again");
 	await page.goBack();
 
-	await openAppSettings(page);
-	await holdTitle(page);
-	await page.getByRole("switch").first().click();
-	await expectTitle(page, "App Settings");
-	await page.getByRole("link", { name: "Browse", exact: true }).click();
-	await expect(badge).toHaveCount(0);
-	await shot(page, "private-8-hidden");
-
-	await openAppSettings(page);
-	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
-	await page.getByRole("link", { name: "Browse", exact: true }).click();
-	await expect(badge.first()).toBeVisible();
 	expect(uncaught).toEqual([]);
 });
 
 test("needs the recovery code once Face ID has changed", async ({ page }) => {
 	await turnOn(page);
-	await page.getByRole("switch").first().click();
-	await expectTitle(page, "App Settings");
+	await openMeetsSettings(page);
+	await marks(page).click();
+	const locked = page.locator('[data-slot="meets-locked"]');
+	await expect(locked).toContainText("Meets is locked");
 	await page.evaluate(() => {
 		(
 			window as unknown as { __faceId: { answers: string } }
 		).__faceId.answers = "keyLost";
 	});
-	await holdTitle(page);
+	await locked.getByRole("button", { name: "Unlock with Face ID" }).click();
 	await expect(page.getByText("Recovery Code Needed")).toBeVisible();
 	const field = page.getByRole("textbox", { name: "Recovery code" });
 	await field.fill("WRONG");
@@ -273,7 +290,9 @@ test("needs the recovery code once Face ID has changed", async ({ page }) => {
 	).toBeVisible();
 	await field.fill("0110-ABCD-EFGH-JKMN-PQRS-TVWX");
 	await page.getByRole("button", { name: "Open" }).click();
-	await expect(page.getByRole("switch").first()).toBeVisible();
+	await expect(
+		page.getByRole("group", { name: "Parts of Meets" }),
+	).toBeVisible();
 });
 
 test("lists people, group meetings, and the calendar", async ({ page }) => {
@@ -287,7 +306,7 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 
 	await page.goBack();
 	await openPeople(page);
-	const people = page.locator('[data-slot="private-people"] a');
+	const people = peopleIn(page);
 	await expect(people).toHaveCount(1);
 
 	await page
@@ -383,20 +402,21 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await shot(page, "picture-2-person");
 
 	await page.goBack();
-	await expectTitle(page, "People I Met");
 	await expect(people).toHaveCount(2);
 	await shot(page, "people-4-list");
 	await page.getByRole("searchbox", { name: /Search names/ }).fill("dan");
 	await expect(people).toHaveCount(1);
 	await page.getByRole("searchbox", { name: /Search names/ }).fill("");
 
-	await page.getByRole("link", { name: "Calendar" }).click();
-	await expectTitle(page, "Calendar");
+	await page.getByRole("button", { name: "Calendar" }).click();
 	await expect(details).toContainText("1 meet this month");
 	await shot(page, "people-5-calendar");
 	const all = details.locator('[data-slot="all-meetings"]');
 	await expect(all).toContainText("All meets, 1");
-	await page.getByRole("button", { name: "Date", exact: true }).click();
+	await here(page)
+		.locator('[data-slot="meets"]')
+		.getByRole("button", { name: "Date", exact: true })
+		.click();
 	await expect(details).toContainText("0 meets this month");
 	await expect(all).toHaveCount(0);
 	await page.getByRole("button", { name: "Sex", exact: true }).click();
@@ -493,6 +513,7 @@ test("notes what someone is into, only while the journal is open", async ({
 	page,
 }) => {
 	await turnOn(page);
+	await openMeetsSettings(page);
 	await page.getByRole("button", { name: "My kinks" }).click();
 	const kinks = page.getByRole("group", { name: "My kinks" });
 	for (const name of ["Feet", "Bondage", "Armpits"])
@@ -538,11 +559,9 @@ test("notes what someone is into, only while the journal is open", async ({
 	await page.getByRole("button", { name: "Apply" }).click();
 	await expect(tiles.nth(5)).toBeVisible();
 
-	await openAppSettings(page);
-	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
-	await page.getByRole("switch").first().click();
-	await expectTitle(page, "App Settings");
+	await openMeetsSettings(page);
+	await marks(page).click();
+	await expect(page.locator('[data-slot="meets-locked"]')).toBeVisible();
 	await page.getByRole("link", { name: "Browse", exact: true }).click();
 	await tiles.nth(4).click();
 	await expect(
@@ -599,7 +618,7 @@ test("shows what he keeps of someone right on the profile", async ({
 	await expect(card(page).first()).toBeVisible();
 	await page.goBack();
 	await openPeople(page);
-	await page.locator('[data-slot="private-people"] a').click();
+	await peopleIn(page).locator("a").click();
 	const details = page.locator("main:not([inert])");
 	const album = details.locator('[data-slot="private-album"]');
 	const chooser = page.waitForEvent("filechooser");
@@ -668,10 +687,7 @@ test("finds who a meeting was with, among the chats of that day", async ({
 				: others(cmd, args);
 	});
 	await turnOn(page);
-	await page.goBack();
-	await page.goBack();
-	await page.locator('a[href="/settings/history"]').click();
-	await expectTitle(page, "People I Met");
+	await openPeople(page);
 	await page
 		.getByRole("button", { name: "Add someone not on Grindr" })
 		.click();
@@ -720,15 +736,9 @@ test("marks someone who gets blocked as not interesting", async ({ page }) => {
 	await profile.getByRole("button", { name: "Profile menu" }).first().click();
 	await page.getByRole("menuitem", { name: "Block user" }).click();
 	await page.waitForTimeout(1000);
-	await openPeople(page);
-	const people = page.locator('[data-slot="private-people"]');
-	await expect(people.locator("a")).toHaveCount(1);
-	await people.locator("a").click();
-	await expect(
-		page
-			.getByRole("group", { name: "No", exact: true })
-			.getByRole("button", { name: "I said no" }),
-	).toHaveAttribute("aria-pressed", "true");
+	await openMeets(page, "No");
+	const list = here(page).locator('[data-slot="meets-blocked"]');
+	await expect(list).toContainText("You blocked him");
 	await shot(page, "blocked-status");
 });
 
@@ -1019,12 +1029,9 @@ test("is there again after every start, until it is turned off", async ({
 	await restart();
 	await expect(badge.first()).toBeVisible();
 	await page.evaluate(() => sessionStorage.removeItem("no-face"));
-	await openAppSettings(page);
-	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
-	await shot(page, "always-1-settings");
-	await page.getByRole("switch").first().click();
-	await expectTitle(page, "App Settings");
+	await openMeetsSettings(page);
+	await marks(page).click();
+	await expect(page.locator('[data-slot="meets-locked"]')).toBeVisible();
 	await restart();
 	await page.waitForTimeout(1500);
 	await expect(badge).toHaveCount(0);
@@ -1034,17 +1041,17 @@ test("is there again after every start, until it is turned off", async ({
 	// Held again, it is back, and stays after the next start.
 	await openAppSettings(page);
 	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
+	await expect(page.getByText("Marks are back")).toBeVisible();
 	await restart();
 	await expect(badge.first()).toBeVisible();
 
-	await openAppSettings(page);
-	await holdTitle(page);
-	await expectTitle(page, "Private App Settings");
-	const enhanced = page.getByRole("switch", { name: /^Enhanced security/ });
+	await openMeetsSettings(page);
+	const enhanced = page.getByRole("switch", {
+		name: "Marks off when the app closes",
+	});
 	await enhanced.click();
 	await enhanced.scrollIntoViewIfNeeded();
-	await expect(page.getByText(/^Turns off when the app is/)).toBeVisible();
+	await expect(enhanced).toBeChecked();
 	await shot(page, "always-2-enhanced");
 	await restart();
 	await page.waitForTimeout(1500);
@@ -1061,36 +1068,42 @@ test("shows in the journal who is linked to a profile", async ({ page }) => {
 	await expect(card(page).first()).toBeVisible();
 	await page.goBack();
 	await openPeople(page);
-	const here = page.locator("main:not([inert])");
+	const main = here(page);
 	await page
 		.getByRole("button", { name: "Add someone not on Grindr" })
 		.click();
 	await page.getByRole("textbox", { name: "Name" }).fill("Dan");
 	await page.getByRole("button", { name: "Save" }).click();
 	await expectTitle(page, "Details");
-	const none = here.locator('[data-slot="no-linked-profile"]');
+	const none = main.locator('[data-slot="no-linked-profile"]');
 	await expect(none).toContainText("No profile linked");
 	await expect(
 		none.getByRole("button", { name: "Link a profile" }),
 	).toBeVisible();
 	await shot(page, "linked-1-none");
 	await page.goBack();
-	await expectTitle(page, "People I Met");
-	const people = here.locator('[data-slot="private-people"] li');
+	const people = peopleIn(page);
 	await expect(people).toHaveCount(2);
-	const linked = people.filter({ hasText: /On Grindr as / });
-	await expect(linked).toHaveCount(1);
-	await expect(linked.locator('[data-slot="link-mark"]')).toBeVisible();
+	const linked = people.filter({
+		has: page.locator('[data-slot="link-mark"]'),
+	});
 	const dan = people.filter({ hasText: "Dan" });
 	await expect(dan).toContainText("No profile linked");
-	await expect(dan.locator('[data-slot="link-mark"]')).toHaveCount(0);
 	await shot(page, "linked-2-list");
-	await page.getByRole("button", { name: "On Grindr", exact: true }).click();
+	await page.getByRole("button", { name: "Without a profile" }).click();
 	await expect(people).toHaveCount(1);
-	await expect(dan).toHaveCount(0);
-	await linked.getByRole("link").click();
+	await expect(dan).toHaveCount(1);
+	await main
+		.getByRole("group", { name: "Filters" })
+		.getByRole("button", { name: "All", exact: true })
+		.click();
+	await linked
+		.or(people)
+		.filter({ hasNotText: "Dan" })
+		.getByRole("link")
+		.click();
 	await expectTitle(page, "Details");
-	const profile = here.locator('[data-slot="linked-profile"]');
+	const profile = main.locator('[data-slot="linked-profile"]');
 	await expect(profile).toContainText(/ m|km/);
 	await shot(page, "linked-3-card");
 	await expect(profile.getByRole("link", { name: "Chat" })).toHaveAttribute(

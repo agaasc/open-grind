@@ -10,7 +10,7 @@
 	import { getProfile, onProfileEdit } from "#lib/api/users/profiles.ts";
 	import { getOrCreateConversationsState } from "#lib/chat/conversations-context.svelte.ts";
 	import BrokenUserAvatar from "#lib/components/profile/BrokenUserAvatar.svelte";
-	import { holdToOpenPrivate } from "#lib/private-history/hold-to-open.ts";
+	import { holdForMarks } from "#lib/private-history/hold-to-open.ts";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
 	import SplashIcon from "#lib/components/right-now/SplashIcon.svelte";
 	import { fitNavbarTabs } from "#lib/components/shared/navbar-tab-fit.ts";
@@ -145,7 +145,7 @@
 		linePx: 16,
 	});
 
-	const holdMe = holdToOpenPrivate();
+	const holdMe = holdForMarks();
 
 	function tabNavigation({
 		href,

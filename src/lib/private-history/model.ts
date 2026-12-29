@@ -258,6 +258,19 @@ export function forKind<
 		: { ...meeting, protection: null };
 }
 
+/** When the Meets tab locks itself again. */
+export const lockTimes = [
+	"tab",
+	"app",
+	"min1",
+	"min5",
+	"min15",
+	"shake",
+] as const;
+export type LockWhen = (typeof lockTimes)[number];
+
+export const MOST_WEEKS = 26;
+
 export const settingsSchema = z.object({
 	kind: z.literal("settings"),
 	v: versionSchema,
@@ -266,6 +279,9 @@ export const settingsSchema = z.object({
 	showInGrid: z.boolean().default(true),
 	showInChats: z.boolean().default(true),
 	confirmOnReturn: z.boolean().default(false),
+	lockWhen: z.enum(lockTimes).default("app").catch("app"),
+	/** After so many weeks someone to meet again counts as missing. */
+	notMetWeeks: z.int().min(1).max(MOST_WEEKS).default(4).catch(4),
 	/** Closing the app turns it off. */
 	enhancedSecurity: z.boolean().default(false),
 	shakeToHide: z.boolean().default(true),
