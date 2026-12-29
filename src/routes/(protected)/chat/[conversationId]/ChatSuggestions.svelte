@@ -67,7 +67,7 @@
 		offered &&
 			privateHistory.open &&
 			!hidden.has(`no ${profileId}`) &&
-			(privateHistory.statusOf(profileId) ?? null) === null &&
+			!privateHistory.person(profileId)?.no &&
 			saidNo(profileId) !== null,
 	);
 
@@ -128,10 +128,11 @@
 				onclick={() =>
 					void saving(
 						() =>
-							privateHistory.setStatus({
+							privateHistory.note({
 								profile: owner,
-								status: "notIntoMe",
-								reason: "politeNo",
+								details: {
+									no: { by: "him", reason: "politeNo" },
+								},
 							}),
 						null,
 					)}

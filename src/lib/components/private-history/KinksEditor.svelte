@@ -3,7 +3,11 @@
 
 	import { Toggle } from "#lib/components/ui/toggle/index.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import type { PrivateSettings } from "#lib/private-history/model.ts";
+	import {
+		likedTags,
+		type PrivateSettings,
+	} from "#lib/private-history/model.ts";
+	import { DONT_CARE, LIKE, wishOfTag } from "#lib/private-history/words.ts";
 	import NameListEditor from "./NameListEditor.svelte";
 
 	let {
@@ -14,11 +18,14 @@
 		onChange: (change: Partial<PrivateSettings>) => void;
 	} = $props();
 
+	const liked = $derived(likedTags(settings));
+
 	function toggle(tag: string) {
 		onChange({
-			myKinks: settings.myKinks.includes(tag)
-				? settings.myKinks.filter((other) => other !== tag)
-				: [...settings.myKinks, tag],
+			wishes: {
+				...settings.wishes,
+				[wishOfTag(tag)]: liked.includes(tag) ? DONT_CARE : LIKE,
+			},
 		});
 	}
 </script>
@@ -32,7 +39,7 @@
 	class="flex flex-wrap gap-2"
 >
 	{#each settings.tastes as tag (tag)}
-		{@const mine = settings.myKinks.includes(tag)}
+		{@const mine = liked.includes(tag)}
 		<Toggle
 			size="lg"
 			class="bg-secondary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
@@ -49,9 +56,5 @@
 <NameListEditor
 	names={settings.tastes}
 	placeholder={t("added.private.settings.addTag")}
-	onChange={(tastes) =>
-		onChange({
-			tastes,
-			myKinks: settings.myKinks.filter((tag) => tastes.includes(tag)),
-		})}
+	onChange={(tastes) => onChange({ tastes })}
 />

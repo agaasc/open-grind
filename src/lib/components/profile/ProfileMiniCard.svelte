@@ -18,7 +18,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
 	import { profileMediaUrl } from "#lib/util/media.ts";
-	import type { PersonStatus, Relation } from "#lib/private-history/model.ts";
+	import type { Mark } from "#lib/private-history/model.ts";
 	import type { RightNowStatus } from "#lib/model/right-now/index.ts";
 
 	const UNREAD_COUNT_CAP = 99;
@@ -52,7 +52,7 @@
 		onlineUntil?: number | null;
 		isFavorite?: boolean;
 		/** The private status, shown in place of the star. */
-		status?: PersonStatus | Relation | null;
+		status?: Mark | null;
 		isVisiting?: boolean;
 		hadRecentChat?: boolean;
 		rightNow?: RightNowStatus;

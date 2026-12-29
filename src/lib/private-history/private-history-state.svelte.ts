@@ -3,18 +3,23 @@ import { SvelteMap } from "svelte/reactivity";
 import {
 	defaultSettings,
 	type Meeting,
+	type Mark,
+	type No,
 	type Person,
 	type PersonMedia,
 	personSchema,
-	type PersonStatus,
+	type Plan,
+	type PrivateRecord,
 	type PrivateRecords,
 	type PrivateSettings,
-	type StatusReason,
-	forType,
+	forKind,
+	isMeet,
 	type Relation,
 	type Tastes,
 } from "./model";
+import { VERSION } from "./words";
 import type { PickedMedia } from "#lib/platform/media-picker.ts";
+import { dayKey } from "./calendar";
 import type { HistoryFacts } from "./history-filter";
 import {
 	type KeyProtection,
@@ -49,10 +54,21 @@ export type PersonDetails = Pick<
 	| "tastes"
 >;
 
-export type MeetingDraft = Omit<
-	Meeting,
-	"kind" | "id" | "createdAt" | "updatedAt"
->;
+/** What he can note about someone. What is left out stays. */
+export type Noted = {
+	step?: Person["step"] | undefined;
+	verdict?: Person["verdict"] | undefined;
+	relation?: Person["relation"] | undefined;
+	note?: string | undefined;
+	no?: (Pick<No, "by"> & { reason?: No["reason"] }) | null | undefined;
+};
+
+type Own = "kind" | "v" | "before" | "id" | "createdAt" | "updatedAt";
+export type MeetingDraft = Omit<Meeting, Own>;
+export type PlanDraft = Omit<Plan, Own>;
+
+/** Another device that is not updated yet may send old ones day after day. */
+const BACKUP_AGAIN_MS = 24 * 60 * 60_000;
 
 /** Whether it shows by itself, kept when the app is closed. */
 export type OnMemory = { on: boolean };
@@ -64,11 +80,18 @@ export class PrivateHistoryState {
 	/** Shown instead of the app until Face ID says who came back. */
 	covered = $state(false);
 
+	#marks = $state(true);
+	/** Those of an earlier version that are not written anew yet. */
+	#upgraded: PrivateRecord[] = [];
+	/** Whether some are, for whoever makes the backup before. */
+	outdated = $state(false);
+
 	/** Counts what was written, for whoever copies it elsewhere. */
 	changes = $state(0);
 
 	readonly #people = new SvelteMap<string, Person>();
 	readonly #meetings = new SvelteMap<string, Meeting>();
+	readonly #plans = new SvelteMap<string, Plan>();
 	readonly #byProfile = $derived(
 		new Map(
 			[...this.#people.values()].flatMap((person) =>
@@ -78,8 +101,15 @@ export class PrivateHistoryState {
 	);
 	readonly #met = $derived(
 		new Set(
-			[...this.#meetings.values()].flatMap(({ type, people }) =>
-				type === "hi" ? [] : people,
+			[...this.#meetings.values()].flatMap((meeting) =>
+				isMeet(meeting) ? meeting.people : [],
+			),
+		),
+	);
+	readonly #planned = $derived(
+		new Set(
+			[...this.#plans.values()].flatMap(({ outcome, people }) =>
+				outcome === null ? people : [],
 			),
 		),
 	);
@@ -108,8 +138,14 @@ export class PrivateHistoryState {
 		this.#now = now;
 	}
 
-	get open(): boolean {
+	/** Its records are here, for the Meets tab at least. */
+	get loaded(): boolean {
 		return this.phase === "open";
+	}
+
+	/** They also show on profiles, in Browse and in the chats. */
+	get open(): boolean {
+		return this.loaded && this.#marks;
 	}
 
 	get meetingCount(): number {
@@ -129,6 +165,10 @@ export class PrivateHistoryState {
 		return [...this.#meetings.values()].sort((a, b) => b.at - a.at);
 	}
 
+	get plans(): Plan[] {
+		return [...this.#plans.values()];
+	}
+
 	async check(): Promise<void> {
 		if (this.phase !== "checking") return;
 		const { available, setUp } = await this.#store.state();
@@ -141,18 +181,25 @@ export class PrivateHistoryState {
 	async setUp(): Promise<string> {
 		const code = await this.#store.setUp(this.#protection());
 		this.#show({
-			people: [],
-			meetings: [],
+			...{ people: [], meetings: [], plans: [], upgraded: [] },
 			settings: defaultSettings(),
 		});
 		await this.#write(this.settings);
 		return code;
 	}
 
-	show(): Promise<void> {
+	/** Without the marks it is only for the Meets tab. */
+	show({ marks = true }: { marks?: boolean } = {}): Promise<void> {
 		// Both the start of the app and its page may ask, for one Face ID.
-		this.#showing ??= this.#unlock().finally(() => (this.#showing = null));
+		this.#showing ??= this.#unlock(marks).finally(
+			() => (this.#showing = null),
+		);
 		return this.#showing;
+	}
+
+	/** Face ID once more, while it is open. */
+	confirm(): Promise<void> {
+		return this.#store.confirm();
 	}
 
 	/** The app is on screen again, so Face ID may be asked for once more. */
@@ -170,9 +217,9 @@ export class PrivateHistoryState {
 	}
 
 	async #openAgain(): Promise<void> {
-		if (!this.#memory.on || this.open || this.#asked) return;
+		if (!this.#memory.on || this.loaded || this.#asked) return;
 		const records = await this.#store.reopen();
-		if (this.open) return;
+		if (this.loaded) return;
 		if (!this.#memory.on) {
 			// Turned off in the meantime.
 			await this.#store.lock();
@@ -206,10 +253,17 @@ export class PrivateHistoryState {
 			.catch((error: unknown) => console.error(error));
 	}
 
-	async #unlock(): Promise<void> {
-		if (this.open) return;
+	async #unlock(marks: boolean): Promise<void> {
+		if (this.loaded) {
+			if (!marks || this.#marks) return;
+			await this.#store.confirm();
+			if (!this.loaded) return;
+			this.#marks = true;
+			this.#stay(!this.settings.enhancedSecurity);
+			return;
+		}
 		try {
-			this.#show(await this.#store.unlock());
+			this.#show(await this.#store.unlock(), { marks });
 		} catch (error) {
 			if (
 				error instanceof PrivateHistoryError &&
@@ -223,15 +277,15 @@ export class PrivateHistoryState {
 
 	/** After a backup or another device may have added something. */
 	async renew({ changed }: { changed: boolean }): Promise<void> {
-		if (!this.open) {
+		if (!this.loaded) {
 			// It may only now be set up, by the backup.
 			this.phase = "checking";
 			return this.check();
 		}
 		if (!changed) return;
 		const records = await this.#queue(() => this.#store.reload());
-		if (!this.open) return;
-		this.#show(records);
+		if (!this.loaded) return;
+		this.#show(records, { marks: this.#marks });
 		await this.joinDoubles();
 	}
 
@@ -264,11 +318,19 @@ export class PrivateHistoryState {
 	}): Promise<void> {
 		const person = this.#people.get(kept);
 		if (person === undefined) return;
-		const latest = (other.statusAt ?? 0) > (person.statusAt ?? 0);
-		const { status, statusAt, reason } = latest ? other : person;
+		const { step, stepAt } =
+			(other.stepAt ?? 0) > (person.stepAt ?? 0) ? other : person;
+		const no =
+			person.no === null ||
+			(other.no !== null && (other.no.at ?? 0) > (person.no.at ?? 0))
+				? other.no
+				: person.no;
 		await this.#savePerson({
 			...person,
-			...{ status, statusAt, reason },
+			...{ step, stepAt, no },
+			met: person.met || other.met,
+			metAt: person.metAt ?? other.metAt,
+			verdict: person.verdict ?? other.verdict,
 			relation: person.relation ?? other.relation,
 			name: person.name || other.name,
 			phone: person.phone || other.phone,
@@ -295,7 +357,15 @@ export class PrivateHistoryState {
 			];
 			const moved = { ...meeting, people, updatedAt: this.#now() };
 			await this.#write(moved);
-			if (this.open) this.#meetings.set(moved.id, moved);
+			if (this.loaded) this.#meetings.set(moved.id, moved);
+		}
+		for (const plan of this.plansWith(other.id)) {
+			const people = [
+				...new Set(
+					plan.people.map((id) => (id === other.id ? kept : id)),
+				),
+			];
+			await this.#savePlan({ ...plan, people });
 		}
 		await this.#queue(() => this.#store.remove(other));
 		this.#people.delete(other.id);
@@ -308,15 +378,18 @@ export class PrivateHistoryState {
 	}
 
 	hide(): void {
-		if (!this.open) return;
+		if (!this.loaded) return;
 		this.phase = "hidden";
 		this.covered = false;
 		this.#people.clear();
 		this.#meetings.clear();
+		this.#plans.clear();
+		this.#upgraded = [];
+		this.outdated = false;
 		this.settings = defaultSettings();
 		// Whatever is still being saved needs the key.
 		void this.#queue(() =>
-			this.open ? Promise.resolve() : this.#store.lock(),
+			this.loaded ? Promise.resolve() : this.#store.lock(),
 		).catch(() => undefined);
 	}
 
@@ -350,7 +423,7 @@ export class PrivateHistoryState {
 
 	/** After the key was replaced by that of another device. */
 	async keepProtection(): Promise<void> {
-		if (!this.open) return;
+		if (!this.loaded) return;
 		await this.#queue(() => this.#store.protect(this.#protection()));
 	}
 
@@ -372,23 +445,32 @@ export class PrivateHistoryState {
 		return this.#people.get(id) ?? null;
 	}
 
-	statusOf(profileId: number | null | undefined): PersonStatus | null {
-		if (profileId === null || profileId === undefined) return null;
-		return this.person(profileId)?.status ?? null;
+	/** What stands for him in the grid and the inbox. */
+	markOf(profileId: number | null | undefined): Mark | null {
+		if (profileId === null || profileId === undefined || !this.open)
+			return null;
+		const person = this.person(profileId);
+		return person === null ? null : this.markOfPerson(person);
 	}
 
-	/** What stands for him in the grid and the inbox. */
-	markOf(
-		profileId: number | null | undefined,
-	): PersonStatus | Relation | null {
-		if (profileId === null || profileId === undefined) return null;
-		const person = this.person(profileId);
-		if (person?.relation === "partner") return "partner";
-		return person?.status ?? person?.relation ?? null;
+	markOfPerson(person: Person): Mark | null {
+		if (this.#planned.has(person.id)) return "planned";
+		if (person.verdict === "never") return "never";
+		if (person.verdict === "again" || person.verdict === "regular")
+			return "again";
+		return this.hasMet(person) ? "met" : null;
+	}
+
+	hasMet({ id, met, verdict }: Person): boolean {
+		return met || verdict !== null || this.#met.has(id);
+	}
+
+	isPlanned({ id }: Person): boolean {
+		return this.#planned.has(id);
 	}
 
 	/** In place of the star, wherever people are shown outside the inbox. */
-	gridMarkOf(profileId: number | null): PersonStatus | Relation | null {
+	gridMarkOf(profileId: number | null): Mark | null {
 		return this.settings.showInGrid ? this.markOf(profileId) : null;
 	}
 
@@ -412,14 +494,15 @@ export class PrivateHistoryState {
 		await this.#savePerson({ ...this.#personFor(profile), tastes });
 	}
 
-	/** What a filter needs to know, someone marked as met included. */
+	/** What a filter needs to know. */
 	factsOf(profileId: number | undefined): HistoryFacts {
 		const person = profileId === undefined ? null : this.person(profileId);
 		return {
-			hookedUp:
-				person !== null &&
-				(person.status === "met" || this.#met.has(person.id)),
-			status: person?.status ?? null,
+			met: person !== null && this.hasMet(person),
+			planned: person !== null && this.isPlanned(person),
+			step: person?.step ?? null,
+			verdict: person?.verdict ?? null,
+			no: person?.no?.by ?? null,
 			relation: person?.relation ?? null,
 			inJournal: person !== null,
 		};
@@ -432,34 +515,51 @@ export class PrivateHistoryState {
 			.sort((a, b) => b.at - a.at);
 	}
 
-	async setStatus({
+	/** Finds or adds him, and notes this about him. */
+	async note({
 		profile,
-		status,
-		reason = null,
-		note,
+		details,
 	}: {
 		profile: ProfileOfPerson;
-		status: PersonStatus | null;
-		reason?: StatusReason | null;
-		note?: string;
+		details: Noted;
 	}): Promise<void> {
-		const person = this.#personFor(profile);
-		const changed = person.status !== status;
-		await this.#savePerson({
-			...person,
-			status,
-			statusAt: changed ? this.#now() : person.statusAt,
-			reason,
-			note: note ?? person.note,
-		});
+		await this.#savePerson(
+			this.#noted({ person: this.#personFor(profile), details }),
+		);
+	}
+
+	/** The times are kept, and one thing can take back another. */
+	#noted({ person, details }: { person: Person; details: Noted }): Person {
+		const now = this.#now();
+		const noted = { ...person };
+		if (details.relation !== undefined) noted.relation = details.relation;
+		if (details.note !== undefined) noted.note = details.note;
+		if (details.step !== undefined && details.step !== person.step) {
+			noted.step = details.step;
+			noted.stepAt = now;
+			// Whom he wants to meet is no longer a no.
+			if (details.step !== null) noted.no = null;
+		}
+		if (details.verdict !== undefined) noted.verdict = details.verdict;
+		if (details.no !== undefined) {
+			const { no } = details;
+			noted.no =
+				no === null
+					? null
+					: {
+							reason: null,
+							...no,
+							at: no.by === person.no?.by ? person.no.at : now,
+						};
+		}
+		return noted;
 	}
 
 	/** Whoever gets blocked is no one to meet. Which of the two said so stays. */
 	async noteBlocked(profile: ProfileOfPerson): Promise<void> {
-		if (!this.open) return;
-		const status = this.statusOf(profile.profileId);
-		if (status === "notForMe" || status === "notIntoMe") return;
-		await this.setStatus({ profile, status: "notForMe" });
+		if (!this.loaded) return;
+		if (this.person(profile.profileId)?.no) return;
+		await this.note({ profile, details: { no: { by: "me" } } });
 	}
 
 	/**
@@ -475,14 +575,14 @@ export class PrivateHistoryState {
 		blocked: readonly number[];
 		profileOf: (profileId: number) => ProfileOfPerson;
 	}): Promise<void> {
-		if (!this.open) return;
+		if (!this.loaded) return;
 		const before = this.settings.blocks[account];
 		const known = new Set(before);
 		const added = blocked.filter((id) => !known.has(id));
 		if (before !== undefined)
 			for (const id of added) await this.noteBlocked(profileOf(id));
 		if (
-			!this.open ||
+			!this.loaded ||
 			(before?.length === blocked.length && added.length === 0)
 		)
 			return;
@@ -512,11 +612,17 @@ export class PrivateHistoryState {
 		details,
 	}: {
 		id: string;
-		details: Partial<PersonDetails>;
+		details: Partial<PersonDetails> & Noted;
 	}): Promise<void> {
 		const person = this.#people.get(id);
-		if (person !== undefined)
-			await this.#savePerson({ ...person, ...details });
+		if (person === undefined) return;
+		const { step, verdict, no, ...plain } = details;
+		await this.#savePerson(
+			this.#noted({
+				person: { ...person, ...plain },
+				details: { step, verdict, no },
+			}),
+		);
 	}
 
 	/** Takes him out of every meeting, and drops those with nobody left. */
@@ -529,7 +635,13 @@ export class PrivateHistoryState {
 			}
 			const kept = { ...meeting, people, updatedAt: this.#now() };
 			await this.#write(kept);
-			if (this.open) this.#meetings.set(kept.id, kept);
+			if (this.loaded) this.#meetings.set(kept.id, kept);
+		}
+		for (const plan of this.plansWith(person.id)) {
+			const people = plan.people.filter((id) => id !== person.id);
+			if (people.length === 0 && plan.unknownPeople === 0)
+				await this.removePlan(plan);
+			else await this.#savePlan({ ...plan, people });
 		}
 		for (const { id } of person.media) await this.#dropMedia(id);
 		await this.#queue(() => this.#store.remove(person));
@@ -586,7 +698,7 @@ export class PrivateHistoryState {
 		for (const meeting of meetings) {
 			if (this.#meetings.has(meeting.id)) continue;
 			await this.#write(meeting);
-			if (this.open) this.#meetings.set(meeting.id, meeting);
+			if (this.loaded) this.#meetings.set(meeting.id, meeting);
 		}
 	}
 
@@ -611,7 +723,7 @@ export class PrivateHistoryState {
 
 	/**
 	 * Someone from the journal turns out to be behind this profile. What was
-	 * noted on the profile already goes to him, and his own status stays.
+	 * noted on the profile already goes to him, and what he had stays.
 	 */
 	async linkFromProfile({
 		personId,
@@ -620,20 +732,11 @@ export class PrivateHistoryState {
 		personId: string;
 		profile: ProfileOfPerson;
 	}): Promise<void> {
-		const chosen = this.#people.get(personId);
-		if (chosen === undefined) return;
-		const before = this.person(profile.profileId);
+		if (!this.#people.has(personId)) return;
 		await this.link({ personId, profile });
 		const person = this.person(profile.profileId);
 		if (person === null) return;
-		const known = chosen.status === null ? before : chosen;
-		await this.#savePerson({
-			...person,
-			status: known?.status ?? "met",
-			statusAt: known?.statusAt ?? this.#now(),
-			reason: known?.reason ?? null,
-			archived: false,
-		});
+		await this.#savePerson({ ...person, archived: false });
 	}
 
 	async unlink(personId: string): Promise<void> {
@@ -672,32 +775,141 @@ export class PrivateHistoryState {
 	}): Promise<void> {
 		const now = this.#now();
 		const old = id === null ? undefined : this.#meetings.get(id);
-		// To say hi is not to have met him.
-		for (const personId of draft.type === "hi" ? [] : draft.people) {
+		for (const personId of isMeet(draft) ? draft.people : []) {
 			const person = this.#people.get(personId);
-			if (person === undefined) continue;
 			// Once they met, he is no longer someone to meet.
-			if (person.status !== null && person.status !== "prospective")
-				continue;
+			if (person === undefined || person.step === null) continue;
 			// Only a meeting he was not in before says anything new about him.
-			if (old && old.type !== "hi" && old.people.includes(personId))
-				continue;
-			await this.#savePerson({ ...person, status: "met", statusAt: now });
+			if (old && isMeet(old) && old.people.includes(personId)) continue;
+			await this.#savePerson({ ...person, step: null, stepAt: now });
 		}
 		const meeting: Meeting = {
-			...forType(draft),
+			...forKind(draft),
 			kind: "meeting",
+			v: VERSION,
+			before: old?.before,
 			id: old?.id ?? crypto.randomUUID(),
 			createdAt: old?.createdAt ?? now,
 			updatedAt: now,
 		};
 		await this.#write(meeting);
-		if (this.open) this.#meetings.set(meeting.id, meeting);
+		if (this.loaded) this.#meetings.set(meeting.id, meeting);
+	}
+
+	/** Once a day is enough. */
+	async sayHi(profile: ProfileOfPerson): Promise<void> {
+		const id = await this.addProfile(profile);
+		const at = this.#now();
+		const today = this.meetingsWith(id).some(
+			(meeting) => !isMeet(meeting) && dayKey(meeting.at) === dayKey(at),
+		);
+		if (today) return;
+		await this.saveMeeting({
+			id: null,
+			draft: {
+				...{ what: ["hi"], at, people: [id], unknownPeople: 0 },
+				...{ protection: null, stars: 0, did: [] },
+				...{ place: "", address: "", note: "" },
+			},
+		});
 	}
 
 	async removeMeeting(meeting: Meeting): Promise<void> {
 		await this.#queue(() => this.#store.remove(meeting));
 		this.#meetings.delete(meeting.id);
+	}
+
+	/** With someone, those that are over as well. */
+	plansWith(personId: string): Plan[] {
+		return [...this.#plans.values()].filter(({ people }) =>
+			people.includes(personId),
+		);
+	}
+
+	planById(id: string): Plan | null {
+		return this.#plans.get(id) ?? null;
+	}
+
+	/** Answers its id. */
+	async savePlan({
+		id,
+		draft,
+	}: {
+		id: string | null;
+		draft: PlanDraft;
+	}): Promise<string> {
+		const now = this.#now();
+		const old = id === null ? undefined : this.#plans.get(id);
+		const plan: Plan = {
+			...draft,
+			kind: "plan",
+			v: VERSION,
+			id: old?.id ?? crypto.randomUUID(),
+			createdAt: old?.createdAt ?? now,
+			updatedAt: now,
+		};
+		await this.#savePlan(plan);
+		// Whom he makes plans with is no longer a no.
+		for (const personId of plan.outcome === null ? plan.people : []) {
+			const person = this.#people.get(personId);
+			if (person?.no) await this.#savePerson({ ...person, no: null });
+		}
+		return plan.id;
+	}
+
+	async removePlan(plan: Plan): Promise<void> {
+		await this.#queue(() => this.#store.remove(plan));
+		this.#plans.delete(plan.id);
+	}
+
+	/**
+	 * Writes the records of an earlier version as they are now, after a backup
+	 * of how they were. Until that works, they stay on the device as they are.
+	 */
+	async finishUpgrade({
+		backup,
+		bothWrote,
+	}: {
+		backup: () => Promise<void>;
+		bothWrote: (profileId: number) => boolean;
+	}): Promise<void> {
+		if (!this.loaded || this.#upgraded.length === 0) return;
+		const { upgradedAt } = this.settings;
+		if (upgradedAt === null || this.#now() - upgradedAt > BACKUP_AGAIN_MS)
+			await this.#queue(backup);
+		if (!this.loaded) return;
+		const upgraded = this.#upgraded;
+		this.#upgraded = [];
+		this.outdated = false;
+		for (const { kind, ...of } of upgraded) {
+			if (!this.loaded) return;
+			if (kind === "settings" || !("id" in of)) continue;
+			// As it is now: he may have changed or deleted it in the meantime.
+			if (kind === "meeting") {
+				const meeting = this.#meetings.get(of.id);
+				if (meeting !== undefined) await this.#write(meeting);
+				continue;
+			}
+			const person = this.#people.get(of.id);
+			if (person === undefined) continue;
+			const talking =
+				person.before?.["status"] === "prospective" &&
+				person.step === "like" &&
+				person.profileId !== null &&
+				bothWrote(person.profileId);
+			const now: Person = talking
+				? { ...person, step: "talking" }
+				: person;
+			await this.#write(now);
+			if (this.loaded) this.#people.set(now.id, now);
+		}
+		if (this.loaded) await this.updateSettings({ upgradedAt: this.#now() });
+	}
+
+	async #savePlan(plan: Plan): Promise<void> {
+		const saved = { ...plan, updatedAt: this.#now() };
+		await this.#write(saved);
+		if (this.loaded) this.#plans.set(saved.id, saved);
 	}
 
 	async updateSettings(change: Partial<PrivateSettings>): Promise<void> {
@@ -716,9 +928,9 @@ export class PrivateHistoryState {
 			);
 		}
 		await this.#write(settings);
-		if (!this.open) return;
+		if (!this.loaded) return;
 		this.settings = settings;
-		if (change.enhancedSecurity !== undefined)
+		if (change.enhancedSecurity !== undefined && this.#marks)
 			this.#stay(!settings.enhancedSecurity);
 		await this.#store.cover(settings.coverInSwitcher);
 	}
@@ -730,14 +942,22 @@ export class PrivateHistoryState {
 		};
 	}
 
-	#show({ people, meetings, settings }: PrivateRecords): void {
+	#show(
+		{ people, meetings, plans, settings, upgraded }: PrivateRecords,
+		{ marks = true }: { marks?: boolean } = {},
+	): void {
 		this.#people.clear();
 		this.#meetings.clear();
+		this.#plans.clear();
 		for (const person of people) this.#people.set(person.id, person);
 		for (const meeting of meetings) this.#meetings.set(meeting.id, meeting);
+		for (const plan of plans) this.#plans.set(plan.id, plan);
 		this.settings = settings;
+		this.#marks = marks;
 		this.phase = "open";
-		this.#stay(!settings.enhancedSecurity);
+		this.#upgraded = upgraded;
+		this.outdated = upgraded.length > 0;
+		if (marks) this.#stay(!settings.enhancedSecurity);
 		void this.#store.cover(settings.coverInSwitcher).catch(() => undefined);
 	}
 
@@ -766,10 +986,10 @@ export class PrivateHistoryState {
 	async #savePerson(person: Person): Promise<void> {
 		const saved = { ...person, updatedAt: this.#now() };
 		await this.#write(saved);
-		if (this.open) this.#people.set(saved.id, saved);
+		if (this.loaded) this.#people.set(saved.id, saved);
 	}
 
-	#write(record: Person | Meeting | PrivateSettings): Promise<void> {
+	#write(record: PrivateRecord): Promise<void> {
 		return this.#queue(() => this.#store.write(record));
 	}
 

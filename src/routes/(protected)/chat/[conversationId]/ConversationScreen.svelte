@@ -24,7 +24,6 @@
 	import ChatSuggestions from "./ChatSuggestions.svelte";
 	import OldChatBanner from "./OldChatBanner.svelte";
 	import SharedAlbums from "./shared-albums/SharedAlbums.svelte";
-	import PrivateStatusBanner from "./PrivateStatusBanner.svelte";
 
 	let {
 		conversationId,
@@ -119,9 +118,6 @@
 		<div
 			class="pointer-events-none absolute inset-x-0 top-(--chat-header-height) z-10 flex flex-col gap-2 px-4 pt-2"
 		>
-			{#if privateHistory.open}
-				<PrivateStatusBanner {profileId} />
-			{/if}
 			<OldChatBanner {profileId} {ourProfileId} />
 			{#if extra("chatDetails") && !leaving}
 				<ChatSuggestions

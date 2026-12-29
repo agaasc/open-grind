@@ -1,11 +1,5 @@
 import { fold } from "#lib/search/match.ts";
-import {
-	averageStars,
-	type Meeting,
-	type Person,
-	type PersonStatus,
-	type Relation,
-} from "./model";
+import { averageStars, type Meeting, type Person } from "./model";
 
 export type PersonRow = {
 	person: Person;
@@ -14,12 +8,7 @@ export type PersonRow = {
 	stars: number | null;
 };
 
-export type PeopleFilter =
-	| "all"
-	| "linked"
-	| "noProfile"
-	| PersonStatus
-	| Relation;
+export type PeopleFilter = "all" | "linked" | "noProfile";
 
 /** Everyone in the history, the last met first, those never met at the end. */
 export function peopleRows({
@@ -51,25 +40,13 @@ export function peopleRows({
 	const rows: PersonRow[] = [];
 	for (const person of people) {
 		const own = byPerson.get(person.id) ?? [];
-		// Someone whose status was taken off again left nothing to list.
-		const listed =
-			own.length > 0 ||
-			person.status !== null ||
-			person.relation !== null ||
-			isKept(person);
+		// Someone of whom all was taken back again left nothing to list.
+		const listed = own.length > 0 || isNoted(person) || isKept(person);
 		if (!listed || person.archived !== archived) continue;
 		if (filter === "noProfile" && person.profileId !== null) continue;
 		if (
 			filter === "linked" &&
 			(person.profileId === null || isGone(person.profileId))
-		)
-			continue;
-		if (
-			filter !== "all" &&
-			filter !== "linked" &&
-			filter !== "noProfile" &&
-			person.status !== filter &&
-			person.relation !== filter
 		)
 			continue;
 		if (needle !== "" && !mentions({ person, meetings: own, needle })) {
@@ -120,6 +97,12 @@ export function peopleToLink({
 		.sort((a, b) => rank(a) - rank(b) || (b.last ?? 0) - (a.last ?? 0));
 }
 
+export const isNoted = (person: Person): boolean =>
+	person.met ||
+	[person.step, person.verdict, person.no, person.relation].some(
+		(noted) => noted !== null,
+	);
+
 /** Typed in by hand, so nothing but deleting him may hide him. */
 const isKept = ({ profileId, note, phone, address, tastes }: Person): boolean =>
 	profileId === null ||
@@ -143,7 +126,7 @@ function mentions({
 		...Object.keys(person.tastes),
 		...meetings.flatMap(({ note, place, address, did }) => [
 			...[note, place, address],
-			...[...did.me, ...did.him, ...did.both],
+			...did,
 		]),
 	];
 	return texts.some((text) => fold(text).includes(needle));

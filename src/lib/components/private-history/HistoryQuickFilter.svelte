@@ -8,7 +8,11 @@
 	import { Button, buttonVariants } from "#lib/components/ui/button/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
-	import { markNames } from "#lib/private-history/describe.ts";
+	import {
+		markNames,
+		noNames,
+		relationNames,
+	} from "#lib/private-history/describe.ts";
 	import {
 		filtersHistory,
 		hidable,
@@ -24,15 +28,22 @@
 		open = $bindable(),
 		filter,
 		onapply,
+		canHide = false,
 	}: {
 		open: boolean;
+		/** Browse leaves out everyone who is a no already. */
+		canHide?: boolean;
 		filter: HistoryFilter;
 		onapply: (filter: HistoryFilter) => void;
 	} = $props();
 
 	const NAMES = {
 		...markNames,
-		favorite: "added.private.status.favorite",
+		...relationNames,
+		noMe: noNames.me,
+		noHim: noNames.him,
+		prospects: "added.private.filter.prospects",
+		favorite: "added.private.favorite",
 		inJournal: "added.private.filter.inJournal",
 	} as const;
 
@@ -66,31 +77,25 @@
 			class="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto px-4 py-1"
 			data-autofocus
 		>
-			<div class="flex shrink-0 flex-col gap-2">
-				{#each hidable as status (status)}
-					<SwitchField
-						title={t(`added.private.filter.hide.${status}`)}
-						bind:checked={
-							() => draft.hide.includes(status),
-							(on) => (draft = hiding(draft, { status, on }))
-						}
-					>
-						{#snippet icon()}
-							<StatusIcon
-								{status}
-								named={false}
-								class="size-6 shrink-0"
-							/>
-						{/snippet}
-					</SwitchField>
-				{/each}
-			</div>
+			{#if canHide}
+				<div class="flex shrink-0 flex-col gap-2">
+					{#each hidable as status (status)}
+						<SwitchField
+							title={t(`added.private.filter.hide.${status}`)}
+							bind:checked={
+								() => draft.hide.includes(status),
+								(on) => (draft = hiding(draft, { status, on }))
+							}
+						/>
+					{/each}
+				</div>
+			{/if}
 			<h3 class="px-2 text-sm text-muted-foreground">
 				{t("added.private.filter.only")}
 			</h3>
 			<div
 				role="group"
-				aria-label={t("added.private.filter.status")}
+				aria-label={t("added.private.filter.only")}
 				class="flex flex-col"
 			>
 				{#each journalMarks as mark (mark)}
@@ -108,20 +113,17 @@
 							/>
 						{:else if mark === "inJournal"}
 							<LinkIcon weight="bold" class="size-6 shrink-0" />
-						{:else}
+						{:else if mark === "planned" || mark === "met" || mark === "again" || mark === "never"}
 							<StatusIcon
 								status={mark}
 								named={false}
 								class="size-6 shrink-0"
 							/>
+						{:else}
+							<span class="size-6 shrink-0"></span>
 						{/if}
-						<span class="flex min-w-0 flex-1 flex-col">
-							<span class="font-medium">{t(NAMES[mark])}</span>
-							{#if mark === "met" || mark === "favorite" || mark === "inJournal"}
-								<span class="text-sm text-muted-foreground">
-									{t(`added.private.filter.hint.${mark}`)}
-								</span>
-							{/if}
+						<span class="min-w-0 flex-1 font-medium">
+							{t(NAMES[mark])}
 						</span>
 						<span
 							aria-hidden="true"
@@ -139,9 +141,6 @@
 					</button>
 				{/each}
 			</div>
-			<p class="px-1 text-sm text-muted-foreground">
-				{t("added.private.filter.note")}
-			</p>
 		</Drawer.Body>
 		<Drawer.Footer>
 			<Drawer.Close

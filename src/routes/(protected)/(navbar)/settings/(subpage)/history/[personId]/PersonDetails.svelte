@@ -20,15 +20,22 @@
 	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
+		markNames,
+		noNames,
 		relationNames,
-		statusNames,
+		stepNames,
+		verdictNames,
 	} from "#lib/private-history/describe.ts";
 	import {
 		averageStars,
 		type Meeting,
+		noSayers,
 		relations,
+		steps,
+		verdicts,
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import type { Noted } from "#lib/private-history/private-history-state.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import LinkedProfile from "./LinkedProfile.svelte";
 	import LinkProfile from "./LinkProfile.svelte";
@@ -45,6 +52,9 @@
 	const person = $derived(privateHistory.personById(personId));
 	const meetings = $derived(privateHistory.meetingsWith(personId));
 	const average = $derived(averageStars(meetings));
+	const mark = $derived(
+		person === null ? null : privateHistory.markOfPerson(person),
+	);
 
 	const read = () => ({
 		name: person?.name ?? "",
@@ -94,6 +104,9 @@
 			toast.success(t("added.private.person.saved"));
 		});
 
+	const note = (details: Noted) =>
+		run(() => privateHistory.updatePerson({ id: personId, details }));
+
 	const remove = () =>
 		run(async () => {
 			confirmingDelete = false;
@@ -115,10 +128,10 @@
 				<h2 class="truncate text-xl font-semibold" translate="no">
 					{person.name || t("added.private.with.unnamed")}
 				</h2>
-				{#if person.status !== null}
+				{#if mark !== null}
 					<span class="flex items-center gap-1.5 text-sm">
-						<StatusIcon status={person.status} named={false} />
-						{t(statusNames[person.status])}
+						<StatusIcon status={mark} named={false} />
+						{t(markNames[mark])}
 					</span>
 				{/if}
 				{#if average !== null}
@@ -186,6 +199,55 @@
 		<PrivateAlbum {person} />
 		<section class="flex flex-col gap-2">
 			<h3 class="px-1 text-sm font-medium">
+				{t("added.private.step.title")}
+			</h3>
+			<ChoiceChips
+				label={t("added.private.step.title")}
+				options={steps.map((value) => ({
+					value,
+					name: t(stepNames[value]),
+				}))}
+				selected={person.step === null ? [] : [person.step]}
+				onToggle={(value) =>
+					note({ step: person.step === value ? null : value })}
+			/>
+		</section>
+		<section class="flex flex-col gap-2">
+			<h3 class="px-1 text-sm font-medium">
+				{t("added.private.verdict.title")}
+			</h3>
+			<ChoiceChips
+				label={t("added.private.verdict.title")}
+				options={verdicts.map((value) => ({
+					value,
+					name: t(verdictNames[value]),
+				}))}
+				selected={person.verdict === null ? [] : [person.verdict]}
+				onToggle={(value) =>
+					note({
+						verdict: person.verdict === value ? null : value,
+					})}
+			/>
+		</section>
+		<section class="flex flex-col gap-2">
+			<h3 class="px-1 text-sm font-medium">
+				{t("added.private.no.title")}
+			</h3>
+			<ChoiceChips
+				label={t("added.private.no.title")}
+				options={noSayers.map((value) => ({
+					value,
+					name: t(noNames[value]),
+				}))}
+				selected={person.no === null ? [] : [person.no.by]}
+				onToggle={(value) =>
+					note({
+						no: person.no?.by === value ? null : { by: value },
+					})}
+			/>
+		</section>
+		<section class="flex flex-col gap-2">
+			<h3 class="px-1 text-sm font-medium">
 				{t("added.private.relation.title")}
 			</h3>
 			<ChoiceChips
@@ -196,15 +258,9 @@
 				}))}
 				selected={person.relation === null ? [] : [person.relation]}
 				onToggle={(value) =>
-					run(() =>
-						privateHistory.updatePerson({
-							id: personId,
-							details: {
-								relation:
-									person.relation === value ? null : value,
-							},
-						}),
-					)}
+					note({
+						relation: person.relation === value ? null : value,
+					})}
 			/>
 		</section>
 		<TastesSection

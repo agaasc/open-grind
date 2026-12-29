@@ -24,8 +24,7 @@
 		type LinkedProfile,
 		linkedProfiles,
 	} from "#lib/private-history/linked-profile.ts";
-	import { goneNames, markNames } from "#lib/private-history/describe.ts";
-	import { personStatuses, relations } from "#lib/private-history/model.ts";
+	import { goneNames } from "#lib/private-history/describe.ts";
 	import {
 		type PeopleFilter,
 		peopleRows,
@@ -60,10 +59,6 @@
 		{ value: "all", name: t("added.private.people.all") },
 		{ value: "linked", name: t("added.private.people.linked") },
 		{ value: "noProfile", name: t("added.private.who.filter") },
-		...[...personStatuses, ...relations].map((value) => ({
-			value,
-			name: t(markNames[value]),
-		})),
 	]);
 
 	function aboutLink(profile: LinkedProfile | null): string {
@@ -137,6 +132,7 @@
 	{:else}
 		<ul class="flex flex-col" data-slot="private-people">
 			{#each rows as { person, meetings, last, stars } (person.id)}
+				{@const mark = privateHistory.markOfPerson(person)}
 				{@const profile =
 					person.profileId === null
 						? null
@@ -165,11 +161,8 @@
 									{person.name ||
 										t("added.private.with.unnamed")}
 								</span>
-								{#if person.status !== null}
-									<StatusIcon status={person.status} />
-								{/if}
-								{#if person.relation !== null}
-									<StatusIcon status={person.relation} />
+								{#if mark !== null}
+									<StatusIcon status={mark} />
 								{/if}
 							</span>
 							<span class="text-sm text-muted-foreground">

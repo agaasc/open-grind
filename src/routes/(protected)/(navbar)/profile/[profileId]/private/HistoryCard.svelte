@@ -10,10 +10,18 @@
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		describeBody,
+		noNames,
+		reasonNames,
 		relationNames,
-		statusNames,
+		stepNames,
+		verdictNames,
 	} from "#lib/private-history/describe.ts";
-	import { averageStars, type Meeting } from "#lib/private-history/model.ts";
+	import {
+		averageStars,
+		isMeet,
+		type Meeting,
+	} from "#lib/private-history/model.ts";
+	import { isNoted } from "#lib/private-history/people.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
 
@@ -26,12 +34,13 @@
 		person === null ? [] : privateHistory.meetingsWith(person.id),
 	);
 	const average = $derived(averageStars(meetings));
-	const met = $derived(meetings.filter(({ type }) => type !== "hi").length);
-	// Someone who was never met only gets the card once he has a status for it.
+	const met = $derived(meetings.filter(isMeet).length);
+	// Someone who was never met only gets the card once something is noted.
 	const shown = $derived(
-		meetings.length > 0 ||
-			(person !== null &&
-				(person.status !== null || person.relation !== null)),
+		meetings.length > 0 || (person !== null && isNoted(person)),
+	);
+	const mark = $derived(
+		person === null ? null : privateHistory.markOfPerson(person),
 	);
 
 	let all = $state(false);
@@ -51,42 +60,45 @@
 	<section
 		data-slot="private-history"
 		aria-label={t("added.private.history.title")}
-		class="mt-4 flex flex-col gap-3 rounded-3xl border border-primary/30 bg-primary/8 p-4"
+		class={[
+			"mt-4 flex flex-col gap-3 rounded-3xl border border-primary/30 bg-primary/8 p-4",
+			person.no !== null && "opacity-60",
+		]}
 	>
 		<div class="flex items-center justify-between gap-3">
 			<h2 class="flex items-center gap-2 font-semibold">
 				<LockKeyIcon weight="bold" class="size-4.5 text-primary" />
 				{t("added.private.history.title")}
+				{#if mark !== null}
+					<StatusIcon status={mark} />
+				{/if}
 			</h2>
 			<span class="text-xs text-muted-foreground">
 				{t("added.private.history.onlyYou")}
 			</span>
 		</div>
-		{#if person.relation !== null}
-			<span class="flex items-center gap-2 text-sm font-medium">
-				<StatusIcon status={person.relation} named={false} />
-				{t(relationNames[person.relation])}
-			</span>
-		{/if}
-		{#if person.status !== null}
-			<div class="flex flex-col gap-1 text-sm">
-				<span class="flex items-center gap-2 font-medium">
-					<StatusIcon status={person.status} named={false} />
-					{t(statusNames[person.status])}
-					{#if person.statusAt !== null}
-						<span class="font-normal text-muted-foreground">
-							{t("added.private.history.since", {
-								date: day(person.statusAt),
-							})}
-						</span>
-					{/if}
+		<div class="flex flex-wrap gap-1.5 text-sm font-medium">
+			{#each [person.relation && relationNames[person.relation], person.step && stepNames[person.step], person.verdict && verdictNames[person.verdict]].filter((name) => name !== null) as name (name)}
+				<span class="rounded-full bg-secondary px-3 py-1">
+					{t(name)}
 				</span>
-				{#if person.note !== ""}
-					<p class="wrap-anywhere whitespace-pre-line" translate="no">
-						{person.note}
-					</p>
-				{/if}
-			</div>
+			{/each}
+			{#if person.no !== null}
+				<span class="rounded-full bg-secondary px-3 py-1">
+					{[
+						t(noNames[person.no.by]),
+						...(person.no.reason === null
+							? []
+							: [t(reasonNames[person.no.reason])]),
+						...(person.no.at === null ? [] : [day(person.no.at)]),
+					].join(", ")}
+				</span>
+			{/if}
+		</div>
+		{#if person.note !== ""}
+			<p class="text-sm wrap-anywhere whitespace-pre-line" translate="no">
+				{person.note}
+			</p>
 		{/if}
 		{#if describeBody(person.body) !== ""}
 			<p class="text-sm">{describeBody(person.body)}</p>
@@ -142,7 +154,7 @@
 				})}
 			</Button>
 		{/if}
-		{#if meetings.length > 0 || person.relation !== null || ["met", "prospective", "dating"].includes(person.status ?? "")}
+		{#if person.no === null}
 			<Button size="lg" onclick={() => edit(null)}>
 				{t("added.private.history.add")}
 			</Button>

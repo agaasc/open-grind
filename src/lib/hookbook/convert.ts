@@ -102,8 +102,8 @@ export function convert({
 			id: idOf(partner.id),
 			profileId: links.get(partner.id) ?? null,
 			name: partner.name,
-			status: met === null ? null : "met",
-			statusAt: met,
+			met: met !== null,
+			metAt: met,
 			note: partner.note,
 			phone: partner.phone,
 			address: partner.address,
@@ -122,11 +122,7 @@ export function convert({
 			protection: activity.protection,
 			stars: activity.stars,
 			// Hookbook does not know who did what.
-			did: {
-				me: [],
-				him: [],
-				both: activity.tags.map((tag) => known(tags, tag)),
-			},
+			did: activity.tags.map((tag) => known(tags, tag)),
 			place: known(settings.places, activity.place),
 			address: activity.address,
 			note: activity.note,

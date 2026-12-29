@@ -24,7 +24,9 @@
 	let { showCode }: { showCode: (code: string) => void } = $props();
 
 	type Switch = {
-		[Key in keyof PrivateSettings]: PrivateSettings[Key] extends boolean
+		[Key in keyof PrivateSettings]-?: NonNullable<
+			PrivateSettings[Key]
+		> extends boolean
 			? Key
 			: never;
 	}[keyof PrivateSettings];

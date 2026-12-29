@@ -1,29 +1,60 @@
 import z from "zod";
 
-/** A plain Grindr favorite has no status, so it leaves no trace in here. */
-export const personStatuses = [
-	"met",
-	"prospective",
-	"dating",
-	"notForMe",
-	"notIntoMe",
-] as const;
-export const personStatusSchema = z.enum(personStatuses);
-export type PersonStatus = z.infer<typeof personStatusSchema>;
+import { isOld, upgrade } from "./upgrade.ts";
+import {
+	DONT_CARE,
+	I_BOTTOMED,
+	I_TOPPED,
+	LIKE,
+	VERSION,
+	wishOfTag,
+} from "./words.ts";
 
-/** Who he is to him, beside any status. */
-export const relations = ["partner", "ex", "friend", "acquaintance"] as const;
-export type Relation = (typeof relations)[number];
+/** How far they got before a meet. A plan makes it "planned" by itself. */
+export const steps = ["like", "talking", "both"] as const;
+export type Step = (typeof steps)[number];
 
-export const statusReasons = [
+/** What he thinks of him after a meet. */
+export const verdicts = ["regular", "again", "maybe", "never"] as const;
+export type Verdict = (typeof verdicts)[number];
+
+/** Who said no. */
+export const noSayers = ["me", "him"] as const;
+export type NoSayer = (typeof noSayers)[number];
+
+export const noReasons = [
 	"noReply",
 	"politeNo",
 	"ghosted",
 	"notMyType",
 	"other",
 ] as const;
-export const statusReasonSchema = z.enum(statusReasons);
-export type StatusReason = z.infer<typeof statusReasonSchema>;
+export type NoReason = (typeof noReasons)[number];
+
+export const noSchema = z.object({
+	by: z.enum(noSayers),
+	reason: z.enum(noReasons).nullable().default(null),
+	at: z.number().nullable().default(null),
+});
+export type No = z.infer<typeof noSchema>;
+
+/** Who he is to him, beside everything else. */
+export const relations = [
+	"partner",
+	"dating",
+	"ex",
+	"friend",
+	"acquaintance",
+] as const;
+export type Relation = (typeof relations)[number];
+
+/** The one thing that stands for him on photos, in the order that counts. */
+export const marks = ["planned", "never", "again", "met"] as const;
+export type Mark = (typeof marks)[number];
+
+const versionSchema = z.literal(VERSION).default(VERSION);
+/** The earlier wording of a record, kept as it was. */
+const beforeSchema = z.record(z.string(), z.unknown()).optional();
 
 /** The photo or video itself lies in a file of its own, under the same id. */
 export const personMediaSchema = z.object({
@@ -64,6 +95,8 @@ export type Tastes = z.infer<typeof tastesSchema>;
 
 export const personSchema = z.object({
 	kind: z.literal("person"),
+	v: versionSchema,
+	before: beforeSchema,
 	id: z.string(),
 	/** Null for someone who is not on Grindr or whose profile is unknown. */
 	profileId: z.number().nullable(),
@@ -71,10 +104,14 @@ export const personSchema = z.object({
 	photo: z.string().nullable().default(null),
 	/** The photo of his album that stands for him, before the Grindr one. */
 	picture: z.string().nullable().default(null),
-	status: personStatusSchema.nullable().default(null),
+	step: z.enum(steps).nullable().default(null),
+	stepAt: z.number().nullable().default(null),
+	/** Marked as met without a meeting that says so. */
+	met: z.boolean().default(false),
+	metAt: z.number().nullable().default(null),
+	verdict: z.enum(verdicts).nullable().default(null),
+	no: noSchema.nullable().default(null),
 	relation: z.enum(relations).nullable().default(null),
-	statusAt: z.number().nullable().default(null),
-	reason: statusReasonSchema.nullable().default(null),
 	note: z.string().default(""),
 	phone: z.string().default(""),
 	address: z.string().default(""),
@@ -91,22 +128,18 @@ export const protections = ["condom", "none", "notNeeded"] as const;
 export const protectionSchema = z.enum(protections);
 export type MeetingProtection = z.infer<typeof protectionSchema>;
 
-export const doers = ["me", "him", "both"] as const;
-export type Doer = (typeof doers)[number];
-
-/** What a meeting was. Only a hookup has protection and sexual details. */
-export const meetingTypes = ["hookup", "date", "hi"] as const;
-export type MeetingType = (typeof meetingTypes)[number];
-
-const tagsSchema = z.array(z.string()).default([]);
+/** What a meeting was: a date, sex or both, or just a hi. */
+export const meetingKinds = ["sex", "date", "hi"] as const;
+export type MeetingKind = (typeof meetingKinds)[number];
 
 export const MAX_STARS = 5;
 
 export const meetingSchema = z.object({
 	kind: z.literal("meeting"),
+	v: versionSchema,
+	before: beforeSchema,
 	id: z.string(),
-	/** All of them were hookups before there was a choice. */
-	type: z.enum(meetingTypes).default("hookup"),
+	what: z.array(z.enum(meetingKinds)).default(["sex"]),
 	at: z.number(),
 	people: z.array(z.string()),
 	/** People at a group meeting whom he cannot name. */
@@ -114,7 +147,7 @@ export const meetingSchema = z.object({
 	protection: protectionSchema.nullable().default(null),
 	/** 0 while it is not rated. */
 	stars: z.int().min(0).max(MAX_STARS).default(0),
-	did: z.object({ me: tagsSchema, him: tagsSchema, both: tagsSchema }),
+	did: z.array(z.string()).default([]),
 	place: z.string().default(""),
 	address: z.string().default(""),
 	note: z.string().default(""),
@@ -123,10 +156,54 @@ export const meetingSchema = z.object({
 });
 export type Meeting = z.infer<typeof meetingSchema>;
 
+/** To say hi is not to have met. */
+export const isMeet = ({ what }: Pick<Meeting, "what">): boolean =>
+	!what.includes("hi");
+
+/** How exactly it is known when they meet. */
+export const planTimes = ["time", "day", "weekend", "open"] as const;
+export type PlanTime = (typeof planTimes)[number];
+
+/** How long before a meet the phone reminds him. */
+export const remindTimes = ["30", "60", "120", "morning"] as const;
+export type RemindTime = (typeof remindTimes)[number];
+
+export const planOutcomes = [
+	"met",
+	"heCancelled",
+	"noShow",
+	"iCancelled",
+] as const;
+export type PlanOutcome = (typeof planOutcomes)[number];
+
+export const planSchema = z.object({
+	kind: z.literal("plan"),
+	v: versionSchema,
+	id: z.string(),
+	people: z.array(z.string()),
+	unknownPeople: z.int().min(0).default(0),
+	/** The start of the day for "day" and "weekend", null for "open". */
+	at: z.number().nullable().default(null),
+	time: z.enum(planTimes).default("open"),
+	place: z.string().default(""),
+	address: z.string().default(""),
+	agreed: z.array(z.string()).default([]),
+	note: z.string().default(""),
+	remind: z.boolean().default(true),
+	/** Null for what the settings say. */
+	remindBefore: z.enum(remindTimes).nullable().default(null),
+	remindText: z.string().nullable().default(null),
+	/** Null while it is still to come, or nobody said what became of it. */
+	outcome: z.enum(planOutcomes).nullable().default(null),
+	createdAt: z.number(),
+	updatedAt: z.number(),
+});
+export type Plan = z.infer<typeof planSchema>;
+
 export const DEFAULT_TAG_GROUPS = [
 	{
 		name: "Action",
-		tags: ["Bottoming", "Hand job", "Oral", "Rim", "Topping"],
+		tags: [I_BOTTOMED, I_TOPPED, "Hand job", "Oral", "Rim"],
 	},
 	{
 		name: "Intimacy",
@@ -167,30 +244,24 @@ export const DEFAULT_TASTES = [
 	...["Rimming", "Sub", "Toys"],
 ];
 
-/** Leaves out what does not belong to its type. */
-export function forType<
-	Of extends Pick<Meeting, "type" | "protection" | "stars" | "did">,
+/** Leaves out what does not belong to what it was. */
+export function forKind<
+	Of extends Pick<Meeting, "what" | "protection" | "stars" | "did">,
 >(meeting: Of): Of {
-	switch (meeting.type) {
-		case "hookup":
-			return meeting;
-		case "date":
-			return {
-				...meeting,
-				protection: null,
-				did: { me: [], him: [], both: meeting.did.both },
-			};
-		case "hi":
-			return {
-				...meeting,
-				...{ protection: null, stars: 0 },
-				did: { me: [], him: [], both: [] },
-			};
-	}
+	if (!isMeet(meeting))
+		return {
+			...meeting,
+			...{ what: ["hi"], protection: null, stars: 0, did: [] },
+		};
+	return meeting.what.includes("sex")
+		? meeting
+		: { ...meeting, protection: null };
 }
 
 export const settingsSchema = z.object({
 	kind: z.literal("settings"),
+	v: versionSchema,
+	before: beforeSchema,
 	showOnProfiles: z.boolean().default(true),
 	showInGrid: z.boolean().default(true),
 	showInChats: z.boolean().default(true),
@@ -211,10 +282,12 @@ export const settingsSchema = z.object({
 	dateTags: z.array(z.string()).default(DEFAULT_DATE_TAGS),
 	hiPlaces: z.array(z.string()).default(DEFAULT_HI_PLACES),
 	tastes: z.array(z.string()).default(DEFAULT_TASTES),
-	/** Those of the tastes that are his own kinks. */
-	myKinks: z.array(z.string()).default([]),
+	/** What he is into, by what it is. See `wishes.ts`. */
+	wishes: z.record(z.string(), z.int().min(0).max(4)).default({}),
 	/** Whom each account had blocked at the last look, to see who is new. */
 	blocks: z.record(z.string(), z.array(z.number())).default({}),
+	/** When the records of an earlier version were last backed up. */
+	upgradedAt: z.number().nullable().default(null),
 	updatedAt: z.number().default(0),
 });
 export type PrivateSettings = z.infer<typeof settingsSchema>;
@@ -225,35 +298,53 @@ export const defaultSettings = (): PrivateSettings =>
 const recordSchema = z.discriminatedUnion("kind", [
 	personSchema,
 	meetingSchema,
+	planSchema,
 	settingsSchema,
 ]);
 export type PrivateRecord = z.infer<typeof recordSchema>;
 
+/** Those of the tags that he likes himself. */
+export const likedTags = ({
+	tastes,
+	wishes,
+}: Pick<PrivateSettings, "tastes" | "wishes">): string[] =>
+	tastes.filter((tag) => (wishes[wishOfTag(tag)] ?? DONT_CARE) >= LIKE);
+
 export type PrivateRecords = {
 	people: Person[];
 	meetings: Meeting[];
+	plans: Plan[];
 	settings: PrivateSettings;
+	/** Those that were still of an earlier version, as they are now. */
+	upgraded: PrivateRecord[];
 };
 
 export function readPrivateRecords(records: unknown): PrivateRecords {
 	const read: PrivateRecords = {
 		people: [],
 		meetings: [],
+		plans: [],
 		settings: defaultSettings(),
+		upgraded: [],
 	};
 	if (!Array.isArray(records)) return read;
 	for (const record of records) {
-		const parsed = recordSchema.safeParse(record);
+		const old = isOld(record);
+		const parsed = recordSchema.safeParse(old ? upgrade(record) : record);
 		if (!parsed.success) {
 			console.error("A private record could not be read");
 			continue;
 		}
+		if (old) read.upgraded.push(parsed.data);
 		switch (parsed.data.kind) {
 			case "person":
 				read.people.push(parsed.data);
 				break;
 			case "meeting":
 				read.meetings.push(parsed.data);
+				break;
+			case "plan":
+				read.plans.push(parsed.data);
 				break;
 			case "settings":
 				read.settings = parsed.data;

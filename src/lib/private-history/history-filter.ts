@@ -1,25 +1,28 @@
 import {
-	type PersonStatus,
+	type NoSayer,
 	type Relation,
 	relations,
+	type Step,
 	type Tastes,
+	type Verdict,
 } from "./model";
 
-/** The same choices as when holding the star on a profile. */
 export const journalMarks = [
+	"planned",
+	"prospects",
 	"met",
+	"again",
+	"never",
 	"favorite",
 	"inJournal",
-	"prospective",
-	"dating",
-	"notForMe",
-	"notIntoMe",
+	"noMe",
+	"noHim",
 	...relations,
-] as const satisfies (PersonStatus | Relation | "favorite" | "inJournal")[];
+] as const;
 export type JournalMark = (typeof journalMarks)[number];
 
 /** Whom he may want to leave out. */
-export const hidable = ["notForMe", "notIntoMe"] as const;
+export const hidable = ["noMe", "noHim"] as const;
 export type Hidable = (typeof hidable)[number];
 
 export type HistoryFilter = {
@@ -45,8 +48,11 @@ export const likedOf = ({
 }): string[] => kinks.filter((kink) => tastes[kink] === "likes");
 
 export type HistoryFacts = {
-	hookedUp: boolean;
-	status: PersonStatus | null;
+	met: boolean;
+	planned: boolean;
+	step: Step | null;
+	verdict: Verdict | null;
+	no: NoSayer | null;
 	relation: Relation | null;
 	inJournal: boolean;
 };
@@ -76,10 +82,12 @@ export const togglingMark = (
 	};
 };
 
+const NO = { noMe: "me", noHim: "him" } as const;
+
 /** Any of the chosen marks. */
 export function passesHistoryFilter({
 	filter,
-	facts: { hookedUp, status, relation, inJournal },
+	facts: { met, planned, step, verdict, no, relation, inJournal },
 	favorite,
 }: {
 	filter: HistoryFilter;
@@ -87,25 +95,30 @@ export function passesHistoryFilter({
 	/** The favorite of Grindr. */
 	favorite: boolean;
 }): boolean {
-	if (filter.hide.some((one) => one === status)) return false;
+	if (filter.hide.some((one) => NO[one] === no)) return false;
 	return (
 		filter.marks.length === 0 ||
 		filter.marks.some((mark) => {
 			switch (mark) {
+				case "planned":
+					return planned;
+				case "prospects":
+					return step !== null && no === null;
+				case "met":
+					return met;
+				case "again":
+					return verdict === "again" || verdict === "regular";
+				case "never":
+					return verdict === "never";
 				case "favorite":
-					// Everyone with a status is one too, so those are left out.
-					return favorite && status === null && relation === null;
+					return favorite;
 				case "inJournal":
 					return inJournal;
-				case "met":
-					// Also whoever has a meeting and another status.
-					return hookedUp;
-				case "prospective":
-				case "dating":
-				case "notForMe":
-				case "notIntoMe":
-					return status === mark;
+				case "noMe":
+				case "noHim":
+					return no === NO[mark];
 				case "partner":
+				case "dating":
 				case "ex":
 				case "friend":
 				case "acquaintance":
@@ -114,3 +127,13 @@ export function passesHistoryFilter({
 		})
 	);
 }
+
+/** In Browse nobody shows who is a no, unless he looks for them. */
+export const passesInBrowse = (
+	options: Parameters<typeof passesHistoryFilter>[0],
+): boolean =>
+	(options.facts.no === null ||
+		options.filter.marks.some(
+			(mark) => mark === "noMe" || mark === "noHim",
+		)) &&
+	passesHistoryFilter(options);

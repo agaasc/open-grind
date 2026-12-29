@@ -221,12 +221,9 @@ test("offers the status after a no, only while the journal is open", async ({
 	await page.getByRole("button", { name: "Turn on" }).click();
 	await page.getByRole("button", { name: "I saved it" }).click();
 	await go(page, DEMO_CONVERSATION);
-	await expect(card).toContainText("Mark as “He’s not interested”?");
+	await expect(card).toContainText("Did he say no?");
 	await banner.getByRole("button", { name: "Hide" }).click();
 	await shot(page, "6-no");
-	await card.getByRole("button", { name: "Mark" }).click();
+	await card.getByRole("button", { name: "He said no" }).click();
 	await expect(card).toHaveCount(0);
-	await expect(
-		main(page).locator('[data-slot="private-status-banner"]'),
-	).toBeVisible();
 });

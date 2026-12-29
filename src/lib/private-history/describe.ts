@@ -1,31 +1,58 @@
 import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 import type {
-	MeetingType,
 	Body,
-	Doer,
+	Mark,
+	MeetingKind,
 	MeetingProtection,
-	PersonStatus,
+	NoReason,
+	NoSayer,
 	Relation,
+	Step,
+	Verdict,
 } from "./model";
 import type { GoneProfile } from "./linked-profile";
 import { PrivateHistoryError } from "./store";
 
-export const statusNames = {
-	met: "added.private.status.met",
-	prospective: "added.private.status.prospective",
-	dating: "added.private.status.dating",
-	notForMe: "added.private.status.notForMe",
-	notIntoMe: "added.private.status.notIntoMe",
-} as const satisfies Record<PersonStatus, PlainMessageKey>;
+export const stepNames = {
+	like: "added.private.step.like",
+	talking: "added.private.step.talking",
+	both: "added.private.step.both",
+} as const satisfies Record<Step, PlainMessageKey>;
+
+export const verdictNames = {
+	regular: "added.private.verdict.regular",
+	again: "added.private.verdict.again",
+	maybe: "added.private.verdict.maybe",
+	never: "added.private.verdict.never",
+} as const satisfies Record<Verdict, PlainMessageKey>;
+
+export const noNames = {
+	me: "added.private.no.me",
+	him: "added.private.no.him",
+} as const satisfies Record<NoSayer, PlainMessageKey>;
+
+export const reasonNames = {
+	noReply: "added.private.reason.noReply",
+	politeNo: "added.private.reason.politeNo",
+	ghosted: "added.private.reason.ghosted",
+	notMyType: "added.private.reason.notMyType",
+	other: "added.private.reason.other",
+} as const satisfies Record<NoReason, PlainMessageKey>;
 
 export const relationNames = {
 	partner: "added.private.relation.partner",
+	dating: "added.private.relation.dating",
 	ex: "added.private.relation.ex",
 	friend: "added.private.relation.friend",
 	acquaintance: "added.private.relation.acquaintance",
 } as const satisfies Record<Relation, PlainMessageKey>;
 
-export const markNames = { ...statusNames, ...relationNames };
+export const markNames = {
+	planned: "added.private.mark.planned",
+	met: "added.private.mark.met",
+	again: "added.private.mark.again",
+	never: "added.private.mark.never",
+} as const satisfies Record<Mark, PlainMessageKey>;
 
 /** Why Grindr shows a linked profile no longer. */
 export const goneNames = {
@@ -34,17 +61,11 @@ export const goneNames = {
 	nobody: "added.private.people.gone",
 } as const satisfies Record<GoneProfile, PlainMessageKey>;
 
-export const typeNames = {
-	hookup: "added.private.type.hookup",
+export const kindNames = {
+	sex: "added.private.type.sex",
 	date: "added.private.type.date",
 	hi: "added.private.type.hi",
-} as const satisfies Record<MeetingType, PlainMessageKey>;
-
-export const typePlurals = {
-	hookup: "added.private.type.hookups",
-	date: "added.private.type.dates",
-	hi: "added.private.type.his",
-} as const satisfies Record<MeetingType, PlainMessageKey>;
+} as const satisfies Record<MeetingKind, PlainMessageKey>;
 
 export const bodyNames = {
 	size: {
@@ -95,23 +116,11 @@ export const protectionNames = {
 	notNeeded: "added.private.protection.notNeeded",
 } as const satisfies Record<MeetingProtection, PlainMessageKey>;
 
-/** “They” once several others were there. */
-export const doerNames = (several: boolean): Record<Doer, PlainMessageKey> => ({
-	me: "added.private.did.me",
-	him: several ? "added.private.did.them" : "added.private.did.him",
-	both: "added.private.did.both",
-});
-
-export const markColors: Record<PersonStatus | Relation, string> = {
-	partner: "text-rose-400",
-	ex: "text-stone-400",
-	friend: "text-teal-300",
-	acquaintance: "text-indigo-300",
+export const markColors: Record<Mark, string> = {
+	planned: "text-sky-400",
 	met: "text-green-400",
-	prospective: "text-sky-400",
-	dating: "text-pink-400",
-	notForMe: "text-orange-400",
-	notIntoMe: "text-violet-300",
+	again: "text-pink-400",
+	never: "text-orange-400",
 };
 
 export function describePrivateError(error: unknown): string {

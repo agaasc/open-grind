@@ -11,15 +11,14 @@ const person = (id: string, change = {}) =>
 const meeting = (at: number, people: string[], change = {}) =>
 	meetingSchema.parse({
 		...{ kind: "meeting", id: String(at), at, people },
-		did: { me: [], him: [], both: [] },
 		...{ createdAt: 1, updatedAt: 1, ...change },
 	});
 const people = [
-	person("José", { status: "met" }),
+	person("José", { met: true }),
 	person("Dan", { profileId: null }),
-	person("Theo", { status: "dating" }),
+	person("Theo", { relation: "dating" }),
 	person("Nobody"),
-	person("Old", { status: "met", archived: true }),
+	person("Old", { met: true, archived: true }),
 ];
 const meetings = [
 	meeting(400, ["Dan"]),
@@ -54,10 +53,10 @@ describe("the list of people", () => {
 		expect(names({ isGone })).toHaveLength(3);
 	});
 
-	it("filters by status and counts the meetings", () => {
+	it("counts the meetings and the stars", () => {
 		const [row] = peopleRows({
-			...{ people, meetings, filter: "dating" },
-			...{ query: "", archived: false },
+			...{ people, meetings, filter: "all" },
+			...{ query: "theo", archived: false },
 		});
 		expect(row).toMatchObject({ meetings: 2, last: 300, stars: 4.5 });
 	});

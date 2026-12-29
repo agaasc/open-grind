@@ -21,6 +21,7 @@
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 	import { playHaptic } from "#lib/haptics.ts";
+	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
 	import {
@@ -28,7 +29,7 @@
 		previewLabel,
 	} from "#lib/model/messaging/message-preview.ts";
 	import { dispatchContextMenu } from "#lib/platform/context-menu-key.ts";
-	import { markColors, statusNames } from "#lib/private-history/describe.ts";
+	import { noNames } from "#lib/private-history/describe.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { firedByTouch } from "#lib/platform/touch-origin.ts";
 	import {
@@ -60,6 +61,13 @@
 	const status = $derived(
 		privateHistory.settings.showInChats
 			? privateHistory.markOf(participant?.profileId)
+			: null,
+	);
+	const no = $derived(
+		privateHistory.open &&
+			privateHistory.settings.showInChats &&
+			participant?.profileId !== undefined
+			? (privateHistory.person(participant.profileId)?.no ?? null)
 			: null,
 	);
 	const previewText = $derived(previewLabel(preview));
@@ -134,7 +142,8 @@
 {#snippet titleBadges()}
 	{#if status !== null}
 		<StatusIcon {status} />
-	{:else if conversation.data.favorite}
+	{/if}
+	{#if conversation.data.favorite}
 		<FavoriteStar />
 	{/if}
 	<ProfileRightNowIndicator
@@ -194,12 +203,19 @@
 		menuButton={selection ? undefined : menuButton}
 	>
 		{#snippet description()}
-			{#if status === "notForMe" || status === "notIntoMe"}
-				<span
-					class={["text-xs font-medium", markColors[status]]}
-					aria-hidden="true"
-				>
-					{t(statusNames[status])}
+			{#if no !== null}
+				<span class="text-xs font-medium" data-slot="said-no">
+					{[
+						t(noNames[no.by]),
+						...(no.at === null
+							? []
+							: [
+									formatDate({
+										date: new Date(no.at),
+										preset: "monthDayYear",
+									}),
+								]),
+					].join(", ")}
 				</span>
 			{/if}
 			<Item.Description
@@ -282,7 +298,7 @@
 {/snippet}
 
 {#if onEnterSelection}
-	<div role="row">
+	<div role="row" class={[no !== null && "opacity-50"]}>
 		{@render row()}
 	</div>
 {:else}
@@ -296,7 +312,7 @@
 	>
 		<ContextMenu.Trigger
 			role="row"
-			class="rounded-2xl"
+			class={["rounded-2xl", no !== null && "opacity-50"]}
 			bind:ref={trigger}
 			{...triggerPress}
 		>

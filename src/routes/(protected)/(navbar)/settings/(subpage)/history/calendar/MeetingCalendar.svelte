@@ -17,11 +17,11 @@
 		shiftMonth,
 		startOnDay,
 	} from "#lib/private-history/calendar.ts";
-	import { typePlurals } from "#lib/private-history/describe.ts";
+	import { kindNames } from "#lib/private-history/describe.ts";
 	import {
 		type Meeting,
-		type MeetingType,
-		meetingTypes,
+		type MeetingKind,
+		meetingKinds,
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 
@@ -40,11 +40,11 @@
 		weekdayName.format(new Date(2026, 0, 5 + day)),
 	);
 	const weeks = $derived(monthWeeks(shown));
-	let type = $state<MeetingType | "all">("all");
+	let type = $state<MeetingKind | "all">("all");
 	/** Newest first. */
 	const meetings = $derived(
 		privateHistory.meetings.filter(
-			(meeting) => type === "all" || meeting.type === type,
+			(meeting) => type === "all" || meeting.what.includes(type),
 		),
 	);
 	const PAGE = 30;
@@ -82,9 +82,9 @@
 		label={t("added.private.type.title")}
 		options={[
 			{ value: "all" as const, name: t("added.private.people.all") },
-			...meetingTypes.map((value) => ({
+			...meetingKinds.map((value) => ({
 				value,
-				name: t(typePlurals[value]),
+				name: t(kindNames[value]),
 			})),
 		]}
 		selected={[type]}

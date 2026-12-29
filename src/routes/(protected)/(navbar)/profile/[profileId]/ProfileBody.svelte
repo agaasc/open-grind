@@ -37,6 +37,7 @@
 		tribesAfterLabel,
 		vaccines as vaccineLabels,
 	} from "#lib/model/users/profiles.ts";
+	import { likedTags } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import AboutMe from "./AboutMe.svelte";
 	import CreationEstimate from "./CreationEstimate.svelte";
@@ -242,7 +243,9 @@
 		<ProfileTags
 			tags={profileTags}
 			more={likes}
-			starred={privateHistory.open ? privateHistory.settings.myKinks : []}
+			starred={privateHistory.open
+				? likedTags(privateHistory.settings)
+				: []}
 		/>
 		{#if !ourProfile && privateHistory.open && privateHistory.settings.showOnProfiles}
 			<OwnMedia profileId={profile.profileId} />
