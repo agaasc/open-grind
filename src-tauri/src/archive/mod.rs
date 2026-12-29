@@ -8,12 +8,15 @@
 mod bundle;
 #[cfg(target_os = "ios")]
 pub mod documents;
+mod extras;
 mod folder;
 mod hookbook;
 #[cfg(target_os = "ios")]
 mod scanner;
+mod signature;
 mod zip;
 
+use std::collections::HashSet;
 use std::fs;
 use std::io;
 use std::path::PathBuf;
@@ -32,13 +35,15 @@ use crate::private_history::media::{add_media, AddedMedia};
 use crate::private_history::merge::{Source, MEDIA_DIR, RECORDS_DIR};
 use crate::private_history::secret::Secret;
 use crate::private_history::{
-	blocking, change_secret, opened, stored_secret, take_over, Files, Outcome,
-	PrivateHistoryError as Error,
+	blocking, change_secret, in_turn, opened, stored_secret, take_over, Files,
+	Outcome, PrivateHistoryError as Error,
 };
+use crate::saved_profiles::SavedProfiles;
 use crate::storage::{
 	ArchiveKeyStorage, ArchiveSeedStorage, LocalListKeyStorage,
 };
 use bundle::{Bundle, Writer};
+use extras::{Chosen, Sizes, Stores};
 use folder::{Folder, Reach};
 
 const BACKUPS: &str = "backups";
@@ -51,7 +56,9 @@ const MOODS: &str = "moods";
 const CITIES: &str = "cities";
 const PHONES: &str = "phones";
 const PHRASES: &str = "phrases";
+const FILTERS: &str = "filters";
 const SOCIALS: &str = "socials";
+const DETAILS: &str = "details";
 const PLACES: &str = "places";
 const VAULT_KNOWN: &str = "vault-known";
 const CHATS: &str = "chats";
@@ -126,6 +133,8 @@ pub struct ArchiveState {
 	ready: bool,
 	/// The name of the shared folder.
 	folder: Option<String>,
+	/// Another name the app is signed for, so iOS hands over no folder.
+	signed_as: Option<String>,
 }
 
 #[tauri::command]
@@ -135,6 +144,7 @@ pub async fn archive_state(app: AppHandle) -> Outcome<ArchiveState> {
 		Ok(ArchiveState {
 			ready: archive_key()?.is_some(),
 			folder: known.map(|folder| folder.name),
+			signed_as: signature::signed_as_other(),
 		})
 	})
 	.await
@@ -254,6 +264,7 @@ fn write_backup(
 	settings: Option<&str>,
 	media: bool,
 	vault: Option<&Vault>,
+	extras: Option<(&Stores, &Chosen)>,
 ) -> Outcome<()> {
 	let mut writer = Writer::create(path)?;
 	add_head(&mut writer, key)?;
@@ -273,6 +284,9 @@ fn write_backup(
 	}
 	if let Some(vault) = vault {
 		vault.add_to(&mut writer, key)?;
+	}
+	if let Some((stores, chosen)) = extras {
+		extras::add(&mut writer, key, stores, chosen)?;
 	}
 	Ok(writer.finish()?)
 }
@@ -353,12 +367,48 @@ pub async fn archive_backups(app: AppHandle) -> Outcome<Vec<Backup>> {
 	blocking(move || backups.all(archive_key()?.as_ref())).await
 }
 
+fn stores_of(app: &AppHandle) -> Outcome<Stores> {
+	Ok(Stores {
+		chats: StoredChats::of(app, false)?,
+		old: StoredChats::of(app, true)?,
+		profiles: SavedProfiles::of(app)?,
+	})
+}
+
+/// What each part of a backup would add.
+#[tauri::command]
+pub async fn archive_backup_sizes(app: AppHandle) -> Outcome<Sizes> {
+	let vault = photo_vault::files_of(&app)?;
+	blocking(move || {
+		let stores = stores_of(&app)?;
+		let (chats, chat_media) = stores.chats.sizes()?;
+		let (old, old_media) = stores.old.sizes()?;
+		let twice = stores.old.media_also_in(&stores.chats)?;
+		let mut in_vault = 0;
+		for dir in [RECORDS_DIR, MEDIA_DIR] {
+			for name in vault.sealed_names(dir)? {
+				let file = fs::metadata(vault.sealed_path(dir, &name));
+				in_vault += file.map_or(0, |file| file.len());
+			}
+		}
+		Ok(Sizes {
+			chats,
+			chat_media,
+			old_chats: (old + old_media).saturating_sub(twice),
+			profiles: stores.profiles.size()?,
+			vault: in_vault,
+		})
+	})
+	.await
+}
+
 #[tauri::command]
 pub async fn archive_backup_create(
 	app: AppHandle,
 	settings: Option<String>,
 	media: bool,
 	vault: bool,
+	extras: Chosen,
 ) -> Outcome<Backup> {
 	let files = Files::of(&app)?;
 	let vault_files = photo_vault::files_of(&app)?;
@@ -370,9 +420,17 @@ pub async fn archive_backup_create(
 		let temp = backups.root.join(".writing");
 		let vault = if vault { Vault::of(vault_files)? } else { None };
 		let settings = settings.as_deref();
-		let written =
-			write_backup(&temp, &files, &key, settings, media, vault.as_ref())
-				.and_then(|()| Ok(fs::rename(&temp, &path)?));
+		let stores = stores_of(&app)?;
+		let written = write_backup(
+			&temp,
+			&files,
+			&key,
+			settings,
+			media,
+			vault.as_ref(),
+			Some((&stores, &extras)),
+		)
+		.and_then(|()| Ok(fs::rename(&temp, &path)?));
 		if written.is_err() {
 			fs::remove_file(&temp).ok();
 		}
@@ -397,6 +455,14 @@ pub struct Restored {
 	records: bool,
 	/// Whether the photo vault has anything new.
 	vault: bool,
+	/// How many chats came along, to read only.
+	chats: usize,
+	/// Their photos, videos and voices that are on this device now.
+	chat_media: usize,
+	/// Parts of the file that could not be read.
+	missing: usize,
+	/// How many saved profiles are new or were seen later.
+	profiles: usize,
 }
 
 /// Adds what is in the backup. Without a code it must be of this device.
@@ -425,6 +491,10 @@ fn restore(
 					settings: settings_in(bundle, &key)?,
 					records: false,
 					vault: false,
+					chats: 0,
+					chat_media: 0,
+					missing: 0,
+					profiles: 0,
 				});
 			}
 			own_secret(files)?
@@ -454,6 +524,10 @@ fn restore(
 		settings,
 		records,
 		vault: false,
+		chats: 0,
+		chat_media: 0,
+		missing: 0,
+		profiles: 0,
 	})
 }
 
@@ -470,6 +544,8 @@ pub async fn archive_backup_restore(
 	id: String,
 	code: Option<String>,
 	media: bool,
+	// The one in use, absent while its chats are not cached.
+	account: Option<u64>,
 ) -> Outcome<Restored> {
 	let files = Files::of(&app)?;
 	let vault_files = photo_vault::files_of(&app)?;
@@ -482,11 +558,36 @@ pub async fn archive_backup_restore(
 			Some(secret) => secret.archive_key(),
 			None => archive_key()?.ok_or(Error::OtherKey)?,
 		};
+		// First, because closing Face ID for the vault ends it.
+		let old = OldChats::of(&app)?;
+		let cache = OldChats::cache_of(&app)?;
+		let mut accounts = Vec::new();
+		if let Some(account) = account {
+			// Not knowing the others only leaves their chats to read.
+			accounts = crate::api::auth::accounts::others().unwrap_or_default();
+			accounts.push(account);
+		}
+		let places = extras::Places {
+			old: &old,
+			cache: &cache,
+			accounts,
+			current: account,
+		};
+		let taken = extras::restore_chats(&mut bundle, &key, &places)?;
+		let saved = SavedProfiles::of(&app)?;
+		let profiles = extras::restore_profiles(&mut bundle, &key, &saved)?;
 		if bundle.part(VAULT_KEY)?.is_some() && !vault_files.set_up() {
 			photo_vault::start(&vault_files, &Secret::generate()?)?;
 		}
 		let vault = restore_vault(vault_files, &mut bundle, &key)?;
-		Ok(Restored { vault, ..restored })
+		Ok(Restored {
+			vault,
+			chats: taken.chats,
+			chat_media: taken.media,
+			missing: taken.missing,
+			profiles,
+			..restored
+		})
 	})
 	.await
 }
@@ -748,19 +849,49 @@ fn write_chats(
 ) -> Outcome<()> {
 	let mut writer = Writer::create(path)?;
 	add_head(&mut writer, key)?;
-	let from = old_chats::Owner::new(account, owner);
-	writer.add(CHATS_FROM, &seal(key, CHATS_FROM, &from.to_json()?)?)?;
+	let mut added = HashSet::new();
+	add_chats(
+		&mut writer,
+		key,
+		chats,
+		&old_chats::Owner::new(account, owner),
+		media,
+		"",
+		&mut added,
+	)?;
+	Ok(writer.finish()?)
+}
+
+/// The chats of one account, each part with this before its name. A picture
+/// that was added for the account already is not added again.
+fn add_chats(
+	writer: &mut Writer,
+	key: &Key,
+	chats: &StoredChats,
+	from: &old_chats::Owner,
+	media: bool,
+	prefix: &str,
+	added: &mut HashSet<(u64, String)>,
+) -> Outcome<()> {
+	let account = from.account;
+	let part = format!("{prefix}{CHATS_FROM}");
+	writer.add(&part, &seal(key, &part, &from.to_json()?)?)?;
 	for (index, chat) in chats.chats(account)?.into_iter().enumerate() {
-		let part = format!("{CHATS}/{index}");
+		let part = format!("{prefix}{CHATS}/{index}");
 		writer.add(&part, &seal(key, &part, &chat)?)?;
 		for id in old_chats::kept_ids(&chat, media) {
+			if added.contains(&(account, id.clone())) {
+				continue;
+			}
 			if let Some(content) = chats.media(account, &id) {
-				let part = format!("{CHAT_MEDIA}/{}", record_file(key, &id));
+				let name = record_file(key, &id);
+				let part = format!("{prefix}{CHAT_MEDIA}/{name}");
 				writer.add(&part, &seal(key, &part, &content)?)?;
+				added.insert((account, id));
 			}
 		}
 	}
-	Ok(writer.finish()?)
+	Ok(())
 }
 
 /// Takes the chats in a file over, to read only. Answers how many.
@@ -778,7 +909,7 @@ pub async fn archive_chats_import(
 		let key = key_of(&mut bundle, code.as_deref())?;
 		let taken = read_chats(&mut bundle, &key, &old)?;
 		fs::remove_file(path).ok();
-		Ok(taken)
+		Ok(taken.chats)
 	})
 	.await
 }
@@ -787,31 +918,99 @@ fn read_chats(
 	bundle: &mut Bundle,
 	key: &Key,
 	old: &OldChats,
-) -> Outcome<usize> {
-	let mut part = |name: &str| -> Outcome<Option<Vec<u8>>> {
-		Ok(bundle
-			.part(name)?
-			.and_then(|sealed| open(key, name, &sealed)))
-	};
+) -> Outcome<Taken> {
+	Ok(read_chats_of(bundle, key, &To::Old(old, old), "")?.0)
+}
+
+/// Where the chats of a file go.
+pub enum To<'a> {
+	Cache(&'a OldChats),
+	/// The second one may have the pictures that are saved only once.
+	Old(&'a OldChats, &'a OldChats),
+}
+
+/// What came out of a file, and how much of it did not.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Taken {
+	pub chats: usize,
+	pub media: usize,
+	pub missing: usize,
+}
+
+fn sealed_part(
+	bundle: &mut Bundle,
+	key: &Key,
+	name: &str,
+) -> Outcome<Option<Vec<u8>>> {
+	Ok(bundle
+		.part(name)?
+		.and_then(|sealed| open(key, name, &sealed)))
+}
+
+fn read_chats_of(
+	bundle: &mut Bundle,
+	key: &Key,
+	to: &To,
+	prefix: &str,
+) -> Outcome<(Taken, HashSet<String>)> {
+	let (To::Cache(chats_here) | To::Old(chats_here, _)) = to;
+	let chats = bundle.count_in(&format!("{prefix}{CHATS}"));
+	let media = bundle.count_in(&format!("{prefix}{CHAT_MEDIA}"));
+	let mut part =
+		|name: &str| sealed_part(bundle, key, &format!("{prefix}{name}"));
 	let from = part(CHATS_FROM)?.ok_or(Error::NotArchive)?;
 	let from = old_chats::Owner::from_json(&from).ok_or(Error::NotArchive)?;
 	let mut taken = 0;
-	while let Some(chat) = part(&format!("{CHATS}/{taken}"))? {
+	let mut ids = HashSet::new();
+	let mut pictures = HashSet::new();
+	for index in 0..chats {
+		// One that is damaged does not keep the others out.
+		let Some(chat) = part(&format!("{CHATS}/{index}"))? else {
+			continue;
+		};
 		// The pictures first: a stop halfway leaves no chat without them.
 		for id in old_chats::kept_ids(&chat, true) {
-			if old.has_media(from.account, &id)? {
-				continue;
+			let name = record_file(key, &id);
+			if !chats_here.has_media(from.account, &id)? {
+				let content = part(&format!("{CHAT_MEDIA}/{name}"))?;
+				let Some(content) = content else {
+					// It came with the same chat of the account itself.
+					if let To::Old(old, other) = to {
+						if let Some(content) = other.media(from.account, &id) {
+							old.keep_media(from.account, &id, &content)?;
+						}
+					}
+					continue;
+				};
+				chats_here.keep_media(from.account, &id, &content)?;
 			}
-			let name = format!("{CHAT_MEDIA}/{}", record_file(key, &id));
-			if let Some(content) = part(&name)? {
-				old.keep_media(from.account, &id, &content)?;
-			}
+			pictures.insert(name);
 		}
-		old.keep(from.account, &chat)?;
+		let Some(id) = old_chats::chat_id(&chat) else {
+			continue;
+		};
+		if matches!(to, To::Cache(_)) && !chats_here.has(from.account, &id) {
+			let chat = old_chats::as_restored(&chat)?;
+			chats_here.keep(from.account, &chat)?;
+		} else {
+			chats_here.keep(from.account, &chat)?;
+		}
+		ids.insert(id);
 		taken += 1;
 	}
-	old.keep_owner(&from)?;
-	Ok(taken)
+	if matches!(to, To::Old(..)) {
+		chats_here.keep_owner(&from)?;
+	}
+	let lost = (chats - taken) + media.saturating_sub(pictures.len());
+	if lost > 0 {
+		tracing::warn!("[archive] {lost} parts of a file stay shut");
+	}
+	let taken = Taken {
+		chats: taken,
+		media: pictures.len(),
+		missing: lost,
+	};
+	Ok((taken, ids))
 }
 
 fn local_list_key() -> Outcome<Key> {
@@ -825,12 +1024,16 @@ fn local_list_key() -> Outcome<Key> {
 	Ok(key)
 }
 
+/// Not the line of the journal and the vault: a sync stands in that one for as
+/// long as iCloud takes, and no setting could be saved in the meantime.
+static SEALED_LISTS: Mutex<()> = Mutex::new(());
+
 async fn load_sealed(
 	app: &AppHandle,
 	name: &'static str,
 ) -> Outcome<Option<String>> {
 	let path = crate::app_data::data_dir(app)?.join(name);
-	blocking(move || {
+	in_turn(&SEALED_LISTS, move || {
 		let sealed = match fs::read(path) {
 			Ok(sealed) => sealed,
 			Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -850,7 +1053,7 @@ async fn save_sealed(
 	content: String,
 ) -> Outcome<()> {
 	let dir = crate::app_data::data_dir(app)?;
-	blocking(move || {
+	in_turn(&SEALED_LISTS, move || {
 		fs::create_dir_all(&dir)?;
 		let sealed = seal(&local_list_key()?, name, content.as_bytes())?;
 		let temp = dir.join(format!(".{name}"));
@@ -907,6 +1110,17 @@ pub async fn phones_save(app: AppHandle, content: String) -> Outcome<()> {
 	save_sealed(&app, PHONES, content).await
 }
 
+/// What he knows of others that their profiles do not say.
+#[tauri::command]
+pub async fn details_load(app: AppHandle) -> Outcome<Option<String>> {
+	load_sealed(&app, DETAILS).await
+}
+
+#[tauri::command]
+pub async fn details_save(app: AppHandle, content: String) -> Outcome<()> {
+	save_sealed(&app, DETAILS, content).await
+}
+
 /// The social accounts of the people he knows.
 #[tauri::command]
 pub async fn socials_load(app: AppHandle) -> Outcome<Option<String>> {
@@ -927,6 +1141,17 @@ pub async fn phrases_load(app: AppHandle) -> Outcome<Option<String>> {
 #[tauri::command]
 pub async fn phrases_save(app: AppHandle, content: String) -> Outcome<()> {
 	save_sealed(&app, PHRASES, content).await
+}
+
+/// What he left out of the lists, with names of cities.
+#[tauri::command]
+pub async fn filters_load(app: AppHandle) -> Outcome<Option<String>> {
+	load_sealed(&app, FILTERS).await
+}
+
+#[tauri::command]
+pub async fn filters_save(app: AppHandle, content: String) -> Outcome<()> {
+	save_sealed(&app, FILTERS, content).await
 }
 
 /// The places he set his location to, by name.
@@ -1118,12 +1343,16 @@ pub async fn archive_folder_forget(app: AppHandle) -> Outcome<()> {
 	Ok(remove_any(&known_folder_file(&app)?)?)
 }
 
+/// Nor do these wait in the line of the journal: iCloud can take long, and the
+/// journal opens at the start of the app, just when they are read.
+static SHARED_SETTINGS: Mutex<()> = Mutex::new(());
+
 /// The app settings another device left there.
 #[tauri::command]
 pub async fn archive_folder_settings(
 	app: AppHandle,
 ) -> Outcome<Option<String>> {
-	blocking(move || {
+	in_turn(&SHARED_SETTINGS, move || {
 		let shared = open_shared(&app)?;
 		let key = archive_key()?.ok_or(Error::OtherKey)?;
 		shared.claim(&key)?;
@@ -1137,7 +1366,7 @@ pub async fn archive_folder_save_settings(
 	app: AppHandle,
 	settings: String,
 ) -> Outcome<()> {
-	blocking(move || {
+	in_turn(&SHARED_SETTINGS, move || {
 		let shared = open_shared(&app)?;
 		let key = archive_key()?.ok_or(Error::OtherKey)?;
 		shared.claim(&key)?;

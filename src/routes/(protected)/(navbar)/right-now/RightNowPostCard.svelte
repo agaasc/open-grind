@@ -9,6 +9,7 @@
 	import RightNowPostMeta from "#lib/components/right-now/RightNowPostMeta.svelte";
 	import * as Avatar from "#lib/components/ui/avatar/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import type { PostData } from "#lib/model/right-now/feed.ts";
 	import PostHeadline from "./PostHeadline.svelte";
@@ -30,26 +31,27 @@
 
 	const headlineId = $props.id();
 
+	const name = $derived(nameFor(post.profileId, post.displayName));
 	const photo = $derived(post.media.at(0));
 	const ownPost = $derived(post.profileId === ourProfileId);
 	const conversationId = $derived(
 		conversationIdFor({ profileId: post.profileId, ourProfileId }),
 	);
 	const joinedHeadline = $derived(
-		post.displayName
-			? t("browse.rightNow.post.joined", { name: post.displayName })
+		name
+			? t("browse.rightNow.post.joined", { name })
 			: t("browse.rightNow.post.joinedAnonymous"),
 	);
 	const profileLabel = $derived(
-		post.displayName
+		name
 			? t("browse.rightNow.post.a11y.viewProfile", {
-					name: post.displayName,
+					name,
 				})
 			: t("browse.rightNow.post.a11y.viewProfileAnonymous"),
 	);
 	const messageLabel = $derived(
-		post.displayName
-			? t("browse.rightNow.post.a11y.message", { name: post.displayName })
+		name
+			? t("browse.rightNow.post.a11y.message", { name })
 			: t("browse.rightNow.post.message"),
 	);
 </script>
@@ -68,6 +70,7 @@
 			<Avatar.Root class="size-12 after:rounded-full">
 				<UserAvatar
 					mediaHash={post.mediaHash ?? null}
+					profileId={post.profileId}
 					own={ownPost}
 					class="size-full *:rounded-full"
 					size="lg"

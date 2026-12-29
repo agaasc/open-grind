@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { version } from "$app/env";
 	import { page } from "$app/state";
 
@@ -22,11 +23,11 @@
 
 	const LINK_KEYS = $derived([
 		"profile",
-		"moods",
+		...(extra("moods") ? ["moods"] : []),
 		...(privateHistory.open ? ["history"] : []),
 		"albums",
-		"vault",
-		"accounts",
+		...(extra("vault") ? ["vault"] : []),
+		...(extra("accounts") ? ["accounts"] : []),
 		"account",
 		"app",
 		"signOut",
@@ -61,7 +62,9 @@
 					id={data.ourProfileId}
 					{@attach links.item("profile")}
 				/>
-				<MoodsLink {@attach links.item("moods")} />
+				{#if extra("moods")}
+					<MoodsLink {@attach links.item("moods")} />
+				{/if}
 				{#if privateHistory.open}
 					<PrivateHistoryLink {@attach links.item("history")} />
 				{/if}
@@ -69,9 +72,13 @@
 					ourProfileId={data.ourProfileId}
 					{@attach links.item("albums")}
 				/>
-				<VaultLink {@attach links.item("vault")} />
+				{#if extra("vault")}
+					<VaultLink {@attach links.item("vault")} />
+				{/if}
 				<span role="separator"></span>
-				<AccountsLink {@attach links.item("accounts")} />
+				{#if extra("accounts")}
+					<AccountsLink {@attach links.item("accounts")} />
+				{/if}
 				<AccountSettingsLink {@attach links.item("account")} />
 				<AppSettingsLink {@attach links.item("app")} />
 				<SignOutButton {@attach links.item("signOut")} />

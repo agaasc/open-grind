@@ -1,5 +1,9 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import ArrowClockwiseIcon from "phosphor-svelte/lib/ArrowClockwiseIcon";
+	import { untrack } from "svelte";
+
+	import { unblockUser } from "#lib/api/browse/blocks.ts";
 
 	import {
 		BlockedProfileError,
@@ -14,17 +18,25 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
+	import { OWN_PICTURE, ownPhoto } from "#lib/details/picture.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import type { RenderedGridProfile } from "#lib/grid/grid.ts";
-	import { savedProfiles } from "#lib/saved-profiles/saved-profiles.svelte.ts";
-	import KeptProfile from "../KeptProfile.svelte";
+	import {
+		savedMedias,
+		savedProfiles,
+	} from "#lib/saved-profiles/saved-profiles.svelte.ts";
 	import BlockedProfile from "../BlockedProfile.svelte";
 	import ProfileBottomNavBar from "../bottom-nav/ProfileBottomNavBar.svelte";
 	import FavoriteNoteButton from "../favorite-note/FavoriteNoteButton.svelte";
 	import HiddenProfile from "../HiddenProfile.svelte";
 	import { holdsStillHere, holdsStillOnPull } from "../hold-still-on-pull";
 	import ImageCarousel from "../ImageCarousel.svelte";
-	import type { ProfileState } from "../profile-state.svelte";
+	import { goneProfile } from "../gone-profile";
+	import {
+		applyViewabilityChange,
+		ProfileState,
+	} from "../profile-state.svelte";
 	import ProfileBody from "../ProfileBody.svelte";
 	import ProfilePreview from "../ProfilePreview.svelte";
 	import ProfileTopNavBar from "../top-nav/ProfileTopNavBar.svelte";
@@ -49,26 +61,60 @@
 
 	let scroller = $state<HTMLElement | null>(null);
 
-	const profile = $derived(profileState.profile);
 	const error = $derived(profileState.error);
 	const saved = $derived(savedProfiles.of(profileState.profileId));
+	/** Who took it away, null while Grindr shows it. */
+	const goneBy = $derived.by(() => {
+		if (!extra("gone")) return null;
+		if (error instanceof BlockedProfileError)
+			return error.blockedByUs ? "us" : "them";
+		return error instanceof ProfileUnavailableError ? "nobody" : null;
+	});
+	/** The same page with what this device knows. */
+	const gone = $derived.by(() => {
+		if (saved === null || goneBy === null) return null;
+		const { profileId, ourProfileId } = profileState;
+		const known = goneProfile({ saved, ourProfileId });
+		if (known === null) return null;
+		return untrack(
+			() =>
+				new ProfileState({
+					...{ profileId, ourProfileId },
+					fetched: { profile: known, note: null },
+				}),
+		);
+	});
+	const shown = $derived(gone ?? profileState);
+	const profile = $derived(shown.profile);
+	const unblock = () =>
+		void applyViewabilityChange({
+			change: () => profileState.markViewable(),
+			request: () => unblockUser({ profileId: profileState.profileId }),
+			failureLabel: t("common.viewability.errors.unblockFailed"),
+		});
 	const ourProfile = $derived(profileState.isOurProfile);
 	const scrollerHooks = $derived(
 		active ? { "data-slot": "profile-scroller" } : { tabindex: -1 },
 	);
 	const showsBottomBar = $derived(profile !== null && !ourProfile);
 	const showsErrorScreen = $derived(
-		error !== null && (row === null || isUnviewableProfileError(error)),
+		gone === null &&
+			error !== null &&
+			(row === null || isUnviewableProfileError(error)),
 	);
 	const titleName = $derived.by(() => {
 		if (showsErrorScreen) return null;
-		return profile === null
-			? (row?.displayName ?? null)
-			: profile.displayName;
+		return nameFor(
+			profileState.profileId,
+			profile === null ? row?.displayName : profile.displayName,
+		);
 	});
 	const locked = $derived(profile?.profileType === "PARTIAL");
 	const mainPhotoHash = $derived(profile?.profileImageMediaHash ?? heroHash);
-	const medias = $derived.by(() => {
+	const onGrindr = $derived.by(() => {
+		const kept =
+			gone !== null && saved !== null ? savedMedias(saved) : null;
+		if (kept !== null) return kept;
 		if (profile && (!locked || profile.medias.length > 0)) {
 			return profile.medias;
 		}
@@ -78,6 +124,19 @@
 		return [
 			{ mediaHash: mainPhotoHash, takenOnGrindr: null, createdAt: null },
 		];
+	});
+	/** The one we chose comes first, his own follow. */
+	const medias = $derived.by(() => {
+		const src = ourProfile ? null : ownPhoto(profileState.profileId);
+		return src === null
+			? onGrindr
+			: [
+					{
+						...{ mediaHash: OWN_PICTURE, src },
+						...{ takenOnGrindr: null, createdAt: null },
+					},
+					...onGrindr,
+				];
 	});
 </script>
 
@@ -97,18 +156,7 @@
 			tabindex="-1"
 			class="flex size-full overflow-y-auto pb-(--nav-height) outline-none"
 		>
-			{#if saved !== null && (error instanceof BlockedProfileError || error instanceof ProfileUnavailableError)}
-				<KeptProfile
-					{saved}
-					by={error instanceof ProfileUnavailableError
-						? "nobody"
-						: error.blockedByUs
-							? "us"
-							: "them"}
-					ourProfileId={profileState.ourProfileId}
-					markViewable={() => profileState.markViewable()}
-				/>
-			{:else if error instanceof BlockedProfileError}
+			{#if error instanceof BlockedProfileError}
 				<BlockedProfile
 					profileId={profileState.profileId}
 					blockedByUs={error.blockedByUs}
@@ -175,7 +223,10 @@
 							{medias}
 							own={ourProfile}
 							{locked}
-							onreply={profile && !ourProfile && active
+							onreply={profile &&
+							!ourProfile &&
+							active &&
+							gone === null
 								? (reply) => {
 										if (active && !leaving)
 											void profileState.replyToPhoto(
@@ -190,11 +241,11 @@
 						/>
 					{/if}
 				</div>
-				{#if profile?.isFavorite && profileState.note && !ourProfile}
+				{#if profile?.isFavorite && shown.note && !ourProfile}
 					<FavoriteNoteButton
 						profileId={profile.profileId}
-						note={profileState.note}
-						onSave={(note) => profileState.setNote(note)}
+						note={shown.note}
+						onSave={(note) => shown.setNote(note)}
 					/>
 				{/if}
 				<ProfileTopNavBar
@@ -204,11 +255,16 @@
 					changingViewability={profileState.changingViewability}
 					markBlocked={() => profileState.markBlocked()}
 					markHidden={() => profileState.markHidden()}
-					onFavorite={(isFavorite) =>
-						profileState.setFavorite(isFavorite)}
+					onUnblock={goneBy === "us" ? unblock : undefined}
+					onFavorite={(isFavorite) => shown.setFavorite(isFavorite)}
 				/>
 				{#if profile}
-					<ProfileBody {profileState} />
+					<ProfileBody
+						profileState={shown}
+						gone={gone !== null && saved !== null && goneBy !== null
+							? { by: goneBy, at: saved.seenAt }
+							: null}
+					/>
 				{:else if row}
 					<ProfilePreview {row} {ourProfile} />
 					{#if error}
@@ -252,6 +308,7 @@
 				profileId={profile.profileId}
 				tapType={profile.tapType}
 				{active}
+				gone={gone !== null}
 				onTap={(tapType) => profileState.setTap(tapType)}
 				onAlreadyTapped={() => profileState.refresh()}
 			/>

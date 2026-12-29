@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import {
 	accountScoped,
 	registerAccountCache,
@@ -8,6 +9,8 @@ import {
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
 import { reconciler } from "#lib/util/reconcile.ts";
+import { keepClosedChat } from "#lib/blocked-chats/keep-closed.ts";
+import { oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 import { ChatCacheState } from "./chat-cache-state.svelte";
 import { nativeChatCacheStore } from "./store";
 
@@ -20,6 +23,13 @@ const getOrCreate = accountScoped(
 			store: nativeChatCacheStore(ourProfileId),
 			paused: preferencesSnapshot().chatCachePaused,
 			media: () => preferencesSnapshot().chatCacheMedia,
+			keepClosed: (chat) => keepClosedChat({ ourProfileId, chat }),
+			keepRestored: async ({ id }) => {
+				await oldChats.take({
+					...{ account: ourProfileId, name: "", media: true },
+					chat: id,
+				});
+			},
 		}),
 );
 
@@ -35,7 +45,7 @@ registerAccountCache({
 });
 
 export function chatCacheEnabled(): boolean {
-	return preferencesSnapshot().chatCacheEnabled;
+	return extra("chatCache") && preferencesSnapshot().chatCacheEnabled;
 }
 
 /** Null while the cache is off or nobody is signed in. */

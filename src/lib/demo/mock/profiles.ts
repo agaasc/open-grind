@@ -443,7 +443,7 @@ function buildSeed(id: number): DemoSeed {
 		favorite: chance({ rng, probability: 0.12 }),
 		unread: 0,
 		instagram: chance({ rng, probability: 0.25 })
-			? `${pick({ rng, items: FIRST_NAMES }).toLowerCase()}-${id % 1000}`
+			? `${pick({ rng, items: FIRST_NAMES }).toLowerCase()}_${id % 1000}`
 			: null,
 		blockable: true,
 	};

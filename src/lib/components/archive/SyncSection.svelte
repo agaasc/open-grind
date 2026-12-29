@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CaretDownIcon from "phosphor-svelte/lib/CaretDownIcon";
 	import CloudCheckIcon from "phosphor-svelte/lib/CloudCheckIcon";
 	import CloudSlashIcon from "phosphor-svelte/lib/CloudSlashIcon";
 	import QrCodeIcon from "phosphor-svelte/lib/QrCodeIcon";
@@ -9,17 +10,28 @@
 	import { describeArchiveError } from "#lib/archive/describe.ts";
 	import { nativeArchive } from "#lib/archive/native.ts";
 	import { sharedFolder } from "#lib/archive/sync.svelte.ts";
+	import { syncPeriods } from "#lib/archive/sync-period.ts";
+	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
-	import { t } from "#lib/i18n/index.ts";
+	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
+	import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import QrCode from "./QrCode.svelte";
 	import RecoveryCodeDialog from "./RecoveryCodeDialog.svelte";
 
+	const PERIODS: Record<string, PlainMessageKey> = {
+		0: "added.archive.sync.period.change",
+		15: "added.archive.sync.period.quarter",
+		60: "added.archive.sync.period.hour",
+		360: "added.archive.sync.period.sixHours",
+		1440: "added.archive.sync.period.day",
+		null: "added.archive.sync.period.byHand",
+	};
 	const QR_SHOWN_MS = 2 * 60 * 1000;
 
 	let busy = $state(false);
@@ -49,6 +61,20 @@
 			await archive.load();
 			if (first && !sharedFolder.needsCode)
 				code = await nativeArchive.code();
+		});
+
+	/** Works with any certificate, because iOS only takes a file from here. */
+	const saveCopy = () =>
+		run(async () => {
+			const first = await whileWorking("added.keepAlive.backup", () =>
+				archive.create({ media: true }),
+			);
+			const newest = archive.backups
+				.toSorted((a, b) => b.createdAt - a.createdAt)
+				.find(({ own }) => own);
+			if (newest !== undefined && (await archive.export(newest)))
+				toast.success(t("added.archive.backup.exported"));
+			if (first) code = await nativeArchive.code();
 		});
 
 	const join = (text: string) =>
@@ -93,7 +119,20 @@
 		{/if}
 		<h2 class="text-lg font-semibold">{t("added.archive.sync.title")}</h2>
 	</div>
-	{#if sharedFolder.folder === null}
+	{#if sharedFolder.folder === null && sharedFolder.signedAs !== null}
+		<p class="text-sm" data-slot="signed-as">
+			{t("added.archive.sync.otherName", {
+				name: sharedFolder.signedAs,
+			})}
+		</p>
+		<p class="text-sm text-muted-foreground">
+			{t("added.archive.sync.byHand")}
+		</p>
+		<Button size="lg" disabled={busy} aria-busy={busy} onclick={saveCopy}>
+			{#if busy}<Spinner />{/if}
+			{t("added.archive.sync.saveCopy")}
+		</Button>
+	{:else if sharedFolder.folder === null}
 		<p class="text-sm text-muted-foreground">
 			{t("added.archive.sync.description")}
 		</p>
@@ -156,6 +195,42 @@
 				})}
 			</span>
 		</div>
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger>
+				{#snippet child({ props })}
+					<Button
+						{...props}
+						size="lg"
+						variant="secondary"
+						class="justify-between"
+						data-slot="sync-period"
+					>
+						{t("added.archive.sync.period.title")}
+						<span class="flex items-center gap-1.5 font-normal">
+							{t(PERIODS[String(sharedFolder.period)]!)}
+							<CaretDownIcon class="size-4" />
+						</span>
+					</Button>
+				{/snippet}
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="end">
+				<DropdownMenu.RadioGroup value={String(sharedFolder.period)}>
+					{#each syncPeriods as period (period)}
+						<DropdownMenu.RadioItem
+							value={String(period)}
+							onSelect={() => sharedFolder.setPeriod(period)}
+						>
+							{t(PERIODS[String(period)]!)}
+						</DropdownMenu.RadioItem>
+					{/each}
+				</DropdownMenu.RadioGroup>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
+		{#if sharedFolder.period !== null}
+			<p class="text-sm text-muted-foreground">
+				{t("added.archive.sync.period.note")}
+			</p>
+		{/if}
 		{#if privateHistory.open}
 			<SwitchField
 				title={t("added.archive.sync.media")}

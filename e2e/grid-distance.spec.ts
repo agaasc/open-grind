@@ -38,6 +38,22 @@ test("shows only people up to a distance", async ({ page }) => {
 	const few = await tiles.count();
 	expect(few).toBeGreaterThan(0);
 	await shot(page, "2-end");
+	// Swiping from profile to profile ends where the grid does.
+	const last = Number(
+		(await tiles.last().getAttribute("href"))!.split("/").pop(),
+	);
+	await tiles.nth(-2).click();
+	await expect(page).toHaveURL(/\/profile\/\d+$/);
+	await page.waitForTimeout(800);
+	for (let swipe = 0; swipe < 3; swipe++) {
+		await page.keyboard.press("ArrowRight");
+		await page.waitForTimeout(900);
+	}
+	await expect(page).toHaveURL(new RegExp(`/profile/${last}$`));
+	await page.goBack();
+	await expect(tiles.first()).toBeVisible();
+	await page.waitForTimeout(1000);
+	await end.scrollIntoViewIfNeeded();
 	await end.getByRole("button", { name: "Show up to 1 km" }).click();
 	await expect.poll(() => tiles.count()).toBeGreaterThan(few);
 	await expect(chip("Within 1 km").first()).toBeVisible();

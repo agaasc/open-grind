@@ -59,6 +59,8 @@ export type Seen = {
 	photos: string[];
 	favorite: boolean;
 	profile?: Profile;
+	/** Older than what may be known, so it only counts for a stranger. */
+	unlessKnown?: boolean;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -79,9 +81,11 @@ export function afterSeeing({
 	const next: SavedProfile = {
 		...{ kind: "profile", id, name, favorite },
 		age: age === undefined ? (known?.age ?? null) : age,
-		// A tile tells only the first, which may have moved up.
+		// A tile tells only the first, which may have moved up. Without any
+		// now, the latest he had stay.
 		photos:
-			profile !== undefined || known === undefined || changedPhoto
+			known === undefined ||
+			(photos.length > 0 && (profile !== undefined || changedPhoto))
 				? photos
 				: known.photos,
 		kept: known?.kept ?? [],

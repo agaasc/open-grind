@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import MapPinIcon from "phosphor-svelte/lib/MapPinIcon";
 	import { toast } from "svelte-sonner";
 
@@ -258,7 +259,7 @@
 	{onSubmit}
 	bind:open={geoMapPickerOpen}
 	bind:pinPos
-	onSavePlace={nameSpot}
+	onSavePlace={extra("places") ? nameSpot : undefined}
 	editing={movingPlace}
 />
 <PlaceNameDialog

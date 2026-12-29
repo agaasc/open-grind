@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { Textarea } from "#lib/components/ui/textarea/index.ts";
 	import { isMobilePlatform } from "#lib/platform/os.ts";
 
@@ -30,6 +31,7 @@
 	// ("Enter"); the on-screen keyboard's presses have none.
 	function sendsOnEnter(event: KeyboardEvent): boolean {
 		if (!isMobile) return true;
+		if (!extra("enter")) return false;
 		return event.code === "Enter" || event.code === "NumpadEnter";
 	}
 </script>
@@ -57,7 +59,7 @@
 		if (
 			event.key === "Enter" &&
 			!event.shiftKey &&
-			!isCompositionKeydown(event) &&
+			!(extra("enter") && isCompositionKeydown(event)) &&
 			sendsOnEnter(event)
 		) {
 			event.preventDefault();

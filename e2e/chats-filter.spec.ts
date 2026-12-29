@@ -72,7 +72,7 @@ test("filters by texts without the private history", async ({ page }) => {
 	await shot("5-date");
 	await dates.getByRole("button", { name: "Last 12 months" }).click();
 	await expect(
-		page.locator('[data-slot="message-hit"]').first(),
-	).toBeVisible();
+		page.locator('[data-slot="search-results"]').getByText("theo"),
+	).toBeVisible({ timeout: 30_000 });
 	await shot("6-by-date");
 });

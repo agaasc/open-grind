@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import ArrowLeftIcon from "phosphor-svelte/lib/ArrowLeftIcon";
 
 	import BackLink from "#lib/components/navigation/BackLink.svelte";
@@ -8,6 +9,7 @@
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import { getConversationState } from "../conversation-state.svelte";
 	import SharedAlbumsButton from "../shared-albums/SharedAlbumsButton.svelte";
+	import SaveFromChatButton from "./SaveFromChatButton.svelte";
 	import ConversationNavBarProfile from "./ConversationNavBarProfile.svelte";
 
 	let { onalbums }: { onalbums: () => void } = $props();
@@ -32,8 +34,19 @@
 		<ArrowLeftIcon size={32} />
 	</BackLink>
 	{#if conversationState.profile !== null}
-		<ConversationNavBarProfile profile={conversationState.profile} />
-		<SharedAlbumsButton onclick={onalbums} />
+		<ConversationNavBarProfile
+			profile={conversationState.profile}
+			kept={conversationState.kept}
+		/>
+		{#if extra("albumsTab")}
+			<SharedAlbumsButton onclick={onalbums} />
+		{/if}
+		{#if conversationState.kept === null && extra("saveFromChats")}
+			<SaveFromChatButton
+				conversationId={conversationState.conversationId}
+				profile={conversationState.profile}
+			/>
+		{/if}
 	{:else if conversationState.error}
 		<span class="flex-1">{t("chat.conversation.errors.loadFailed")}</span>
 	{:else}

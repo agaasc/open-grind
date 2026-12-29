@@ -1,12 +1,15 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { invoke } from "@tauri-apps/api/core";
 import { SvelteMap } from "svelte/reactivity";
 
+import { appLifecycle } from "#lib/api/app-lifecycle.svelte.ts";
 import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 import { sharedFolder } from "#lib/archive/sync.svelte.ts";
 import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import { favoritesTransfer } from "#lib/favorites-transfer/favorites-transfer.svelte.ts";
 import type { PlainMessageKey } from "#lib/i18n/index.ts";
 import { vault } from "#lib/vault/vault.svelte.ts";
+import { localNoticesOn } from "#lib/push/local-notices.ts";
 import { keepAliveOffered } from "./allowed";
 
 export type RunningWork = {
@@ -92,8 +95,11 @@ export function runningWork(): RunningWork[] {
 /** Tells iOS to let the app go on, exactly for as long as it is wanted. */
 export function keepAppAlive(): () => void {
 	if (__DEMO__ || !keepAliveOffered()) return () => undefined;
-	return $effect.root(() => {
+	const stop = $effect.root(() => {
 		const wanted = $derived.by(() => {
+			if (!extra("background")) return false;
+			// A message can come at any time.
+			if (localNoticesOn()) return true;
 			switch (preferencesSnapshot().keepAlive) {
 				case "off":
 					return false;
@@ -109,4 +115,9 @@ export function keepAppAlive(): () => void {
 			);
 		});
 	});
+	appLifecycle.staysConnected = () => extra("background") && localNoticesOn();
+	return () => {
+		appLifecycle.staysConnected = () => false;
+		stop();
+	};
 }

@@ -3,6 +3,7 @@
 	import type { HTMLAnchorAttributes } from "svelte/elements";
 
 	import ProfileMiniCard from "#lib/components/profile/ProfileMiniCard.svelte";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { isPlainClick } from "#lib/util/plain-click.ts";
 	import type { RightNowStatus } from "#lib/model/right-now/index.ts";
@@ -46,15 +47,14 @@
 <a href="/profile/{id}" onclick={openInPager} class="overflow-hidden" {...rest}>
 	<ProfileMiniCard
 		mediaHash={medias?.[0]?.mediaHash ?? null}
-		{displayName}
+		profileId={id}
+		displayName={nameFor(id, displayName)}
 		{age}
 		{distance}
 		{unread}
 		{onlineUntil}
 		{isFavorite}
-		status={privateHistory.settings.showInGrid
-			? privateHistory.statusOf(id)
-			: null}
+		status={privateHistory.gridMarkOf(id)}
 		{isVisiting}
 		{hadRecentChat}
 		{rightNow}

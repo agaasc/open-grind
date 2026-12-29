@@ -170,11 +170,20 @@ test("finds messages by their date, also without a word", async ({ page }) => {
 	const inAYear = await hit.count();
 	await page.waitForTimeout(500);
 	await shot(page, "date-2-year");
+	// Each chat once, without a word typed.
+	await page.getByRole("tab", { name: /Chats/ }).click();
+	const chats = page.locator(
+		'[data-slot="search-results"] a[href^="/chat/"]',
+	);
+	await expect(chats.nth(1)).toBeVisible();
+	expect(await chats.count()).toBeLessThan(inAYear);
+	await shot(page, "date-3-chats");
+	await page.getByRole("tab", { name: /Messages/ }).click();
 
 	await page.locator('[data-slot="period-picker"] button').first().click();
 	await dialog.getByLabel("To", { exact: true }).fill("2001-01-02");
 	await dialog.getByLabel("From", { exact: true }).fill("2001-01-01");
-	await dialog.getByRole("button", { name: "Show messages" }).click();
+	await dialog.getByRole("button", { name: "Show", exact: true }).click();
 	await expect(hit).toHaveCount(0);
 	await page.getByRole("button", { name: "Any date" }).click();
 	await expect(page.getByText(/or choose a date/)).toBeVisible();

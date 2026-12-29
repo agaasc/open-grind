@@ -16,6 +16,8 @@
 
 	let open = $state(false);
 	const city = $derived(cityOf(profile.profileId));
+	/** All of a region hardly fits, and it ends with the country. */
+	const country = $derived(city?.region.split(", ").at(-1) ?? "");
 
 	async function save(chosen: City | null) {
 		await setCity({
@@ -76,10 +78,16 @@
 	{#if city === null}
 		{t("added.city.add")}
 	{:else}
-		<span class="truncate" translate="no">{city.name}</span>
+		<!-- The name comes first when there is little room. -->
+		<span class="max-w-full shrink-0 truncate" translate="no">
+			{city.name}
+		</span>
 		{#if city.region !== ""}
-			<span class="truncate font-normal opacity-80" translate="no">
-				{city.region}
+			<span
+				class="min-w-0 truncate font-normal opacity-80"
+				translate="no"
+			>
+				{country}
 			</span>
 		{/if}
 	{/if}

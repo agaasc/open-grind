@@ -4,6 +4,7 @@ import {
 	type Meeting,
 	type Person,
 	type PersonStatus,
+	type Relation,
 } from "./model";
 
 export type PersonRow = {
@@ -13,7 +14,12 @@ export type PersonRow = {
 	stars: number | null;
 };
 
-export type PeopleFilter = "all" | PersonStatus;
+export type PeopleFilter =
+	| "all"
+	| "linked"
+	| "noProfile"
+	| PersonStatus
+	| Relation;
 
 /** Everyone in the history, the last met first, those never met at the end. */
 export function peopleRows({
@@ -22,6 +28,7 @@ export function peopleRows({
 	filter,
 	query,
 	archived,
+	isGone = () => false,
 }: {
 	people: readonly Person[];
 	/** Newest first. */
@@ -29,6 +36,8 @@ export function peopleRows({
 	filter: PeopleFilter;
 	query: string;
 	archived: boolean;
+	/** Whether Grindr shows this profile no longer. */
+	isGone?: (profileId: number) => boolean;
 }): PersonRow[] {
 	const byPerson = new Map<string, Meeting[]>();
 	for (const meeting of meetings) {
@@ -44,9 +53,25 @@ export function peopleRows({
 		const own = byPerson.get(person.id) ?? [];
 		// Someone whose status was taken off again left nothing to list.
 		const listed =
-			own.length > 0 || person.status !== null || isKept(person);
+			own.length > 0 ||
+			person.status !== null ||
+			person.relation !== null ||
+			isKept(person);
 		if (!listed || person.archived !== archived) continue;
-		if (filter !== "all" && person.status !== filter) continue;
+		if (filter === "noProfile" && person.profileId !== null) continue;
+		if (
+			filter === "linked" &&
+			(person.profileId === null || isGone(person.profileId))
+		)
+			continue;
+		if (
+			filter !== "all" &&
+			filter !== "linked" &&
+			filter !== "noProfile" &&
+			person.status !== filter &&
+			person.relation !== filter
+		)
+			continue;
 		if (needle !== "" && !mentions({ person, meetings: own, needle })) {
 			continue;
 		}
@@ -96,8 +121,10 @@ export function peopleToLink({
 }
 
 /** Typed in by hand, so nothing but deleting him may hide him. */
-const isKept = ({ profileId, note, phone, address }: Person): boolean =>
-	profileId === null || note !== "" || phone !== "" || address !== "";
+const isKept = ({ profileId, note, phone, address, tastes }: Person): boolean =>
+	profileId === null ||
+	Object.keys(tastes).length > 0 ||
+	[note, phone, address].some((text) => text !== "");
 
 function mentions({
 	person,
@@ -113,6 +140,7 @@ function mentions({
 		person.note,
 		person.phone,
 		person.address,
+		...Object.keys(person.tastes),
 		...meetings.flatMap(({ note, place, address, did }) => [
 			...[note, place, address],
 			...[...did.me, ...did.him, ...did.both],

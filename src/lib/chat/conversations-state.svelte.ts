@@ -1,3 +1,8 @@
+import {
+	keepListFilters,
+	listFilters,
+} from "#lib/app-data/list-filters.svelte.ts";
+import { extra } from "#lib/extras/extras.svelte.ts";
 /* eslint max-lines: ["error", { "max": 634, "skipBlankLines": true, "skipComments": true }] -- Keep lifecycle guards with the state they protect. */
 
 import { page } from "$app/state";
@@ -76,7 +81,9 @@ class ConversationsState {
 
 	readonly ourProfileId: number;
 	readonly drafts = new Drafts();
-	readonly filters = new ConversationFilters();
+	readonly filters = new ConversationFilters(
+		extra("replies") ? listFilters().inbox : null,
+	);
 	readonly inboxViewed: InboxViewedMarker;
 	readonly paging: SentinelPaging;
 	#onIncomingMessage: IncomingMessageHandler;
@@ -178,7 +185,9 @@ class ConversationsState {
 	}
 
 	setFilters(values: Partial<ConversationFilterValues>): void {
-		if (this.filters.set(values)) this.retry();
+		if (!this.filters.set(values)) return;
+		keepListFilters({ inbox: { ...this.filters.value } });
+		this.retry();
 	}
 
 	async #handleMessageSent(message: ApiResponseMessage): Promise<void> {

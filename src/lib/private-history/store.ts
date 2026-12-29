@@ -45,6 +45,10 @@ export type PrivateHistoryStore = {
 	state(): Promise<{ available: boolean; setUp: boolean }>;
 	setUp(protection: KeyProtection): Promise<string>;
 	unlock(): Promise<PrivateRecords>;
+	/** Without Face ID, null when it may not stay on. */
+	reopen(): Promise<PrivateRecords | null>;
+	/** Whether it opens at the next start without Face ID. */
+	stay(on: boolean): Promise<void>;
 	/** Every record again, after others were added. */
 	reload(): Promise<PrivateRecords>;
 	recover(options: {
@@ -94,6 +98,16 @@ export const nativePrivateHistoryStore: PrivateHistoryStore = {
 	state: () => call("private_history_state"),
 	setUp: (protection) => call("private_history_set_up", { protection }),
 	unlock: async () => decoded(await call("private_history_unlock")),
+	reopen: async () => {
+		try {
+			return decoded(await call("private_history_reopen"));
+		} catch (error) {
+			if (error instanceof PrivateHistoryError && error.kind === "locked")
+				return null;
+			throw error;
+		}
+	},
+	stay: (on) => call("private_history_stay", { on }),
 	reload: async () => decoded(await call("private_history_reload")),
 	recover: async (options) =>
 		decoded(await call("private_history_recover", options)),

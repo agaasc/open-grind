@@ -77,7 +77,7 @@ test("has no button where nothing is shared", async ({ page }) => {
 	).toHaveCount(0);
 });
 
-test("gives an album back when its message is removed", async ({ page }) => {
+test("takes away our access and leaves the message", async ({ page }) => {
 	await page.goto(DEMO_CONVERSATION);
 	const button = page.locator('[data-slot="shared-albums-button"]');
 	await expect(button).toBeVisible();
@@ -85,10 +85,16 @@ test("gives an album back when its message is removed", async ({ page }) => {
 		.getByRole("article")
 		.filter({ has: page.locator('[data-slot="album-preview"]') })
 		.first();
+	const messages = await page.getByRole("article").count();
 	await message.click({ button: "right", position: { x: 40, y: 40 } });
+	await expect(page.getByRole("menuitem", { name: /Delete/ })).toBeVisible();
 	await shot(page, "4-menu");
-	await page.getByRole("menuitem", { name: "Remove album" }).click();
+	await page.getByRole("menuitem", { name: "Remove my access" }).click();
 	await expect(page.getByText(/no longer have access/)).toBeVisible();
-	await shot(page, "5-gone");
 	await expect(button).toHaveCount(0);
+	await expect(page.getByRole("article")).toHaveCount(messages);
+	await expect(
+		page.getByText("You removed your access").first(),
+	).toBeVisible();
+	await shot(page, "5-gone");
 });

@@ -2,9 +2,13 @@ import {
 	preferencesSnapshot,
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
+import {
+	onProfileLoad,
+	type ProfileLoad,
+} from "#lib/api/users/profile-loads.ts";
 import { chatsWith } from "#lib/phones/phones.svelte.ts";
 import { sameAccount, type SocialAccount, type Socials } from "./model";
-import { accountsIn } from "./networks";
+import { accountsIn, officialAccounts } from "./networks";
 
 const socials = (): Socials => preferencesSnapshot().socials ?? {};
 
@@ -13,7 +17,15 @@ export const accountsOf = (profileId: number): SocialAccount[] =>
 
 type Owner = { profileId: number; name: string | null; photo: string | null };
 
-async function change(
+let changes: Promise<unknown> = Promise.resolve();
+/** One after another, as each writes the whole list. */
+function change(...asked: Parameters<typeof write>): Promise<void> {
+	const run = changes.then(() => write(...asked));
+	changes = run.catch(() => undefined);
+	return run;
+}
+
+async function write(
 	{ profileId, name, photo }: Owner,
 	next: (
 		known: Pick<Socials[string], "accounts" | "declined">,
@@ -43,17 +55,64 @@ export const replaceAccount = (
 		if (next !== null) others.splice(at < 0 ? others.length : at, 0, next);
 		return {
 			accounts: others,
-			// Taken away, so what is in the chat is not offered again.
+			// Taken away or changed, so it does not come back by itself.
 			declined:
-				old === null || next !== null ? declined : [...declined, old],
+				old === null || (next && sameAccount(old, next))
+					? declined
+					: [...declined, old],
 		};
 	});
+
+/** All of someone at once, as his details have them. */
+export const setAccounts = (
+	owner: Owner,
+	next: readonly SocialAccount[],
+): Promise<void> =>
+	change(owner, ({ accounts, declined }) => ({
+		accounts: [...next],
+		// Taken away or changed, so it does not come back by itself.
+		declined: [
+			...declined,
+			...accounts.filter(
+				(one) => !next.some((other) => sameAccount(one, other)),
+			),
+		],
+	}));
 
 export const declineAccount = (
 	owner: Owner,
 	account: SocialAccount,
 ): Promise<void> =>
 	change(owner, ({ declined }) => ({ declined: [...declined, account] }));
+
+/**
+ * Keeps the accounts he shows on his own profile, for when he takes them down.
+ * What was removed here before stays away.
+ */
+export async function keepOfficialAccounts({
+	profileId,
+	profile: { displayName: name, medias, socialNetworks },
+}: ProfileLoad): Promise<void> {
+	const shown = officialAccounts(socialNetworks);
+	const isNew = (
+		{ accounts, declined }: Pick<Socials[string], "accounts" | "declined">,
+		one: SocialAccount,
+	) => ![...accounts, ...declined].some((known) => sameAccount(known, one));
+	const known = socials()[profileId] ?? { accounts: [], declined: [] };
+	if (!shown.some((one) => isNew(known, one))) return;
+	const photo = medias[0]?.mediaHash ?? null;
+	await change({ profileId, name, photo }, (now) => ({
+		accounts: [...now.accounts, ...shown.filter((one) => isNew(now, one))],
+	}));
+}
+
+export const startKeepingAccounts = (ourProfileId: number): (() => void) =>
+	onProfileLoad((load) => {
+		if (load.profileId === ourProfileId) return;
+		keepOfficialAccounts(load).catch((error: unknown) =>
+			console.error(error),
+		);
+	});
 
 /** What he gave in the chats that is not saved yet, the newest first. */
 export function offeredBy({

@@ -79,6 +79,19 @@ beforeEach(() => {
 });
 
 describe("loadAlbumSlides", () => {
+	it("asks again for an album that was sent once more", async () => {
+		const photo = (contentId: number) =>
+			readyItem({ contentId, contentType: "image/jpeg" });
+		serveAlbum([photo(1)]);
+		await loadAlbumSlides(ALBUM_ID, Date.now() - 60_000);
+		serveAlbum([photo(1), photo(2)]);
+		// Nothing new was sent, so the list from before is used.
+		const before = await loadAlbumSlides(ALBUM_ID, Date.now() - 60_000);
+		expect(before).toHaveLength(1);
+		const after = await loadAlbumSlides(ALBUM_ID, Date.now() + 1);
+		expect(after.map(({ contentId }) => contentId)).toEqual([1, 2]);
+	});
+
 	it("opens an album of photos and playable videos without downloading any of them", async () => {
 		serveAlbum([
 			readyItem({ contentId: 1, contentType: "image/jpeg" }),

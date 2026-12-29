@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { registerAccountCache } from "#lib/api/account-caches.ts";
 import type { Period } from "./period";
 
@@ -8,7 +9,7 @@ export type SearchTab = (typeof searchTabs)[number];
 export type SearchOrigin = "inbox" | "browse";
 
 class SearchState {
-	open = $state(false);
+	#open = $state(false);
 	origin: SearchOrigin = $state("inbox");
 	tab: SearchTab = $state("chats");
 	query = $state("");
@@ -17,10 +18,16 @@ class SearchState {
 	askDate = false;
 	scrollTop = 0;
 
+	get open(): boolean {
+		return this.#open && extra("search");
+	}
+	set open(open) {
+		this.#open = open;
+	}
+
 	/** From the date filter of the inbox. */
 	showByDate(): void {
 		this.show("inbox");
-		this.tab = "messages";
 		this.askDate = true;
 	}
 

@@ -10,13 +10,12 @@ import {
 	type PrivateRecords,
 	type PrivateSettings,
 	type StatusReason,
+	forType,
+	type Relation,
+	type Tastes,
 } from "./model";
 import type { PickedMedia } from "#lib/platform/media-picker.ts";
-import {
-	type HistoryFacts,
-	type HistoryFilter,
-	NO_HISTORY_FILTER,
-} from "./history-filter";
+import type { HistoryFacts } from "./history-filter";
 import {
 	type KeyProtection,
 	PrivateHistoryError,
@@ -39,7 +38,15 @@ export type ProfileOfPerson = {
 
 export type PersonDetails = Pick<
 	Person,
-	"name" | "phone" | "address" | "note" | "archived" | "body" | "picture"
+	| "name"
+	| "phone"
+	| "address"
+	| "note"
+	| "archived"
+	| "body"
+	| "picture"
+	| "relation"
+	| "tastes"
 >;
 
 export type MeetingDraft = Omit<
@@ -47,14 +54,15 @@ export type MeetingDraft = Omit<
 	"kind" | "id" | "createdAt" | "updatedAt"
 >;
 
+/** Whether it shows by itself, kept when the app is closed. */
+export type OnMemory = { on: boolean };
+
 /** Everything here is gone from memory the moment it is hidden. */
 export class PrivateHistoryState {
 	phase = $state<PrivateHistoryPhase>("checking");
 	settings = $state.raw<PrivateSettings>(defaultSettings());
 	/** Shown instead of the app until Face ID says who came back. */
 	covered = $state(false);
-	gridFilter = $state.raw<HistoryFilter>(NO_HISTORY_FILTER);
-	inboxFilter = $state.raw<HistoryFilter>(NO_HISTORY_FILTER);
 
 	/** Counts what was written, for whoever copies it elsewhere. */
 	changes = $state(0);
@@ -69,20 +77,33 @@ export class PrivateHistoryState {
 		),
 	);
 	readonly #met = $derived(
-		new Set([...this.#meetings.values()].flatMap(({ people }) => people)),
+		new Set(
+			[...this.#meetings.values()].flatMap(({ type, people }) =>
+				type === "hi" ? [] : people,
+			),
+		),
 	);
 	#writes: Promise<unknown> = Promise.resolve();
 	readonly #store: PrivateHistoryStore;
 	readonly #now: () => number;
+	readonly #memory: OnMemory;
+	#showing: Promise<void> | null = null;
+	#again: Promise<void> | null = null;
+	/** Face ID said no, or could not be shown. */
+	#asked = false;
+	#staying: Promise<void> = Promise.resolve();
 
 	constructor({
 		store,
 		now = Date.now,
+		memory = { on: false },
 	}: {
 		store: PrivateHistoryStore;
 		now?: () => number;
+		memory?: OnMemory;
 	}) {
 		this.#store = store;
+		this.#memory = memory;
 		this.#now = now;
 	}
 
@@ -127,7 +148,64 @@ export class PrivateHistoryState {
 		return code;
 	}
 
-	async show(): Promise<void> {
+	show(): Promise<void> {
+		// Both the start of the app and its page may ask, for one Face ID.
+		this.#showing ??= this.#unlock().finally(() => (this.#showing = null));
+		return this.#showing;
+	}
+
+	/** The app is on screen again, so Face ID may be asked for once more. */
+	mayAskAgain(): void {
+		this.#asked = false;
+	}
+
+	/**
+	 * Until it shows, unless he turned it off. It asks nothing, only someone
+	 * who wants to be asked on coming back is asked here as well.
+	 */
+	showAgain(): Promise<void> {
+		this.#again ??= this.#openAgain().finally(() => (this.#again = null));
+		return this.#again;
+	}
+
+	async #openAgain(): Promise<void> {
+		if (!this.#memory.on || this.open || this.#asked) return;
+		const records = await this.#store.reopen();
+		if (this.open) return;
+		if (!this.#memory.on) {
+			// Turned off in the meantime.
+			await this.#store.lock();
+			return;
+		}
+		if (records === null) {
+			// From a version that always asked. After that one time it stays.
+			await this.check();
+			if (this.phase !== "hidden") return;
+			this.#asked = true;
+			await this.show();
+			return;
+		}
+		// Whatever the phase: the sync may be looking at the same moment.
+		this.#show(records);
+		this.leave();
+		await this.comeBack();
+	}
+
+	/** By the switch or a shake. Only Face ID turns it on again. */
+	turnOff(): void {
+		this.#stay(false);
+		this.hide();
+	}
+
+	/** One after another, so that the last word counts. */
+	#stay(on: boolean): void {
+		this.#memory.on = on;
+		this.#staying = this.#staying
+			.then(() => this.#store.stay(on))
+			.catch((error: unknown) => console.error(error));
+	}
+
+	async #unlock(): Promise<void> {
 		if (this.open) return;
 		try {
 			this.#show(await this.#store.unlock());
@@ -190,6 +268,7 @@ export class PrivateHistoryState {
 		await this.#savePerson({
 			...person,
 			...{ status, statusAt, reason },
+			relation: person.relation ?? other.relation,
 			name: person.name || other.name,
 			phone: person.phone || other.phone,
 			address: person.address || other.address,
@@ -202,6 +281,7 @@ export class PrivateHistoryState {
 				thickness: person.body.thickness ?? other.body.thickness,
 				looks: person.body.looks ?? other.body.looks,
 			},
+			tastes: { ...other.tastes, ...person.tastes },
 			archived: person.archived && other.archived,
 			picture: person.picture ?? other.picture,
 			media: [...person.media, ...other.media],
@@ -233,8 +313,6 @@ export class PrivateHistoryState {
 		this.#people.clear();
 		this.#meetings.clear();
 		this.settings = defaultSettings();
-		this.gridFilter = NO_HISTORY_FILTER;
-		this.inboxFilter = NO_HISTORY_FILTER;
 		// Whatever is still being saved needs the key.
 		void this.#queue(() =>
 			this.open ? Promise.resolve() : this.#store.lock(),
@@ -246,13 +324,17 @@ export class PrivateHistoryState {
 		if (this.open && this.settings.confirmOnReturn) this.covered = true;
 	}
 
-	/** Anyone else only finds the app without the private history. */
+	/**
+	 * Anyone else only finds the app without the private history. It is not
+	 * turned off by that, so the next time asks again.
+	 */
 	async comeBack(): Promise<void> {
 		if (!this.covered) return;
 		try {
 			await this.#store.confirm();
 			this.covered = false;
 		} catch {
+			this.#asked = true;
 			this.hide();
 		}
 	}
@@ -269,7 +351,7 @@ export class PrivateHistoryState {
 
 	async erase(): Promise<void> {
 		await this.#queue(() => this.#store.erase());
-		this.hide();
+		this.turnOff();
 		this.phase = "new";
 	}
 
@@ -286,6 +368,41 @@ export class PrivateHistoryState {
 		return this.person(profileId)?.status ?? null;
 	}
 
+	/** What stands for him in the grid and the inbox. */
+	markOf(
+		profileId: number | null | undefined,
+	): PersonStatus | Relation | null {
+		if (profileId === null || profileId === undefined) return null;
+		const person = this.person(profileId);
+		if (person?.relation === "partner") return "partner";
+		return person?.status ?? person?.relation ?? null;
+	}
+
+	/** In place of the star, wherever people are shown outside the inbox. */
+	gridMarkOf(profileId: number | null): PersonStatus | Relation | null {
+		return this.settings.showInGrid ? this.markOf(profileId) : null;
+	}
+
+	async setRelation({
+		profile,
+		relation,
+	}: {
+		profile: ProfileOfPerson;
+		relation: Relation | null;
+	}): Promise<void> {
+		await this.#savePerson({ ...this.#personFor(profile), relation });
+	}
+
+	async setTastes({
+		profile,
+		tastes,
+	}: {
+		profile: ProfileOfPerson;
+		tastes: Tastes;
+	}): Promise<void> {
+		await this.#savePerson({ ...this.#personFor(profile), tastes });
+	}
+
 	/** What a filter needs to know, someone marked as met included. */
 	factsOf(profileId: number | undefined): HistoryFacts {
 		const person = profileId === undefined ? null : this.person(profileId);
@@ -294,6 +411,7 @@ export class PrivateHistoryState {
 				person !== null &&
 				(person.status === "met" || this.#met.has(person.id)),
 			status: person?.status ?? null,
+			relation: person?.relation ?? null,
 			inJournal: person !== null,
 		};
 	}
@@ -324,6 +442,43 @@ export class PrivateHistoryState {
 			statusAt: changed ? this.#now() : person.statusAt,
 			reason,
 			note: note ?? person.note,
+		});
+	}
+
+	/** Whoever gets blocked is no one to meet. Which of the two said so stays. */
+	async noteBlocked(profile: ProfileOfPerson): Promise<void> {
+		if (!this.open) return;
+		const status = this.statusOf(profile.profileId);
+		if (status === "notForMe" || status === "notIntoMe") return;
+		await this.setStatus({ profile, status: "notForMe" });
+	}
+
+	/**
+	 * Notes who was blocked since the last look, also while this was hidden or
+	 * in another app. Those from before the first look stay as they are.
+	 */
+	async lookAtBlocks({
+		account,
+		blocked,
+		profileOf,
+	}: {
+		account: number;
+		blocked: readonly number[];
+		profileOf: (profileId: number) => ProfileOfPerson;
+	}): Promise<void> {
+		if (!this.open) return;
+		const before = this.settings.blocks[account];
+		const known = new Set(before);
+		const added = blocked.filter((id) => !known.has(id));
+		if (before !== undefined)
+			for (const id of added) await this.noteBlocked(profileOf(id));
+		if (
+			!this.open ||
+			(before?.length === blocked.length && added.length === 0)
+		)
+			return;
+		await this.updateSettings({
+			blocks: { ...this.settings.blocks, [account]: [...blocked] },
 		});
 	}
 
@@ -508,15 +663,20 @@ export class PrivateHistoryState {
 	}): Promise<void> {
 		const now = this.#now();
 		const old = id === null ? undefined : this.#meetings.get(id);
-		for (const personId of draft.people) {
+		// To say hi is not to have met him.
+		for (const personId of draft.type === "hi" ? [] : draft.people) {
 			const person = this.#people.get(personId);
-			if (person === undefined || person.status !== null) continue;
+			if (person === undefined) continue;
+			// Once they met, he is no longer someone to meet.
+			if (person.status !== null && person.status !== "prospective")
+				continue;
 			// Only a meeting he was not in before says anything new about him.
-			if (old?.people.includes(personId)) continue;
+			if (old && old.type !== "hi" && old.people.includes(personId))
+				continue;
 			await this.#savePerson({ ...person, status: "met", statusAt: now });
 		}
 		const meeting: Meeting = {
-			...draft,
+			...forType(draft),
 			kind: "meeting",
 			id: old?.id ?? crypto.randomUUID(),
 			createdAt: old?.createdAt ?? now,
@@ -549,6 +709,8 @@ export class PrivateHistoryState {
 		await this.#write(settings);
 		if (!this.open) return;
 		this.settings = settings;
+		if (change.enhancedSecurity !== undefined)
+			this.#stay(!settings.enhancedSecurity);
 		await this.#store.cover(settings.coverInSwitcher);
 	}
 
@@ -566,6 +728,7 @@ export class PrivateHistoryState {
 		for (const meeting of meetings) this.#meetings.set(meeting.id, meeting);
 		this.settings = settings;
 		this.phase = "open";
+		this.#stay(!settings.enhancedSecurity);
 		void this.#store.cover(settings.coverInSwitcher).catch(() => undefined);
 	}
 

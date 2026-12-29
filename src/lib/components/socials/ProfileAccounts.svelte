@@ -8,6 +8,7 @@
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as Drawer from "#lib/components/ui/drawer/index.ts";
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
 	import { showNumber } from "#lib/phones/number.ts";
@@ -125,18 +126,21 @@
 		<span class="truncate" translate="no">{show(account)}</span>
 	</button>
 {/each}
-<button
-	type="button"
-	data-slot="add-account"
-	onclick={() => {
-		chosen = null;
-		editing = true;
-	}}
-	class="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-dashed border-primary ps-3.5 pe-4.5 font-medium text-primary"
->
-	<PlusIcon weight="bold" class="size-5 shrink-0" />
-	{t("added.socials.add")}
-</button>
+<!-- Otherwise they have their places among his details. -->
+{#if !extra("details")}
+	<button
+		type="button"
+		data-slot="add-account"
+		onclick={() => {
+			chosen = null;
+			editing = true;
+		}}
+		class="flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-dashed border-primary ps-3.5 pe-4.5 font-medium text-primary"
+	>
+		<PlusIcon weight="bold" class="size-5 shrink-0" />
+		{t("added.socials.add")}
+	</button>
+{/if}
 
 {#if offered !== null}
 	<div

@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { onProfileViewabilityChange } from "#lib/api/users/profile-viewability.ts";
 import { onProfileLoad } from "#lib/api/users/profile-loads.ts";
 import {
@@ -7,6 +8,7 @@ import {
 import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import { oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 import { saveGridIn } from "#lib/grid/saved-grid.ts";
+import { profileMediaUrl } from "#lib/util/media.ts";
 import { setAccount } from "./account";
 import { readCopiesWith } from "./copy";
 import { SavedProfilesState, thumbId } from "./saved-profiles-state.svelte";
@@ -17,7 +19,9 @@ import { infoOf, type SavedProfile } from "./model";
 const FORGET_AFTER_MS = 30_000;
 
 export const saveProfiles = (): boolean =>
-	preferencesLoaded() && preferencesSnapshot().saveProfiles;
+	extra("savedProfiles") &&
+	preferencesLoaded() &&
+	preferencesSnapshot().saveProfiles;
 
 export const savedProfiles = new SavedProfilesState({
 	store: nativeSavedProfiles,
@@ -32,17 +36,36 @@ export function savedFace({ photos, kept }: SavedProfile): string | null {
 		: null;
 }
 
-/** The big copies, or the small one. */
-export function savedPhotos(profile: SavedProfile): string[] {
-	const big = profile.photos.filter((hash) => profile.kept.includes(hash));
-	if (big.length > 0) return big.map(savedPhotoUrl);
-	const face = savedFace(profile);
-	return face === null ? [] : [face];
+/** All of them, from Grindr's picture server while there is no copy yet. */
+export const savedPhotos = ({ photos, kept }: SavedProfile): string[] =>
+	photos.map((hash) =>
+		kept.includes(hash)
+			? savedPhotoUrl(hash)
+			: profileMediaUrl({ mediaHash: hash, size: "full" }),
+	);
+
+/**
+ * His photos for the page of his profile. Once there are copies only those
+ * count, because Grindr may have deleted the others.
+ */
+export function savedMedias({ photos, kept }: SavedProfile): {
+	mediaHash: string;
+	takenOnGrindr: null;
+	createdAt: null;
+	src?: string;
+}[] {
+	const copies = photos.filter((hash) => kept.includes(hash));
+	return (copies.length > 0 ? copies : photos).map((mediaHash) => ({
+		...{ mediaHash, takenOnGrindr: null, createdAt: null },
+		...(kept.includes(mediaHash) && { src: savedPhotoUrl(mediaHash) }),
+	}));
 }
 
 /** Those someone chatted with stay, and they are known only a while later. */
 export async function forgetOldProfiles(): Promise<void> {
 	const cache = chatCache();
+	// Then nobody knows with whom he chatted, and they would go as well.
+	if (!extra("chatCache")) return;
 	if (cache !== null && cache.phase === "opening") return;
 	const chats = [
 		...(cache?.chats ?? []),

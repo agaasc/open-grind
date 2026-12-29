@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PickedMedia } from "#lib/platform/media-picker.ts";
 
@@ -27,6 +27,7 @@ const draft: MeetingDraft = {
 	at: 1000,
 	people: [],
 	unknownPeople: 0,
+	type: "hookup" as const,
 	protection: "condom",
 	stars: 4,
 	did: { me: ["Topping"], him: ["Oral"], both: ["Kiss"] },
@@ -69,6 +70,16 @@ class FakeStore implements PrivateHistoryStore {
 		this.#gate();
 		this.locked = false;
 		return Promise.resolve(this.#records());
+	};
+	staying = false;
+	reopen = async () => {
+		if (!this.staying) return Promise.resolve(null);
+		this.locked = false;
+		return Promise.resolve(this.#records());
+	};
+	stay = async (on: boolean) => {
+		this.staying = on;
+		return Promise.resolve();
 	};
 	reload = async () => {
 		this.#gate(true);
@@ -167,6 +178,123 @@ describe("hiding", () => {
 		expect(restarted.phase).toBe("hidden");
 	});
 
+	it("shows itself at every start, until it is turned off", async () => {
+		const memory = { on: false };
+		const start = () => new PrivateHistoryState({ store, memory });
+		const first = start();
+		await first.showAgain();
+		expect(first.phase).toBe("checking");
+		await first.check();
+		await first.setUp();
+		expect(memory.on).toBe(true);
+
+		const next = start();
+		const unlock = vi.spyOn(store, "unlock");
+		await next.showAgain();
+		expect([next.open, store.staying]).toEqual([true, true]);
+		expect(unlock).not.toHaveBeenCalled();
+		// Signing out hides it, which is not turning it off.
+		next.hide();
+		expect(memory.on).toBe(true);
+
+		await next.show();
+		next.turnOff();
+		await settled();
+		expect([next.phase, memory.on]).toEqual(["hidden", false]);
+		expect(store.staying).toBe(false);
+		const off = start();
+		await off.showAgain();
+		expect(off.phase).toBe("checking");
+		await off.check();
+		unlock.mockClear();
+		await off.show();
+		expect(unlock).toHaveBeenCalledTimes(1);
+		await settled();
+		expect([memory.on, store.staying]).toEqual([true, true]);
+	});
+
+	it("asks once after a version that always asked", async () => {
+		await history.setUp();
+		await settled();
+		store.staying = false;
+		const memory = { on: true };
+		const next = new PrivateHistoryState({ store, memory });
+		await next.showAgain();
+		await settled();
+		expect([next.open, store.staying]).toEqual([true, true]);
+	});
+
+	it("turns off when the app is closed, with enhanced security", async () => {
+		const memory = { on: false };
+		const start = () => new PrivateHistoryState({ store, memory });
+		const first = start();
+		await first.setUp();
+		await first.updateSettings({ enhancedSecurity: true });
+		await settled();
+		// Still there until the app is closed.
+		expect([first.open, memory.on, store.staying]).toEqual([
+			...[true, false, false],
+		]);
+		const next = start();
+		await next.showAgain();
+		expect(next.open).toBe(false);
+		await next.check();
+		await next.show();
+		await settled();
+		expect([next.open, memory.on]).toEqual([true, false]);
+		await next.updateSettings({ enhancedSecurity: false });
+		await settled();
+		expect([memory.on, store.staying]).toEqual([true, true]);
+	});
+
+	it("asks at the start as well, when it asks on coming back", async () => {
+		const memory = { on: false };
+		const start = () => new PrivateHistoryState({ store, memory });
+		await start().setUp();
+		const first = start();
+		await first.showAgain();
+		await first.updateSettings({ confirmOnReturn: true });
+		await settled();
+		const next = start();
+		const confirm = vi
+			.spyOn(store, "confirm")
+			.mockRejectedValue(new Error("no"));
+		await next.showAgain();
+		expect(confirm).toHaveBeenCalledTimes(1);
+		// It is hidden for now, and not turned off.
+		expect([next.open, memory.on]).toEqual([false, true]);
+		await next.showAgain();
+		expect(confirm).toHaveBeenCalledTimes(1);
+		confirm.mockResolvedValue();
+		next.mayAskAgain();
+		await next.showAgain();
+		expect([next.open, next.covered]).toEqual([true, false]);
+	});
+
+	it("shows although the sync looks at the same moment", async () => {
+		await history.setUp();
+		await settled();
+		const next = new PrivateHistoryState({ store, memory: { on: true } });
+		await Promise.all([next.showAgain(), next.renew({ changed: true })]);
+		expect(next.open).toBe(true);
+		const other = new PrivateHistoryState({ store, memory: { on: true } });
+		await Promise.all([other.renew({ changed: true }), other.showAgain()]);
+		expect(other.open).toBe(true);
+	});
+
+	it("tries again after the phone was locked", async () => {
+		await history.setUp();
+		await settled();
+		const next = new PrivateHistoryState({ store, memory: { on: true } });
+		const reopen = vi
+			.spyOn(store, "reopen")
+			.mockRejectedValueOnce(new Error("locked"));
+		await expect(next.showAgain()).rejects.toThrow("locked");
+		expect(next.open).toBe(false);
+		await next.showAgain();
+		expect([next.open, reopen.mock.calls.length]).toEqual([true, 2]);
+	});
+
 	it("shows nothing while hidden and everything again after Face ID", async () => {
 		await history.setUp();
 		await history.setStatus({ profile: theo, status: "dating" });
@@ -263,6 +391,7 @@ describe("statuses and meetings", () => {
 		expect(history.statusOf(7)).toBe("met");
 		const { id } = history.person(7)!;
 		for (const status of [
+			"prospective",
 			"dating",
 			"notIntoMe",
 			"notForMe",
@@ -272,6 +401,58 @@ describe("statuses and meetings", () => {
 			expect(history.statusOf(7)).toBe(status);
 			expect(history.meetingsWith(id)).toHaveLength(1);
 		}
+	});
+
+	it("knows a date and a hi, which have no sexual details", async () => {
+		await history.setUp();
+		const people = [await history.addProfile(theo)];
+		const details = {
+			...{ ...draft, people },
+			did: { me: ["Oral"], him: [], both: ["Coffee"] },
+		};
+		await history.saveMeeting({
+			id: null,
+			draft: { ...details, type: "hi" },
+		});
+		expect(history.meetingsWith(people[0]!)[0]).toMatchObject({
+			...{ type: "hi", protection: null, stars: 0 },
+			did: { me: [], both: [] },
+		});
+		// To say hi is not to have met.
+		expect(history.statusOf(7)).toBeNull();
+		expect(history.factsOf(7).hookedUp).toBe(false);
+		const { id } = history.meetingsWith(people[0]!)[0]!;
+		await history.saveMeeting({ id, draft: { ...details, type: "date" } });
+		expect(history.meetingsWith(people[0]!)[0]).toMatchObject({
+			...{ type: "date", protection: null },
+			did: { me: [], both: ["Coffee"] },
+		});
+		expect(history.statusOf(7)).toBe("met");
+	});
+
+	it("knows who someone is to him, beside any status", async () => {
+		await history.setUp();
+		await history.setRelation({ profile: theo, relation: "friend" });
+		expect(history.markOf(7)).toBe("friend");
+		await history.setStatus({ profile: theo, status: "met" });
+		expect(history.markOf(7)).toBe("met");
+		expect(history.factsOf(7)).toMatchObject({
+			...{ relation: "friend", status: "met" },
+		});
+		await history.setRelation({ profile: theo, relation: "partner" });
+		expect(history.markOf(7)).toBe("partner");
+		await history.setRelation({ profile: theo, relation: null });
+		expect(history.statusOf(7)).toBe("met");
+	});
+
+	it("turns a prospective meet into a met one, but leaves dating", async () => {
+		await history.setUp();
+		await history.setStatus({ profile: theo, status: "prospective" });
+		await meet();
+		expect(history.statusOf(7)).toBe("met");
+		await history.setStatus({ profile: theo, status: "dating" });
+		await meet();
+		expect(history.statusOf(7)).toBe("dating");
 	});
 
 	it("remembers when the status changed, not when it was edited", async () => {
@@ -405,6 +586,20 @@ describe("statuses and meetings", () => {
 		expect(history.meetingsWith(person.id)).toHaveLength(1);
 	});
 
+	it("keeps what someone is into, until it is hidden", async () => {
+		await history.setUp();
+		await history.setTastes({
+			profile: theo,
+			tastes: { Feet: "dislikes", Toys: "likes" },
+		});
+		expect(history.person(7)).toMatchObject({ name: "Theo", status: null });
+		await history.setTastes({ profile: theo, tastes: { Feet: "likes" } });
+		expect(history.personCount).toBe(1);
+		expect(history.person(7)?.tastes).toEqual({ Feet: "likes" });
+		history.hide();
+		expect(history.person(7)).toBeNull();
+	});
+
 	it("joins the same person added on two devices", async () => {
 		await history.setUp();
 		await meet();
@@ -481,5 +676,65 @@ describe("records", () => {
 			...defaultSettings(),
 			shakeToHide: false,
 		});
+	});
+});
+
+describe("someone who is blocked", () => {
+	const profileOf = (profileId: number) => ({
+		...{ profileId, name: `N${profileId}`, photo: null },
+	});
+	async function opened() {
+		const store = new FakeStore();
+		const state = new PrivateHistoryState({ store });
+		await state.setUp();
+		return { store, state };
+	}
+
+	it("is marked, whatever he was, and his meetings stay", async () => {
+		const { state } = await opened();
+		await state.setStatus({ profile: theo, status: "dating" });
+		const { id } = state.person(7)!;
+		await state.saveMeeting({
+			id: null,
+			draft: { ...draft, people: [id] },
+		});
+		await state.noteBlocked(theo);
+		expect(state.statusOf(7)).toBe("notForMe");
+		expect(state.meetingsWith(id)).toHaveLength(1);
+		await state.setStatus({
+			...{ profile: theo, status: "notIntoMe", reason: "ghosted" },
+		});
+		await state.noteBlocked(theo);
+		expect(state.person(7)).toMatchObject({
+			...{ status: "notIntoMe", reason: "ghosted" },
+		});
+	});
+
+	it("is found later when it was hidden, but not from before", async () => {
+		const { store, state } = await opened();
+		const look = (of: PrivateHistoryState, blocked: number[]) =>
+			of.lookAtBlocks({ account: 1, blocked, profileOf });
+		await look(state, [3, 4]);
+		expect(state.people).toEqual([]);
+		state.hide();
+		await look(state, [3, 4, 7]);
+		expect(state.people).toEqual([]);
+
+		const later = new PrivateHistoryState({ store });
+		await later.show();
+		await look(later, [3, 4, 7]);
+		expect(later.people).toMatchObject([
+			{ name: "N7", status: "notForMe" },
+		]);
+		// What he chooses afterwards counts.
+		await later.setStatus({ profile: profileOf(7), status: "met" });
+		await look(later, [3, 4, 7]);
+		expect(later.statusOf(7)).toBe("met");
+		// Another account has a list of its own.
+		await later.lookAtBlocks({ account: 2, blocked: [9], profileOf });
+		expect(later.statusOf(9)).toBeNull();
+		await look(later, [4]);
+		await look(later, [4, 7]);
+		expect(later.statusOf(7)).toBe("notForMe");
 	});
 });

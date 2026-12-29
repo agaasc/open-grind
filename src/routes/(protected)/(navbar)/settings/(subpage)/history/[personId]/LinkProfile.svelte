@@ -69,21 +69,18 @@
 	}
 </script>
 
-<div class="flex items-center justify-between gap-3">
-	<p class="text-sm text-muted-foreground">
-		{t("added.private.people.notOnGrindr")}
-	</p>
-	<Button
-		variant="secondary"
-		onclick={() => {
-			query = "";
-			open = true;
-		}}
-	>
-		<LinkIcon weight="bold" />
-		{t("added.private.person.link")}
-	</Button>
-</div>
+<Button
+	variant="secondary"
+	size="lg"
+	class="flex-1"
+	onclick={() => {
+		query = "";
+		open = true;
+	}}
+>
+	<LinkIcon weight="bold" />
+	{t("added.private.person.profile.link")}
+</Button>
 
 <ResponsiveDialog.Root bind:open>
 	{#snippet children()}

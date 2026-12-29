@@ -7,6 +7,11 @@ export type ChatChange =
 	| { type: "chatDeleted"; conversationId: string }
 	| { type: "readerBusy" };
 
+/** Deleted here by the person, so nobody has to ask why it is gone. */
+const deletedHere = new Set<string>();
+export const markDeletedHere = (id: string) => void deletedHere.add(id);
+export const wasDeletedHere = (id: string) => deletedHere.has(id);
+
 type Listener = (change: ChatChange) => void;
 
 const listeners = new Set<Listener>();

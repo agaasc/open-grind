@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { page } from "$app/state";
 	import { onDestroy, untrack } from "svelte";
 	import type { Attachment } from "svelte/attachments";
@@ -29,6 +30,8 @@
 		setVoiceRecordingKeeper,
 		VoiceRecordingKeeper,
 	} from "./[conversationId]/message-composer/voice-message/voice-recording-keeper.svelte";
+	import { albumFeed } from "#lib/albums/album-feed.svelte.ts";
+	import AlbumFeedPage from "./AlbumFeedPage.svelte";
 	import ConversationsList from "./ConversationsList.svelte";
 	import SearchPanel from "./search/SearchPanel.svelte";
 	import LiveStack from "./live-stack/LiveStack.svelte";
@@ -164,6 +167,8 @@
 							{covered}
 							ourProfileId={data.ourProfileId}
 						/>
+					{:else if albumFeed.shown && extra("albumsTab")}
+						<AlbumFeedPage {covered} />
 					{:else}
 						<ConversationsList
 							{covered}
@@ -205,6 +210,8 @@
 			>
 				{#if searchState.open}
 					<SearchPanel ourProfileId={data.ourProfileId} />
+				{:else if albumFeed.shown && extra("albumsTab")}
+					<AlbumFeedPage class="pe-0.75" />
 				{:else}
 					<ConversationsList class="pe-0.75" />
 				{/if}

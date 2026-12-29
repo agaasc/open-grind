@@ -49,8 +49,16 @@ export class AlbumMessageState {
 		);
 	}
 
+	/** We took away our own access. */
+	get hasLeft() {
+		return (
+			!this.isOurAlbum && sharedWithUs.hasLeft(this.#message().albumId)
+		);
+	}
+
 	get isViewable() {
 		const message = this.#message();
+		if (this.hasLeft) return false;
 		if ("previewUrl" in message && message.previewUrl === null)
 			return false;
 		const viewable =
@@ -61,6 +69,21 @@ export class AlbumMessageState {
 				albumId: message.albumId,
 				profileId: this.#peerProfileId,
 			}) ?? viewable
+		);
+	}
+
+	/** When it was sent last. It may have more pictures since then. */
+	get sharedAt(): number {
+		const { albumId } = this.#message();
+		return this.#conversation.messages.reduce(
+			(latest, message) =>
+				(message.type === "Album" ||
+					message.type === "ExpiringAlbum" ||
+					message.type === "ExpiringAlbumV2") &&
+				message.body.albumId === albumId
+					? Math.max(latest, message.timestamp)
+					: latest,
+			0,
 		);
 	}
 

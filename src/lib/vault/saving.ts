@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { toast } from "svelte-sonner";
 
 import { getAlbumContent } from "#lib/api/messaging/albums.ts";
@@ -82,7 +83,7 @@ export function savingOf({
 	peer: Peer;
 	ourProfileId: number;
 }): Saving | null {
-	if (message.unsent) return null;
+	if (message.unsent || !extra("vault")) return null;
 	switch (message.type) {
 		case "Album":
 		case "ExpiringAlbum":
@@ -101,7 +102,12 @@ export function savingOf({
 	}
 	if (savableMedia(message) === null) return null;
 	const { conversationId, messageId, senderId } = message;
-	const group = chatPhotosGroup(senderId === ourProfileId ? null : peer);
+	// His profile may still be loading, or be gone. It is his all the same.
+	const group = chatPhotosGroup(
+		senderId === ourProfileId
+			? null
+			: (peer ?? { profileId: senderId, name: null }),
+	);
 	return {
 		album: false,
 		groupId: group.id,
@@ -195,6 +201,53 @@ async function toPhotos(sources: readonly VaultSource[]): Promise<void> {
 		toast.success(t("added.vault.photosSavedCount", { count: total }), {
 			id,
 		});
+}
+
+/** Albums for which he did not want to open the vault, until a restart. */
+const declined = new Set<string>();
+
+/**
+ * An album from the vault was opened. What is new in it goes there too, by
+ * itself. Face ID is asked only when the vault is locked and there is something.
+ */
+export async function updateInVault({
+	saving,
+	origins,
+}: {
+	saving: Saving;
+	/** Those in the album now. */
+	origins: readonly string[];
+}): Promise<void> {
+	const { groupId } = saving;
+	const isNew = (origin: string) => !vaultKnown.has(groupId, origin);
+	if (busy || declined.has(groupId) || !origins.some(isNew)) return;
+	busy = true;
+	try {
+		try {
+			await vault.unlock();
+		} catch (error) {
+			declined.add(groupId);
+			throw error;
+		}
+		if (!origins.some(isNew)) return;
+		await whileWorking("added.vault.title", async () => {
+			const { group, sources } = await saving.load();
+			// Also those he deleted from the vault, all of the album is kept.
+			const { saved, failed } = await vault.keep(group, sources);
+			if (saved > 0)
+				toast.success(t("added.vault.save.updated", { count: saved }));
+			if (failed > 0)
+				toast.error(t("added.vault.someFailed", { count: failed }));
+		});
+	} catch (error) {
+		// He only wanted to look at it.
+		console.error(
+			"Could not bring an album in the vault up to date",
+			error,
+		);
+	} finally {
+		busy = false;
+	}
 }
 
 /** Saves all of it, or only one item, and says what came of it. */

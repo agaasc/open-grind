@@ -46,6 +46,14 @@ describe("the list of people", () => {
 		expect(names({ query: "WINE" })).toEqual(["Theo"]);
 	});
 
+	it("tells apart who is linked, not linked, and gone from Grindr", () => {
+		expect(names({ filter: "linked" })).toEqual(["Theo", "José"]);
+		expect(names({ filter: "noProfile" })).toEqual(["Dan"]);
+		const isGone = (profileId: number) => profileId === 1;
+		expect(names({ filter: "linked", isGone })).toEqual([]);
+		expect(names({ isGone })).toHaveLength(3);
+	});
+
 	it("filters by status and counts the meetings", () => {
 		const [row] = peopleRows({
 			...{ people, meetings, filter: "dating" },

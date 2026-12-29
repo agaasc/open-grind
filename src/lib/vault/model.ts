@@ -41,7 +41,13 @@ export class AlbumLimitedError extends Error {
 }
 
 /** One photo or video that can be fetched. */
-export type VaultSource = { origin: string; url: string; video: boolean };
+export type VaultSource = {
+	origin: string;
+	url: string;
+	video: boolean;
+	/** On this device already, with the chats of this account. */
+	saved?: { account: number; message: string };
+};
 
 export const recordOf = (id: string) => `photo:${id}`;
 

@@ -32,6 +32,7 @@ import {
 } from "./mock/albums";
 import { demoBlockedUsers, demoSetBlocked } from "./mock/blocks";
 import {
+	demoAlbumFeed,
 	demoAlbumsSharedBy,
 	demoLeaveAlbum,
 	demoConversationMessages,
@@ -325,6 +326,9 @@ export function demoRoute({
 		segments.length === 4
 	) {
 		return ok(demoAlbumsSharedBy(Number(segments[3])));
+	}
+	if (method === "POST" && rawPath === "/v3/pressie-albums/feed") {
+		return ok(demoAlbumFeed(body as Parameters<typeof demoAlbumFeed>[0]));
 	}
 	if (method === "GET" && rawPath === "/v1/albums/storage") {
 		return ok(demoAlbumStorageLimits);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { untrack } from "svelte";
 
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
@@ -7,6 +8,7 @@
 	import ReportSheet from "#lib/components/report/ReportSheet.svelte";
 	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import * as Card from "#lib/components/ui/card/index.ts";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { setScreenLeaving } from "#lib/platform/back-gesture-event.svelte.ts";
 	import { followSoftKeyboard } from "#lib/platform/keyboard-follow.ts";
@@ -19,6 +21,7 @@
 	} from "./conversation-state.svelte";
 	import MessageComposer from "./message-composer/MessageComposer.svelte";
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
+	import ChatSuggestions from "./ChatSuggestions.svelte";
 	import OldChatBanner from "./OldChatBanner.svelte";
 	import SharedAlbums from "./shared-albums/SharedAlbums.svelte";
 	import PrivateStatusBanner from "./PrivateStatusBanner.svelte";
@@ -84,8 +87,10 @@
 
 {#if !leaving}
 	<PageTitle
-		page={conversationState.profile?.name ||
-			t("chat.conversation.navBar.a11y.navigation")}
+		page={nameFor(
+			conversationState.profile?.profileId,
+			conversationState.profile?.name,
+		) ?? t("chat.conversation.navBar.a11y.navigation")}
 	/>
 {/if}
 <ChatNavBar onalbums={() => (albumsOf = conversationState.conversationId)} />
@@ -118,6 +123,12 @@
 				<PrivateStatusBanner {profileId} />
 			{/if}
 			<OldChatBanner {profileId} {ourProfileId} />
+			{#if extra("chatDetails") && !leaving}
+				<ChatSuggestions
+					profile={conversationState.profile}
+					{ourProfileId}
+				/>
+			{/if}
 		</div>
 	{/if}
 	<ConversationMessages
@@ -128,7 +139,9 @@
 		bind:this={composer}
 		conversationId={conversationState.conversationId}
 		onSend={(drafts: MessageDraft[]) => conversationState.send(drafts)}
-		disabled={conversationState.loading || conversationState.error !== null}
+		disabled={conversationState.loading ||
+			conversationState.error !== null ||
+			conversationState.kept !== null}
 		replyTo={conversationState.replyTo}
 		onCancelReply={() => conversationState.clearReplyTo()}
 		{leaving}
@@ -138,7 +151,10 @@
 {#if albumsOf === conversationState.conversationId && conversationState.profile && !leaving}
 	<SharedAlbums
 		profileId={conversationState.profile.profileId}
-		name={conversationState.profile.name}
+		name={nameFor(
+			conversationState.profile.profileId,
+			conversationState.profile.name,
+		)}
 		onclose={() => (albumsOf = null)}
 	/>
 {/if}

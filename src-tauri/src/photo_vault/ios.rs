@@ -19,9 +19,13 @@ use super::Copy;
 use crate::presenting::{present_on_top, Presentation};
 use crate::private_history::ios::{load_of, save_of};
 use crate::private_history::{Outcome, PrivateHistoryError, Protection};
+use crate::storage::per_copy;
 use crate::MAIN_WINDOW_LABEL;
 
-const SERVICE: &str = "org.opengrind.photo-vault";
+const SERVICE: &str = per_copy(
+	"org.opengrind.photo-vault",
+	"org.opengrind.photo-vault.second",
+);
 
 const ADD_ONLY: isize = 1;
 const AUTHORIZED: isize = 3;

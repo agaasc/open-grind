@@ -9,6 +9,7 @@ const {
 	messageSentHandlers,
 	reconcileHandlers,
 	showErrorToastMock,
+	keptConversationMock,
 } = vi.hoisted(() => ({
 	getConversationMock: vi.fn(),
 	markReadMock: vi.fn(),
@@ -18,6 +19,7 @@ const {
 	messageSentHandlers: [] as ((event: unknown) => void)[],
 	reconcileHandlers: [] as (() => void | Promise<void>)[],
 	showErrorToastMock: vi.fn(),
+	keptConversationMock: vi.fn((): Promise<unknown> => Promise.resolve(null)),
 }));
 
 vi.mock("#lib/api/error-toast.ts", () => ({
@@ -43,6 +45,9 @@ vi.mock("#lib/util/reconcile.ts", () => ({
 			return vi.fn();
 		},
 	},
+}));
+vi.mock("#lib/chat/kept-conversation.ts", () => ({
+	keptConversation: keptConversationMock,
 }));
 vi.mock("./messages", () => ({ getConversation: getConversationMock }));
 vi.mock("#lib/ws.svelte.ts", async (importOriginal) => ({
@@ -693,5 +698,90 @@ describe("ConversationState unsend preview", () => {
 			preview: expect.objectContaining({ type: "Unsent" }),
 			timestamp: 2000,
 		});
+	});
+});
+
+describe("ConversationState of a chat Grindr opens no longer", () => {
+	const kept = (count: number) => ({
+		messages: Array.from({ length: count }, (_, index) =>
+			message(`k${index}`, 9000 - index),
+		),
+		...{ face: null, profile },
+	});
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		reconcileHandlers.length = 0;
+		getConversationMock.mockReset();
+		keptConversationMock.mockReset().mockResolvedValue(null);
+	});
+
+	it("shows the copy of this device, older messages too", async () => {
+		getConversationMock.mockRejectedValue(
+			new ConversationUnavailableError(CONVERSATION_ID),
+		);
+		keptConversationMock.mockResolvedValue(kept(70));
+		const conversations = conversationsStub();
+		const state = create(conversations);
+		await flush();
+		expect(state.error).toBeNull();
+		expect(state.kept).not.toBeNull();
+		expect(state.messages).toHaveLength(60);
+		await state.loadMore({ commit: (apply) => apply() });
+		expect(state.messages).toHaveLength(70);
+		expect(state.pageKey).toBeNull();
+		state.reportRead({ messageId: "k0", timestamp: 9000 });
+		await flush();
+		expect(markConversationAsReadMock).not.toHaveBeenCalled();
+		expect(conversations.setCachedConversation).not.toHaveBeenCalled();
+	});
+
+	it("sends nothing from there", async () => {
+		getConversationMock.mockRejectedValue(
+			new ConversationUnavailableError(CONVERSATION_ID),
+		);
+		keptConversationMock.mockResolvedValue(kept(1));
+		const state = create();
+		await flush();
+		state.send([outbound("Text", { text: "hi" })]);
+		expect(sendMessageMock).not.toHaveBeenCalled();
+		expect(state.messages).toHaveLength(1);
+	});
+
+	it("still says so when there is no copy", async () => {
+		getConversationMock.mockRejectedValue(
+			new ConversationUnavailableError(CONVERSATION_ID),
+		);
+		const state = create();
+		await flush();
+		expect(state.error).toBeInstanceOf(ConversationUnavailableError);
+	});
+
+	it("does not hide a lost connection behind the copy", async () => {
+		getConversationMock.mockRejectedValue(new Error("offline"));
+		keptConversationMock.mockResolvedValue(kept(1));
+		const state = create();
+		await flush();
+		expect(state.kept).toBeNull();
+		expect(state.error).not.toBeNull();
+	});
+
+	it("goes back to Grindr once it opens again", async () => {
+		getConversationMock.mockRejectedValueOnce(
+			new ConversationUnavailableError(CONVERSATION_ID),
+		);
+		keptConversationMock.mockResolvedValue(kept(2));
+		const state = create();
+		await flush();
+		getConversationMock.mockResolvedValue({
+			...{ messages: [message("m1", 9500)], profile },
+			...{ pageKey: null, lastReadTimestamp: null },
+		});
+		await reconcileHandlers[0]?.();
+		await flush();
+		expect(state.kept).toBeNull();
+		expect(state.messages.map(({ messageId }) => messageId)).toEqual([
+			"m1",
+		]);
 	});
 });

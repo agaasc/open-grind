@@ -5,7 +5,18 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 	await page.addInitScript(() => {
 		const records = new Map<string, string>();
 		const code = "0110-ABCD-EFGH-JKMN-PQRS-TVWX";
-		let setUp = false;
+		// What a test kept before it starts the app again.
+		const kept = sessionStorage.getItem("journal");
+		for (const [key, value] of JSON.parse(kept ?? "[]") as [
+			string,
+			string,
+		][])
+			records.set(key, value);
+		Object.assign(window, {
+			__keepJournal: () =>
+				sessionStorage.setItem("journal", JSON.stringify([...records])),
+		});
+		let setUp = kept !== null;
 		let unlocked = false;
 		const face = { answers: "yes" as "yes" | "cancelled" | "keyLost" };
 		Object.assign(window, { __faceId: face });
@@ -38,7 +49,12 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 		const archive = (cmd: string, given: Record<string, string>) => {
 			switch (cmd) {
 				case "archive_state":
-					return answer({ ready: archiveReady, folder });
+					return answer({
+						...{ ready: archiveReady, folder },
+						signedAs:
+							(window as unknown as { __signedAs?: string })
+								.__signedAs ?? null,
+					});
 				case "archive_folder_choose":
 					folder = "Archive";
 					return answer({ name: folder, needsCode: !joined });
@@ -68,7 +84,14 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					return answer(code);
 				case "archive_backups":
 					return answer(backups);
+				case "archive_backup_sizes":
+					return answer({
+						...{ chats: 41_000_000, chatMedia: 610_000_000 },
+						...{ oldChats: 0, profiles: 180_000_000 },
+						vault: 240_000_000,
+					});
 				case "archive_backup_create": {
+					Object.assign(window, { __backupAsked: given });
 					archiveReady = true;
 					const backup = {
 						...{ id: String(backups.length + 1), own: true },
@@ -112,8 +135,15 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					if (!own && given.code !== code) return refuse("wrongCode");
 					for (const [key, value] of held.records)
 						records.set(key, value);
-					return answer({ settings: held.settings, records: true });
+					return answer({
+						...{ settings: held.settings, records: true },
+						...{ chats: 312, chatMedia: 1204, missing: 0 },
+					});
 				}
+				case "old_chats_load":
+					return answer(new TextEncoder().encode("[]").buffer);
+				case "archive_backup_export":
+					return answer(true);
 				case "archive_backup_delete":
 					backups.splice(
 						backups.findIndex(({ id }) => id === given.id),
@@ -148,6 +178,15 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					setUp = true;
 					unlocked = true;
 					return Promise.resolve(code);
+				case "stay":
+					if (given.on) sessionStorage.setItem("staying", "1");
+					else sessionStorage.removeItem("staying");
+					return Promise.resolve(null);
+				case "reopen":
+					if (sessionStorage.getItem("staying") === null)
+						return refuse("locked");
+					unlocked = true;
+					return Promise.resolve(all());
 				case "reload":
 				case "unlock":
 					unlocked = true;

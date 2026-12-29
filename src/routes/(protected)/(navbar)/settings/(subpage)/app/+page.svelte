@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { formatInteger } from "#lib/i18n/format.ts";
+	import { allExtras } from "#lib/extras/model.ts";
+	import { anyExtra, extra, isOriginal } from "#lib/extras/extras.svelte.ts";
 	import { page } from "$app/state";
 	import ArrowSquareOutIcon from "phosphor-svelte/lib/ArrowSquareOutIcon";
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
@@ -120,27 +123,61 @@
 			description: t(securityDescription),
 			href: "/settings/app/security",
 		},
-		{
-			title: t("added.chatCache.title"),
-			description: cacheDescription,
-			href: CHAT_CACHE,
-		},
-		{
-			title: t("added.phones.title"),
-			description: t("added.phones.row"),
-			href: "/settings/app/phone-numbers",
-		},
-		{
-			title: t("added.savedProfiles.title"),
-			description: t("added.savedProfiles.menu"),
-			href: "/settings/app/saved-profiles",
-		},
-		{
-			title: t("added.archive.title"),
-			description: t("added.archive.row"),
-			href: "/settings/app/backup",
-		},
-		...(keepAliveOffered()
+		...(extra("chatCache")
+			? [
+					{
+						title: t("added.chatCache.title"),
+						description: cacheDescription,
+						href: CHAT_CACHE,
+					},
+				]
+			: []),
+		...(extra("phones")
+			? [
+					{
+						title: t("added.phones.title"),
+						description: t("added.phones.row"),
+						href: "/settings/app/phone-numbers",
+					},
+				]
+			: []),
+		...(extra("details")
+			? [
+					{
+						title: t("added.names.title"),
+						description: t("added.names.row"),
+						href: "/settings/app/names",
+					},
+				]
+			: []),
+		...(extra("chatDetails")
+			? [
+					{
+						title: t("added.chatDetails.title"),
+						description: t("added.chatDetails.row"),
+						href: "/settings/app/chat-details",
+					},
+				]
+			: []),
+		...(extra("savedProfiles")
+			? [
+					{
+						title: t("added.savedProfiles.title"),
+						description: t("added.savedProfiles.menu"),
+						href: "/settings/app/saved-profiles",
+					},
+				]
+			: []),
+		...(anyExtra("backup", "sync", "favorites", "oldChats")
+			? [
+					{
+						title: t("added.archive.title"),
+						description: t("added.archive.row"),
+						href: "/settings/app/backup",
+					},
+				]
+			: []),
+		...(keepAliveOffered() && extra("background")
 			? [
 					{
 						title: t("added.keepAlive.title"),
@@ -149,6 +186,16 @@
 					},
 				]
 			: []),
+		{
+			title: t("added.extras.title"),
+			description: isOriginal()
+				? t("added.extras.rowOriginal")
+				: t("added.extras.row", {
+						on: formatInteger(allExtras.filter(extra).length),
+						total: formatInteger(allExtras.length),
+					}),
+			href: "/settings/app/extras",
+		},
 		...(updateSettingsOffered()
 			? [
 					{

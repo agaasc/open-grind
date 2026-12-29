@@ -10,6 +10,7 @@
 		profileId,
 		tapType,
 		active,
+		gone = false,
 		onTap,
 		onAlreadyTapped,
 	}: {
@@ -17,6 +18,8 @@
 		profileId: number;
 		tapType: TapType | null;
 		active: boolean;
+		/** Grindr shows him no longer, so only the chat can be read. */
+		gone?: boolean;
 		onTap: (tapType: TapType | null) => void;
 		onAlreadyTapped: () => void;
 	} = $props();
@@ -34,8 +37,15 @@
 			aria-label={t("profile.bottomNav.a11y.navigation")}
 			class="flex flex-row items-center gap-2 rounded-full bg-muted p-2 shadow-xl"
 		>
-			<OpenConversationButton {profileId} {ourProfileId} />
-			<TapProfileButton {profileId} {tapType} {onTap} {onAlreadyTapped} />
+			<OpenConversationButton {profileId} {ourProfileId} {gone} />
+			<div class={["contents", gone && "*:opacity-50"]} inert={gone}>
+				<TapProfileButton
+					{profileId}
+					{tapType}
+					{onTap}
+					{onAlreadyTapped}
+				/>
+			</div>
 		</nav>
 	</div>
 {/if}

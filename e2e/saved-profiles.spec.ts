@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { installTauriShim, openGrid } from "./support/app";
 import { seedPreferences } from "./support/app-data";
+import { AVATAR_HOST, serveImages } from "./support/media";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -51,7 +52,8 @@ async function installStore(page: Page, records: unknown[]) {
 						stored.delete(id);
 					return Promise.resolve(null);
 				case "saved_profiles_photo":
-					return Promise.resolve(null);
+					// Without a copy the picture server is asked.
+					return Promise.reject(new Error("no copy"));
 				case "saved_profiles_size":
 					return Promise.resolve(180_000_000);
 				case "saved_profiles_clear":
@@ -129,10 +131,11 @@ test("keeps the profiles from Browse and shows those who are gone", async ({
 
 test("shows a blocked profile as it was last seen", async ({ page }) => {
 	await installTauriShim(page, { platform: "ios" });
+	await serveImages(page, AVATAR_HOST);
 	await seedPreferences(page, { preferences: {} });
 	await installStore(page, [
 		person(900_002, "Blocker Example"),
-		person(100_801, "Blocked Example"),
+		person(100_801, "Blocked Example", { photos: ["aa", "bb"] }),
 	]);
 	await page.addInitScript(() => {
 		Object.assign(window, {
@@ -145,11 +148,20 @@ test("shows a blocked profile as it was last seen", async ({ page }) => {
 	const main = page.locator("main:not([inert])");
 	await page.goto("/profile/900002");
 	await expect(main.getByText("Blocker Example").first()).toBeVisible();
-	await expect(main.getByText("He blocked you.")).toBeVisible();
+	await expect(main.getByText(/^He blocked you, saved on/)).toBeVisible();
 	await shot(page, "4-blocked-you");
 	await page.goto("/profile/100801");
 	await expect(main.getByText("Blocked Example").first()).toBeVisible();
-	await expect(main.getByText("You blocked him.")).toBeVisible();
-	await expect(main.getByRole("button", { name: "Unblock" })).toBeVisible();
+	await expect(main.getByText(/^You blocked him, saved on/)).toBeVisible();
+	await expect(main.locator('[data-slot="image-carousel-item"]')).toHaveCount(
+		2,
+	);
+	await expect(page.getByText("Read your chat").first()).toBeVisible();
 	await shot(page, "5-you-blocked");
+	await main.getByRole("button", { name: "Profile menu" }).click();
+	await expect(page.getByRole("menuitem", { name: "Unblock" })).toBeVisible();
+	await shot(page, "6-unblock");
+	await page.keyboard.press("Escape");
+	await page.getByText("Read your chat").first().click();
+	await expect(page).toHaveURL(/\/chat\/100801:/);
 });

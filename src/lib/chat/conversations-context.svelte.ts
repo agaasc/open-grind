@@ -2,7 +2,9 @@ import { createContext } from "svelte";
 
 import { accountScoped } from "#lib/api/account-caches.ts";
 import { showIncomingMessageToast } from "#lib/components/incoming-message-toast/incoming-message-toast-manager.ts";
+import { nameFor } from "#lib/details/details.svelte.ts";
 import { announceMessage } from "#lib/push/announce.ts";
+import { localNoticesOn } from "#lib/push/local-notices.ts";
 import {
 	withdrawChatNotification,
 	withdrawShownReadChats,
@@ -17,12 +19,27 @@ export const getOrCreateConversationsState = accountScoped(
 		new ConversationsState({
 			ourProfileId: profileId,
 			onIncomingMessage: ({ message, conversation, inView }) => {
-				announceMessage({ message, sender: conversation.data.name });
-				if (inView) return;
+				const name = nameFor(
+					conversation.data.participants[0]?.profileId,
+					conversation.data.name,
+				);
+				announceMessage({
+					message,
+					sender: name ?? "",
+					from: {
+						profileId: conversation.data.participants[0]?.profileId,
+						mediaHash:
+							conversation.data.participants[0]
+								?.primaryMediaHash ?? null,
+					},
+				});
+				// The notification has told it already.
+				if (inView || (document.hidden && localNoticesOn())) return;
 				showIncomingMessageToast({
 					message,
 					sender: {
-						name: conversation.data.name,
+						name: name ?? "",
+						profileId: conversation.data.participants[0]?.profileId,
 						avatarMediaHash:
 							conversation.data.participants[0]
 								?.primaryMediaHash ?? null,

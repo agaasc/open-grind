@@ -23,7 +23,7 @@ function actionsButtons(page: Page): Locator {
 async function tabFromNavBar(page: Page): Promise<void> {
 	await page
 		.getByRole("navigation", { name: "Conversation" })
-		.getByRole("link")
+		.locator("a, button")
 		.last()
 		.focus();
 	await page.keyboard.press("Tab");

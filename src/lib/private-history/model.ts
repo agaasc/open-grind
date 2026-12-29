@@ -3,12 +3,17 @@ import z from "zod";
 /** A plain Grindr favorite has no status, so it leaves no trace in here. */
 export const personStatuses = [
 	"met",
+	"prospective",
 	"dating",
 	"notForMe",
 	"notIntoMe",
 ] as const;
 export const personStatusSchema = z.enum(personStatuses);
 export type PersonStatus = z.infer<typeof personStatusSchema>;
+
+/** Who he is to him, beside any status. */
+export const relations = ["partner", "ex", "friend", "acquaintance"] as const;
+export type Relation = (typeof relations)[number];
 
 export const statusReasons = [
 	"noReply",
@@ -51,6 +56,12 @@ export const bodySchema = z.object({
 });
 export type Body = z.infer<typeof bodySchema>;
 
+/** What he found out someone likes, by the name of the tag. */
+export const tasteKinds = ["likes", "dislikes"] as const;
+export type Taste = (typeof tasteKinds)[number];
+const tastesSchema = z.record(z.string(), z.enum(tasteKinds)).default({});
+export type Tastes = z.infer<typeof tastesSchema>;
+
 export const personSchema = z.object({
 	kind: z.literal("person"),
 	id: z.string(),
@@ -61,6 +72,7 @@ export const personSchema = z.object({
 	/** The photo of his album that stands for him, before the Grindr one. */
 	picture: z.string().nullable().default(null),
 	status: personStatusSchema.nullable().default(null),
+	relation: z.enum(relations).nullable().default(null),
 	statusAt: z.number().nullable().default(null),
 	reason: statusReasonSchema.nullable().default(null),
 	note: z.string().default(""),
@@ -68,6 +80,7 @@ export const personSchema = z.object({
 	address: z.string().default(""),
 	archived: z.boolean().default(false),
 	body: bodySchema.prefault({}),
+	tastes: tastesSchema,
 	media: z.array(personMediaSchema).default([]),
 	createdAt: z.number(),
 	updatedAt: z.number(),
@@ -81,6 +94,10 @@ export type MeetingProtection = z.infer<typeof protectionSchema>;
 export const doers = ["me", "him", "both"] as const;
 export type Doer = (typeof doers)[number];
 
+/** What a meeting was. Only a hookup has protection and sexual details. */
+export const meetingTypes = ["hookup", "date", "hi"] as const;
+export type MeetingType = (typeof meetingTypes)[number];
+
 const tagsSchema = z.array(z.string()).default([]);
 
 export const MAX_STARS = 5;
@@ -88,6 +105,8 @@ export const MAX_STARS = 5;
 export const meetingSchema = z.object({
 	kind: z.literal("meeting"),
 	id: z.string(),
+	/** All of them were hookups before there was a choice. */
+	type: z.enum(meetingTypes).default("hookup"),
 	at: z.number(),
 	people: z.array(z.string()),
 	/** People at a group meeting whom he cannot name. */
@@ -137,12 +156,47 @@ export const DEFAULT_PLACES = [
 	"Other",
 ];
 
+export const DEFAULT_DATE_TAGS = [
+	...["Coffee", "Drinks", "Dinner", "Walk", "Movie", "Party"],
+];
+export const DEFAULT_HI_PLACES = ["Gym", "Bar", "Street", "Event"];
+
+export const DEFAULT_TASTES = [
+	...["Armpits", "Bareback", "Bondage", "Cuddling", "Dom", "Edging"],
+	...["Feet", "Fisting", "Group", "Kissing", "Massage", "Oral"],
+	...["Rimming", "Sub", "Toys"],
+];
+
+/** Leaves out what does not belong to its type. */
+export function forType<
+	Of extends Pick<Meeting, "type" | "protection" | "stars" | "did">,
+>(meeting: Of): Of {
+	switch (meeting.type) {
+		case "hookup":
+			return meeting;
+		case "date":
+			return {
+				...meeting,
+				protection: null,
+				did: { me: [], him: [], both: meeting.did.both },
+			};
+		case "hi":
+			return {
+				...meeting,
+				...{ protection: null, stars: 0 },
+				did: { me: [], him: [], both: [] },
+			};
+	}
+}
+
 export const settingsSchema = z.object({
 	kind: z.literal("settings"),
 	showOnProfiles: z.boolean().default(true),
 	showInGrid: z.boolean().default(true),
 	showInChats: z.boolean().default(true),
 	confirmOnReturn: z.boolean().default(false),
+	/** Closing the app turns it off. */
+	enhancedSecurity: z.boolean().default(false),
 	shakeToHide: z.boolean().default(true),
 	coverInSwitcher: z.boolean().default(true),
 	allowPasscode: z.boolean().default(true),
@@ -154,6 +208,13 @@ export const settingsSchema = z.object({
 		.array(z.object({ name: z.string(), tags: z.array(z.string()) }))
 		.default(DEFAULT_TAG_GROUPS),
 	places: z.array(z.string()).default(DEFAULT_PLACES),
+	dateTags: z.array(z.string()).default(DEFAULT_DATE_TAGS),
+	hiPlaces: z.array(z.string()).default(DEFAULT_HI_PLACES),
+	tastes: z.array(z.string()).default(DEFAULT_TASTES),
+	/** Those of the tastes that are his own kinks. */
+	myKinks: z.array(z.string()).default([]),
+	/** Whom each account had blocked at the last look, to see who is new. */
+	blocks: z.record(z.string(), z.array(z.number())).default({}),
 	updatedAt: z.number().default(0),
 });
 export type PrivateSettings = z.infer<typeof settingsSchema>;
