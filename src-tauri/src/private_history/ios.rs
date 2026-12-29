@@ -36,6 +36,8 @@ const SWITCH_SERVICE: &str = per_copy(
 	"org.opengrind.account-switch",
 	"org.opengrind.account-switch.second",
 );
+const HEALTH_SERVICE: &str =
+	per_copy("org.opengrind.health", "org.opengrind.health.second");
 const SHAKEN: &str = "private-history-shaken";
 
 const ITEM_NOT_FOUND: i32 = -25300;
@@ -85,6 +87,22 @@ pub fn guard_switching(enabled: bool) -> Outcome<()> {
 
 pub fn confirm_switching() -> Outcome<()> {
 	load_of(SWITCH_SERVICE).map(drop)
+}
+
+/// Asks who it is before the health data show. Nothing in it is a secret, and
+/// it is only there from the first time on.
+pub fn confirm_health() -> Outcome<()> {
+	match load_of(HEALTH_SERVICE) {
+		Err(PrivateHistoryError::KeyLost) => {
+			let protection = Protection {
+				current_biometrics_only: false,
+				passcode: true,
+			};
+			save_of(HEALTH_SERVICE, b"asked", protection)?;
+			load_of(HEALTH_SERVICE).map(drop)
+		}
+		answer => answer.map(drop),
+	}
 }
 
 pub(crate) fn load_of(service: &str) -> Outcome<Vec<u8>> {

@@ -135,6 +135,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "settings.subpage.titles.credits",
 		back: "/settings/app",
 	},
+	[`${base}/health`]: {
+		title: "added.health.settings.title",
+		back: "/chat",
+	},
 	[`${base}/into`]: {
 		title: "added.meets.into.title",
 		back: "/chat",

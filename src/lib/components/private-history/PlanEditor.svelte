@@ -9,12 +9,19 @@
 		tagNames,
 	} from "#lib/chat-details/chat-details.svelte.ts";
 	import Field from "#lib/components/fields/Field.svelte";
+	import PlanHealth from "#lib/components/health/PlanHealth.svelte";
 	import MultilineField from "#lib/components/fields/MultilineField.svelte";
 	import TextField from "#lib/components/fields/TextField.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
+	import {
+		healthItems,
+		healthOn,
+		medicineFor,
+		saveHealth,
+	} from "#lib/health/health.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { HIS_PLACE } from "#lib/private-history/words.ts";
 	import { agreedWith } from "#lib/meets/match.svelte.ts";
@@ -22,6 +29,7 @@
 	import {
 		atMinutes,
 		choiceOf,
+		meetOf,
 		minutesOf,
 		tooClose,
 		whenFor,
@@ -83,6 +91,17 @@
 	let query = $state("");
 	let ownReminder = $state(false);
 	let saving = $state(false);
+	/** Undefined as long as he chose nothing, then it goes by the plan. */
+	let prep = $state<string | null | undefined>(undefined);
+	let helper = $state<string | null>(null);
+	const isBare = $derived(meetOf(draft).protection === "none");
+	const wantedPrep = $derived(
+		prep === undefined
+			? isBare
+				? (medicineFor("prepOnDemand")?.id ?? null)
+				: null
+			: prep,
+	);
 
 	$effect(() => {
 		if (!open) return;
@@ -95,6 +114,11 @@
 			ownReminder =
 				draft.remindBefore !== null || draft.remindText !== null;
 			void loadTags();
+			const known = healthItems("planned").find(
+				({ id }) => id === plan?.id,
+			);
+			prep = known?.prep;
+			helper = known?.helper ?? null;
 		});
 	});
 
@@ -208,7 +232,7 @@
 		if (saving) return;
 		saving = true;
 		try {
-			await privateHistory.savePlan({
+			const id = await privateHistory.savePlan({
 				id: plan?.id ?? null,
 				draft: {
 					...draft,
@@ -220,6 +244,14 @@
 						: null,
 				},
 			});
+			if (healthOn() && draft.time === "time" && draft.at !== null)
+				await saveHealth(
+					{
+						...{ kind: "planned", at: draft.at, helper },
+						...{ bareback: isBare, prep: wantedPrep },
+					},
+					id,
+				);
 			open = false;
 			if (draft.remind && canRemind) void allowReminders();
 		} catch (error) {
@@ -369,6 +401,18 @@
 						</Button>
 					{/if}
 				</section>
+				{#if healthOn()}
+					<PlanHealth
+						at={draft.at}
+						exact={draft.time === "time"}
+						prep={wantedPrep}
+						{helper}
+						onChange={(part) => {
+							if (part.prep !== undefined) prep = part.prep;
+							if (part.helper !== undefined) helper = part.helper;
+						}}
+					/>
+				{/if}
 				<MultilineField
 					label={t("added.private.meeting.note")}
 					maxLength={MAX_NOTE}

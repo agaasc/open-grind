@@ -9,6 +9,7 @@
 
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
 	import { cityOf } from "#lib/cities/cities.svelte.ts";
+	import HealthMarkBadge from "#lib/components/health/HealthMarkBadge.svelte";
 	import MatchBadge from "#lib/components/private-history/MatchBadge.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import FavoriteStar from "#lib/components/profile/FavoriteStar.svelte";
@@ -158,6 +159,9 @@
 </script>
 
 {#snippet titleBadges()}
+	{#if privateHistory.settings.showInChats}
+		<HealthMarkBadge profileId={participant?.profileId} />
+	{/if}
 	{#if status !== null}
 		<StatusIcon {status} />
 	{/if}

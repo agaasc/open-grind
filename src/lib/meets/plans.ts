@@ -182,7 +182,10 @@ export function meetOf({
 	address,
 	agreed,
 	time,
-}: Plan): Partial<MeetingDraft> {
+}: Pick<
+	Plan,
+	"people" | "unknownPeople" | "at" | "place" | "address" | "agreed" | "time"
+>): Partial<MeetingDraft> {
 	const isWay = (tag: string, way: string) => wishOfTag(tag) === way;
 	const bare = agreed.some((tag) => isWay(tag, BAREBACK));
 	const safe = agreed.some((tag) => isWay(tag, CONDOMS));

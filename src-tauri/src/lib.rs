@@ -25,6 +25,7 @@ mod error;
 mod feedback;
 mod haptics;
 mod hex;
+mod health;
 mod keep_alive;
 #[cfg(target_os = "android")]
 mod keyboard_media;
@@ -492,9 +493,16 @@ pub fn run() {
             archive::filters_save,
             archive::phrases_load,
             archive::phrases_save,
+            archive::health_load,
+            archive::health_save,
             archive::places_load,
             archive::places_save,
             contacts::contact_number_pick,
+            health::health_alarm_permission,
+            health::health_answers,
+            health::health_answers_done,
+            health::health_notices_drop,
+            health::health_notices_replace,
             archive::vault_known_load,
             archive::vault_known_save,
             archive::archive_chats_export,
@@ -509,6 +517,7 @@ pub fn run() {
             private_history::private_history_confirm,
             private_history::account_switch_guard,
             private_history::account_switch_confirm,
+            private_history::health_confirm,
             private_history::private_history_code,
             private_history::private_history_protect,
             private_history::private_history_write,
@@ -567,7 +576,10 @@ pub fn run() {
             #[cfg(target_os = "ios")]
             background_task::install(app.handle());
             #[cfg(target_os = "ios")]
-            api::push::ios::install();
+            {
+                health::ios::prepare(app.handle());
+                api::push::ios::install();
+            }
             #[cfg(target_os = "macos")]
             scroll_phase::macos::install(app.handle().clone());
             #[cfg(target_os = "android")]

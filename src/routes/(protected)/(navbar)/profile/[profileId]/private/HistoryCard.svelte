@@ -2,6 +2,7 @@
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import LockKeyIcon from "phosphor-svelte/lib/LockKeyIcon";
 
+	import ProfileHealth from "#lib/components/health/ProfileHealth.svelte";
 	import FitReasons from "#lib/components/private-history/FitReasons.svelte";
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
@@ -103,6 +104,9 @@
 				<span class="flex-1">{planInShort(plan)}</span>
 				<CaretRightIcon weight="bold" class="size-4" />
 			</button>
+		{/if}
+		{#if person !== null}
+			<ProfileHealth profileId={profile.profileId} personId={person.id} />
 		{/if}
 		{#if match !== null}
 			<FitReasons {match} metres={profile.distance} />

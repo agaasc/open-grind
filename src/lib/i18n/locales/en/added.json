@@ -1657,7 +1657,8 @@
 			"fastMode": "Notifications for any signature",
 			"autoLocation": "Automatic location",
 			"typing": "Typing in long chats",
-			"meets": "Meets"
+			"meets": "Meets",
+			"health": "Health"
 		},
 		"about": {
 			"chatCache": "Chats kept offline",
@@ -1690,11 +1691,13 @@
 			"localNotices": "With the name and picture you gave him. The app keeps running in the background. Turn off other Open Grind notifications, or each message shows twice.",
 			"fastMode": "Fast Mode with your own signing",
 			"autoLocation": "Keeps trying when it fails",
-			"typing": "Stays fast"
+			"typing": "Stays fast",
+			"health": "Medicines, tests and reminders, behind biometrics"
 		},
 		"meets": {},
 		"descriptions": {
-			"meets": "Who you want to meet, met and said no to, behind biometrics"
+			"meets": "Who you want to meet, met and said no to, behind biometrics",
+			"health": "Medicines, tests and reminders, behind biometrics"
 		}
 	},
 	"meets": {
@@ -1900,5 +1903,300 @@
 			"online": "{{name}} is online",
 			"text": "Text him"
 		}
+	},
+	"health": {
+		"tab": "Health",
+		"parts": "Parts of Health",
+		"part": {
+			"today": "Today",
+			"tests": "Tests",
+			"history": "History"
+		},
+		"locked": {
+			"title": "Health is locked"
+		},
+		"taken": "Taken",
+		"skip": "Skip",
+		"later": "Later today",
+		"notNeeded": "Not needed",
+		"save": "Save",
+		"remove": "Remove",
+		"add": "Add",
+		"addOwn": "+ Add",
+		"today": {
+			"now": "Now",
+			"next": "Next",
+			"pills": "Pills left",
+			"snooze": "Snooze",
+			"left_one": "{{count}} left",
+			"left_other": "{{count}} left",
+			"pillCount_one": "{{count}} pill",
+			"pillCount_other": "{{count}} pills",
+			"doses_one": "{{count}} dose",
+			"doses_other": "{{count}} doses",
+			"last": "Last night",
+			"done": "All taken",
+			"none": "No medicines yet",
+			"addMedicine": "Add a medicine",
+			"test": "Test",
+			"helperNext": "Not again before {{time}}",
+			"takeNow": "Take now",
+			"bareback": "Bareback, start Doxy",
+			"moveTo": "New time today",
+			"zone": "You are in another time zone",
+			"zoneKeep": "Keep the 24 hours",
+			"zoneMove": "Same time here"
+		},
+		"doxy": {
+			"left_one": "{{count}} h",
+			"left_other": "{{count}} h",
+			"until": "left, until {{time}}",
+			"notBefore": "Not before {{time}}",
+			"food": "With food",
+			"glass": "Big glass",
+			"dairy": "No dairy, 2 h",
+			"sun": "Sunscreen",
+			"own": "Noted by hand"
+		},
+		"warn": {
+			"poppers": "{{name}} and poppers: dangerous together",
+			"booster": "Your HIV pill makes {{name}} much stronger. Ask your doctor first",
+			"wait": "Wait until {{date}}",
+			"pep": "PEP works only within 72 hours. Call your clinic"
+		},
+		"medicine": {
+			"new": "Medicine",
+			"name": "Name",
+			"use": {
+				"hiv": "HIV treatment",
+				"prepDaily": "PrEP, daily",
+				"prepOnDemand": "PrEP, on demand",
+				"doxy": "DoxyPEP",
+				"erection": "Erection helper",
+				"other": "Other"
+			},
+			"defaultName": {
+				"hiv": "HIV pill",
+				"prepDaily": "PrEP",
+				"prepOnDemand": "PrEP",
+				"doxy": "Doxy",
+				"erection": "Cialis"
+			},
+			"time": "Time",
+			"addTime": "Another time",
+			"pills": "Pills each time",
+			"fewer": "Fewer",
+			"more": "More",
+			"left": "Left",
+			"count": "Count them",
+			"warn": "Warn, days before",
+			"add30": "Add 30",
+			"addSome": "Add other",
+			"howMany": "How many?",
+			"alert": "Loud alert",
+			"boosted": "Contains ritonavir or cobicistat",
+			"paused": "Paused",
+			"delete": "Delete medicine",
+			"deleteTitle": "Delete this medicine?",
+			"deleteText": "Its history goes with it."
+		},
+		"plan": {
+			"prep": "PrEP on demand",
+			"first": "2 pills",
+			"one": "1 pill",
+			"after": "{{hours}} h after",
+			"window": "{{from}} to {{to}}",
+			"helper": "{{name}}, {{time}}"
+		},
+		"tests": {
+			"inform_one": "{{count}} to inform",
+			"inform_other": "{{count}} to inform",
+			"informed_one": "{{count}} informed",
+			"informed_other": "{{count}} informed",
+			"treatment": "Treatment, {{name}}",
+			"noSex": "No sex until {{date}}",
+			"next": "Next test",
+			"last": "Last result of each",
+			"days": "Test days",
+			"vaccines": "Vaccines",
+			"negative_one": "{{count}} negative",
+			"negative_other": "{{count}} negative",
+			"waiting": "{{name}}, waiting",
+			"fine": "Kidneys fine",
+			"none": "No tests yet",
+			"isNegative": "{{name}} negative"
+		},
+		"test": {
+			"title": "Test day",
+			"day": "Day",
+			"tested": "Tested",
+			"results": "Results",
+			"allNegative": "All negative",
+			"name": {
+				"hiv": "HIV",
+				"syphilis": "Syphilis",
+				"gonorrhea": "Gonorrhea",
+				"chlamydia": "Chlamydia",
+				"hepatitisB": "Hep B",
+				"hepatitisC": "Hep C",
+				"kidneys": "Kidneys"
+			},
+			"site": {
+				"throat": "Throat",
+				"ass": "Ass",
+				"pee": "Pee"
+			},
+			"at": "{{name}}, {{site}}",
+			"result": {
+				"waiting": "Waiting",
+				"negative": "Neg",
+				"positive": "Pos"
+			},
+			"long": {
+				"waiting": "Waiting",
+				"negative": "Negative",
+				"positive": "Positive"
+			},
+			"fine": "Fine",
+			"notFine": "Not fine",
+			"load": "Viral load",
+			"stage": "Stage of syphilis",
+			"stages": {
+				"primary": "Primary",
+				"secondary": "Secondary",
+				"latent": "Early latent"
+			},
+			"symptoms": "Days with symptoms",
+			"treatment": "Treatment",
+			"waitUntil": "No sex until",
+			"delete": "Delete test day",
+			"deleteTitle": "Delete this test day?",
+			"own": "Name of the test",
+			"removeOwn": "Remove {{name}}?"
+		},
+		"vaccine": {
+			"title": "Vaccine",
+			"name": {
+				"hepatitisA": "Hepatitis A",
+				"hepatitisB": "Hepatitis B",
+				"hpv": "HPV",
+				"mpox": "Mpox",
+				"menB": "MenB",
+				"flu": "Flu",
+				"covid": "Covid",
+				"tetanus": "Tetanus"
+			},
+			"doses": "Doses I had",
+			"dose": "Dose {{number}}",
+			"addDose": "Add a dose",
+			"next": "Next dose",
+			"day": "Day",
+			"none": "None",
+			"remind": "Remind me",
+			"nextOn": "Next {{date}}",
+			"own": "Name of the vaccine",
+			"delete": "Delete vaccine",
+			"deleteTitle": "Delete this vaccine?"
+		},
+		"inform": {
+			"title": "To inform",
+			"since": "Sex since {{date}}",
+			"doctor": "Ask your doctor how far back",
+			"stage": "Set the stage of syphilis first",
+			"mark": "Mark informed",
+			"informed": "Informed",
+			"someone": "Someone",
+			"noName": "no name",
+			"bareback": "bareback",
+			"nobody": "Nobody in that time",
+			"unlock": "Show who it was",
+			"not": "{{name}}, not informed",
+			"done": "{{name}}, informed"
+		},
+		"told": {
+			"title": "He told me",
+			"add": "He told me he has something",
+			"infection": "What",
+			"sex": "Sex with him on",
+			"text": "{{name}}, {{infection}}",
+			"when": "Told you {{date}}, sex on {{sex}}",
+			"clinic": "Call your clinic",
+			"now": "Now",
+			"final": "Test, final",
+			"since": "Sex since then",
+			"done": "Done"
+		},
+		"mark": {
+			"inform": "To inform",
+			"informed": "Informed",
+			"told": "Told you"
+		},
+		"history": {
+			"in": "in {{month}}",
+			"taken": "taken",
+			"missed": "missed",
+			"late": "Late",
+			"takenKey": "Taken",
+			"missedKey": "Missed",
+			"perMonth": "{{name}} per month",
+			"before": "Month before",
+			"after": "Next month",
+			"none": "Nothing yet",
+			"dayState": {
+				"taken": "{{date}}, taken",
+				"late": "{{date}}, late",
+				"missed": "{{date}}, missed",
+				"skipped": "{{date}}, skipped",
+				"none": "{{date}}"
+			}
+		},
+		"settings": {
+			"title": "Health settings",
+			"medicines": "Medicines",
+			"everyDay": "Every day, {{times}}",
+			"afterBareback": "After bareback",
+			"beforeMeet": "Before a meet",
+			"reminders": "Reminders",
+			"again": "Again every",
+			"snooze": "Snooze",
+			"text": "Text when locked",
+			"nameOnButton": "Name on the button",
+			"alert": "Loud alert",
+			"alertAfter": "Alert after",
+			"doxy": "Doxy reminders",
+			"first": "First, hours after",
+			"morning": "Next morning",
+			"last": "Last, hours before the end",
+			"tests": "Tests",
+			"testEvery": "Next test every",
+			"remind": "Remind, days before",
+			"hints": "Hints",
+			"pep": "PEP after missed PrEP",
+			"marks": "Marks on profiles and chats",
+			"helper": "Erection helper, hours before",
+			"lock": "Lock again",
+			"minutes_one": "{{count}} min",
+			"minutes_other": "{{count}} min",
+			"months_one": "{{count}} month",
+			"months_other": "{{count}} months",
+			"lockWhen": {
+				"tab": "Leaving the tab",
+				"app": "Leaving the app",
+				"min1": "After 1 minute",
+				"min5": "After 5 minutes",
+				"min15": "After 15 minutes"
+			}
+		},
+		"notice": {
+			"pill": "Time for your pill",
+			"other": "Something in Health is due",
+			"took": "Took {{name}}",
+			"tookLeft": "Took {{name}}, {{left}} left",
+			"snooze_one": "Snooze {{count}} min",
+			"snooze_other": "Snooze {{count}} min",
+			"quiet": "Quiet"
+		},
+		"error": "That could not be saved. Try again.",
+		"keep": "Keep"
 	}
 }

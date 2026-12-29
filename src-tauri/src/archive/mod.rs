@@ -60,6 +60,7 @@ const FILTERS: &str = "filters";
 const SOCIALS: &str = "socials";
 const DETAILS: &str = "details";
 const PLACES: &str = "places";
+const HEALTH: &str = "health";
 const VAULT_KNOWN: &str = "vault-known";
 const CHATS: &str = "chats";
 const CHAT_MEDIA: &str = "chat-media";
@@ -1152,6 +1153,17 @@ pub async fn filters_load(app: AppHandle) -> Outcome<Option<String>> {
 #[tauri::command]
 pub async fn filters_save(app: AppHandle, content: String) -> Outcome<()> {
 	save_sealed(&app, FILTERS, content).await
+}
+
+/// His medicines, doses and tests.
+#[tauri::command]
+pub async fn health_load(app: AppHandle) -> Outcome<Option<String>> {
+	load_sealed(&app, HEALTH).await
+}
+
+#[tauri::command]
+pub async fn health_save(app: AppHandle, content: String) -> Outcome<()> {
+	save_sealed(&app, HEALTH, content).await
 }
 
 /// The places he set his location to, by name.
