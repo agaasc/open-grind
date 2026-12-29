@@ -1,3 +1,4 @@
+import { isOriginal } from "#lib/extras/extras.svelte.ts";
 import { goto } from "$app/navigation";
 import type { Attachment } from "svelte/attachments";
 
@@ -39,7 +40,7 @@ export function holdToOpenPrivate({
 		const start = (event: PointerEvent) => {
 			stop();
 			held = false;
-			if (!event.isPrimary || event.button !== 0) return;
+			if (isOriginal() || !event.isPrimary || event.button !== 0) return;
 			if (!(event.target instanceof Element) || !accepts(event.target))
 				return;
 			from = { x: event.clientX, y: event.clientY };
@@ -59,10 +60,12 @@ export function holdToOpenPrivate({
 			event.preventDefault();
 			event.stopImmediatePropagation();
 		};
-		const noDrag = (event: Event) => event.preventDefault();
+		const noDrag = (event: Event) => {
+			if (!isOriginal()) event.preventDefault();
+		};
 
 		const { touchAction } = node.style;
-		node.style.touchAction = "none";
+		if (!isOriginal()) node.style.touchAction = "none";
 		node.addEventListener("pointerdown", start);
 		node.addEventListener("click", click, { capture: true });
 		node.addEventListener("dragstart", noDrag);

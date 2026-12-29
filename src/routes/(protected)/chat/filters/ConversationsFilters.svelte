@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 
 	import QuickFilterButton from "#lib/components/filters/QuickFilterButton.svelte";
@@ -15,6 +16,7 @@
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
+	import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
@@ -40,14 +42,13 @@
 	} = $props();
 
 	const CHIPS = $derived([
-		"search",
+		...(extra("search") ? (["search"] as const) : []),
 		"favorites",
-		"texts",
-		"city",
-		"albums",
-		"date",
-		"blockedByUs",
-		"blockedByThem",
+		...(extra("replies") ? (["texts"] as const) : []),
+		...(extra("city") ? (["city"] as const) : []),
+		...(extra("albumAccess") ? (["albums"] as const) : []),
+		...(extra("search") ? (["date"] as const) : []),
+		...(extra("gone") ? (["blockedByUs", "blockedByThem"] as const) : []),
 		...(privateHistory.open ? (["history"] as const) : []),
 		"unread",
 		"online",
@@ -90,7 +91,9 @@
 		inert={locked}
 		{@attach chips.container}
 	>
-		<SearchButton onclick={onsearch} {@attach chips.item("search")} />
+		{#if extra("search")}
+			<SearchButton onclick={onsearch} {@attach chips.item("search")} />
+		{/if}
 		<div class="flex w-fit items-center">
 			<QuickFilterToggle
 				aria-label={t("chat.filters.a11y.favoritesOnly")}
@@ -103,56 +106,66 @@
 				<StarIcon weight={values.favorites ? "fill" : "bold"} />
 			</QuickFilterToggle>
 		</div>
-		<QuickFilterButton
-			active={textsFilter.inbox !== null}
-			drawerOpen={open.texts}
-			onclick={() => (open.texts = true)}
-			{@attach chips.item("texts")}
-		>
-			{t("added.textsFilter.replies")}
-		</QuickFilterButton>
-		<QuickFilterButton
-			active={cityFilter.inbox !== null}
-			drawerOpen={open.city}
-			onclick={() => (open.city = true)}
-			{@attach chips.item("city")}
-		>
-			<CityChip choice={cityFilter.inbox} />
-		</QuickFilterButton>
-		<div class="flex w-fit items-center">
-			<QuickFilterToggle
-				bind:pressed={
-					() => albumAccess.on, (on) => albumAccess.toggle(on)
-				}
-				{@attach chips.item("albums")}
+		{#if extra("replies")}
+			<QuickFilterButton
+				active={textsFilter.inbox !== null}
+				drawerOpen={open.texts}
+				onclick={() => (open.texts = true)}
+				{@attach chips.item("texts")}
 			>
-				{t("added.albumList.title")}
-			</QuickFilterToggle>
-		</div>
-		<QuickFilterButton
-			active={false}
-			drawerOpen={false}
-			onclick={() => searchState.showByDate()}
-			{@attach chips.item("date")}
-		>
-			{t("added.search.date.button")}
-		</QuickFilterButton>
-		<div class="flex w-fit items-center">
-			{#each [["us", "blockedByUs"], ["them", "blockedByThem"]] as const as [by, chip] (by)}
+				{t("added.textsFilter.replies")}
+			</QuickFilterButton>
+		{/if}
+		{#if extra("city")}
+			<QuickFilterButton
+				active={cityFilter.inbox !== null}
+				drawerOpen={open.city}
+				onclick={() => (open.city = true)}
+				{@attach chips.item("city")}
+			>
+				<CityChip choice={cityFilter.inbox} />
+			</QuickFilterButton>
+		{/if}
+		{#if extra("albumAccess")}
+			<div class="flex w-fit items-center">
 				<QuickFilterToggle
 					bind:pressed={
-						() => blockedChats.choice === by,
-						(on) => blockedChats.choose(on ? by : null)
+						() => albumAccess.on, (on) => albumAccess.toggle(on)
 					}
-					{@attach chips.item(chip)}
+					{@attach chips.item("albums")}
 				>
-					{t(`added.blockedChats.${by}`)}
+					{t("added.albumList.title")}
 				</QuickFilterToggle>
-			{/each}
-		</div>
+			</div>
+		{/if}
+		{#if extra("search")}
+			<QuickFilterButton
+				active={false}
+				drawerOpen={false}
+				onclick={() => searchState.showByDate()}
+				{@attach chips.item("date")}
+			>
+				{t("added.search.date.button")}
+			</QuickFilterButton>
+		{/if}
+		{#if extra("gone")}
+			<div class="flex w-fit items-center">
+				{#each [["us", "blockedByUs"], ["them", "blockedByThem"]] as const as [by, chip] (by)}
+					<QuickFilterToggle
+						bind:pressed={
+							() => blockedChats.choice === by,
+							(on) => blockedChats.choose(on ? by : null)
+						}
+						{@attach chips.item(chip)}
+					>
+						{t(`added.blockedChats.${by}`)}
+					</QuickFilterToggle>
+				{/each}
+			</div>
+		{/if}
 		{#if privateHistory.open}
 			<QuickFilterButton
-				active={filtersHistory(privateHistory.inboxFilter)}
+				active={filtersHistory(historyFilters.inbox)}
 				drawerOpen={open.history}
 				onclick={() => (open.history = true)}
 				{@attach chips.item("history")}
@@ -218,8 +231,8 @@
 />
 <HistoryQuickFilter
 	bind:open={open.history}
-	filter={privateHistory.inboxFilter}
-	onapply={(filter) => (privateHistory.inboxFilter = filter)}
+	filter={historyFilters.inbox}
+	onapply={(filter) => (historyFilters.inbox = filter)}
 />
 <DistanceQuickFilter
 	bind:open={open.distance}

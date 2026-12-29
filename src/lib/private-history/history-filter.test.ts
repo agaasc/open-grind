@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
 	filtersHistory,
+	hiding,
 	type HistoryFacts,
 	type HistoryFilter,
 	NO_HISTORY_FILTER,
 	passesHistoryFilter,
+	togglingMark,
 } from "./history-filter";
 
 const stranger: HistoryFacts = {
@@ -13,8 +15,6 @@ const stranger: HistoryFacts = {
 	status: null,
 	relation: null,
 	inJournal: false,
-	tastes: {},
-	likesMyKinks: false,
 };
 const passes = (
 	filter: Partial<HistoryFilter>,
@@ -41,22 +41,25 @@ describe("the history filter", () => {
 		expect(passes({ marks }, { status: "notForMe" })).toBe(false);
 	});
 
-	it("wants every chosen taste to fit, beside any status", () => {
-		const tastes = { Feet: "likes", Bareback: "dislikes" } as const;
-		expect(
-			filtersHistory({ ...NO_HISTORY_FILTER, tastes: { ...tastes } }),
-		).toBe(true);
-		expect(passes({ tastes }, { tastes })).toBe(true);
-		expect(passes({ tastes }, { tastes: { Feet: "likes" } })).toBe(false);
-		expect(passes({ tastes })).toBe(false);
-		expect(
-			passes({ tastes, marks: ["met"] }, { tastes, hookedUp: false }),
-		).toBe(false);
-	});
-
-	it("finds whoever likes one of his own kinks", () => {
-		expect(passes({ myKinks: true }, { likesMyKinks: true })).toBe(true);
-		expect(passes({ myKinks: true })).toBe(false);
+	it("hides either side that is not interested", () => {
+		const mine = hiding(NO_HISTORY_FILTER, {
+			...{ status: "notForMe", on: true },
+		});
+		expect(filtersHistory(mine)).toBe(true);
+		expect(passes(mine, { status: "notForMe" })).toBe(false);
+		expect(passes(mine, { status: "notIntoMe" })).toBe(true);
+		expect(passes(mine)).toBe(true);
+		const both = hiding(mine, { status: "notIntoMe", on: true });
+		expect(passes(both, { status: "notForMe" })).toBe(false);
+		expect(passes(both, { status: "notIntoMe" })).toBe(false);
+		expect(hiding(both, { status: "notIntoMe", on: false })).toEqual(mine);
+		// Hiding them and showing only them can not both be.
+		const only = togglingMark(both, "notForMe");
+		expect(only).toEqual({ marks: ["notForMe"], hide: ["notIntoMe"] });
+		expect(hiding(only, { status: "notForMe", on: true }).marks).toEqual(
+			[],
+		);
+		expect(togglingMark(both, "dating").hide).toEqual(both.hide);
 	});
 
 	it("finds favorites without a status, and everyone in the journal", () => {

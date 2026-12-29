@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { SvelteSet } from "svelte/reactivity";
 
 import { registerAccountCache } from "#lib/api/account-caches.ts";
@@ -30,7 +31,7 @@ const pause = () => new Promise((next) => setTimeout(next, PAUSE_MS));
 /** Chats with people who blocked us or whom we blocked, from this device. */
 export class BlockedChats {
 	/** Which of them the inbox shows, null for the normal inbox. */
-	choice: BlockedBy | null = $state(null);
+	#choice: BlockedBy | null = $state(null);
 	checking = $state(false);
 	error: unknown = $state.raw(null);
 	#ours = new SvelteSet<number>();
@@ -38,6 +39,13 @@ export class BlockedChats {
 	#asked = new Set<number>();
 	#checkedAt = 0;
 	#generation = new Generation();
+
+	get choice(): BlockedBy | null {
+		return extra("gone") ? this.#choice : null;
+	}
+	set choice(choice) {
+		this.#choice = choice;
+	}
 
 	choose(choice: BlockedBy | null): void {
 		this.choice = choice;

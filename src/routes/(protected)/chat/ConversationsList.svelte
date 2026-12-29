@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { afterNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import { onDestroy, tick } from "svelte";
@@ -13,6 +14,11 @@
 	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
 	import { passesCityFilter } from "#lib/cities/model.ts";
 	import { passesTextsFilter } from "#lib/chat/texts-filter.ts";
+	import { byPosition } from "#lib/details/by-position.ts";
+	import { givenTo } from "#lib/details/details.svelte.ts";
+	import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
+	import { defaultConversationFilters } from "#lib/model/messaging/conversation-filters.ts";
+	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import HistoryFilterEnd from "#lib/components/private-history/HistoryFilterEnd.svelte";
 	import ScrollToTopButton from "#lib/components/shared/ScrollToTopButton.svelte";
@@ -26,6 +32,7 @@
 		passesHistoryFilter,
 	} from "#lib/private-history/history-filter.ts";
 	import { repliesByProfile } from "#lib/private-history/texted.svelte.ts";
+	import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import { below } from "#lib/util/breakpoints.svelte.ts";
@@ -67,7 +74,7 @@
 
 	const conversations: ConversationsState = getConversations();
 	const ourProfileId = $derived(signedInProfileIdSnapshot());
-	const historyFilter = $derived(privateHistory.inboxFilter);
+	const historyFilter = $derived(historyFilters.inbox);
 	const byHistory = $derived(
 		privateHistory.open && filtersHistory(historyFilter),
 	);
@@ -77,9 +84,26 @@
 		[byHistory, textsChoice, cityChoice, albumAccess.on].some(Boolean),
 	);
 	const replies = $derived(textsChoice === null ? null : repliesByProfile());
+	const positions = $derived(conversations.filters.value.positions);
+	const onlyPositions = $derived(
+		deepEqual(
+			{ ...conversations.filters.value, positions: [] },
+			defaultConversationFilters,
+		),
+	);
+	const placed = $derived(
+		positions.length === 0 || !extra("details")
+			? conversations.entries
+			: byPosition({
+					entries: conversations.entries,
+					wanted: positions,
+					chats: onlyPositions ? (chatCache()?.chats ?? []) : [],
+					positionOf: (id) => givenTo(id).sexualPosition ?? null,
+				}),
+	);
 	const entries = $derived(
 		filtering
-			? conversations.entries.filter(({ data }) => {
+			? placed.filter(({ data }) => {
 					const profileId = data.participants[0]?.profileId;
 					return (
 						passesTextsFilter({
@@ -102,7 +126,7 @@
 							}))
 					);
 				})
-			: conversations.entries,
+			: placed,
 	);
 	// Without a stop, a filter that fits nobody would load every chat.
 	const CHECK_AT_ONCE = 300;
@@ -121,9 +145,7 @@
 			),
 		),
 	);
-	const hiddenByFilter = $derived(
-		conversations.entries.length - entries.length,
-	);
+	const hiddenByFilter = $derived(placed.length - entries.length);
 	const checkingPaused = $derived(
 		filtering && hiddenByFilter - checkedFrom >= CHECK_AT_ONCE,
 	);
@@ -394,7 +416,7 @@
 			]}
 			onscroll={() => (conversations.scrollY = container?.scrollTop ?? 0)}
 		>
-			{#if !selecting}
+			{#if !selecting && extra("albumsTab")}
 				<InboxTabs />
 			{/if}
 			{#if blockedChats.choice !== null && ourProfileId !== null}
@@ -476,7 +498,7 @@
 								? () => (checkedFrom = hiddenByFilter)
 								: null}
 							onclear={() => {
-								privateHistory.inboxFilter = NO_HISTORY_FILTER;
+								historyFilters.inbox = NO_HISTORY_FILTER;
 								textsFilter.inbox = null;
 								cityFilter.inbox = null;
 								albumAccess.toggle(false);

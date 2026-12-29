@@ -122,6 +122,7 @@ function conversationWith(messages: OptimisticMessage[]) {
 	return {
 		conversationId: CONVERSATION_ID,
 		ourProfileId: OUR_ID,
+		kept: null,
 		lastReadTimestamp: null,
 		messages,
 		markMessageAsUnsent: vi.fn(() => ({ revert })),

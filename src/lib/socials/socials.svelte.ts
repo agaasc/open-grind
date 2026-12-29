@@ -63,6 +63,22 @@ export const replaceAccount = (
 		};
 	});
 
+/** All of someone at once, as his details have them. */
+export const setAccounts = (
+	owner: Owner,
+	next: readonly SocialAccount[],
+): Promise<void> =>
+	change(owner, ({ accounts, declined }) => ({
+		accounts: [...next],
+		// Taken away or changed, so it does not come back by itself.
+		declined: [
+			...declined,
+			...accounts.filter(
+				(one) => !next.some((other) => sameAccount(one, other)),
+			),
+		],
+	}));
+
 export const declineAccount = (
 	owner: Owner,
 	account: SocialAccount,

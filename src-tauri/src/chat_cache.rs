@@ -165,7 +165,8 @@ impl ChatCache {
 			match record {
 				Some(record) => {
 					if json.len() > 1 {
-						json.push(b',');
+						// A line for each, so that the page can read them one by one.
+						json.extend_from_slice(b",\n");
 					}
 					json.extend_from_slice(&record);
 				}
@@ -212,6 +213,12 @@ impl ChatCache {
 			.filter_map(|path| fs::metadata(path).ok())
 			.map(|file| file.len())
 			.sum())
+	}
+
+	/// How large one of them is, 0 when it is not here.
+	pub(crate) fn size_of(&self, account: u64, key: &Key, record: &str) -> u64 {
+		let path = self.account_dir(account).join(record_file(key, record));
+		fs::metadata(path).map_or(0, |file| file.len())
 	}
 
 	pub(crate) fn clear(&self, account: u64) -> io::Result<()> {

@@ -24,6 +24,7 @@
 	}: {
 		avatar: {
 			mediaHash: string | null;
+			profileId?: number | null | undefined;
 			saved?: string | null;
 			overlay?: import("svelte").Snippet;
 			link?: string;
@@ -32,6 +33,8 @@
 			value: string | null;
 			fallback?: string;
 			badge?: import("svelte").Snippet;
+			/** The name on Grindr beside the one we gave him. */
+			also?: string | null;
 			match?: import("#lib/search/match.ts").TextMatch | null;
 		};
 		onlineUntil?: number | null;
@@ -63,6 +66,7 @@
 		<Avatar.Root class="size-20 after:rounded-xl">
 			<UserAvatar
 				mediaHash={avatar.mediaHash}
+				profileId={avatar.profileId}
 				saved={avatar.saved}
 				class="size-20 rounded-xl bg-neutral-700 *:rounded-xl"
 			/>
@@ -86,6 +90,13 @@
 				match={title.match}
 				class="truncate"
 			/>
+			{#if title.also}
+				<span
+					class="min-w-0 shrink-[3] truncate ps-1 text-xs font-normal text-muted-foreground"
+					data-slot="name-on-grindr"
+					translate="no">{title.also}</span
+				>
+			{/if}
 		</Item.Title>
 		{@render description?.()}
 	</Item.Content>

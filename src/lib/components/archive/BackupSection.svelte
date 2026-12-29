@@ -24,7 +24,11 @@
 	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
-	import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
+	import {
+		formatClockTime,
+		formatDate,
+		formatInteger,
+	} from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
@@ -91,8 +95,24 @@
 			const first = await whileWorking("added.keepAlive.backup", () =>
 				archive.create({ media }),
 			);
-			toast.success(t("added.archive.backup.created"));
+			const [newest] = archive.backups;
+			toast.success(t("added.archive.backup.created"), {
+				duration: 12_000,
+				...(newest && {
+					action: {
+						label: t("added.archive.backup.export"),
+						onClick: () => saveCopy(newest),
+					},
+				}),
+			});
 			if (first) code = await nativeArchive.code();
+		});
+
+	/** Outside the app, where deleting the app does not reach it. */
+	const saveCopy = (backup: Backup) =>
+		void run(async () => {
+			if (await archive.export(backup))
+				toast.success(t("added.archive.backup.exported"));
 		});
 
 	function askToRestore(backup: Backup) {
@@ -104,7 +124,7 @@
 		run(async () => {
 			const backup = restoring;
 			if (backup === null) return;
-			const { chats } = await whileWorking(
+			const { chats, chatMedia, missing } = await whileWorking(
 				"added.keepAlive.restore",
 				() =>
 					archive.restore({
@@ -113,11 +133,20 @@
 					}),
 			);
 			restoring = null;
-			toast.success(
-				chats === 0
-					? t("added.archive.restore.done")
-					: t("added.archive.restore.doneWithChats"),
-			);
+			toast.success(t("added.archive.restore.done"), {
+				...(chats > 0 && {
+					duration: 15_000,
+					description: t("added.archive.restore.brought", {
+						chats: formatInteger(chats),
+						files: formatInteger(chatMedia),
+					}),
+				}),
+			});
+			if (missing > 0)
+				toast.error(
+					t("added.archive.restore.missing", { count: missing }),
+					{ duration: 15_000 },
+				);
 			void measure();
 		});
 </script>
@@ -190,9 +219,16 @@
 	<h2 class="px-1 text-sm font-medium text-muted-foreground">
 		{t("added.archive.backup.available")}
 	</h2>
+	{#if archive.backups.length > 0}
+		<p class="px-1 text-sm text-muted-foreground">
+			{t("added.archive.backup.where")}
+		</p>
+	{/if}
 	{#each archive.backups as backup (backup.id)}
-		<div class="flex items-center gap-3 rounded-2xl border p-4">
-			<div class="flex min-w-0 flex-1 flex-col">
+		<div
+			class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border p-4"
+		>
+			<div class="flex min-w-0 flex-1 basis-3/5 flex-col">
 				<span class="font-medium">{dateOf(backup)}</span>
 				<span class="text-sm text-muted-foreground">
 					{t(
@@ -203,13 +239,6 @@
 					)}
 				</span>
 			</div>
-			<Button
-				variant="secondary"
-				disabled={busy}
-				onclick={() => askToRestore(backup)}
-			>
-				{t("added.archive.backup.restore")}
-			</Button>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
@@ -227,17 +256,6 @@
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="end">
 					<DropdownMenu.Item
-						onSelect={() =>
-							void run(async () => {
-								if (await archive.export(backup))
-									toast.success(
-										t("added.archive.backup.exported"),
-									);
-							})}
-					>
-						{t("added.archive.backup.export")}
-					</DropdownMenu.Item>
-					<DropdownMenu.Item
 						variant="destructive"
 						onSelect={() => (deleting = backup)}
 					>
@@ -245,6 +263,23 @@
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
+			<div class="flex basis-full gap-2">
+				<Button
+					class="flex-1"
+					disabled={busy}
+					onclick={() => saveCopy(backup)}
+				>
+					{t("added.archive.backup.export")}
+				</Button>
+				<Button
+					class="flex-1"
+					variant="secondary"
+					disabled={busy}
+					onclick={() => askToRestore(backup)}
+				>
+					{t("added.archive.backup.restore")}
+				</Button>
+			</div>
 		</div>
 	{:else}
 		<p class="px-1 text-sm">{t("added.archive.backup.none")}</p>

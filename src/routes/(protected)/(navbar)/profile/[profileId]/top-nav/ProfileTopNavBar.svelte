@@ -15,6 +15,7 @@
 		changingViewability,
 		markBlocked,
 		markHidden,
+		onUnblock,
 		onFavorite,
 	}: {
 		profileId: number;
@@ -23,6 +24,8 @@
 		changingViewability: boolean;
 		markBlocked: () => PendingViewabilityChange;
 		markHidden: () => PendingViewabilityChange;
+		/** Set when we blocked him. */
+		onUnblock?: () => void;
 		onFavorite: (isFavorite: boolean) => void;
 	} = $props();
 </script>
@@ -42,6 +45,7 @@
 				{changingViewability}
 				{markBlocked}
 				{markHidden}
+				{onUnblock}
 			/>
 			<FavoriteProfileToggle
 				{profileId}

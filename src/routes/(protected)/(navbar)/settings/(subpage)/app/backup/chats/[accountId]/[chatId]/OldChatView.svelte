@@ -131,6 +131,7 @@
 	<div class="flex items-center gap-3">
 		<UserAvatar
 			mediaHash={chat.photo}
+			profileId={chat.profileId}
 			saved={face}
 			class="size-14 shrink-0 overflow-hidden rounded-full"
 		/>

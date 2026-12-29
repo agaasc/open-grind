@@ -1,15 +1,13 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { untrack } from "svelte";
 	import type { Attachment } from "svelte/attachments";
 
 	import { edgeGap } from "#lib/components/feedback/refresh/scroll-geometry.ts";
-	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import { cities, cityFilter } from "#lib/cities/cities.svelte.ts";
 	import { NO_CITY, usedCities } from "#lib/cities/model.ts";
 	import { textsChoices } from "#lib/chat/texts-filter.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
-	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
-	import TastesFilter from "#lib/components/private-history/TastesFilter.svelte";
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import AgeFilter from "#lib/components/filters/age/AgeFilterField.svelte";
 	import FilterBoolean from "#lib/components/filters/FilterBoolean.svelte";
@@ -24,7 +22,7 @@
 	import WeightFilter from "#lib/components/filters/WeightFilter.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as Sheet from "#lib/components/ui/sheet/index.ts";
-	import { setGridDistance } from "#lib/grid/grid-distance.ts";
+	import { gridLimit, setGridDistance } from "#lib/grid/grid-distance.ts";
 	import { gridState } from "#lib/grid/grid-state.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { dismissOnBackGesture } from "#lib/platform/back-gesture-event.svelte.ts";
@@ -33,20 +31,17 @@
 	let { open = $bindable() }: { open: boolean } = $props();
 
 	let filters = $state(gridState.filters.snapshot());
-	const setDistance = () => preferencesSnapshot().gridDistance ?? null;
-	let distance = $state.raw(untrack(setDistance));
+	let distance = $state.raw(untrack(gridLimit));
 	let texts = $state.raw(textsFilter.grid);
 	let city = $state.raw(cityFilter.grid);
-	let history = $state.raw(privateHistory.gridFilter);
-	const used = $derived(open ? usedCities(cities()) : []);
+	const used = $derived(open && extra("city") ? usedCities(cities()) : []);
 
 	$effect(() => {
 		if (open) {
 			filters = untrack(() => gridState.filters.snapshot());
-			distance = untrack(setDistance);
+			distance = untrack(gridLimit);
 			texts = untrack(() => textsFilter.grid);
 			city = untrack(() => cityFilter.grid);
-			history = untrack(() => privateHistory.gridFilter);
 		}
 	});
 
@@ -94,7 +89,9 @@
 		{t("common.filters.fresh")}
 	</FilterBoolean>
 	<AgeFilter bind:checked={filters.ageEnabled} bind:value={filters.age} />
-	<GridDistanceField bind:limit={distance} />
+	{#if extra("distance")}
+		<GridDistanceField bind:limit={distance} />
+	{/if}
 	<GendersFilter
 		bind:checked={filters.genderEnabled}
 		bind:value={filters.genders}
@@ -110,12 +107,6 @@
 		bind:value={filters.photos}
 	/>
 	<TagsFilter bind:checked={filters.tagsEnabled} bind:value={filters.tags} />
-	{#if privateHistory.open}
-		<TastesFilter
-			filter={history}
-			onChange={(changed) => (history = changed)}
-		/>
-	{/if}
 {/snippet}
 {#snippet col3()}
 	<OptionFilter
@@ -161,18 +152,20 @@
 		bind:checked={filters.meetAtEnabled}
 		bind:value={filters.meetAt}
 	/>
-	<section class="flex flex-col gap-2" data-slot="texts-filter">
-		<h3 class="text-sm font-medium">{t("added.textsFilter.title")}</h3>
-		<ChoiceChips
-			label={t("added.textsFilter.title")}
-			options={textsChoices.map((value) => ({
-				value,
-				name: t(`added.textsFilter.${value}`),
-			}))}
-			selected={texts === null ? [] : [texts]}
-			onToggle={(value) => (texts = texts === value ? null : value)}
-		/>
-	</section>
+	{#if extra("replies")}
+		<section class="flex flex-col gap-2" data-slot="texts-filter">
+			<h3 class="text-sm font-medium">{t("added.textsFilter.title")}</h3>
+			<ChoiceChips
+				label={t("added.textsFilter.title")}
+				options={textsChoices.map((value) => ({
+					value,
+					name: t(`added.textsFilter.${value}`),
+				}))}
+				selected={texts === null ? [] : [texts]}
+				onToggle={(value) => (texts = texts === value ? null : value)}
+			/>
+		</section>
+	{/if}
 	{#if used.length > 0}
 		<section class="flex flex-col gap-2" data-slot="city-filter">
 			<h3 class="text-sm font-medium">{t("added.city.title")}</h3>
@@ -242,9 +235,7 @@
 					gridState.filters.set(filters);
 					textsFilter.grid = texts;
 					cityFilter.grid = city;
-					if (privateHistory.open)
-						privateHistory.gridFilter = history;
-					if (!deepEqual(distance, setDistance()))
+					if (!deepEqual(distance, gridLimit()))
 						void setGridDistance(distance);
 					open = false;
 				}}

@@ -6,24 +6,89 @@ import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { PrivateHistoryError } from "#lib/private-history/store.ts";
 import { vault, vaultSettings } from "#lib/vault/vault.svelte.ts";
 import { nativeArchive } from "./native";
-import { adoptSettings, readStamped } from "./settings";
+import { whenNotTyping } from "#lib/util/unhurried.ts";
+import { adoptSettings, readStamped, settingsMark } from "./settings";
+import {
+	isDue,
+	readPeriod,
+	type SyncPart,
+	type SyncPeriod,
+	type SyncTimes,
+} from "./sync-period";
 
 const AFTER_A_CHANGE_MS = 5000;
+const LOOK_EVERY_MS = 60 * 1000;
 const WITHOUT_MEDIA = "archive-sync-without-media";
+const PERIOD = "archive-sync-period";
+const DONE = "archive-sync-done";
+
+function readTimes(): SyncTimes {
+	try {
+		const times: unknown = JSON.parse(localStorage.getItem(DONE) ?? "{}");
+		return Object.fromEntries(
+			Object.entries(times ?? {}).filter(
+				([, at]) => typeof at === "number",
+			),
+		);
+	} catch {
+		return {};
+	}
+}
 
 /** Keeps this device and the shared folder the same. */
 class SyncState {
 	folder = $state<string | null>(null);
+	/** The name on the certificate, when iOS hands over no folder for it. */
+	signedAs = $state<string | null>(null);
 	/** The folder belongs to a code this device does not have yet. */
 	needsCode = $state(false);
 	running = $state(false);
-	lastAt = $state<number | null>(null);
+	#done = $state.raw<SyncTimes>(readTimes());
+	readonly lastAt = $derived(this.#done.settings ?? null);
+	/** Of this device alone. */
+	period = $state<SyncPeriod>(readPeriod(localStorage.getItem(PERIOD)));
+	#triedAt = 0;
 	failure = $state.raw<unknown>(null);
 	media = $state(localStorage.getItem(WITHOUT_MEDIA) === null);
 	#again = false;
+	#settled: { theirs: string; own: string } | null = null;
 
 	async load(): Promise<void> {
-		this.folder = (await nativeArchive.state()).folder;
+		const { folder, signedAs } = await nativeArchive.state();
+		this.folder = folder;
+		this.signedAs = signedAs;
+	}
+
+	setPeriod(period: SyncPeriod): void {
+		this.period = period;
+		localStorage.setItem(PERIOD, String(period));
+		void this.syncWhenDue();
+	}
+
+	#note(...parts: SyncPart[]): void {
+		const now = Date.now();
+		this.#done = {
+			...this.#done,
+			...Object.fromEntries(parts.map((part) => [part, now])),
+		};
+		localStorage.setItem(DONE, JSON.stringify(this.#done));
+	}
+
+	#forgetTimes(): void {
+		this.#settled = null;
+		this.#done = {};
+		this.#triedAt = 0;
+		localStorage.removeItem(DONE);
+	}
+
+	async syncWhenDue(): Promise<void> {
+		const { period } = this;
+		const parts: SyncPart[] = ["settings"];
+		if (privateHistory.open) parts.push("journal");
+		if (vault.open && vaultSettings().sync) parts.push("vault");
+		const [done, triedAt] = [this.#done, this.#triedAt];
+		if (isDue({ period, parts, done, triedAt, now: Date.now() }))
+			await this.sync();
 	}
 
 	setMedia(media: boolean): void {
@@ -37,6 +102,7 @@ class SyncState {
 	async choose(): Promise<boolean> {
 		const chosen = await nativeArchive.chooseFolder();
 		if (chosen === null) return false;
+		this.#forgetTimes();
 		this.folder = chosen.name;
 		this.needsCode = chosen.needsCode;
 		if (!chosen.needsCode) void this.sync();
@@ -55,7 +121,7 @@ class SyncState {
 		await nativeArchive.forgetFolder();
 		this.folder = null;
 		this.needsCode = false;
-		this.lastAt = null;
+		this.#forgetTimes();
 		this.failure = null;
 	}
 
@@ -70,10 +136,11 @@ class SyncState {
 		try {
 			do {
 				this.#again = false;
+				await whenNotTyping();
 				await this.#exchange();
 			} while (this.#again);
-			this.lastAt = Date.now();
 			this.failure = null;
+			this.#triedAt = 0;
 		} catch (error) {
 			console.error(error);
 			if (error instanceof PrivateHistoryError) {
@@ -82,6 +149,7 @@ class SyncState {
 				if (error.kind === "locked") return;
 			}
 			this.failure = error;
+			this.#triedAt = Date.now();
 		} finally {
 			this.running = false;
 		}
@@ -89,33 +157,57 @@ class SyncState {
 
 	async #exchange(): Promise<void> {
 		const theirs = await nativeArchive.folderSettings();
-		const merged = JSON.stringify(await adoptSettings(readStamped(theirs)));
-		if (merged !== theirs) await nativeArchive.saveFolderSettings(merged);
+		// With the same on both sides since last time there is nothing to do.
+		if (
+			theirs !== this.#settled?.theirs ||
+			settingsMark() !== this.#settled.own
+		) {
+			const merged = JSON.stringify(
+				await adoptSettings(readStamped(theirs)),
+			);
+			if (merged !== theirs)
+				await nativeArchive.saveFolderSettings(merged);
+			this.#settled = { theirs: merged, own: settingsMark() };
+		}
+		this.#note("settings");
 		if (privateHistory.open) {
 			const changed = await nativeArchive.syncFolder(this.media);
 			if (changed) await privateHistory.renew({ changed });
+			this.#note("journal");
 		}
 		if (vault.open && vaultSettings().sync && vault.progress === null) {
 			if (await nativeArchive.syncVault()) await vault.renew();
+			this.#note("vault");
 		}
 	}
 }
 
 export const sharedFolder = new SyncState();
 
-/** Syncs at the start, on the way back, and shortly after each change. */
+/** Syncs as often as was chosen, while the app is open. */
 export function keepInSync(): () => void {
 	if (__DEMO__ || currentPlatform() !== "ios") return () => undefined;
 	sharedFolder
 		.load()
-		.then(() => sharedFolder.sync())
+		.then(() => sharedFolder.syncWhenDue())
 		.catch((error: unknown) => console.error(error));
 	const watch = () => {
-		if (document.visibilityState === "visible") void sharedFolder.sync();
+		if (document.visibilityState === "visible")
+			void sharedFolder.syncWhenDue();
 	};
 	document.addEventListener("visibilitychange", watch);
+	const look = setInterval(() => {
+		// After each change is no reason to look in between.
+		if (sharedFolder.period !== 0) void sharedFolder.syncWhenDue();
+	}, LOOK_EVERY_MS);
 	const stop = $effect.root(() => {
 		$effect(() => {
+			// Just opened, and maybe not for long.
+			if (privateHistory.open || vault.open)
+				untrack(() => void sharedFolder.syncWhenDue());
+		});
+		$effect(() => {
+			if (sharedFolder.period !== 0) return;
 			void [privateHistory.open, privateHistory.changes];
 			void [vault.open, vault.changes, vaultSettings().sync];
 			void preferencesSnapshot();
@@ -128,6 +220,7 @@ export function keepInSync(): () => void {
 	});
 	return () => {
 		document.removeEventListener("visibilitychange", watch);
+		clearInterval(look);
 		stop();
 	};
 }

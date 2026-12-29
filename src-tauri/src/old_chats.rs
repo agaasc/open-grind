@@ -1,6 +1,7 @@
 //! Chats of another account, brought here to read. Nothing of them is ever
 //! sent anywhere, and signing out does not touch them.
 
+use std::collections::HashSet;
 use std::sync::{Mutex, PoisonError};
 
 use grindr::Bytes;
@@ -76,7 +77,7 @@ fn messages_of(chat: &Value) -> &[Value] {
 		.map_or(&[], Vec::as_slice)
 }
 
-fn chat_id(record: &[u8]) -> Option<String> {
+pub fn chat_id(record: &[u8]) -> Option<String> {
 	let record = serde_json::from_slice::<Value>(record).ok()?;
 	Some(record.get("id")?.as_str()?.to_owned())
 }
@@ -84,6 +85,14 @@ fn chat_id(record: &[u8]) -> Option<String> {
 fn is_chat(record: &[u8]) -> bool {
 	serde_json::from_slice::<Value>(record)
 		.is_ok_and(|record| record["kind"] == "chat")
+}
+
+/// Marks one that Grindr may not list any more, so that it is not dropped.
+pub fn as_restored(chat: &[u8]) -> Outcome<Vec<u8>> {
+	let mut chat: Value =
+		serde_json::from_slice(chat).map_err(|_| Error::NotArchive)?;
+	chat["restored"] = true.into();
+	serde_json::to_vec(&chat).map_err(|_| Error::Failed)
 }
 
 /// The chats of accounts on this device, or those that were brought here.
@@ -145,6 +154,33 @@ impl StoredChats {
 	pub fn media(&self, account: u64, id: &str) -> Option<Vec<u8>> {
 		self.media.read(account, &self.key, id)
 	}
+
+	/// How large one picture or video is, 0 when it is not here.
+	pub fn media_size(&self, account: u64, id: &str) -> u64 {
+		self.media.size_of(account, &self.key, id)
+	}
+
+	/// How much of the pictures is in the other one too.
+	pub fn media_also_in(&self, other: &Self) -> Outcome<u64> {
+		let theirs = other.accounts()?;
+		let mut size = 0;
+		for account in self.accounts()? {
+			if !theirs.contains(&account) {
+				continue;
+			}
+			let ids: HashSet<_> = self
+				.chats(account)?
+				.iter()
+				.flat_map(|chat| kept_ids(chat, true))
+				.collect();
+			for id in ids {
+				if other.media.has(account, &other.key, &id) {
+					size += self.media.size_of(account, &self.key, &id);
+				}
+			}
+		}
+		Ok(size)
+	}
 }
 
 pub struct OldChats {
@@ -165,6 +201,20 @@ pub(crate) fn device_key() -> Outcome<Key> {
 	getrandom::fill(&mut key).map_err(|_| Error::Failed)?;
 	OldChatsKeyStorage::save(&key)?;
 	Ok(key)
+}
+
+/// What the cache notes about how much of a chat it has read.
+const PROGRESS: [&str; 5] =
+	["headAt", "olderKey", "complete", "syncedTo", "media"];
+
+/// Read to its start, up to when, and whether with its pictures.
+fn progress(chat: &Value) -> (bool, bool, u64) {
+	let complete = chat["complete"] == true;
+	(
+		complete,
+		complete && chat["media"]["done"] == true,
+		chat["syncedTo"].as_f64().unwrap_or(0.0) as u64,
+	)
 }
 
 /// All messages of both, each once, newest first. The newer copy names it.
@@ -191,6 +241,16 @@ fn merged(known: Value, incoming: Value) -> Value {
 		at(b).total_cmp(&at(a))
 	});
 	newer["messages"] = Value::Array(messages);
+	// How far it was read belongs together, and the one that got further has
+	// every message of the other. Else all of it would be fetched again.
+	if progress(&older) > progress(&newer) {
+		for part in PROGRESS {
+			match older.get(part) {
+				Some(known) => newer[part] = known.clone(),
+				None => drop(newer.as_object_mut().map(|to| to.remove(part))),
+			}
+		}
+	}
 	for part in ["face", "info"] {
 		let lacks = newer
 			.get(part)
@@ -209,6 +269,56 @@ impl OldChats {
 			media: ChatCache::at(app, MEDIA_DIR)?,
 			key: device_key()?,
 		})
+	}
+
+	/// The chats of the accounts on this device, to add to them the same way.
+	pub fn cache_of<R: Runtime>(app: &AppHandle<R>) -> Outcome<Self> {
+		Ok(Self {
+			records: ChatCache::at(app, CACHE_DIR)?,
+			media: ChatCache::media(app)?,
+			key: ChatCacheKeyStorage::load_or_create()?,
+		})
+	}
+
+	pub fn has(&self, account: u64, id: &str) -> bool {
+		self.records.has(account, &self.key, id)
+	}
+
+	pub fn media(&self, account: u64, id: &str) -> Option<Vec<u8>> {
+		self.media.read(account, &self.key, id)
+	}
+
+	/// Forgets those that the other one has with everything in them.
+	pub fn forget_doubles(
+		&self,
+		account: u64,
+		other: &Self,
+		ids: &HashSet<String>,
+	) -> Outcome<()> {
+		for id in ids {
+			let read = |chats: &Self| {
+				let chat = chats.records.read(account, &chats.key, id)?;
+				let parsed: Value = serde_json::from_slice(&chat).ok()?;
+				let said: HashSet<String> = messages_of(&parsed)
+					.iter()
+					.map(|message| message["id"].to_string())
+					.collect();
+				Some((said, kept_ids(&chat, true)))
+			};
+			let (Some((ours, media)), Some((theirs, _))) =
+				(read(self), read(other))
+			else {
+				continue;
+			};
+			let there = |id: &String| {
+				!self.media.has(account, &self.key, id)
+					|| other.media.has(account, &other.key, id)
+			};
+			if ours.is_subset(&theirs) && media.iter().all(there) {
+				self.forget(account, id)?;
+			}
+		}
+		Ok(())
 	}
 
 	pub fn keep_owner(&self, owner: &Owner) -> Outcome<()> {
@@ -279,7 +389,7 @@ impl OldChats {
 			);
 			for record in parts {
 				if json.len() > 1 {
-					json.push(b',');
+					json.extend_from_slice(b",\n");
 				}
 				// The chat alone does not say whose it is.
 				json.extend_from_slice(
@@ -336,6 +446,57 @@ pub async fn old_chats_take(
 			old.keep_owner(&Owner::new(account, &name))?;
 		}
 		Ok(chats.len())
+	})
+	.await
+}
+
+/// A chat that was brought here, for the cache of its own account.
+#[derive(Debug, Serialize)]
+pub struct Kept {
+	chat: Value,
+	/// The pictures, videos and voices of it that the cache has now.
+	media: Vec<String>,
+}
+
+/// Gives the cache what is here already, so it need not be fetched again.
+fn hand_over(
+	old: &OldChats,
+	cache: &StoredChats,
+	account: u64,
+	id: &str,
+	media: bool,
+) -> Outcome<Option<Kept>> {
+	let Some(chat) = old.records.read(account, &old.key, id) else {
+		return Ok(None);
+	};
+	let mut handed = Vec::new();
+	for id in kept_ids(&chat, media) {
+		if !cache.media.has(account, &cache.key, &id) {
+			let Some(content) = old.media.read(account, &old.key, &id) else {
+				continue;
+			};
+			cache.media.write(account, &cache.key, &id, &content)?;
+		}
+		handed.push(id);
+	}
+	let chat = serde_json::from_slice(&chat).map_err(|_| Error::Failed)?;
+	Ok(Some(Kept {
+		chat,
+		media: handed,
+	}))
+}
+
+#[tauri::command]
+pub async fn old_chats_hand_over(
+	app: AppHandle,
+	account: u64,
+	chat: String,
+	media: bool,
+) -> Outcome<Option<Kept>> {
+	blocking(move || {
+		let old = OldChats::of(&app)?;
+		let cache = StoredChats::of(&app, false)?;
+		hand_over(&old, &cache, account, &chat, media)
 	})
 	.await
 }
@@ -417,6 +578,40 @@ pub(crate) mod tests {
 	}
 
 	#[test]
+	fn the_cache_takes_over_what_a_backup_brought() {
+		let dir = crate::scratch_dir::ScratchDir::new();
+		let here = old(&dir.join("old"), [1; 32]);
+		let cache = stored(&dir.join("cache"), [2; 32]);
+		let mut brought = chat(
+			9,
+			json!([
+				{ "id": "a", "at": 9, "media": { "type": "photo" } },
+				{ "id": "b", "at": 8, "media": { "type": "photo" } },
+				{ "id": "c", "at": 7 },
+			]),
+		);
+		brought["face"] = json!("f");
+		here.keep(1, &serde_json::to_vec(&brought).unwrap())
+			.unwrap();
+		here.keep_media(1, "a", b"picture").unwrap();
+		here.keep_media(1, "face:f", b"face").unwrap();
+
+		let kept = hand_over(&here, &cache, 1, "1:2", true).unwrap().unwrap();
+		assert_eq!(kept.chat["messages"].as_array().unwrap().len(), 3);
+		// The backup came without the picture of the second one.
+		assert_eq!(kept.media, ["a", "face:f"]);
+		assert_eq!(cache.media(1, "a").unwrap(), b"picture");
+		assert!(cache.media(1, "b").is_none());
+		// It stays here as well.
+		assert!(here.has_media(1, "a").unwrap());
+
+		let words = hand_over(&here, &cache, 1, "1:2", false).unwrap().unwrap();
+		assert_eq!(words.media, ["face:f"]);
+		assert!(hand_over(&here, &cache, 1, "1:3", true).unwrap().is_none());
+		assert!(hand_over(&here, &cache, 5, "1:2", true).unwrap().is_none());
+	}
+
+	#[test]
 	fn bringing_a_chat_again_keeps_every_message_once() {
 		let mut known = chat(
 			5,
@@ -445,6 +640,61 @@ pub(crate) mod tests {
 			assert_eq!(both["face"], "abc");
 			assert_eq!(both["info"]["profile"]["age"], 30);
 		}
+	}
+
+	#[test]
+	fn an_older_copy_does_not_undo_how_far_a_chat_was_read() {
+		let mut read = chat(5, json!([{"id": "a", "at": 5}]));
+		for (part, value) in [
+			("headAt", json!(5)),
+			("olderKey", json!("a")),
+			("complete", json!(true)),
+			("syncedTo", json!(5)),
+			("media", json!({"done": true, "missed": 0, "tries": 1})),
+		] {
+			read[part] = value;
+		}
+		// Copied at the same last message, before pictures were saved.
+		let mut copy = read.clone();
+		copy.as_object_mut().unwrap().remove("media");
+		let mut half = read.clone();
+		half["complete"] = json!(false);
+		half["syncedTo"] = json!(0);
+		for other in [copy, half] {
+			for both in [
+				merged(read.clone(), other.clone()),
+				merged(other, read.clone()),
+			] {
+				for part in PROGRESS {
+					assert_eq!(both[part], read[part], "{part}");
+				}
+			}
+		}
+	}
+
+	#[test]
+	fn pictures_in_both_places_count_once() {
+		let dir = crate::scratch_dir::ScratchDir::new();
+		let here = old(&dir.join("old"), [1; 32]);
+		let cache = old(&dir.join("cache"), [2; 32]);
+		let both = chat(
+			9,
+			json!([
+				{ "id": "a", "at": 9, "media": { "type": "photo" } },
+				{ "id": "b", "at": 8, "media": { "type": "photo" } },
+			]),
+		);
+		here.keep(1, both.to_string().as_bytes()).unwrap();
+		here.keep_media(1, "a", b"picture").unwrap();
+		here.keep_media(1, "b", b"only here").unwrap();
+		cache.keep(1, both.to_string().as_bytes()).unwrap();
+		cache.keep_media(1, "a", b"picture").unwrap();
+		let here = stored(&dir.join("old"), [1; 32]);
+		let cache = stored(&dir.join("cache"), [2; 32]);
+		assert_eq!(
+			here.media_also_in(&cache).unwrap(),
+			here.media.size_of(1, &here.key, "a")
+		);
 	}
 
 	#[test]

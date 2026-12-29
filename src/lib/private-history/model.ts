@@ -195,6 +195,8 @@ export const settingsSchema = z.object({
 	showInGrid: z.boolean().default(true),
 	showInChats: z.boolean().default(true),
 	confirmOnReturn: z.boolean().default(false),
+	/** Closing the app turns it off. */
+	enhancedSecurity: z.boolean().default(false),
 	shakeToHide: z.boolean().default(true),
 	coverInSwitcher: z.boolean().default(true),
 	allowPasscode: z.boolean().default(true),
@@ -211,6 +213,8 @@ export const settingsSchema = z.object({
 	tastes: z.array(z.string()).default(DEFAULT_TASTES),
 	/** Those of the tastes that are his own kinks. */
 	myKinks: z.array(z.string()).default([]),
+	/** Whom each account had blocked at the last look, to see who is new. */
+	blocks: z.record(z.string(), z.array(z.number())).default({}),
 	updatedAt: z.number().default(0),
 });
 export type PrivateSettings = z.infer<typeof settingsSchema>;

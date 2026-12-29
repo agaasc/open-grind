@@ -1,3 +1,9 @@
+<script lang="ts" module>
+	import { skipWhenFar } from "#lib/util/skip-far-rows.ts";
+
+	const skipFar = skipWhenFar('[data-slot="messages-scroller"]');
+</script>
+
 <script lang="ts">
 	import ArrowBendUpLeftIcon from "phosphor-svelte/lib/ArrowBendUpLeftIcon";
 	import DotsThreeIcon from "phosphor-svelte/lib/DotsThreeIcon";
@@ -42,6 +48,8 @@
 	import Reaction from "./Reaction.svelte";
 	import TextMessage from "./TextMessage.svelte";
 	import UnsentMessage from "./UnsentMessage.svelte";
+	import { isOnDevice } from "#lib/util/media.ts";
+	import { NOT_KEPT } from "#lib/chat/kept-conversation.ts";
 	import UnsupportedMessage from "./UnsupportedMessage.svelte";
 	import VideoMessage from "./VideoMessage.svelte";
 	import VoiceMessage from "./voice-message/VoiceMessage.svelte";
@@ -63,7 +71,10 @@
 		onVisible,
 		onUnsend,
 		onStopSharing,
+		canReact = true,
 		onLeaveAlbum,
+		onSaveAll,
+		onAddDetails,
 		onShareAgain,
 		saving = null,
 		onRetry,
@@ -87,8 +98,12 @@
 		onVisible?: () => void;
 		onUnsend?: () => void;
 		onStopSharing?: () => void;
+		canReact?: boolean;
 		/** Takes away our access to the album of the other person. */
 		onLeaveAlbum?: () => void;
+		/** Asks what of this chat shall go into the vault. */
+		onSaveAll?: () => void;
+		onAddDetails?: (text: string) => void;
 		onShareAgain?: () => void;
 		/** What can be saved of it, null for nothing. */
 		saving?: Saving | null;
@@ -392,6 +407,8 @@
 				delivered={status !== "pending" && status !== "error"}
 				{isOut}
 			/>
+		{:else if message.type === "Audio" && isOnDevice(message.body.url)}
+			<audio src={message.body.url} controls preload="none"></audio>
 		{:else if message.type === "Audio"}
 			<VoiceMessage
 				message={message.body}
@@ -404,6 +421,8 @@
 			<GiphyMessage message={message.body} />
 		{:else if message.type === "Unsent"}
 			<UnsentMessage />
+		{:else if message.type === "Unknown" && message.body === NOT_KEPT}
+			<UnsupportedMessage notKept type={message.type} />
 		{:else}
 			<UnsupportedMessage
 				type={"unrecognizedType" in message
@@ -414,7 +433,10 @@
 	</MessageWrapper>
 {/snippet}
 
-<div class={["relative z-1 flex flex-col gap-0.5", { "mt-3": firstInStack }]}>
+<div
+	class={["relative z-1 flex flex-col gap-0.5", { "mt-3": firstInStack }]}
+	{@attach skipFar}
+>
 	{#if firstInStack && dayStart !== undefined}
 		<MessageDateGroup {dayStart} />
 	{/if}
@@ -557,7 +579,8 @@
 		onClose={closeContextMenu}
 		style={inheritedStyles}
 		{textContent}
-		reactionAvailable={message.reactions.length === 0 &&
+		reactionAvailable={canReact &&
+			message.reactions.length === 0 &&
 			!isOut &&
 			!message.unsent}
 		{openedByKeyboard}
@@ -568,10 +591,15 @@
 		{onShareAgain}
 		onSave={saving ? (way) => void save({ saving, way }) : undefined}
 		vaultHref={saving && inVault(saving) ? vaultLink(saving) : undefined}
+		vaultCanGrow={saving?.album ?? false}
 		onRemoveFromVault={saving
 			? () => void removeFromVault(saving)
 			: undefined}
 		{onLeaveAlbum}
+		{onSaveAll}
+		onAddDetails={onAddDetails && textContent !== undefined
+			? () => onAddDetails(textContent)
+			: undefined}
 		{onRetry}
 		{onCopyError}
 		{onReply}

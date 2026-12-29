@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { goto } from "$app/navigation";
 	import CheckIcon from "phosphor-svelte/lib/CheckIcon";
+	import EyeIcon from "phosphor-svelte/lib/EyeIcon";
 	import PlusIcon from "phosphor-svelte/lib/PlusIcon";
 	import { toast } from "svelte-sonner";
 
@@ -7,8 +9,10 @@
 	import { getProfile, onProfileEdit } from "#lib/api/users/profiles.ts";
 	import { getTags } from "#lib/api/users/tags.ts";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
+	import TextField from "#lib/components/fields/TextField.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { Skeleton } from "#lib/components/ui/skeleton/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
 	import { t } from "#lib/i18n/index.ts";
@@ -30,7 +34,8 @@
 		type Mood,
 		type MoodGrid,
 	} from "#lib/moods/model.ts";
-	import { gridNow, showInGrid, showsInGrid } from "#lib/moods/grid.ts";
+	import { gridNow, showInGrid } from "#lib/moods/grid.ts";
+	import { chooseMood, chosenMood } from "#lib/moods/chosen.svelte.ts";
 	import { copyPhotos } from "#lib/moods/copies.ts";
 	import {
 		moodsElsewhere,
@@ -42,9 +47,8 @@
 		type WearResult,
 		wornWithoutTrouble,
 	} from "#lib/moods/wear.ts";
-	import { profileMediaUrl } from "#lib/util/media.ts";
 	import { buildTagOptions } from "../profile/options";
-	import { describeMoodGrid } from "./describe-grid";
+	import MoodPreview from "./MoodPreview.svelte";
 	import MoodResult from "./MoodResult.svelte";
 
 	const { data }: import("./$types").PageProps = $props();
@@ -57,7 +61,8 @@
 	let tagLabel = $state.raw<(key: string) => string | undefined>(
 		() => undefined,
 	);
-	let seenId = $state<string | null>(null);
+	let previewing = $state(false);
+	let seen = $state.raw<Mood | null>(null);
 	let busy = $state(false);
 	let result = $state.raw<{ mood: string; outcome: WearResult } | null>(null);
 
@@ -87,32 +92,36 @@
 		.catch(console.error);
 
 	const worn = $derived(
-		moods.find((looks) => profile !== null && isWorn({ looks, profile })) ??
-			null,
+		moods.find(
+			(looks) =>
+				looks.id === chosenMood(profileId) &&
+				profile !== null &&
+				isWorn({ looks, profile }),
+		) ?? null,
 	);
-	const seen = $derived(
-		moods.find(({ id }) => id === seenId) ?? worn ?? moods[0] ?? null,
-	);
-	const photos = $derived(
-		seen === null || seen.photos.length > 0
-			? (seen?.photos ?? [])
-			: (profile?.medias ?? []).map(({ mediaHash }) => mediaHash),
-	);
-	const position = $derived(
-		sexualPositionSchema.safeParse(seen?.sexualPosition).data ?? null,
-	);
+	const positionOf = (mood: Mood) => {
+		const { data } = sexualPositionSchema.safeParse(mood.sexualPosition);
+		return data === undefined ? null : sexualPositions[data];
+	};
+	const summary = (mood: Mood): string =>
+		[
+			mood.photos.length === 0
+				? t("added.moods.photosAsNow")
+				: t("added.moods.photos", { count: mood.photos.length }),
+			positionOf(mood),
+			mood.rest ? t("added.moods.whole.badge") : null,
+		]
+			.filter((part) => part !== null)
+			.join(", ");
 
 	const elsewhere = $derived(moodsElsewhere(profileId));
+	/** Asks what to call it, which is not the name on Grindr. */
+	let naming = $state(false);
+	let wholeName = $state("");
 	/** Asks before a whole profile replaces the one there is. */
 	let asking = $state.raw<Mood | null>(null);
-	const srcOf = (mood: Mood | null, mediaHash: string) => {
-		const copy = mood?.copies?.[mediaHash];
-		return copy === undefined
-			? profileMediaUrl({ mediaHash, size: "full" })
-			: copySrc(copy);
-	};
-
 	let gridBefore: MoodGrid | null = null;
+	let chosenBefore: string | null = null;
 
 	async function use(mood: Mood) {
 		const { name, grid, ...looks } = mood;
@@ -126,6 +135,9 @@
 					profileId,
 					mood: withUploaded(mood, outcome.uploaded),
 				});
+			chosenBefore = chosenMood(profileId);
+			if (outcome.texts.ok || outcome.photos.ok)
+				chooseMood(profileId, mood.id);
 			gridBefore = null;
 			if (grid && (outcome.texts.ok || outcome.photos.ok)) {
 				gridBefore = gridNow();
@@ -144,22 +156,19 @@
 	}
 
 	/** The profile as it is, with its pictures, for any account. */
-	async function saveWhole(from: Profile) {
+	async function saveWhole(from: Profile, name: string) {
+		naming = false;
 		busy = true;
 		try {
 			const looks = looksOf(from);
 			const mood: Mood = {
 				...looks,
 				id: crypto.randomUUID(),
-				name: (looks.displayName || t("added.moods.whole.name")).slice(
-					0,
-					LONGEST_MOOD_NAME,
-				),
+				name: name.trim(),
 				rest: restOf(from),
 				copies: await copyPhotos(looks.photos),
 			};
 			await saveMood({ profileId, mood });
-			seenId = mood.id;
 			toast.success(t("added.moods.whole.saved"));
 		} catch (error) {
 			console.error(error);
@@ -172,7 +181,6 @@
 	async function bring(mood: Mood) {
 		try {
 			await saveMood({ profileId, mood });
-			seenId = mood.id;
 		} catch (error) {
 			console.error(error);
 			showErrorToast({ label: t("added.moods.saveFailed"), error });
@@ -185,6 +193,7 @@
 		try {
 			if (gridBefore !== null) showInGrid(gridBefore);
 			await wear({ profileId, looks: before });
+			chooseMood(profileId, chosenBefore);
 		} catch (error) {
 			console.error(error);
 			showErrorToast({ label: t("added.moods.loadFailed"), error });
@@ -237,7 +246,10 @@
 			size="lg"
 			variant="secondary"
 			disabled={busy}
-			onclick={() => void saveWhole(from)}
+			onclick={() => {
+				wholeName = "";
+				naming = true;
+			}}
 		>
 			{t("added.moods.whole.save")}
 		</Button>
@@ -286,7 +298,7 @@
 	</p>
 {:else if profile === null}
 	<Skeleton class="h-120 w-full rounded-2xl" />
-{:else if seen === null}
+{:else if moods.length === 0}
 	{@const current = profile}
 	<section class="flex flex-col gap-4 rounded-2xl border p-5">
 		<h2 class="text-lg font-semibold">{t("added.moods.empty.title")}</h2>
@@ -306,93 +318,16 @@
 	{@render others()}
 	{@render whole(current)}
 {:else}
-	<section
-		aria-label={t("added.moods.preview")}
-		data-slot="mood-preview"
-		class="flex flex-col overflow-hidden rounded-2xl bg-card"
-	>
-		<div
-			class="relative flex aspect-6/5 snap-x snap-mandatory overflow-x-auto bg-muted"
-		>
-			{#each photos as mediaHash (mediaHash)}
-				<img
-					src={srcOf(seen, mediaHash)}
-					alt=""
-					class="size-full shrink-0 snap-center object-cover"
-				/>
-			{:else}
-				<UserAvatar mediaHash={null} own class="size-full" size="lg" />
-			{/each}
-		</div>
-		<div class="flex flex-col gap-3 p-4">
-			<div class="flex flex-col gap-0.5">
-				<div class="flex items-start justify-between gap-2">
-					<h2
-						class="min-w-0 text-xl font-semibold wrap-anywhere"
-						translate="no"
-					>
-						{seen.displayName}
-					</h2>
-					<Button
-						variant="secondary"
-						size="sm"
-						href="/settings/moods/{seen.id}"
-					>
-						{t("added.moods.change")}
-					</Button>
-				</div>
-				{#if position !== null}
-					<span class="font-medium text-primary">
-						{sexualPositions[position]}
-					</span>
-				{/if}
-				<span class="text-sm text-muted-foreground">
-					{seen.photos.length === 0
-						? t("added.moods.photosAsNow")
-						: t("added.moods.photos", {
-								count: seen.photos.length,
-							})}{#if seen.rest}, {t(
-							"added.moods.whole.badge",
-						)}{/if}
-				</span>
-			</div>
-			{#if seen.grid}
-				<p class="text-sm" data-slot="mood-grid">
-					<span class="text-muted-foreground">
-						{t("added.moods.grid.shows")}
-					</span>
-					{describeMoodGrid(seen.grid)}
-				</p>
-			{/if}
-			{#if seen.aboutMe !== ""}
-				<p class="whitespace-pre-wrap wrap-anywhere" translate="no">
-					{seen.aboutMe}
-				</p>
-			{/if}
-			{#if seen.profileTags.length > 0}
-				<div class="flex flex-wrap gap-1.5">
-					{#each seen.profileTags as tag (tag)}
-						<span class="rounded-full bg-muted px-3 py-1 text-sm">
-							{tagLabel(tag) ?? tag}
-						</span>
-					{/each}
-				</div>
-			{/if}
-		</div>
-	</section>
-	<div
-		role="group"
-		aria-label={t("added.moods.yours")}
-		class="grid grid-cols-4 gap-2"
-	>
+	<ul aria-label={t("added.moods.yours")} class="flex flex-col gap-3">
 		{#each moods as mood (mood.id)}
 			{@const photo = mood.photos[0] ?? profile.medias[0]?.mediaHash}
-			<button
-				type="button"
-				aria-pressed={mood.id === seen.id}
-				disabled={busy}
-				onclick={() => (seenId = mood.id)}
-				class="relative flex flex-col gap-1 overflow-hidden rounded-xl border-2 border-transparent bg-card pb-2 text-sm font-medium aria-pressed:border-primary"
+			{@const on = mood.id === worn?.id}
+			<li
+				data-slot="mood"
+				class={[
+					"flex items-center gap-3 rounded-3xl border-2 bg-card p-3",
+					{ "border-primary": on, "border-transparent": !on },
+				]}
 			>
 				<UserAvatar
 					mediaHash={photo ?? null}
@@ -400,68 +335,91 @@
 						? copySrc(mood.copies[photo])
 						: null}
 					own
-					class="aspect-square w-full *:rounded-none"
-					size="lg"
+					class="size-18 shrink-0 overflow-hidden rounded-2xl"
 				/>
-				{#if mood.id === worn?.id}
-					<span
-						class="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground"
-					>
-						<CheckIcon weight="bold" class="size-3.5" />
+				<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+					<h2 class="truncate text-lg font-semibold" translate="no">
+						{mood.name}
+					</h2>
+					<span class="truncate text-sm">
+						<span class="text-muted-foreground">
+							{t("added.moods.profileName")}
+						</span>
+						{#if mood.displayName}
+							<span translate="no">{mood.displayName}</span>
+						{:else}
+							{t("added.moods.noProfileName")}
+						{/if}
 					</span>
-				{/if}
-				<span class="w-full truncate px-1 text-center" translate="no">
-					{mood.name}
-				</span>
-			</button>
+					{#if on}
+						<span
+							class="flex items-center gap-1 text-sm font-semibold text-primary"
+						>
+							<CheckIcon weight="bold" class="size-3.5" />
+							{t("added.moods.onNow")}
+						</span>
+					{:else}
+						<span class="text-sm text-muted-foreground">
+							{summary(mood)}
+						</span>
+					{/if}
+				</div>
+				<Button
+					variant="secondary"
+					class="shrink-0"
+					disabled={busy}
+					aria-label={t("added.moods.view.of", { name: mood.name })}
+					onclick={() => {
+						seen = mood;
+						previewing = true;
+					}}
+				>
+					<EyeIcon weight="bold" class="size-4.5" />
+					{t("added.moods.view.open")}
+				</Button>
+			</li>
 		{/each}
-		<a
-			href="/settings/moods/new"
-			class="flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed text-sm font-medium"
-		>
-			<PlusIcon class="size-5" />
-			{t("added.moods.new")}
-		</a>
-	</div>
-	{#if seen.id === worn?.id}
-		<div
-			role="status"
-			class="flex min-h-12 items-center justify-center gap-2 rounded-full border border-primary/50 font-medium text-primary"
-		>
-			<CheckIcon weight="bold" />
-			{t("added.moods.active")}
-		</div>
-		{#if seen.grid && !showsInGrid(seen.grid)}
-			{@const { grid } = seen}
-			<Button
-				size="lg"
-				variant="secondary"
-				onclick={() => showInGrid(grid)}
-			>
-				{t("added.moods.grid.apply")}
-			</Button>
-		{/if}
-	{:else}
-		<Button
-			size="lg"
-			aria-busy={busy}
-			disabled={busy}
-			onclick={() => {
-				if (seen.rest) asking = seen;
-				else void use(seen);
-			}}
-		>
-			{#if busy}<Spinner />{/if}
-			{busy
-				? t("added.moods.changing")
-				: t("added.moods.use", { name: seen.name })}
-		</Button>
+	</ul>
+	{#if busy}
+		<p role="status" class="flex items-center justify-center gap-2 py-1">
+			<Spinner />
+			{t("added.moods.changing")}
+		</p>
 	{/if}
-	{@render others()}
-	{@render whole(profile)}
+	<Button size="lg" variant="secondary" href="/settings/moods/new">
+		<PlusIcon weight="bold" class="size-5" />
+		{t("added.moods.new")}
+	</Button>
 	<p class="text-center text-sm text-muted-foreground">
 		{t("added.moods.onlyYou")}
 	</p>
+	{@render others()}
+	{@render whole(profile)}
+{/if}
+
+{#if seen !== null && profile !== null}
+	{@const mood = seen}
+	<MoodPreview
+		bind:open={previewing}
+		{mood}
+		{profile}
+		worn={mood.id === worn?.id}
+		{tagLabel}
+		onedit={() => {
+			previewing = false;
+			void goto(`/settings/moods/${mood.id}`);
+		}}
+		main={mood.id === worn?.id
+			? undefined
+			: {
+					label: t("added.moods.use", { name: mood.name }),
+					onclick: () => {
+						previewing = false;
+						if (mood.rest) asking = mood;
+						else void use(mood);
+					},
+				}}
+	/>
 {/if}
 
 <AlertDialog.Root
@@ -485,6 +443,45 @@
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
+
+<ResponsiveDialog.Root bind:open={naming}>
+	{#snippet children()}
+		<ResponsiveDialog.Content class="flex flex-col gap-4">
+			<ResponsiveDialog.Header drawerClass="p-0">
+				<ResponsiveDialog.Title>
+					{t("added.moods.whole.save")}
+				</ResponsiveDialog.Title>
+				<ResponsiveDialog.Description>
+					{t("added.moods.whole.nameHint")}
+				</ResponsiveDialog.Description>
+			</ResponsiveDialog.Header>
+			<ResponsiveDialog.Body class="pb-4" drawerClass="px-4">
+				<form
+					class="flex flex-col gap-4"
+					onsubmit={(event) => {
+						event.preventDefault();
+						if (profile !== null && wholeName.trim() !== "")
+							void saveWhole(profile, wholeName);
+					}}
+				>
+					<TextField
+						label={t("added.moods.name")}
+						bind:value={wholeName}
+						maxLength={LONGEST_MOOD_NAME}
+						placeholder={t("added.moods.namePlaceholder")}
+					/>
+					<Button
+						type="submit"
+						size="lg"
+						disabled={wholeName.trim() === ""}
+					>
+						{t("added.moods.save")}
+					</Button>
+				</form>
+			</ResponsiveDialog.Body>
+		</ResponsiveDialog.Content>
+	{/snippet}
+</ResponsiveDialog.Root>
 
 <MoodResult
 	{result}

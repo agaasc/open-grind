@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
+	import { gridLimit } from "#lib/grid/grid-distance.ts";
 	import DataRefreshControl from "#lib/components/feedback/DataRefreshControl.svelte";
 	import LocationGate from "#lib/components/location-chooser/LocationGate.svelte";
 	import { registerGhostFixup } from "#lib/components/navigation/stack/screen-root.ts";
@@ -10,6 +10,7 @@
 	import { cityFilter } from "#lib/cities/cities.svelte.ts";
 	import { textsFilter } from "#lib/chat/texts-filter-state.svelte.ts";
 	import { filtersHistory } from "#lib/private-history/history-filter.ts";
+	import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
 	import { revealedGridScrollTop, revealInGhostGrid } from "./grid-reveal";
@@ -23,8 +24,8 @@
 	const indexInGrid = (profileId: number) =>
 		textsFilter.grid !== null ||
 		cityFilter.grid !== null ||
-		preferencesSnapshot().gridDistance ||
-		(privateHistory.open && filtersHistory(privateHistory.gridFilter))
+		gridLimit() !== null ||
+		(privateHistory.open && filtersHistory(historyFilters.grid))
 			? -1
 			: gridState.indexInProfiles(profileId);
 

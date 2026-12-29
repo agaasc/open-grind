@@ -8,6 +8,7 @@ import { getRegionalSettings, t } from "#lib/i18n/index.ts";
 import { gridSearchFiltersSchema } from "#lib/model/browse/grid/filters.ts";
 import { geohashSchema } from "#lib/model/geohash.ts";
 import { citiesSchema } from "#lib/cities/model.ts";
+import { detailsSchema } from "#lib/details/model.ts";
 import { moodsSchema } from "#lib/moods/model.ts";
 import { SealedMoods } from "#lib/moods/sealed.ts";
 import { phonesSchema } from "#lib/phones/model.ts";
@@ -25,6 +26,7 @@ import {
 } from "#lib/platform/regional-settings.ts";
 import { unitSystemFor, unitSystemSchema } from "#lib/util/units.ts";
 import { existsAppDataFile, readAppDataFile, writeAppDataFileAtomic } from ".";
+import { listFiltersSchema } from "./list-filters";
 import { SealedRecord } from "./sealed-record";
 
 const distanceSchema = z.object({
@@ -53,6 +55,7 @@ const preferencesSchema = z.object({
 	chatCacheEnabled: z.boolean().default(true),
 	chatCacheMedia: z.boolean().default(false),
 	chatCachePaused: z.boolean().default(false),
+	chatDetailsOffered: z.boolean().default(true),
 	cities: citiesSchema.default({}).catch({}),
 	commandCenter: z.boolean().default(true),
 	confirmAccountSwitch: z.boolean().default(false),
@@ -67,6 +70,10 @@ const preferencesSchema = z.object({
 	gridDistance: distanceSchema.nullable().default(null).catch(null),
 	rightNowDistance: distanceSchema.nullable().default(null).catch(null),
 	gridSearchFilters: gridSearchFiltersSchema.optional(),
+	listFilters: listFiltersSchema
+		.default(listFiltersSchema.parse({}))
+		.catch(listFiltersSchema.parse({})),
+	details: detailsSchema.default({}).catch({}),
 	moods: moodsSchema.default({}).catch({}),
 	notificationsEnabled: z.boolean().default(false),
 	phones: phonesSchema.default({}).catch({}),
@@ -86,6 +93,10 @@ const preferencesSchema = z.object({
 
 export type Preferences = z.infer<typeof preferencesSchema>;
 
+/** Everything as it is before anybody touches it. */
+export const defaultPreferences = (): Preferences =>
+	preferencesSchema.parse({});
+
 export type BooleanPreference = {
 	[Key in keyof Preferences]-?: Preferences[Key] extends boolean
 		? Key
@@ -93,7 +104,8 @@ export type BooleanPreference = {
 }[keyof Preferences];
 
 let writeQueue: Promise<unknown> = Promise.resolve();
-let snapshot = $state<Preferences>(preferencesSchema.parse({}));
+/** Raw, so that what did not change is the very same as before. */
+let snapshot = $state.raw<Preferences>(preferencesSchema.parse({}));
 let loaded = $state(false);
 
 function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
@@ -151,6 +163,10 @@ async function withSystemUnits(
 
 const sealedMoods = new SealedMoods();
 const sealedCities = new SealedRecord({ name: "cities", schema: citiesSchema });
+const sealedDetails = new SealedRecord({
+	name: "details",
+	schema: detailsSchema,
+});
 const sealedSocials = new SealedRecord({
 	name: "socials",
 	schema: socialsSchema,
@@ -160,6 +176,10 @@ const sealedPhrases = new SealedRecord({
 	name: "phrases",
 	schema: phrasesSchema,
 });
+const sealedFilters = new SealedRecord({
+	name: "filters",
+	schema: listFiltersSchema,
+});
 const sealedPlaces = new SealedRecord({ name: "places", schema: placesSchema });
 
 async function writePreferences(preferences: Preferences): Promise<void> {
@@ -168,7 +188,9 @@ async function writePreferences(preferences: Preferences): Promise<void> {
 	const places = await sealedPlaces.write(preferences.places);
 	const phones = await sealedPhones.write(preferences.phones);
 	const socials = await sealedSocials.write(preferences.socials);
+	const details = await sealedDetails.write(preferences.details);
 	const phrases = await sealedPhrases.write(preferences.phrases);
+	const listFilters = await sealedFilters.write(preferences.listFilters);
 	await writeAppDataFileAtomic({
 		path: "preferences.data",
 		content: encode({
@@ -178,7 +200,9 @@ async function writePreferences(preferences: Preferences): Promise<void> {
 			places,
 			phones,
 			socials,
+			details,
 			phrases,
+			listFilters,
 		}),
 	});
 }
@@ -192,7 +216,9 @@ async function readStoredPreferences(): Promise<Preferences | undefined> {
 	const places = await sealedPlaces.read(stored.places);
 	const phones = await sealedPhones.read(stored.phones);
 	const socials = await sealedSocials.read(stored.socials);
+	const details = await sealedDetails.read(stored.details);
 	const phrases = await sealedPhrases.read(stored.phrases);
+	const listFilters = await sealedFilters.read(stored.listFilters);
 	const preferences = {
 		...stored,
 		moods,
@@ -200,7 +226,9 @@ async function readStoredPreferences(): Promise<Preferences | undefined> {
 		places,
 		phones,
 		socials,
+		details,
 		phrases,
+		listFilters,
 	};
 	if (moved) await writePreferences(preferences).catch(console.error);
 	return preferences;
@@ -259,13 +287,21 @@ export async function setPreferences(
 	// be cloned. One of them would keep all settings from being read again.
 	const changes = $state.snapshot(newValues) as Partial<Preferences>;
 	await enqueueWrite(async () => {
-		const oldValues = await getPreferences();
-		const preferences = preferencesSchema.parse({
+		if (cache === null) await getPreferences();
+		const oldValues = cache ?? (await getPreferences());
+		// Only the new ones are read. There can be many pictures in the others.
+		const checked = preferencesSchema.parse(changes);
+		const preferences: Preferences = {
 			...oldValues,
-			...changes,
+			...Object.fromEntries(
+				Object.keys(changes).map((key) => [
+					key,
+					checked[key as keyof Preferences],
+				]),
+			),
 			systemUnitsPending:
 				oldValues.systemUnitsPending && changes.units === undefined,
-		});
+		};
 		await writePreferences(preferences);
 		publish(preferences);
 	});

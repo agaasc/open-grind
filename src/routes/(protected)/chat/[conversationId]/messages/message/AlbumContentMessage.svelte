@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import fireEmoji from "#lib/assets/emojis/fire/72px.png";
 	import AlbumPreview from "#lib/components/album/AlbumPreview.svelte";
 	import { t } from "#lib/i18n/index.ts";
@@ -46,7 +47,7 @@
 			attach={singleClick}
 			onreact={album.canReply ? album.react : undefined}
 			onreply={album.canReply ? album.reply : undefined}
-			saving={album.saving}
+			saving={extra("vault") ? album.saving : undefined}
 		/>
 	{:else}
 		<div

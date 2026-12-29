@@ -14,6 +14,10 @@ const push = vi.hoisted(() => ({
 	shownPushConversations: vi.fn<() => Promise<string[]>>(),
 }));
 
+vi.mock("./local-notices", () => ({
+	withdrawLocalNotice: vi.fn(),
+	withdrawReadLocalNotices: vi.fn(),
+}));
 vi.mock("@tauri-apps/api/event", () => ({
 	listen: vi.fn(() => Promise.resolve(() => {})),
 }));

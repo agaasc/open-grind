@@ -6,6 +6,7 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Checkbox } from "#lib/components/ui/checkbox/index.ts";
 	import * as Item from "#lib/components/ui/item/index.ts";
+	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import type { ProfileListProfile, ProfileListToggle } from "./profile-list";
 
@@ -30,7 +31,8 @@
 
 	const id = $derived(String(profileId));
 	const identifies = $derived(
-		profile?.displayName ?? t("common.profileList.a11y.profileId", { id }),
+		nameFor(profileId, profile?.displayName) ??
+			t("common.profileList.a11y.profileId", { id }),
 	);
 	const toggleLabel = $derived(
 		t("common.profileList.a11y.toggle", { label, name: identifies }),
@@ -39,9 +41,13 @@
 
 <div data-slot="profile-list-row" role="row" class="grid" {...rest}>
 	<ProfileItem
-		avatar={{ mediaHash: profile?.profileImageMediaHash ?? null }}
+		avatar={{
+			mediaHash: profile?.profileImageMediaHash ?? null,
+			profileId,
+		}}
 		title={{
-			value: profile?.displayName ?? null,
+			value: nameFor(profileId, profile?.displayName),
+			also: nameBehind(profileId, profile?.displayName),
 			fallback:
 				profile === null
 					? t("common.profileList.unavailable")

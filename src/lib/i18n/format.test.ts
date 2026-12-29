@@ -101,6 +101,10 @@ const numberCases: Record<NumberPresetName, [number, string][]> = {
 		[0, "0 kB"],
 		[12, "12 kB"],
 	],
+	sizeGigabytes: [
+		[1.04, "1.0 GB"],
+		[44.7, "44.7 GB"],
+	],
 	sizeMegabytes: [
 		[0.5, "0.50 MB"],
 		[2.345, "2.35 MB"],

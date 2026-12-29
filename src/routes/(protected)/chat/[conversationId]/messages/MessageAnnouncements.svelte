@@ -2,6 +2,7 @@
 	import { onDestroy, untrack } from "svelte";
 
 	import DisplayName from "#lib/components/profile/DisplayName.svelte";
+	import { nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
 		previewFromMessage,
@@ -91,7 +92,12 @@
 		{:else}
 			{@const preview = previewFromMessage(message)}
 			<p>
-				<DisplayName name={conversationState.profile?.name ?? null} />
+				<DisplayName
+					name={nameFor(
+						conversationState.profile?.profileId,
+						conversationState.profile?.name,
+					)}
+				/>
 				<span translate={quoteIsUserText(preview) ? "no" : undefined}
 					>{quoteLabel(preview)}</span
 				>

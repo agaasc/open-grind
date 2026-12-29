@@ -22,7 +22,11 @@ export type ProfilePagerSource = Pick<
 	| "profileById"
 	| "revealProfileId"
 	| "paging"
->;
+> & {
+	/** For a grid with filters of our own, where a page may add nobody. */
+	readonly worthSearching?: boolean;
+	readonly checked?: number;
+};
 
 export type ProfilePagerEntry = {
 	profileId: number;
@@ -61,6 +65,8 @@ export class ProfilePagerState {
 	readonly #stopFollowingViewability: () => void;
 	#ourProfileId = 0;
 	#browsing = false;
+	#searching = false;
+	#destroyed = false;
 	#visibleFirst = $state(0);
 	#visibleLast = $state(0);
 	#heading = $state(0);
@@ -224,6 +230,7 @@ export class ProfilePagerState {
 	}
 
 	destroy(): void {
+		this.#destroyed = true;
 		this.#stopFollowingViewability();
 		for (const state of this.#states.values()) state.destroy();
 	}
@@ -279,10 +286,38 @@ export class ProfilePagerState {
 			if (!isProfileViewable(profileId)) this.#withdrawn.add(profileId);
 	}
 
-	#loadAhead(): void {
-		if (!this.#browsing) return;
+	#fewLeft(): boolean {
 		const remaining =
 			this.#order.length - (this.#trackStart + this.#activePosition) - 1;
-		if (remaining < LOAD_AHEAD_REMAINING) void this.#source.paging.run();
+		return remaining < LOAD_AHEAD_REMAINING;
+	}
+
+	#loadAhead(): void {
+		if (!this.#browsing || !this.#fewLeft()) return;
+		if (this.#source.worthSearching === undefined)
+			void this.#source.paging.run();
+		else void this.#searchAhead();
+	}
+
+	/** On to the next page until someone passes the filters, or for now. */
+	async #searchAhead(): Promise<void> {
+		if (this.#searching) return;
+		this.#searching = true;
+		try {
+			let before: number | undefined;
+			do {
+				before = this.#source.checked;
+				await this.#source.paging.run();
+				if (this.#destroyed) return;
+				this.absorbGridGrowth();
+			} while (
+				this.#source.worthSearching &&
+				this.#source.checked !== before &&
+				this.#browsing &&
+				this.#fewLeft()
+			);
+		} finally {
+			this.#searching = false;
+		}
 	}
 }

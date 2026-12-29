@@ -1,5 +1,4 @@
 <script lang="ts">
-	import QuestionIcon from "phosphor-svelte/lib/QuestionIcon";
 	import { toast } from "svelte-sonner";
 
 	import WhoWasItList from "#lib/components/private-history/WhoWasItList.svelte";
@@ -37,8 +36,12 @@
 
 {#if meetings[0]}
 	{@const { at } = meetings[0]}
-	<Button size="lg" onclick={() => (open = true)}>
-		<QuestionIcon weight="bold" />
+	<Button
+		variant="secondary"
+		size="lg"
+		class="flex-1"
+		onclick={() => (open = true)}
+	>
 		{t("added.private.who.title")}
 	</Button>
 	<ResponsiveDialog.Root bind:open>

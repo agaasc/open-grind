@@ -36,7 +36,7 @@
 				small: vaultMediaUrl({ id: item.id, small: true }),
 			})),
 	]);
-	const locked = $derived(!vault.open && vaultKnown.hasFrom(profileId));
+	const locked = $derived(vault.open ? 0 : vaultKnown.countFrom(profileId));
 
 	let shown = $state<number | null>(null);
 
@@ -80,7 +80,7 @@
 	});
 </script>
 
-{#if items.length > 0 || locked}
+{#if items.length > 0 || locked > 0}
 	<section
 		class="mt-4 flex flex-col gap-2"
 		data-slot="own-media"
@@ -145,7 +145,7 @@
 				{/each}
 			</ul>
 		{/if}
-		{#if locked}
+		{#if locked > 0}
 			<Button
 				variant="secondary"
 				class="self-start"
@@ -153,7 +153,7 @@
 				onclick={unlock}
 			>
 				<VaultIcon weight="bold" />
-				{t("added.private.ownMedia.unlock")}
+				{t("added.private.ownMedia.unlock", { count: locked })}
 			</Button>
 		{/if}
 	</section>

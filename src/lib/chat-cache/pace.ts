@@ -1,4 +1,5 @@
 import { delay } from "#lib/util/delay.ts";
+import { whenNotTyping } from "#lib/util/unhurried.ts";
 
 export type Pace = {
 	/** Between two requests. */
@@ -40,14 +41,16 @@ export class Pacer {
 	}
 
 	/** Between two small pictures, which the inbox loads in bulk as well. */
-	brief(): Promise<void> {
-		return this.#wait(this.#pace.briefMs * (0.5 + Math.random()));
+	async brief(): Promise<void> {
+		await this.#wait(this.#pace.briefMs * (0.5 + Math.random()));
+		await whenNotTyping();
 	}
 
 	async next(): Promise<void> {
 		await this.#wait(
 			this.#pace.gapMs + Math.random() * this.#pace.jitterMs,
 		);
+		await whenNotTyping();
 		for (;;) {
 			const held = this.#heldUntil - this.#clock();
 			if (held <= 0) return;

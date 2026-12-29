@@ -7,13 +7,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::bundle::{Bundle, Writer};
-use super::{add_chats, read_chats_of, sealed_part, CHATS_FROM};
+use super::{add_chats, read_chats_of, sealed_part, Taken, To, CHATS_FROM};
 use crate::chat_cache::{record_file, seal, Key};
-use crate::old_chats::{OldChats, StoredChats};
+use crate::old_chats::{OldChats, Owner, StoredChats};
 use crate::private_history::{Outcome, PrivateHistoryError as Error};
 use crate::saved_profiles::SavedProfiles;
 
 const PROFILES: &str = "profiles";
+/// Marks the chats of an account that was on the device itself.
+const OWN: &str = "own";
 const PROFILE_PHOTOS: &str = "profile-photos";
 
 /// What goes into the backup.
@@ -58,7 +60,11 @@ pub fn add(
 	chosen: &Chosen,
 ) -> Outcome<()> {
 	let mut index = 0;
-	let mut add_accounts = |chats: &StoredChats, media: bool| -> Outcome<()> {
+	let mut added = HashSet::new();
+	let mut add_accounts = |chats: &StoredChats,
+	                        media: bool,
+	                        own: bool|
+	 -> Outcome<()> {
 		for account in chats.accounts()? {
 			if chats.chats(account)?.is_empty() {
 				continue;
@@ -69,16 +75,21 @@ pub fn add(
 				None => chats.owner(account),
 			};
 			let prefix = prefix(index);
-			add_chats(writer, key, chats, account, &owner, media, &prefix)?;
+			let from = Owner::new(account, &owner);
+			add_chats(writer, key, chats, &from, media, &prefix, &mut added)?;
+			if own {
+				let part = format!("{prefix}{OWN}");
+				writer.add(&part, &seal(key, &part, b"own")?)?;
+			}
 			index += 1;
 		}
 		Ok(())
 	};
 	if chosen.chats {
-		add_accounts(&stores.chats, chosen.chat_media)?;
+		add_accounts(&stores.chats, chosen.chat_media, true)?;
 	}
 	if chosen.old_chats {
-		add_accounts(&stores.old, true)?;
+		add_accounts(&stores.old, true, false)?;
 	}
 	if chosen.profiles {
 		add_profiles(writer, key, &stores.profiles)?;
@@ -125,21 +136,68 @@ fn add_profiles(
 	Ok(())
 }
 
-/// Adds the chats to those that can be read here. Answers how many.
+/// Where the chats of a backup go.
+pub struct Places<'a> {
+	/// Those to read only.
+	pub old: &'a OldChats,
+	/// Those of the accounts on this device.
+	pub cache: &'a OldChats,
+	pub accounts: Vec<u64>,
+	/// The one in use.
+	pub current: Option<u64>,
+}
+
+/// Puts the chats where they were: those of an account that is on this device
+/// to its own, those that had been brought from elsewhere to the others.
 pub fn restore_chats(
 	bundle: &mut Bundle,
 	key: &Key,
-	old: &OldChats,
-) -> Outcome<usize> {
-	let mut taken = 0;
+	places: &Places,
+) -> Outcome<Taken> {
+	let mut sections = Vec::new();
 	for index in 0.. {
 		let prefix = prefix(index);
-		if bundle.part(&format!("{prefix}{CHATS_FROM}"))?.is_none() {
+		let part = format!("{prefix}{CHATS_FROM}");
+		if bundle.part(&part)?.is_none() {
 			break;
 		}
-		taken += read_chats_of(bundle, key, old, &prefix)?;
+		let from = sealed_part(bundle, key, &part)?
+			.and_then(|from| Owner::from_json(&from))
+			.ok_or(Error::NotArchive)?;
+		let own = bundle.part(&format!("{prefix}{OWN}"))?.is_some();
+		sections.push((prefix, from.account, own));
 	}
-	Ok(taken)
+	// A backup of an older version does not say it, but had them first.
+	if !sections.iter().any(|(_, _, own)| *own) {
+		let mut seen = HashSet::new();
+		for (_, account, own) in &mut sections {
+			*own = seen.insert(*account);
+		}
+	}
+	let mut all = Taken::default();
+	let (mut ours, mut theirs) = (HashSet::new(), HashSet::new());
+	for (prefix, account, own) in sections {
+		let to_cache = own && places.accounts.contains(&account);
+		let to = if to_cache {
+			To::Cache(places.cache)
+		} else {
+			To::Old(places.old, places.cache)
+		};
+		let (taken, ids) = read_chats_of(bundle, key, &to, &prefix)?;
+		all.chats += taken.chats;
+		all.media += taken.media;
+		all.missing += taken.missing;
+		if Some(account) == places.current {
+			let read = if to_cache { &mut ours } else { &mut theirs };
+			read.extend(ids);
+		}
+	}
+	// An older version put them all with the others when it restored.
+	if let Some(account) = places.current {
+		let doubles = ours.difference(&theirs).cloned().collect();
+		places.old.forget_doubles(account, places.cache, &doubles)?;
+	}
+	Ok(all)
 }
 
 /// Adds the profiles, the one that was seen later wins. Answers how many.

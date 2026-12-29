@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { anyExtra, extra, isOriginal } from "#lib/extras/extras.svelte.ts";
 	import { onMount, untrack } from "svelte";
 
+	import SavedFromChats from "#lib/components/vault/SavedFromChats.svelte";
 	import AskFastMode from "#lib/accounts/AskFastMode.svelte";
 	import { preferencesLoaded } from "#lib/app-data/preferences.svelte.ts";
 	import {
@@ -28,6 +30,7 @@
 	import { keepAppAlive } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { copyPhrases } from "#lib/phrases/phrases.svelte.ts";
 	import { guardVault } from "#lib/vault/vault.svelte.ts";
+	import { followBlocks } from "#lib/private-history/follow-blocks.svelte.ts";
 	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { guardDeletedPages } from "#lib/util/deleted-pages.ts";
 	import { retryBrokenMediaWhenOnline } from "#lib/util/media-retry-signals.ts";
@@ -55,33 +58,47 @@
 	$effect(() => {
 		const profileId = ourProfileId;
 		if (profileId === null || !preferencesLoaded()) return;
+		if (!extra("savedProfiles")) return;
 		return untrack(() => startSavedProfiles(profileId));
 	});
 
 	$effect(() => {
 		const profileId = ourProfileId;
 		if (profileId === null || !preferencesLoaded()) return;
+		if (!extra("socials")) return;
 		return untrack(() => startKeepingAccounts(profileId));
 	});
 
 	$effect(() => {
 		const profileId = ourProfileId;
-		if (profileId === null) return;
+		if (profileId === null || !extra("favorites")) return;
 		return untrack(() => continueFavoritesTransfer(profileId));
 	});
 
 	$effect(() => {
 		const profileId = ourProfileId;
 		if (profileId === null || !preferencesLoaded()) return;
+		if (!extra("phrases")) return;
 		return untrack(() => copyPhrases(profileId));
 	});
 
 	$effect(() => guardPrivateHistory());
+	$effect(() => {
+		const profileId = ourProfileId;
+		if (profileId === null || isOriginal()) return;
+		return untrack(() => followBlocks(profileId));
+	});
 	$effect(() => guardVault());
 	$effect(() => keepAppAlive());
-	$effect(() => locationFollower.start());
-	$effect(() => keepInSync());
-	$effect(() => untrack(() => watchArrivedFiles()));
+	$effect(() =>
+		extra("autoLocation") ? locationFollower.start() : undefined,
+	);
+	$effect(() => (extra("sync") ? keepInSync() : undefined));
+	$effect(() =>
+		anyExtra("backup", "favorites", "oldChats")
+			? untrack(() => watchArrivedFiles())
+			: undefined,
+	);
 	$effect(() => startOnlineHeartbeat());
 	$effect(() => retryBrokenMediaWhenOnline());
 	$effect(() => listenForMedia());
@@ -106,8 +123,11 @@
 	{@render children()}
 </ScreenStack>
 <PrivateCover />
-{#if ourProfileId !== null}
+{#if ourProfileId !== null && extra("accounts")}
 	<AskFastMode />
+{/if}
+{#if extra("saveFromChats")}
+	<SavedFromChats />
 {/if}
 <CommandCenter />
 <ChildSafetyBar />

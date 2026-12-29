@@ -1,5 +1,7 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import z from "zod";
 
+import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import { keepAliveOn } from "#lib/keep-alive/allowed.ts";
 import { vaultKnown } from "./known.svelte";
 import { nativeVaultStore } from "./store";
@@ -8,6 +10,21 @@ import { VaultState } from "./vault-state.svelte";
 export const vault = new VaultState({
 	store: nativeVaultStore,
 	known: vaultKnown,
+	senders: () => {
+		const senders = new Map(
+			(chatCache()?.chats ?? []).flatMap(
+				({ profileId, name, messages }) =>
+					profileId === null
+						? []
+						: messages.flatMap(({ id, mine }) =>
+								mine
+									? []
+									: [[id, { profileId, name }] as const],
+							),
+			),
+		);
+		return (messageId) => senders.get(messageId) ?? null;
+	},
 });
 
 const MEMORY = "photo-vault";
@@ -53,6 +70,12 @@ function applyCover(): void {
 
 /** Locks when the app is left. */
 export function guardVault(): () => void {
+	if (!extra("vault")) {
+		// It would go on hiding the app in the app switcher.
+		nativeVaultStore.cover(false).catch(console.error);
+		vault.lock();
+		return () => undefined;
+	}
 	applyCover();
 	const watch = () => {
 		if (document.visibilityState === "hidden" && settings.lockOnLeave)

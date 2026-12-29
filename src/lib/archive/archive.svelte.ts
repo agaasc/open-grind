@@ -2,6 +2,7 @@ import { otherAccounts } from "#lib/accounts/accounts.ts";
 import { signedInProfileId } from "#lib/api/current-session.ts";
 import { getProfile } from "#lib/api/users/profiles.ts";
 import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
+import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import { oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 import { savedProfiles } from "#lib/saved-profiles/saved-profiles.svelte.ts";
 import { type BackupPart, chosenParts, settingsFor } from "./parts";
@@ -88,23 +89,30 @@ class ArchiveState {
 	}: {
 		id: string;
 		code: string | null;
-	}): Promise<{ chats: number }> {
+	}): Promise<{ chats: number; chatMedia: number; missing: number }> {
+		// Its chats go to those of the account in use, which lie in the cache.
+		const cache = chatCache();
+		const restore = () =>
+			nativeArchive.restore({
+				...{ id, code, media: true },
+				account: cache?.ourProfileId ?? null,
+			});
 		const {
 			settings,
 			records,
 			vault: photos,
 			chats,
+			chatMedia,
+			missing,
 			profiles,
-		} = await nativeArchive.restore({
-			...{ id, code, media: true },
-		});
+		} = await (cache === null ? restore() : cache.during(restore));
 		if (settings !== null) await adoptSettings(readStamped(settings));
 		await privateHistory.renew({ changed: records });
 		if (photos) await vault.renew();
 		if (chats > 0) await oldChats.reload();
 		if (profiles > 0) await savedProfiles.renew();
 		await this.load();
-		return { chats };
+		return { chats, chatMedia, missing };
 	}
 
 	export(backup: Backup): Promise<boolean> {

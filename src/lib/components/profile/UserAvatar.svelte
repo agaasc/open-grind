@@ -5,10 +5,12 @@
 	import MatureContentCover from "#lib/components/mature-content/MatureContentCover.svelte";
 	import UserSilhouette from "#lib/components/profile/UserSilhouette.svelte";
 	import MediaImage from "#lib/components/shared/MediaImage.svelte";
+	import { ownFace } from "#lib/details/picture.ts";
 	import { profileMediaUrl } from "#lib/util/media.ts";
 
 	let {
 		mediaHash,
+		profileId = null,
 		saved = null,
 		own = false,
 		class: className = "size-80",
@@ -16,6 +18,8 @@
 		onload,
 	}: {
 		mediaHash: string | null;
+		/** Whose it is, for the picture that was chosen for him here. */
+		profileId?: number | null | undefined;
 		/** A copy on this device, which is there when the original is gone. */
 		saved?: string | null;
 		own?: boolean;
@@ -25,7 +29,8 @@
 	} = $props();
 
 	const src = $derived(
-		saved ??
+		ownFace(profileId) ??
+			saved ??
 			(mediaHash ? profileMediaUrl({ mediaHash, size: "thumb" }) : null),
 	);
 	const covered = $derived(!own && matureContentCovered());

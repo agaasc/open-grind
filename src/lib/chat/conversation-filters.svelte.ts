@@ -23,6 +23,10 @@ export function inboxFilterRequest(
 export class ConversationFilters {
 	value = $state<ConversationFilterValues>({ ...defaultConversationFilters });
 
+	constructor(kept: ConversationFilterValues | null = null) {
+		if (kept !== null) this.value = { ...kept };
+	}
+
 	get request(): InboxFilterRequest | null {
 		return inboxFilterRequest(this.value);
 	}

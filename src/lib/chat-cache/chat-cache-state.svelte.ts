@@ -29,6 +29,7 @@ import {
 import { readProfile } from "#lib/api/users/profiles.ts";
 import type { Profile } from "#lib/model/users/profiles.ts";
 import { profilePhotoAddress } from "#lib/util/media.ts";
+import { takeKept } from "./kept";
 import { Pacer } from "./pace";
 import type { ChatCacheStore } from "./store";
 
@@ -74,6 +75,7 @@ export class ChatCacheState {
 	#visible: () => boolean;
 	#media: () => boolean;
 	#keepClosed: (chat: CachedChat) => Promise<void>;
+	#keepRestored: (chat: CachedChat) => Promise<void>;
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- `revision` announces its changes
 	#chats = new Map<string, CachedChat>();
 	#listedAt: number | null = null;
@@ -83,11 +85,16 @@ export class ChatCacheState {
 	#run: Promise<void> | null = null;
 	#runAgain = false;
 	#generation = 0;
+	/** No syncing, and with `#held` no writing, while a backup does it. */
+	#standing = false;
+	#held = false;
 	#retryMs = RETRY_FIRST_MS;
 	#timers = new Set<ReturnType<typeof setTimeout>>();
 	#unsaved = new Set<string>();
 	#saveScheduled = false;
 	#skipped = new Set<string>();
+	/** Chats that were looked for among those a backup brought. */
+	#askedKept = new Set<string>();
 	/** Chats whose profile photo could not be saved, until the next sync. */
 	#facesMissed = new Set<string>();
 	#stopNoting: () => void;
@@ -101,6 +108,7 @@ export class ChatCacheState {
 		visible = mayWork,
 		media = () => false,
 		keepClosed = () => Promise.resolve(),
+		keepRestored = () => Promise.resolve(),
 	}: {
 		ourProfileId: number;
 		store: ChatCacheStore;
@@ -111,6 +119,8 @@ export class ChatCacheState {
 		media?: () => boolean;
 		/** Copies a chat that Grindr took away, before it goes here. */
 		keepClosed?: (chat: CachedChat) => Promise<void>;
+		/** Copies one of a backup that Grindr does not list any more. */
+		keepRestored?: (chat: CachedChat) => Promise<void>;
 	}) {
 		this.ourProfileId = ourProfileId;
 		this.#store = store;
@@ -119,6 +129,7 @@ export class ChatCacheState {
 		this.#visible = visible;
 		this.#media = media;
 		this.#keepClosed = keepClosed;
+		this.#keepRestored = keepRestored;
 		this.#stopNoting = onChatChange((change) => this.#note(change));
 		this.#wsPromises.push(
 			ws.on(
@@ -167,6 +178,7 @@ export class ChatCacheState {
 	/** Brings the cache up to date, or carries on where it stopped. */
 	async sync(): Promise<void> {
 		if (this.#destroyed || this.#paused || !this.#visible()) return;
+		if (this.#standing) return;
 		if (this.#run) {
 			this.#runAgain = true;
 			return this.#run;
@@ -336,7 +348,9 @@ export class ChatCacheState {
 		chat.photo = listed.photo;
 		chat.profileId = listed.profileId;
 		chat.lastActivity = Math.max(chat.lastActivity, listed.lastActivity);
-		if (renamed) this.#saveSoon(chat.id);
+		const { restored } = chat;
+		delete chat.restored;
+		if (renamed || restored) this.#saveSoon(chat.id);
 		return isNew;
 	}
 
@@ -349,6 +363,15 @@ export class ChatCacheState {
 	}): Promise<void> {
 		for (const chat of [...this.#chats.values()]) {
 			if (seen.has(chat.id) || newestAt(chat) >= startedAt) continue;
+			if (chat.restored) {
+				// Only the backup had it, so a copy stays to read.
+				try {
+					await this.#keepRestored(chat);
+				} catch (error) {
+					console.error("Chat cache: could not keep a chat", error);
+					continue;
+				}
+			}
 			await this.#dropChat(chat.id);
 		}
 	}
@@ -364,7 +387,9 @@ export class ChatCacheState {
 			chat = this.#nextToCache()
 		) {
 			try {
-				await this.#cacheChat({ chat, generation });
+				await this.#useKept({ chat, generation });
+				if (!this.#isDone(chat))
+					await this.#cacheChat({ chat, generation });
 				failuresInARow = 0;
 			} catch (error) {
 				if (error instanceof Interrupted || stopsEverything(error))
@@ -380,6 +405,75 @@ export class ChatCacheState {
 		}
 	}
 
+	/** What a backup brought is not fetched a second time. */
+	async #useKept({
+		chat,
+		generation,
+	}: {
+		chat: CachedChat;
+		generation: number;
+	}): Promise<void> {
+		const media = this.#media();
+		const whole = chat.complete && (!media || chat.media?.done === true);
+		if (whole && !this.#needsProfile(chat)) return;
+		if (this.#askedKept.has(chat.id)) return;
+		this.#askedKept.add(chat.id);
+		try {
+			const kept = await this.#store.kept({ id: chat.id, media });
+			this.#check(generation);
+			if (kept !== null) takeKept({ chat, kept, media });
+		} catch (error) {
+			if (error instanceof Interrupted) {
+				this.#askedKept.delete(chat.id);
+				throw error;
+			}
+			console.error("Chat cache: could not use a saved chat", error);
+		}
+	}
+
+	/**
+	 * Stands still while a backup adds chats to the same files, and then goes on
+	 * with what is there.
+	 */
+	async during<T>(work: () => Promise<T>): Promise<T> {
+		this.#generation += 1;
+		this.#standing = true;
+		try {
+			await this.#run?.catch(() => {});
+			await this.#loaded;
+			await this.#saveUnsaved();
+			this.#held = true;
+			return await work();
+		} finally {
+			await this.#readAgain();
+			this.#held = false;
+			this.#standing = false;
+			this.#askedKept.clear();
+			await this.#saveUnsaved();
+			void this.sync();
+		}
+	}
+
+	async #readAgain(): Promise<void> {
+		try {
+			const { chats } = await this.#store.load();
+			for (const chat of chats) {
+				const before = this.#chats.get(chat.id);
+				// What arrived meanwhile is only here.
+				if (before !== undefined)
+					chat.messages = mergeMessages({
+						cached: chat.messages,
+						incoming: before.messages,
+					});
+				this.#chats.set(chat.id, chat);
+			}
+		} catch (error) {
+			console.error("Chat cache: could not open the saved chats", error);
+		}
+		this.#publish();
+		await this.#measure();
+	}
+
 	/**
 	 * His photo and his profile, also for chats that were done long ago. One
 	 * after another, because Grindr has no request for many whole profiles.
@@ -393,6 +487,7 @@ export class ChatCacheState {
 			chat !== undefined;
 			chat = this.#nextProfile()
 		) {
+			await this.#useKept({ chat, generation });
 			if (this.#needsInfo(chat)) {
 				await this.#turn(generation);
 				await this.#keepInfo(chat);
@@ -764,6 +859,7 @@ export class ChatCacheState {
 	}
 
 	async #saveUnsaved(): Promise<void> {
+		if (this.#held) return;
 		for (const id of [...this.#unsaved]) {
 			const chat = this.#chats.get(id);
 			if (chat) await this.#save(chat);
@@ -773,6 +869,10 @@ export class ChatCacheState {
 
 	async #save(chat: CachedChat): Promise<void> {
 		if (this.#chats.get(chat.id) !== chat) return;
+		if (this.#held) {
+			this.#unsaved.add(chat.id);
+			return;
+		}
 		this.#unsaved.delete(chat.id);
 		try {
 			await this.#store.saveChat(chat);

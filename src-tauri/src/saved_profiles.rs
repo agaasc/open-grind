@@ -75,7 +75,7 @@ pub async fn saved_profiles_load(app: AppHandle) -> Outcome<Response> {
 	blocking(move || {
 		let records = SavedProfiles::of(&app)?.records()?;
 		Ok(Response::new(
-			[&b"["[..], &records.join(&b','), b"]"].concat(),
+			[&b"["[..], &records.join(&b",\n"[..]), b"]"].concat(),
 		))
 	})
 	.await

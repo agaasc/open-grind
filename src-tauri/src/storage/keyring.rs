@@ -5,9 +5,25 @@ use keyring_core::CredentialStore;
 use crate::error::AppError;
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
-pub(super) const SERVICE: &str = "org.opengrind.app";
+pub(super) const SERVICE: &str =
+	per_copy("org.opengrind.app", "org.opengrind.app.second");
 #[cfg(any(target_os = "android", target_os = "linux", target_os = "windows"))]
 pub(super) const SERVICE: &str = "open-grind";
+
+/// Two copies signed with the same certificate share one keychain, and a fresh
+/// one erases what it finds there. A build with the feature `own-keys` is a
+/// second copy: it uses names of its own and never touches the first one.
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+pub(crate) const fn per_copy(
+	usual: &'static str,
+	second: &'static str,
+) -> &'static str {
+	if cfg!(feature = "own-keys") {
+		second
+	} else {
+		usual
+	}
+}
 
 static KEYRING_LOCK: Mutex<()> = Mutex::new(());
 

@@ -20,6 +20,9 @@ test("lists the chats of blocked people in the inbox, to read", async ({
 	await installTauriShim(page, { platform: "ios" });
 	await seedPreferences(page, { preferences: {} });
 	await page.addInitScript(() => {
+		Object.assign(window, {
+			__TAURI_EVENT_PLUGIN_INTERNALS__: { unregisterListener() {} },
+		});
 		const internals = (
 			window as unknown as {
 				__TAURI_INTERNALS__: {
@@ -29,13 +32,21 @@ test("lists the chats of blocked people in the inbox, to read", async ({
 		).__TAURI_INTERNALS__;
 		const next = internals.invoke;
 		const at = Date.now() - 86_400_000;
+		const ids = (profileId: number) => `${profileId}:123456000`;
 		const chat = (profileId: number, name: string, text: string) => ({
 			account: 123_456_000,
 			record: {
-				...{ kind: "chat", id: `${profileId}:1`, name, profileId },
+				...{ kind: "chat", id: ids(profileId), name, profileId },
 				...{ photo: null, lastActivity: at, headAt: at, syncedTo: at },
 				...{ olderKey: null, complete: true },
-				messages: [{ id: "m1", at, mine: false, text }],
+				messages: [
+					{ id: "m1", at, mine: false, text },
+					...Array.from({ length: 80 }, (_, index) => ({
+						...{ id: `o${index}`, at: at - (index + 1) * 60_000 },
+						...{ mine: index % 3 === 0, text: `older ${index}` },
+					})),
+					{ id: "p", at: at - 9e7, mine: false, text: null },
+				],
 			},
 		});
 		const profile = (id: number, more: object) => ({
@@ -82,9 +93,17 @@ test("lists the chats of blocked people in the inbox, to read", async ({
 	await expect(list).toContainText("Blocked Example");
 	await shot(page, "2-us");
 	await rows.first().click();
-	await expect(page.locator('[data-slot="old-chat"]')).toContainText(
-		"one more photo",
-	);
+	await expect(page).toHaveURL(/\/chat\/900002:123456000/);
+	const messages = page.locator('[data-slot="message"]');
+	await expect(messages.filter({ hasText: "one more photo" })).toBeVisible();
+	await expect(page.getByText("Saved on your phone")).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "Blocked Example" }),
+	).toBeVisible();
+	await expect(page.getByRole("textbox")).toBeDisabled();
+	await messages.first().scrollIntoViewIfNeeded();
+	await expect.poll(() => messages.count()).toBeGreaterThan(70);
+	await messages.last().scrollIntoViewIfNeeded();
 	await shot(page, "3-read");
 	await page.goBack();
 	await page.getByRole("button", { name: "I blocked" }).click();

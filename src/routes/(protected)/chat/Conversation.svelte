@@ -19,6 +19,7 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as ContextMenu from "#lib/components/ui/context-menu/index.ts";
 	import * as Item from "#lib/components/ui/item/index.ts";
+	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 	import { playHaptic } from "#lib/haptics.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import Rich from "#lib/i18n/Rich.svelte";
@@ -175,10 +176,15 @@
 		{active}
 		avatar={{
 			mediaHash: participant?.primaryMediaHash ?? null,
+			profileId: participant?.profileId,
 			link: participant ? `/profile/${participant.profileId}` : undefined,
 			overlay: isSelected ? selectedOverlay : undefined,
 		}}
-		title={{ value: conversation.data.name, badge: titleBadges }}
+		title={{
+			value: nameFor(participant?.profileId, conversation.data.name),
+			also: nameBehind(participant?.profileId, conversation.data.name),
+			badge: titleBadges,
+		}}
 		onlineUntil={conversation.data.onlineUntil ?? participant?.onlineUntil}
 		link="/chat/{conversationId}"
 		selected={isSelected}

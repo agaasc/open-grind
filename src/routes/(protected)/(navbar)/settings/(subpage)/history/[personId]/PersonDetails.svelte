@@ -30,6 +30,7 @@
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
+	import LinkedProfile from "./LinkedProfile.svelte";
 	import LinkProfile from "./LinkProfile.svelte";
 	import WhoWasIt from "./WhoWasIt.svelte";
 	import PersonPhone from "./PersonPhone.svelte";
@@ -134,20 +135,23 @@
 			</div>
 		</div>
 		{#if person.profileId === null}
-			<LinkProfile {personId} />
-			<WhoWasIt {personId} {meetings} />
-		{:else}
-			<Button
-				variant="secondary"
-				size="lg"
-				class="justify-between"
-				href={resolve("/(protected)/(navbar)/profile/[profileId]", {
-					profileId: String(person.profileId),
-				})}
+			<section
+				data-slot="no-linked-profile"
+				class="flex flex-col gap-3 rounded-3xl border border-dashed border-muted-foreground/50 p-4"
 			>
-				{t("added.private.person.openProfile")}
-				<CaretRightIcon />
-			</Button>
+				<h3 class="font-semibold">
+					{t("added.private.people.notLinked")}
+				</h3>
+				<p class="text-sm text-muted-foreground">
+					{t("added.private.person.profile.noneNote")}
+				</p>
+				<div class="flex gap-2.5">
+					<LinkProfile {personId} />
+					<WhoWasIt {personId} {meetings} />
+				</div>
+			</section>
+		{:else}
+			<LinkedProfile profileId={person.profileId} />
 			<Button
 				variant="ghost"
 				onclick={() => run(() => privateHistory.unlink(personId))}

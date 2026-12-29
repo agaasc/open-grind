@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import EyeIcon from "phosphor-svelte/lib/EyeIcon";
 	import { untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
@@ -26,6 +27,7 @@
 	} from "#lib/moods/model.ts";
 	import { deleteMood, saveMood } from "#lib/moods/moods.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
+	import { bottomChrome } from "#lib/util/screen-chrome.svelte.ts";
 	import type { ProfileTagsResponse } from "#lib/model/users/tags.ts";
 	import ComboField from "../../profile/fields/ComboField.svelte";
 	import MultiSelectField from "../../profile/fields/MultiSelectField.svelte";
@@ -39,16 +41,17 @@
 	} from "../../profile/options";
 	import ProfileFormSection from "../../profile/ProfileFormSection.svelte";
 	import ProfilePicturesUpload from "../../profile/ProfilePicturesUpload.svelte";
+	import MoodPreview from "../MoodPreview.svelte";
 
 	let {
 		current,
-		medias,
+		profile,
 		tags,
 		saved,
 		ourProfileId,
 	}: {
 		current: Looks;
-		medias: Profile["medias"];
+		profile: Profile;
 		tags: ProfileTagsResponse;
 		saved: Mood | null;
 		ourProfileId: number;
@@ -66,7 +69,7 @@
 		profileTags: looks.profileTags.filter(isTagKeyOfferedNow),
 		medias: photos.map((mediaHash) => ({
 			mediaHash,
-			pending: medias.some(
+			pending: profile.medias.some(
 				(media) =>
 					media.mediaHash === mediaHash &&
 					media.state === PROFILE_PHOTO_AWAITING_REVIEW,
@@ -108,31 +111,38 @@
 		}
 	}
 
+	/** As it stands in the form, saved or not. */
+	function written(): Mood {
+		const {
+			name,
+			medias: chosen,
+			gridOn,
+			grid,
+			...looks
+		} = $state.snapshot(form);
+		return {
+			...looks,
+			id: saved?.id ?? crypto.randomUUID(),
+			name: name.trim(),
+			...(gridOn && { grid }),
+			// What only a whole profile has cannot be edited here.
+			...(saved?.rest && { rest: saved.rest }),
+			...(saved?.copies && { copies: saved.copies }),
+			photos: chosen
+				.map(({ mediaHash }) => mediaHash)
+				.filter((hash) => !removed.includes(hash)),
+		};
+	}
+
+	let previewing = $state(false);
+	let seen = $state.raw<Mood | null>(null);
+
 	const save = () =>
 		leaveAfter(async () => {
-			const {
-				name,
-				medias: chosen,
-				gridOn,
-				grid,
-				...looks
-			} = $state.snapshot(form);
-			await saveMood({
-				profileId: ourProfileId,
-				mood: {
-					...looks,
-					id: saved?.id ?? crypto.randomUUID(),
-					name: name.trim(),
-					...(gridOn && { grid }),
-					// What only a whole profile has cannot be edited here.
-					...(saved?.rest && { rest: saved.rest }),
-					...(saved?.copies && { copies: saved.copies }),
-					photos: chosen
-						.map(({ mediaHash }) => mediaHash)
-						.filter((hash) => !removed.includes(hash)),
-				},
-			});
-			toast.success(t("added.moods.saved"));
+			await saveMood({ profileId: ourProfileId, mood: written() });
+			toast.success(
+				t(saved === null ? "added.moods.added" : "added.moods.saved"),
+			);
 		}, t("added.moods.saveFailed"));
 
 	const remove = () =>
@@ -151,12 +161,28 @@
 	}}
 >
 	<fieldset disabled={saving} class="contents">
-		<TextField
-			label={t("added.moods.name")}
-			bind:value={form.name}
-			maxLength={LONGEST_MOOD_NAME}
-			placeholder={t("added.moods.namePlaceholder")}
-		/>
+		<div class="flex flex-col gap-1.5">
+			<TextField
+				label={t("added.moods.name")}
+				bind:value={form.name}
+				maxLength={LONGEST_MOOD_NAME}
+				placeholder={t("added.moods.namePlaceholder")}
+			/>
+			<p class="px-1 text-sm text-muted-foreground">
+				{t("added.moods.nameNote")}
+			</p>
+		</div>
+		<div class="flex flex-col gap-1.5">
+			<TextField
+				label={t("added.moods.onGrindr")}
+				bind:value={form.displayName}
+				maxLength={fieldLimits.displayName}
+				placeholder={t("settings.profile.placeholders.displayName")}
+			/>
+			<p class="px-1 text-sm text-muted-foreground">
+				{t("added.moods.profileNameNote")}
+			</p>
+		</div>
 		<ProfileFormSection title={t("settings.profile.sections.photos")}>
 			<p class="px-1 text-sm text-muted-foreground">
 				{t("added.moods.photosTitle")}
@@ -172,12 +198,6 @@
 			</p>
 		</ProfileFormSection>
 		<ProfileFormSection title={t("settings.profile.sections.about")}>
-			<TextField
-				label={t("settings.profile.fields.displayName")}
-				bind:value={form.displayName}
-				maxLength={fieldLimits.displayName}
-				placeholder={t("settings.profile.placeholders.displayName")}
-			/>
 			<MultilineField
 				label={t("settings.profile.fields.aboutMe")}
 				bind:value={form.aboutMe}
@@ -222,14 +242,6 @@
 		</ProfileFormSection>
 		<div class="flex flex-col gap-2">
 			<Button
-				type="submit"
-				size="lg"
-				aria-busy={saving}
-				disabled={saving || !valid}
-			>
-				{t("added.moods.save")}
-			</Button>
-			<Button
 				type="button"
 				size="lg"
 				variant="secondary"
@@ -251,8 +263,55 @@
 				</Button>
 			{/if}
 		</div>
+		<div
+			class="sticky bottom-[calc(var(--content-pb)+var(--bar-content-gap))] z-10 -mx-4 mt-auto -mb-18 flex gap-2.5 px-4 pb-3"
+			data-slot="save-changes-bar"
+			{@attach bottomChrome}
+		>
+			<Button
+				type="button"
+				size="lg"
+				variant="secondary"
+				class="flex-1"
+				onclick={() => {
+					seen = written();
+					previewing = true;
+				}}
+			>
+				<EyeIcon weight="bold" class="size-5" />
+				{t("added.moods.view.open")}
+			</Button>
+			<Button
+				type="submit"
+				size="lg"
+				class="flex-1"
+				aria-busy={saving}
+				disabled={saving || !valid}
+			>
+				{t("added.moods.save")}
+			</Button>
+		</div>
 	</fieldset>
 </form>
+
+{#if seen !== null}
+	<MoodPreview
+		bind:open={previewing}
+		mood={seen}
+		{profile}
+		tagLabel={resolveTagLabel}
+		onedit={() => (previewing = false)}
+		main={valid
+			? {
+					label: t("added.moods.save"),
+					onclick: () => {
+						previewing = false;
+						void save();
+					},
+				}
+			: undefined}
+	/>
+{/if}
 
 <AlertDialog.Root bind:open={deleting}>
 	<AlertDialog.Content>

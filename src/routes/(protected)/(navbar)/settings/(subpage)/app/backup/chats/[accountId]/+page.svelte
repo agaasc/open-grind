@@ -58,6 +58,7 @@
 			<ProfileItem
 				avatar={{
 					mediaHash: chat.photo,
+					profileId: chat.profileId,
 					saved: oldFaceUrl({ account: account.id, ...chat }),
 				}}
 				title={{ value: chat.name, match: null }}

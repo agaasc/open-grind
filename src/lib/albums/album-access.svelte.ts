@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { registerAccountCache } from "#lib/api/account-caches.ts";
 import {
 	getAlbumShares,
@@ -14,11 +15,18 @@ const PEOPLE_PER_REQUEST = 50;
 /** Who can open which of the own albums at the moment, for the inbox. */
 export class AlbumAccess {
 	/** Whether the inbox shows only them. */
-	on = $state(false);
+	#on = $state(false);
 	loading = $state(false);
 	error: unknown = $state.raw(null);
 	albums: OwnAlbum[] = $state.raw([]);
 	#generation = new Generation();
+
+	get on(): boolean {
+		return this.#on && extra("albumAccess");
+	}
+	set on(on) {
+		this.#on = on;
+	}
 
 	toggle(on: boolean): void {
 		this.on = on;

@@ -23,6 +23,8 @@ export type Incoming = z.infer<typeof incomingSchema>;
 const stateSchema = z.object({
 	ready: z.boolean(),
 	folder: z.string().nullable(),
+	/** Another name the app is signed for, so iOS hands over no folder. */
+	signedAs: z.string().nullable().default(null),
 });
 
 const restoredSchema = z.object({
@@ -30,6 +32,10 @@ const restoredSchema = z.object({
 	records: z.boolean(),
 	vault: z.boolean().default(false),
 	chats: z.number().default(0),
+	/** Their photos, videos and voices. */
+	chatMedia: z.number().default(0),
+	/** Parts that could not be read. */
+	missing: z.number().default(0),
 	profiles: z.number().default(0),
 });
 
@@ -65,6 +71,8 @@ export const nativeArchive = {
 		id: string;
 		code: string | null;
 		media: boolean;
+		/** The one whose chats are cached here, for its own chats. */
+		account: number | null;
 	}) => restoredSchema.parse(await call("archive_backup_restore", options)),
 	/** Any file of this app. Null when the person closed the sheet. */
 	importFile: async () =>

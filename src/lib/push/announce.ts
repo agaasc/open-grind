@@ -1,8 +1,10 @@
 import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 import { isDesktopPlatform } from "#lib/platform/os.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
+import { nameFor } from "#lib/details/details.svelte.ts";
 import { conversationDeeplink, TAPS_DEEPLINK } from "./deeplink";
 import { notify } from "./index";
+import { localNoticesOn, type Sender, showLocalNotice } from "./local-notices";
 import { type Announcement, TAP_TAG_PREFIX } from "./types";
 
 const MESSAGE_BODIES: Partial<
@@ -38,7 +40,13 @@ function typedText(message: ApiResponseMessage): string {
 	}
 }
 
-function announce(announcement: Announcement): void {
+function announce(announcement: Announcement, sender: Sender): void {
+	if (localNoticesOn()) {
+		showLocalNotice(announcement, sender).catch((error: unknown) => {
+			console.error("Failed to show the local notification", error);
+		});
+		return;
+	}
 	if (!isDesktopPlatform()) return;
 	notify(announcement).catch((error: unknown) => {
 		console.error("Failed to show the notification", error);
@@ -48,35 +56,45 @@ function announce(announcement: Announcement): void {
 export function announceMessage({
 	message,
 	sender,
+	from = { profileId: undefined, mediaHash: null },
 }: {
 	message: ApiResponseMessage;
 	sender: string;
+	from?: Sender;
 }): void {
-	announce({
-		category: "messages",
-		tag: message.conversationId,
-		messageId: message.messageId,
-		title: sender || t("common.someone"),
-		body:
-			typedText(message) ||
-			t(MESSAGE_BODIES[message.type] ?? "chat.notification.message"),
-		deeplink: conversationDeeplink(message.conversationId),
-	});
+	announce(
+		{
+			category: "messages",
+			tag: message.conversationId,
+			messageId: message.messageId,
+			title: sender || t("common.someone"),
+			body:
+				typedText(message) ||
+				t(MESSAGE_BODIES[message.type] ?? "chat.notification.message"),
+			deeplink: conversationDeeplink(message.conversationId),
+		},
+		from,
+	);
 }
 
 export function announceTap({
 	senderId,
 	senderName,
+	senderPhoto = null,
 }: {
 	senderId: number;
 	senderName: string | null;
+	senderPhoto?: string | null;
 }): void {
-	announce({
-		category: "taps",
-		tag: `${TAP_TAG_PREFIX}${senderId}`,
-		messageId: null,
-		title: senderName || t("common.someone"),
-		body: t("interest.taps.notification"),
-		deeplink: TAPS_DEEPLINK,
-	});
+	announce(
+		{
+			category: "taps",
+			tag: `${TAP_TAG_PREFIX}${senderId}`,
+			messageId: null,
+			title: nameFor(senderId, senderName) || t("common.someone"),
+			body: t("interest.taps.notification"),
+			deeplink: TAPS_DEEPLINK,
+		},
+		{ profileId: senderId, mediaHash: senderPhoto },
+	);
 }

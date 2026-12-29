@@ -71,6 +71,7 @@ const numberPresets = {
 	weightKilograms: whole("kilogram"),
 	weightPounds: whole("pound"),
 	durationSeconds: narrow("second"),
+	sizeGigabytes: fixed({ unit: "gigabyte", digits: 1 }),
 	sizeMegabytes: fixed({ unit: "megabyte", digits: 2 }),
 	sizeKilobytes: whole("kilobyte"),
 } as const satisfies Record<string, NumberPreset>;

@@ -7,7 +7,8 @@
 	import { attachGalleryLightbox } from "#lib/util/photoswipe/gallery-lightbox.ts";
 	import { stableSignedUrl } from "#lib/util/signed-url.ts";
 	import { applySaveButton } from "#lib/vault/save-button.svelte.ts";
-	import type { Saving } from "#lib/vault/saving.ts";
+	import InVaultMark from "#lib/components/vault/InVaultMark.svelte";
+	import { inVault, type Saving } from "#lib/vault/saving.ts";
 	import type { ImageMessage } from "#lib/model/messaging/messages.ts";
 	import { mediaRenewal } from "./media-renewal";
 	import { MeasuredSize, MessageMediaState } from "./message-media.svelte";
@@ -86,5 +87,8 @@
 			<MatureContentCover class={["rounded-lg", media.cornerClass]} />
 		{/if}
 	</svelte:element>
+	{#if saving && inVault(saving)}
+		<InVaultMark class="pointer-events-none absolute end-2 top-2 z-1" />
+	{/if}
 	{@render media.adornments?.()}
 </div>

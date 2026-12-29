@@ -43,6 +43,13 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 	await recovery.getByRole("button", { name: "I saved it" }).click();
 	const rows = main.locator('[data-slot="backups"] > div');
 	await expect(rows).toHaveCount(1);
+	await expect(main.locator('[data-slot="backups"]')).toContainText(
+		"only inside this app",
+	);
+	await expect(
+		rows.getByRole("button", { name: "Save a copy" }),
+	).toBeVisible();
+	await rows.scrollIntoViewIfNeeded();
 	await shot(page, "backup-3-list");
 
 	await page.getByRole("button", { name: "Show recovery code" }).click();
@@ -60,6 +67,8 @@ test("makes a backup, restores it, and asks for another device's code", async ({
 	await expect(dialog.getByRole("textbox")).toHaveCount(0);
 	await dialog.getByRole("button", { name: "Restore" }).click();
 	await expect(dialog).toHaveCount(0);
+	await expect(page.getByText("312 chats and 1204")).toBeVisible();
+	await shot(page, "backup-8-restored");
 
 	await page.getByRole("button", { name: "Import a file" }).click();
 	await dialog.getByRole("textbox").fill("WRONG");
@@ -89,7 +98,7 @@ test("puts only what is chosen into a backup, and remembers it", async ({
 	await shot(page, "backup-6-parts");
 	await part("Chats").first().click();
 	await expect(part("Photos and videos in chats")).toBeDisabled();
-	await part("Phone numbers").click();
+	await part("Names, details").click();
 	await page.getByRole("button", { name: /^Create backup/ }).click();
 	const recovery = page.locator('[data-slot="recovery-code"]');
 	await recovery.getByRole("button", { name: "I saved it" }).click();
@@ -139,6 +148,15 @@ test("joins the folder of another device with its QR code", async ({
 	await section.getByRole("button", { name: "Scan QR code" }).click();
 	await expect(section).toContainText("Synced");
 	await expect(section).not.toContainText(/private/i);
+	const often = section.getByRole("button", { name: /How often/ });
+	await expect(often).toContainText("Every hour");
+	await often.click();
+	await expect(page.getByRole("menuitemradio")).toHaveCount(6);
+	await page.waitForTimeout(400);
+	await shot(page, "sync-4-period");
+	await page.getByRole("menuitemradio", { name: "Every 6 hours" }).click();
+	await expect(often).toContainText("Every 6 hours");
+	await page.waitForTimeout(400);
 	await shot(page, "sync-2-joined");
 	await section.getByRole("button", { name: "Add another device" }).click();
 	await expect(
@@ -150,6 +168,27 @@ test("joins the folder of another device with its QR code", async ({
 	await expect(
 		section.getByRole("button", { name: "Choose a folder" }),
 	).toBeVisible();
+});
+
+test("says why iOS hands over no folder, and saves a copy instead", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		Object.assign(window, { __signedAs: "com.example.other" });
+	});
+	await openBackup(page);
+	const section = page.locator('[data-slot="shared-folder"]');
+	await expect(section).toContainText("com.example.other");
+	await expect(
+		section.getByRole("button", { name: "Choose a folder" }),
+	).toHaveCount(0);
+	await shot(page, "sync-4-other-name");
+	await section
+		.getByRole("button", { name: "Save a copy in iCloud Drive" })
+		.click();
+	await expect(page.getByText("Copy saved")).toBeVisible();
+	await expect(page.getByText("No backups yet")).toHaveCount(0);
+	await shot(page, "sync-5-saved");
 });
 
 const favorites = (page: Page) =>
@@ -226,7 +265,7 @@ test("imports a Hookbook backup into the private history", async ({ page }) => {
 	await expect(people).toHaveCount(2);
 	await shot(page, "hookbook-2-people");
 	await people.first().click();
-	const link = page.getByRole("button", { name: "Link to a Grindr profile" });
+	const link = page.getByRole("button", { name: "Link a profile" });
 	await link.click();
 	const dialog = page.getByRole("dialog");
 	await dialog.getByRole("list").getByRole("button").first().click();

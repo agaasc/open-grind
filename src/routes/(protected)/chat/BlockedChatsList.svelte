@@ -5,12 +5,9 @@
 	import RelativeTimeDynamic from "#lib/components/shared/RelativeTimeDynamic.svelte";
 	import * as Item from "#lib/components/ui/item/index.ts";
 	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
+	import { nameBehind, nameFor } from "#lib/details/details.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import {
-		newestIn,
-		oldChatLink,
-		oldFaceUrl,
-	} from "#lib/old-chats/old-chats.svelte.ts";
+	import { newestIn, oldFaceUrl } from "#lib/old-chats/old-chats.svelte.ts";
 	import { observeIntersection } from "#lib/util/observe-intersection.ts";
 
 	let { by, ourProfileId }: { by: "us" | "them"; ourProfileId: number } =
@@ -29,10 +26,14 @@
 		<ProfileItem
 			avatar={{
 				mediaHash: chat.photo,
+				profileId: chat.profileId,
 				saved: oldFaceUrl({ account: ourProfileId, ...chat }),
 			}}
-			title={{ value: chat.name }}
-			link={oldChatLink({ account: ourProfileId, id: chat.id })}
+			title={{
+				value: nameFor(chat.profileId, chat.name),
+				also: nameBehind(chat.profileId, chat.name),
+			}}
+			link={`/chat/${chat.id}`}
 		>
 			{#snippet description()}
 				<Item.Description class="line-clamp-2 wrap-anywhere">

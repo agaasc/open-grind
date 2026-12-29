@@ -6,6 +6,7 @@ import {
 	type VaultItem,
 	type VaultSource,
 } from "./model";
+import { misfiled, type SenderOf } from "./sources";
 import type { VaultStore } from "./store";
 
 const BETWEEN_MS = 400;
@@ -18,7 +19,11 @@ export type VaultProgress = {
 };
 
 /** What came of saving several, the ones that were there before left out. */
-export type KeepResult = { saved: number; failed: number };
+export type KeepResult = {
+	saved: number;
+	failed: number;
+	bytes: number;
+};
 
 export class VaultState {
 	open = $state(false);
@@ -31,6 +36,7 @@ export class VaultState {
 	readonly #store: VaultStore;
 	readonly #wait: () => Promise<void>;
 	readonly #known: Pick<VaultKnown, "add" | "replace"> | undefined;
+	readonly #senders: (() => SenderOf) | undefined;
 	#busy = false;
 	/** Locked for the eyes, but still saving what was started. */
 	#finishing = false;
@@ -39,15 +45,19 @@ export class VaultState {
 		store,
 		wait = () => new Promise((resolve) => setTimeout(resolve, BETWEEN_MS)),
 		known,
+		senders,
 	}: {
 		store: VaultStore;
 		wait?: () => Promise<void>;
 		/** Told of every change, to know the content while it is locked. */
 		known?: Pick<VaultKnown, "add" | "replace">;
+		/** Reads the chats on this device, to tell whose a picture is. */
+		senders?: () => SenderOf;
 	}) {
 		this.#store = store;
 		this.#wait = wait;
 		this.#known = known;
+		this.#senders = senders;
 	}
 
 	async unlock(): Promise<void> {
@@ -58,8 +68,31 @@ export class VaultState {
 			this.#known?.replace(this.items);
 			this.open = true;
 			this.#finishing = false;
+			void this.#refile();
 		} finally {
 			this.opening = false;
+		}
+	}
+
+	async #refile(): Promise<void> {
+		if (this.#senders === undefined) return;
+		try {
+			const { moved, doubles } = misfiled(this.items, this.#senders());
+			for (const item of moved) {
+				if (!this.open) return;
+				await this.#store.write(item);
+				this.items = this.items.map((one) =>
+					one.id === item.id ? item : one,
+				);
+			}
+			if (!this.open) return;
+			if (doubles.length > 0) await this.remove(doubles);
+			else if (moved.length > 0) {
+				this.#known?.replace(this.items);
+				this.changes += 1;
+			}
+		} catch (error) {
+			console.error("Could not file a picture under its sender", error);
 		}
 	}
 
@@ -87,6 +120,11 @@ export class VaultState {
 		this.#store.lock().catch((error: unknown) => console.error(error));
 	}
 
+	/** Saving something now, and anything else has to wait for it. */
+	get busy(): boolean {
+		return this.#busy;
+	}
+
 	holds(group: string, origin: string): boolean {
 		return this.items.some(
 			(item) => item.group.id === group && item.origin === origin,
@@ -101,9 +139,9 @@ export class VaultState {
 		group: VaultGroup,
 		sources: readonly VaultSource[],
 	): Promise<KeepResult> {
-		if (this.#busy) return { saved: 0, failed: 0 };
+		if (this.#busy) return { saved: 0, failed: 0, bytes: 0 };
 		this.#busy = true;
-		const result = { saved: 0, failed: 0 };
+		const result = { saved: 0, failed: 0, bytes: 0 };
 		try {
 			await this.unlock();
 			const missing = sources
@@ -115,7 +153,8 @@ export class VaultState {
 					groupId: group.id,
 					...{ done, total: missing.length, bytes },
 				};
-				if (done > 0) await this.#wait();
+				// Only Grindr needs the pause.
+				if (done > 0 && source.saved === undefined) await this.#wait();
 				if (!this.open && !this.#finishing) {
 					result.failed += missing.length - done;
 					break;
@@ -123,6 +162,7 @@ export class VaultState {
 				try {
 					const item = await this.#keepOne({ group, source, order });
 					bytes += item.size;
+					result.bytes = bytes;
 					result.saved += 1;
 				} catch (error) {
 					console.error(error);

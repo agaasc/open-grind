@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { DEMO_CONVERSATION, installTauriShim, openGrid } from "./support/app";
 import { installChatCacheShim } from "./support/chat-cache";
+import { installPhotoVaultShim } from "./support/photo-vault";
 import { installPrivateHistoryShim } from "./support/private-history";
 
 declare const process: { env: Record<string, string | undefined> };
@@ -226,4 +227,137 @@ test("offers the old messages in a chat with the same person", async ({
 	await page.goBack();
 	await banner.getByRole("button", { name: "Hide" }).click();
 	await expect(banner).toHaveCount(0);
+});
+
+test("saves the photos of another account's chats to the vault", async ({
+	page,
+}) => {
+	await openPage(page);
+	await installPhotoVaultShim(page);
+	await page.getByRole("button", { name: "Copy its chats" }).click();
+	await expect(page.getByText("2 chats copied")).toBeVisible();
+	await page.goto("/settings/vault");
+	await page.getByRole("button", { name: /^Save from chats/ }).click();
+	const sheet = page.locator('[data-slot="save-from-chats"]');
+	await expect(sheet).toContainText("From your other accounts");
+	await sheet.getByRole("button", { name: /Choose$/ }).click();
+	const theirs = sheet.locator("li", { hasText: "Alexandros" });
+	await expect(theirs).toHaveCount(2);
+	await sheet.getByRole("button", { name: "Select none" }).click();
+	for (const chat of await theirs.all())
+		await chat.getByRole("checkbox").click();
+	await theirs.first().scrollIntoViewIfNeeded();
+	await shot(page, "v1-choose");
+	await sheet.getByRole("button", { name: "Use these 2 chats" }).click();
+	await shot(page, "v2-sheet");
+	await sheet.getByRole("button", { name: "Save to vault" }).click();
+	const done = page.locator('[data-slot="saved-from-chats"]');
+	await expect(done.locator("li", { hasText: "Photos" })).toContainText("2");
+	await shot(page, "v3-done");
+	await done.getByRole("button", { name: "Done" }).click();
+});
+
+test("the filter by texts knows the chats of another account", async ({
+	page,
+}) => {
+	await openPage(page);
+	await openGrid(page);
+	const tiles = page.locator(
+		'main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/"]',
+	);
+	const them = (id: number) =>
+		page.locator(
+			`main:not([inert]) [data-slot="grid-cells"] a[href^="/profile/${id}"]`,
+		);
+	const choose = async (name: string) => {
+		await page.getByRole("button", { name: "Chats", exact: true }).click();
+		const sheet = page.getByRole("dialog", { name: "Chats" });
+		await sheet.getByRole("button", { name, exact: true }).click();
+		await sheet.getByRole("button", { name: "Apply" }).click();
+	};
+	await expect(tiles.nth(5)).toBeVisible();
+	const href = await tiles.nth(4).getAttribute("href");
+	const stranger = Number(href!.split("/")[2]);
+	await choose("Have not texted before");
+	await expect(them(stranger)).toHaveCount(1);
+	// The same, after he turns out to be in a chat of the other account.
+	await page.evaluate((profileId) => {
+		const held = JSON.stringify([
+			{
+				account: 42,
+				record: {
+					...{ kind: "chat", id: "42:9", name: "Theo", profileId },
+					...{ photo: null, lastActivity: 1, headAt: 1 },
+					...{ syncedTo: 1, olderKey: null, complete: true },
+					messages: [
+						{ id: "42:n1", at: 2, mine: false, text: "hi" },
+						{ id: "42:n0", at: 1, mine: true, text: "hello" },
+					],
+				},
+			},
+		]);
+		sessionStorage.setItem("held", held);
+	}, stranger);
+	await openGrid(page);
+	await expect(tiles.nth(5)).toBeVisible();
+	await choose("Have not texted before");
+	await expect(tiles.nth(1)).toBeVisible();
+	await expect(them(stranger)).toHaveCount(0);
+	await choose("He replied");
+	await expect(them(stranger)).toHaveCount(1);
+	await shot(page, "f1-replied");
+});
+
+test("imports everything into the vault after telling its size", async ({
+	page,
+}) => {
+	const uncaught: string[] = [];
+	page.on("pageerror", (error) => uncaught.push(error.message));
+	await openPage(page);
+	await installPhotoVaultShim(page);
+	await page.getByRole("button", { name: "Copy its chats" }).click();
+	await expect(page.getByText("2 chats copied")).toBeVisible();
+	await page.goto("/settings/vault");
+	const row = page.getByRole("button", { name: /^Import everything/ });
+	const saved = () =>
+		page.evaluate(
+			() =>
+				(window as unknown as { __vault: { kept: string[] } }).__vault
+					.kept.length,
+		);
+	await expect(row).toBeVisible();
+	await page.waitForTimeout(8000);
+	await shot(page, "i1-row");
+	await row.click();
+	const progress = page.locator('[data-slot="import-all-progress"]');
+	await expect(progress).toContainText("nothing is saved yet");
+	await page.waitForTimeout(1500);
+	await shot(page, "i2-counting");
+	const question = page.locator('[data-slot="import-all-question"]');
+	await expect(question).toBeVisible({ timeout: 60_000 });
+	await expect(page.getByText("Import everything?")).toBeVisible();
+	await expect(
+		question.locator('[data-slot="import-all-size"]'),
+	).toContainText("MB");
+	await expect(question.locator('[data-kind="photos"]')).toContainText(
+		/[1-9]/,
+	);
+	await shot(page, "i3-question");
+	expect(await saved()).toBe(0);
+	await question.getByRole("button", { name: "Not now" }).click();
+	await expect(question).toHaveCount(0);
+	expect(await saved()).toBe(0);
+
+	await row.click();
+	await expect(question).toBeVisible({ timeout: 60_000 });
+	await question.getByRole("button", { name: "Import", exact: true }).click();
+	await expect(progress).toContainText(/Importing \d+ of \d+/);
+	await page.waitForTimeout(1500);
+	await shot(page, "i4-importing");
+	const done = page.locator('[data-slot="saved-from-chats"]');
+	await expect(done).toBeVisible({ timeout: 60_000 });
+	await shot(page, "i5-done");
+	expect(await saved()).toBeGreaterThan(2);
+	await done.getByRole("button", { name: "Done" }).click();
+	expect(uncaught).toEqual([]);
 });

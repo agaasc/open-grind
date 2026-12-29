@@ -72,6 +72,21 @@ export class AlbumMessageState {
 		);
 	}
 
+	/** When it was sent last. It may have more pictures since then. */
+	get sharedAt(): number {
+		const { albumId } = this.#message();
+		return this.#conversation.messages.reduce(
+			(latest, message) =>
+				(message.type === "Album" ||
+					message.type === "ExpiringAlbum" ||
+					message.type === "ExpiringAlbumV2") &&
+				message.body.albumId === albumId
+					? Math.max(latest, message.timestamp)
+					: latest,
+			0,
+		);
+	}
+
 	get saving(): Saving | NoSaving {
 		const { albumId } = this.#message();
 		if (this.isOurAlbum) return savingOwnAlbum(albumId);

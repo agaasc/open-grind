@@ -83,8 +83,20 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.phones.title",
 		back: "/settings/app",
 	},
+	[`${base}/app/chat-details`]: {
+		title: "added.chatDetails.title",
+		back: "/settings/app",
+	},
+	[`${base}/app/names`]: {
+		title: "added.names.title",
+		back: "/settings/app",
+	},
 	[`${base}/app/background`]: {
 		title: "added.keepAlive.title",
+		back: "/settings/app",
+	},
+	[`${base}/app/extras`]: {
+		title: "added.extras.title",
 		back: "/settings/app",
 	},
 	[`${base}/app/backup`]: {
@@ -135,6 +147,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.private.person.title",
 		back: "/settings/history",
 	},
+	[`${base}/details/[profileId]`]: {
+		title: "added.details.title",
+		back: "/settings",
+	},
 	[`${base}/accounts`]: {
 		title: "added.accounts.title",
 		back: "/settings",
@@ -154,6 +170,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 	[`${base}/moods`]: {
 		title: "added.moods.title",
 		back: "/settings",
+	},
+	[`${base}/moods/new`]: {
+		title: "added.moods.new",
+		back: "/settings/moods",
 	},
 	[`${base}/moods/[moodId]`]: {
 		title: "added.moods.edit",
