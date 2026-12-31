@@ -8,6 +8,10 @@ export const subpages: Readonly<Record<string, SubpageRoute>> = {
 		full: true,
 		back: "/chat",
 	},
+	[`${base}/stay/[planId]`]: {
+		title: "added.meets.stay.title",
+		back: "/chat",
+	},
 	[`${base}/link/[personId]`]: {
 		title: "added.mymeets.dating.add",
 		back: "/chat",

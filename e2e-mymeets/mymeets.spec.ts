@@ -41,7 +41,7 @@ const inVault = (id: string, group: object) => ({
 	group: { id: "a", source: "mine", title: "Album", ...group },
 });
 
-async function start(page: Page) {
+async function start(page: Page, plans: Record<string, unknown>[] = []) {
 	await page.clock.install({ time: NOW });
 	await installTauriShim(page, { platform: "ios" });
 	await seedPreferences(page, {
@@ -59,6 +59,7 @@ async function start(page: Page) {
 		},
 	});
 	await seedJournal(page, {
+		plans,
 		people: [
 			{
 				...{ id: "marco", name: "Marco", profileId: MARCO },
@@ -374,4 +375,36 @@ test("fills an iPad upright, with the tabs at the bottom", async ({ page }) => {
 	expect(list.width).toBeGreaterThan(750);
 	await tab("Vault");
 	await shot(page, "upright-2-vault");
+});
+
+test("has all of several days with someone in one place", async ({ page }) => {
+	const { parts, tab, done } = await start(page, [
+		{
+			...{ id: "stay", people: ["marco"], time: "time" },
+			...{ at: NOW - 2 * DAY, until: NOW + DAY, place: "Home" },
+		},
+	]);
+	const card = page.locator('[data-slot="stay-now"]');
+	await expect(card).toContainText("1 time so far");
+	await card.getByRole("button", { name: "Sex" }).click();
+	await page
+		.getByRole("dialog", { name: "Sex with Marco" })
+		.getByRole("button", { name: "Save", exact: true })
+		.click();
+	await expect(card).toContainText("2 times so far");
+	await shot(page, "15-stay-now");
+	await parts.getByRole("button", { name: "Met", exact: true }).click();
+	await page
+		.locator('[data-slot="private-people"]')
+		.getByRole("link", { name: /Marco/ })
+		.click();
+	await page.locator('[data-slot="stay"]').click();
+	await expect(page.locator('[data-slot="stay-day"]')).toHaveCount(2);
+	await shot(page, "16-stay");
+	await page.goBack();
+	await page.goBack();
+	await tab("Calendar");
+	await expect(page.locator('[data-slot="stay"]')).toBeVisible();
+	await shot(page, "17-stay-calendar");
+	await done();
 });
