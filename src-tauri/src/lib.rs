@@ -36,6 +36,7 @@ mod media_drag;
 mod media_picker;
 #[cfg(any(desktop, target_os = "ios"))]
 mod native_strings;
+mod neighbours;
 mod old_chats;
 #[cfg(any(target_os = "ios", test))]
 mod page_point;
@@ -497,6 +498,10 @@ pub fn run() {
             archive::health_save,
             archive::places_load,
             archive::places_save,
+            photo_vault::photo_vault_keep_file,
+            photo_vault::photo_vault_save_private,
+            archive::together_load,
+            archive::together_save,
             contacts::contact_number_pick,
             health::health_alarm_permission,
             health::health_answers,
@@ -518,6 +523,15 @@ pub fn run() {
             private_history::account_switch_guard,
             private_history::account_switch_confirm,
             private_history::health_confirm,
+            private_history::app_gate_close,
+            neighbours::neighbour_here,
+            neighbours::neighbour_open,
+            neighbours::neighbour_code_ask,
+            neighbours::neighbour_code_give,
+            neighbours::neighbour_code_take,
+            archive::people::archive_people_read,
+            archive::people::archive_people_write,
+            archive::people::archive_people_photos,
             private_history::private_history_code,
             private_history::private_history_protect,
             private_history::private_history_write,

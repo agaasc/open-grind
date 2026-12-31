@@ -2,6 +2,8 @@ import { chatCache } from "#lib/chat-cache/chat-cache.svelte.ts";
 import { nameFor } from "#lib/details/details.svelte.ts";
 import { gridState } from "#lib/grid/grid-state.svelte.ts";
 import { fold } from "#lib/search/match.ts";
+import { isMyMeets } from "#lib/mymeets/here.ts";
+import { savedProfiles } from "#lib/saved-profiles/saved-profiles.svelte.ts";
 import type { ProfileOfPerson } from "./private-history-state.svelte";
 
 const MOST = 20;
@@ -32,5 +34,11 @@ export function knownProfiles(query: string): ProfileOfPerson[] {
 			photo: profile.profilePhotosHashes?.[0] ?? null,
 		});
 	}
+	if (isMyMeets)
+		for (const { id, name, photos } of savedProfiles.all.toSorted(
+			(a, b) =>
+				Number(b.favorite) - Number(a.favorite) || b.seenAt - a.seenAt,
+		))
+			add({ profileId: id, name, photo: photos[0] ?? null });
 	return [...found.values()];
 }

@@ -25,6 +25,7 @@ use crate::private_history::secret::Secret;
 use crate::private_history::{
 	blocking, Files, Outcome, PrivateHistoryError as Error,
 };
+use crate::upload::picked::PickedFile;
 
 const DIR: &str = "photo-vault";
 /// Copies on their way out, unsealed for as long as the sheet is open.
@@ -280,6 +281,19 @@ pub async fn photo_vault_keep(
 	seal(&app, files, id, bytes.to_vec()).await
 }
 
+/// Seals a photo or video that the person picked.
+#[tauri::command]
+pub async fn photo_vault_keep_file(
+	app: AppHandle,
+	id: String,
+	file: PickedFile,
+) -> Outcome<Kept> {
+	opened()?;
+	let files = files_of(&app)?;
+	let bytes = crate::private_history::media::read_picked(&app, file).await?;
+	seal(&app, files, id, bytes).await
+}
+
 async fn seal(
 	app: &AppHandle,
 	files: Files,
@@ -351,8 +365,11 @@ pub(crate) async fn read<R: Runtime>(
 	id: String,
 ) -> Option<(&'static str, Bytes)> {
 	let files = files_of(app).ok()?;
+	let app = app.clone();
 	tauri::async_runtime::spawn_blocking(move || {
-		LAST_VIDEO.read(&files, id, opened)
+		LAST_VIDEO.read(&files, id, opened, |secret, id| {
+			crate::archive::media_in_folder(&app, secret, id, true)
+		})
 	})
 	.await
 	.ok()?
@@ -464,6 +481,20 @@ pub async fn photo_vault_let_out(
 	done
 }
 
+/// One of the journal, for the Photos app.
+#[tauri::command]
+pub async fn photo_vault_save_private(
+	app: AppHandle,
+	id: String,
+) -> Outcome<bool> {
+	let bytes = crate::private_history::media::read(&app, id)
+		.await
+		.map(|(_, bytes)| bytes)
+		.ok_or(Error::Failed)?;
+	save_bytes(&app, bytes.to_vec()).await?;
+	Ok(true)
+}
+
 /// Fetches one photo or video from Grindr and hands it to the Photos app. The
 /// vault has no part in it, so it may stay locked.
 #[tauri::command]
@@ -480,7 +511,11 @@ pub async fn photo_vault_save_photo(
 	let bytes = crate::media::download(&app, &url, fetcher, MAX_BYTES as usize)
 		.await
 		.ok_or(Error::Failed)?;
-	let dir = leaving(&app)?.join(uuid::Uuid::new_v4().to_string());
+	save_bytes(&app, bytes.to_vec()).await
+}
+
+async fn save_bytes(app: &AppHandle, bytes: Vec<u8>) -> Outcome<()> {
+	let dir = leaving(app)?.join(uuid::Uuid::new_v4().to_string());
 	let written = {
 		let dir = dir.clone();
 		blocking(move || {

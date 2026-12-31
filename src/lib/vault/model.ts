@@ -15,6 +15,12 @@ const groupSchema = z.object({
 /** What was saved together: one album, or the profile photos. */
 export type VaultGroup = z.infer<typeof groupSchema>;
 
+/** What he added himself. */
+export const OWN_GROUP: VaultGroup = {
+	...{ id: "own", source: "mine", title: null, profilePhotos: false },
+	...{ person: null, profileId: null },
+};
+
 export const vaultItemSchema = z.object({
 	kind: z.literal("photo"),
 	id: z.string(),

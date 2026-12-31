@@ -103,6 +103,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.archive.title",
 		back: "/settings/app",
 	},
+	[`${base}/app/backup/export`]: {
+		title: "added.mymeets.export.title",
+		back: "/settings/app/backup",
+	},
 	[`${base}/app/backup/favorites`]: {
 		title: "added.favorites.title",
 		back: "/settings/app/backup",
@@ -145,6 +149,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 	},
 	[`${base}/history/[personId]`]: {
 		title: "added.private.person.title",
+		back: "/chat",
+	},
+	[`${base}/picture/[pictureId]`]: {
+		title: "added.mymeets.photo.title",
 		back: "/chat",
 	},
 	[`${base}/details/[profileId]`]: {

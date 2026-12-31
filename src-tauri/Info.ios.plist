@@ -311,6 +311,7 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>opengrind-notifications</string>
+		<string>mymeets</string>
 	</array>
 	<key>MKSellsDigitalGoods</key>
 	<false/>

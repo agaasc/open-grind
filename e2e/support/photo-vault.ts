@@ -62,6 +62,11 @@ export async function installPhotoVaultShim(page: Page): Promise<void> {
 							60,
 						),
 					);
+				case "keep_file":
+					return Promise.resolve({
+						...{ kind: "photo", width: 96, height: 96 },
+						size: 1_200_000,
+					});
 				case "room": {
 					const { items } = args as { items: unknown[] };
 					return Promise.resolve({

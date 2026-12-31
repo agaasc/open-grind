@@ -28,3 +28,5 @@ keystore.properties
 /e2e/updater/.state/
 /e2e/ios/build/
 /e2e/ios/OpenGrindUITests.xcodeproj/
+/build-mymeets
+/.svelte-kit-mymeets

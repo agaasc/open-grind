@@ -1,5 +1,6 @@
 <script lang="ts">
 	import GearIcon from "phosphor-svelte/lib/GearIcon";
+	import MagnifyingGlassIcon from "phosphor-svelte/lib/MagnifyingGlassIcon";
 	import PlusIcon from "phosphor-svelte/lib/PlusIcon";
 	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
 
@@ -13,6 +14,7 @@
 		meetsParts,
 		meetsTab,
 	} from "#lib/meets/meets.svelte.ts";
+	import { isMyMeets } from "#lib/mymeets/here.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
@@ -75,22 +77,42 @@
 							</button>
 						{/each}
 					</div>
-					<Button
-						variant="ghost"
-						size="icon-lg"
-						href="/settings/into"
-						aria-label={t("added.meets.into.title")}
-					>
-						<SlidersHorizontalIcon weight="bold" class="size-5.5" />
-					</Button>
-					<Button
-						variant="ghost"
-						size="icon-lg"
-						href="/settings/app/private"
-						aria-label={t("added.meets.settings")}
-					>
-						<GearIcon weight="bold" class="size-5.5" />
-					</Button>
+					{#if isMyMeets}
+						<Button
+							variant="ghost"
+							size="icon-lg"
+							aria-label={t("added.private.people.search")}
+							onclick={() => {
+								meetsTab.part = "met";
+								meetsTab.searching = true;
+							}}
+						>
+							<MagnifyingGlassIcon
+								weight="bold"
+								class="size-5.5"
+							/>
+						</Button>
+					{:else}
+						<Button
+							variant="ghost"
+							size="icon-lg"
+							href="/settings/into"
+							aria-label={t("added.meets.into.title")}
+						>
+							<SlidersHorizontalIcon
+								weight="bold"
+								class="size-5.5"
+							/>
+						</Button>
+						<Button
+							variant="ghost"
+							size="icon-lg"
+							href="/settings/app/private"
+							aria-label={t("added.meets.settings")}
+						>
+							<GearIcon weight="bold" class="size-5.5" />
+						</Button>
+					{/if}
 					<Button
 						variant="ghost"
 						size="icon-lg"
@@ -113,7 +135,12 @@
 				className,
 			]}
 		>
-			<div class="flex shrink-0 flex-col gap-4 pb-nav-clear">
+			<div
+				class={[
+					"flex shrink-0 flex-col gap-4 pb-nav-clear",
+					isMyMeets && "pt-2",
+				]}
+			>
 				<InboxTabs />
 				{#if !meetsLock.open}
 					<LockedMeets onsetup={(code) => (newCode = code)} />

@@ -1,6 +1,8 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import z from "zod";
 
+import { mediaFileDescriptor } from "#lib/platform/media-file.ts";
+import type { PickedMedia } from "#lib/platform/media-picker.ts";
 import { addedMediaSchema, call } from "#lib/private-history/store.ts";
 import {
 	readVaultItems,
@@ -24,6 +26,8 @@ export type VaultStore = {
 	cover(enabled: boolean): Promise<void>;
 	/** Fetches one from Grindr, or from an old chat here, and seals it. */
 	keep(options: { id: string; source: VaultSource }): Promise<KeptFile>;
+	/** Seals one that he picked on this device. */
+	keepFile(options: { id: string; media: PickedMedia }): Promise<KeptFile>;
 	/** Fetches one from Grindr, straight into the Photos app. */
 	savePhoto(source: { url: string; video: boolean }): Promise<void>;
 	write(item: VaultItem): Promise<void>;
@@ -51,6 +55,16 @@ export const nativeVaultStore: VaultStore = {
 	keep: async ({ id, source: { url, video, saved } }) =>
 		keptSchema.parse(
 			await call("photo_vault_keep", { id, url, video, saved }),
+		),
+	keepFile: async ({ id, media }) =>
+		keptSchema.parse(
+			await call("photo_vault_keep_file", {
+				id,
+				file:
+					media.source === "demo"
+						? { source: "staged", id: media.key }
+						: mediaFileDescriptor(media),
+			}),
 		),
 	savePhoto: (source) => call("photo_vault_save_photo", source),
 	write: (item) =>

@@ -50,6 +50,7 @@ beforeEach(() => {
 		remove: vi.fn(() => Promise.resolve()),
 		startOver: vi.fn(),
 		letOut: vi.fn(),
+		keepFile: vi.fn(),
 		savePhoto: vi.fn(),
 	};
 });

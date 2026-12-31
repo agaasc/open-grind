@@ -11,7 +11,8 @@ type SealedName =
 	| "phones"
 	| "phrases"
 	| "places"
-	| "socials";
+	| "socials"
+	| "together";
 
 /** Private lists that belong to the settings but are only written encrypted. */
 export class SealedRecord<T extends Record<string, unknown>> {

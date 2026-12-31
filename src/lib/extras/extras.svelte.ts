@@ -1,3 +1,4 @@
+import { isMyMeets } from "#lib/mymeets/here.ts";
 import {
 	type ExtraId,
 	type ExtrasChoice,
@@ -20,8 +21,15 @@ let choice = $state.raw<ExtrasChoice>(readChoice(stored()));
 
 export const extrasChoice = (): ExtrasChoice => choice;
 
+/** What MyMeets is made of. There is nothing to turn off in it. */
+const IN_MYMEETS: ReadonlySet<ExtraId> = new Set([
+	...(["meets", "health", "vault", "details", "phones"] as const),
+	...(["socials", "city", "savedProfiles", "backup", "sync"] as const),
+]);
+
 /** Whether this feature of ours is there. Of this device alone. */
-export const extra = (id: ExtraId): boolean => isOn(id, choice);
+export const extra = (id: ExtraId): boolean =>
+	isMyMeets ? IN_MYMEETS.has(id) : isOn(id, choice);
 
 export const anyExtra = (...ids: ExtraId[]): boolean => ids.some(extra);
 

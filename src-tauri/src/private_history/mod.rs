@@ -440,6 +440,13 @@ pub async fn health_confirm() -> Outcome<()> {
 	Ok(())
 }
 
+/// MyMeets was left: the next key asks again.
+#[tauri::command]
+pub fn app_gate_close() {
+	#[cfg(target_os = "ios")]
+	ios::gate::close();
+}
+
 /// Face ID again, for coming back to the app. Only reads the key, so it does
 /// not wait for a sync: someone is looking at the screen.
 #[tauri::command]

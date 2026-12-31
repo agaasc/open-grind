@@ -41,6 +41,7 @@ impl LastVideo {
 		files: &Files,
 		id: String,
 		opened: fn() -> Outcome<Secret>,
+		elsewhere: impl FnOnce(&Secret, &str) -> Option<Bytes>,
 	) -> Option<(&'static str, Bytes)> {
 		let secret = opened().ok()?;
 		if let Some((last, bytes)) = &*self.held() {
@@ -48,7 +49,9 @@ impl LastVideo {
 				return Some((content_type(bytes), bytes.clone()));
 			}
 		}
-		let bytes = files.read_media(&secret, &id)?;
+		let bytes = files
+			.read_media(&secret, &id)
+			.or_else(|| elsewhere(&secret, &id))?;
 		let content_type = content_type(&bytes);
 		if content_type.starts_with("video/") && opened().is_ok() {
 			*self.held() = Some((id, bytes.clone()));
@@ -160,23 +163,29 @@ pub async fn private_history_media_add(
 	id: String,
 	file: PickedFile,
 ) -> Outcome<AddedMedia> {
-	let _single_use = file.single_use(&app);
 	opened()?;
-	let bytes = {
-		let app = app.clone();
-		tauri::async_runtime::spawn_blocking(move || {
-			let file = file.open(&app)?;
-			let size = file.metadata()?.len();
-			if size > MAX_BYTES {
-				return Err(PrivateHistoryError::TooLarge);
-			}
-			let mut bytes = Vec::with_capacity(size as usize);
-			file.take(MAX_BYTES).read_to_end(&mut bytes)?;
-			Ok(bytes)
-		})
-		.await??
-	};
+	let bytes = read_picked(&app, file).await?;
 	add_media(&app, id, bytes).await
+}
+
+/// What the person picked, which is gone from the way in after this.
+pub(crate) async fn read_picked(
+	app: &AppHandle,
+	file: PickedFile,
+) -> Outcome<Vec<u8>> {
+	let _single_use = file.single_use(app);
+	let app = app.clone();
+	tauri::async_runtime::spawn_blocking(move || {
+		let file = file.open(&app)?;
+		let size = file.metadata()?.len();
+		if size > MAX_BYTES {
+			return Err(PrivateHistoryError::TooLarge);
+		}
+		let mut bytes = Vec::with_capacity(size as usize);
+		file.take(MAX_BYTES).read_to_end(&mut bytes)?;
+		Ok(bytes)
+	})
+	.await?
 }
 
 /// Seals a photo or video.
@@ -207,8 +216,11 @@ pub(crate) async fn read<R: Runtime>(
 	id: String,
 ) -> Option<(&'static str, Bytes)> {
 	let files = Files::of(app).ok()?;
+	let app = app.clone();
 	tauri::async_runtime::spawn_blocking(move || {
-		LAST_VIDEO.read(&files, id, opened)
+		LAST_VIDEO.read(&files, id, opened, |secret, id| {
+			crate::archive::media_in_folder(&app, secret, id, false)
+		})
 	})
 	.await
 	.ok()?

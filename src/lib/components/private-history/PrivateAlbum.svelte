@@ -1,69 +1,42 @@
 <script lang="ts">
+	import { goto } from "$app/navigation";
+	import PencilSimpleIcon from "phosphor-svelte/lib/PencilSimpleIcon";
 	import PlayIcon from "phosphor-svelte/lib/PlayIcon";
 	import PlusIcon from "phosphor-svelte/lib/PlusIcon";
-	import TrashIcon from "phosphor-svelte/lib/TrashIcon";
 	import { toast } from "svelte-sonner";
 
-	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
-	import Spinner from "#lib/components/ui/spinner/spinner.svelte";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { pickMultipleMedia } from "#lib/platform/media-picker.ts";
-	import { describePrivateError } from "#lib/private-history/describe.ts";
-	import { privateMediaUrl } from "#lib/private-history/media.ts";
-	import type { Person, PersonMedia } from "#lib/private-history/model.ts";
-	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import {
+		hiddenWith,
+		picturesWith,
+		pictureUrl,
+	} from "#lib/mymeets/album.svelte.ts";
+	import { isMyMeets } from "#lib/mymeets/here.ts";
+	import type { Person } from "#lib/private-history/model.ts";
+	import { firstFrameSrc } from "#lib/util/media.ts";
 	import { openLightbox } from "#lib/util/photoswipe/index.ts";
+	import { describeVaultError } from "#lib/vault/describe.ts";
+	import { vault } from "#lib/vault/vault.svelte.ts";
+	import AddPictures from "./AddPictures.svelte";
 
 	let { person }: { person: Person } = $props();
 
 	let adding = $state(false);
 	let choosing = $state(false);
-	let deleting = $state.raw<PersonMedia | null>(null);
 	let shown = $state<number | null>(null);
 
-	const media = $derived(person.media);
+	const personId = $derived(person.id);
+	const media = $derived(picturesWith(person.id));
+	/** Shown with him as well, but the vault is locked. */
+	const hidden = $derived(hiddenWith(person.id));
 
-	async function add() {
-		if (adding) return;
-		adding = true;
-		try {
-			const picked = await pickMultipleMedia("media");
-			// One by one, so that a broken one does not cost the others.
-			for (const one of picked) {
-				try {
-					await privateHistory.addMedia({
-						personId: person.id,
-						media: one,
-					});
-				} catch (error) {
-					console.error(error);
-					toast.error(describePrivateError(error));
-				}
-			}
-		} catch (error) {
+	const unlock = () =>
+		vault.unlock().catch((error: unknown) => {
 			console.error(error);
-			toast.error(describePrivateError(error));
-		} finally {
-			adding = false;
-		}
-	}
-
-	async function remove() {
-		const gone = deleting;
-		deleting = null;
-		if (gone === null) return;
-		try {
-			await privateHistory.removeMedia({
-				personId: person.id,
-				mediaId: gone.id,
-			});
-		} catch (error) {
-			console.error(error);
-			toast.error(describePrivateError(error));
-		}
-	}
+			toast.error(describeVaultError(error));
+		});
 
 	// Closes with this page, so nothing stays open once it is hidden.
 	$effect(() => {
@@ -71,15 +44,17 @@
 		const items = media;
 		const controller = new AbortController();
 		openLightbox({
-			items: items.map(({ id, width, height }) => ({
-				src: privateMediaUrl({ id }),
-				...(width && height ? { width, height } : {}),
+			items: items.map((item) => ({
+				src: pictureUrl(item),
+				...(item.width && item.height
+					? { width: item.width, height: item.height }
+					: {}),
 			})),
 			index: shown,
 			videoAt: (index) => {
 				const item = items[index];
 				return item?.type === "video"
-					? { src: privateMediaUrl({ id: item.id }), poster: null }
+					? { src: pictureUrl(item), poster: null }
 					: null;
 			},
 			signal: controller.signal,
@@ -97,14 +72,18 @@
 <section class="flex flex-col gap-3" data-slot="private-album">
 	<div class="flex items-center justify-between gap-2">
 		<h3 class="font-semibold">
-			{t("added.private.album.title")}
+			{t(
+				isMyMeets
+					? "added.mymeets.photo.photos"
+					: "added.private.album.title",
+			)}
 			{#if media.length > 0}
 				<span class="font-normal text-muted-foreground">
 					{formatInteger(media.length)}
 				</span>
 			{/if}
 		</h3>
-		{#if media.length > 0}
+		{#if media.length > 0 && !isMyMeets}
 			<Button
 				variant="ghost"
 				aria-pressed={choosing}
@@ -112,7 +91,7 @@
 			>
 				{choosing
 					? t("added.private.with.done")
-					: t("common.actions.delete")}
+					: t("added.places.edit")}
 			</Button>
 		{/if}
 	</div>
@@ -130,13 +109,14 @@
 								number: formatInteger(index + 1),
 							})}
 					onclick={() => {
-						if (choosing) deleting = item;
+						if (choosing || isMyMeets)
+							void goto(`/settings/picture/${item.id}`);
 						else shown = index;
 					}}
 				>
 					{#if item.type === "photo"}
 						<img
-							src={privateMediaUrl({ id: item.id, small: true })}
+							src={pictureUrl(item, true)}
 							alt=""
 							loading="lazy"
 							draggable="false"
@@ -145,7 +125,7 @@
 					{:else}
 						<!-- svelte-ignore a11y_media_has_caption -->
 						<video
-							src={`${privateMediaUrl({ id: item.id })}#t=0.001`}
+							src={firstFrameSrc(pictureUrl(item))}
 							preload="metadata"
 							muted
 							playsinline
@@ -158,9 +138,9 @@
 					{/if}
 					{#if choosing}
 						<span
-							class="absolute end-1.5 top-1.5 rounded-full bg-destructive p-1.5 text-white"
+							class="absolute end-1.5 top-1.5 rounded-full bg-primary p-1.5 text-primary-foreground"
 						>
-							<TrashIcon weight="bold" class="size-4" />
+							<PencilSimpleIcon weight="bold" class="size-4" />
 						</span>
 					{/if}
 				</button>
@@ -170,41 +150,23 @@
 			<Button
 				variant="secondary"
 				class="size-full flex-col rounded-xl"
-				disabled={adding}
-				onclick={add}
+				onclick={() => (adding = true)}
 			>
-				{#if adding}
-					<Spinner />
-				{:else}
-					<PlusIcon weight="bold" class="size-6" />
-				{/if}
+				<PlusIcon weight="bold" class="size-6" />
 				{t("added.private.album.add")}
 			</Button>
 		</li>
 	</ul>
-	<p class="text-sm text-muted-foreground">
-		{t("added.private.album.note")}
-	</p>
+	{#if hidden > 0}
+		<Button variant="secondary" size="lg" onclick={() => void unlock()}>
+			{t("added.mymeets.photo.inVault", { count: hidden })}
+		</Button>
+	{/if}
+	{#if !isMyMeets}
+		<p class="text-sm text-muted-foreground">
+			{t("added.private.album.note")}
+		</p>
+	{/if}
 </section>
 
-<AlertDialog.Root
-	bind:open={() => deleting !== null, (open) => !open && (deleting = null)}
->
-	<AlertDialog.Content>
-		<AlertDialog.Header>
-			<AlertDialog.Title>
-				{t("added.private.album.deleteDialog.title")}
-			</AlertDialog.Title>
-			<AlertDialog.Description>
-				{t("added.private.album.deleteDialog.description")}
-			</AlertDialog.Description>
-		</AlertDialog.Header>
-		<AlertDialog.Footer>
-			<AlertDialog.Cancel>{t("common.actions.cancel")}</AlertDialog.Cancel
-			>
-			<AlertDialog.Action variant="destructive" onclick={remove}>
-				{t("common.actions.delete")}
-			</AlertDialog.Action>
-		</AlertDialog.Footer>
-	</AlertDialog.Content>
-</AlertDialog.Root>
+<AddPictures {personId} bind:open={adding} />

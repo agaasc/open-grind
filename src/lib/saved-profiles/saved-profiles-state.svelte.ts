@@ -1,3 +1,4 @@
+import { deepEqual } from "#lib/util/deep-equal.ts";
 import { whenNotTyping } from "#lib/util/unhurried.ts";
 import { profilePhotoAddress } from "#lib/util/media.ts";
 import {
@@ -6,6 +7,7 @@ import {
 	type SavedGrid,
 	type SavedProfile,
 	type Seen,
+	thumbId,
 } from "./model";
 import type { SavedProfilesStore, SavedRecord } from "./store";
 
@@ -74,6 +76,15 @@ export class SavedProfilesState {
 			if (record.kind === "profile")
 				this.#profiles.set(record.id, record);
 		this.version += 1;
+	}
+
+	/** What the other app knows, for the one that asks nobody itself. */
+	adopt(profiles: readonly SavedProfile[]): void {
+		const next = profiles.filter(
+			(profile) => !deepEqual(profile, this.#profiles.get(profile.id)),
+		);
+		for (const profile of next) this.#put(profile);
+		if (next.length > 0) this.version += 1;
 	}
 
 	get all(): SavedProfile[] {
@@ -291,5 +302,3 @@ export class SavedProfilesState {
 				.catch((error: unknown) => console.error(error));
 	}
 }
-
-export const thumbId = (hash: string): string => `${hash}-t`;

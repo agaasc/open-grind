@@ -45,6 +45,9 @@ pub(super) fn linked_deeplink(linked: Linked<'_>) -> Option<String> {
 	if linked.url.len() > MAXIMUM_LINK_LENGTH {
 		return None;
 	}
+	if let Some(between) = between_apps(linked.url) {
+		return Some(between);
+	}
 	let encoded = linked.url.strip_prefix(HELPER_TAP_PREFIX)?;
 	if !encoded.bytes().all(is_url_encoded) {
 		return None;
@@ -58,6 +61,31 @@ pub(super) fn linked_deeplink(linked: Linked<'_>) -> Option<String> {
 		}),
 		_ => None,
 	}
+}
+
+/// Links Open Grind and MyMeets open each other with. Any app can send one, so
+/// each only shows something, and the page asks before it does more.
+fn between_apps(url: &str) -> Option<String> {
+	const KNOWN: [(&str, &[&str]); 6] = [
+		("opengrind://profile?", &["id"]),
+		("opengrind://chat?", &["id"]),
+		("opengrind://link?", &["id", "name"]),
+		("opengrind://share-code?", &["key"]),
+		("mymeets://code?", &["sealed"]),
+		("mymeets://linked?", &["id"]),
+	];
+	let (_, names) = KNOWN.iter().find(|(start, _)| url.starts_with(start))?;
+	let (_, query) = url.split_once('?')?;
+	let fits = query.split('&').all(|part| {
+		part.split_once('=').is_some_and(|(name, value)| {
+			names.contains(&name)
+				&& value.bytes().all(is_url_encoded)
+				&& (name != "id"
+					|| (!value.is_empty()
+						&& value.bytes().all(|byte| byte.is_ascii_digit())))
+		})
+	});
+	fits.then(|| url.to_owned())
 }
 
 fn own_conversation(conversation: Conversation<'_>) -> Option<String> {
@@ -109,6 +137,26 @@ mod tests {
 	use std::sync::Arc;
 
 	use super::*;
+
+	#[test]
+	fn the_two_apps_can_only_ask_for_what_is_known() {
+		for url in [
+			"opengrind://profile?id=100001",
+			"opengrind://link?id=100001&name=Marco%20B",
+			"mymeets://code?sealed=00ff",
+		] {
+			assert_eq!(between_apps(url).as_deref(), Some(url));
+		}
+		for url in [
+			"opengrind://profile?id=1/../x",
+			"opengrind://profile?id=",
+			"opengrind://profile?id=1&to=x",
+			"opengrind://delete?id=1",
+			"https://example.org/?id=1",
+		] {
+			assert_eq!(between_apps(url), None, "{url}");
+		}
+	}
 
 	const CONVERSATION_TAP: &str = "opengrind://push?action=grindr%3A%2F%2Fconversation%3Fid%3D111%253A222%26senderId%3D111";
 	const TAPS_TAP: &str = "opengrind://push?action=grindr%3A%2F%2Ftaps-inbox";

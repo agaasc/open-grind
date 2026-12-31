@@ -1,6 +1,7 @@
 import { SvelteMap } from "svelte/reactivity";
 
 import { getProfile } from "#lib/api/users/profiles.ts";
+import { isMyMeets } from "#lib/mymeets/here.ts";
 import type { Person } from "#lib/private-history/model.ts";
 
 /** A few at a time, and nobody again before this. */
@@ -24,7 +25,7 @@ export async function askWhoIsOnline(
 	people: readonly Pick<Person, "profileId">[],
 	goesOn: () => boolean,
 ): Promise<void> {
-	if (asking) return;
+	if (asking || isMyMeets) return;
 	asking = true;
 	try {
 		const now = Date.now();

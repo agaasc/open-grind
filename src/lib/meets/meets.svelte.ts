@@ -18,6 +18,8 @@ class MeetsTab {
 	shown = $state(false);
 	part = $state<MeetsPart>("next");
 	calendar = $state(false);
+	/** MyMeets has a button for it at the top. */
+	searching = $state(false);
 	/** Where each part was left, for the way back from a profile. */
 	readonly scrollY: Record<MeetsPart, number> = { next: 0, met: 0, no: 0 };
 }

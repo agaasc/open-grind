@@ -6,6 +6,7 @@ import { formatClockTime, formatInteger } from "#lib/i18n/format.ts";
 import { t } from "#lib/i18n/index.ts";
 import { currentPlatform } from "#lib/platform/os.ts";
 import { getNow } from "#lib/util/now.ts";
+import { sendsReminders } from "#lib/mymeets/reminders.svelte.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { extra } from "#lib/extras/extras.svelte.ts";
 import { addDays, dailyDoses } from "./doses";
@@ -198,6 +199,10 @@ export function keepHealthReminders(): () => void {
 		$effect(() => {
 			// Coming back fills up what went by meanwhile.
 			void seen;
+			if (!sendsReminders()) {
+				hand([]);
+				return;
+			}
 			const waiting = healthWaiting(untrack(getNow));
 			if (medicines().some(({ times }) => times.length > 0) && !asked) {
 				asked = true;

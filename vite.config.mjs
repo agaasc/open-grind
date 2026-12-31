@@ -58,6 +58,9 @@ function versionName() {
 	return SCREENSHOT_VERSION_NAME;
 }
 
+// The same source also makes MyMeets, with pages of its own.
+const myMeets = !process.env.VITEST && process.env.OPEN_GRIND_APP === "mymeets";
+
 const releaseTreeShakesDemo = {
 	name: "open-grind:release-tree-shakes-demo",
 	apply: (_config, { command }) =>
@@ -74,7 +77,17 @@ export default defineConfig(async ({ command }) => ({
 		sveltekit({
 			preprocess: vitePreprocess(),
 			compilerOptions: { experimental: { async: true } },
-			adapter: adapter({ fallback: "index.html" }),
+			adapter: adapter({
+				fallback: "index.html",
+				...(myMeets && {
+					pages: "build-mymeets",
+					assets: "build-mymeets",
+				}),
+			}),
+			...(myMeets && {
+				outDir: ".svelte-kit-mymeets",
+				files: { routes: "src/mymeets/routes" },
+			}),
 			version: { name: versionName(), pollInterval: 0 },
 		}),
 		tailwindcss(),
@@ -90,6 +103,7 @@ export default defineConfig(async ({ command }) => ({
 	envPrefix: ["VITE_", "OPEN_GRIND_"],
 
 	define: {
+		__MYMEETS__: JSON.stringify(myMeets),
 		__DEMO__: JSON.stringify(
 			!process.env.VITEST && process.env.OPEN_GRIND_DEMO === "1",
 		),

@@ -6,6 +6,9 @@ import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { PrivateHistoryError } from "#lib/private-history/store.ts";
 import { vault, vaultSettings } from "#lib/vault/vault.svelte.ts";
 import { nativeArchive } from "./native";
+import { isMyMeets } from "#lib/mymeets/here.ts";
+import { usesMyMeets } from "#lib/mymeets/together.svelte.ts";
+import { exchangePeople, forgetPeople } from "#lib/people/share.svelte.ts";
 import { whenNotTyping } from "#lib/util/unhurried.ts";
 import { adoptSettings, readStamped, settingsMark } from "./settings";
 import {
@@ -35,6 +38,10 @@ function readTimes(): SyncTimes {
 	}
 }
 
+/** MyMeets has nothing but what lies in the folder. */
+const syncsVault = (): boolean =>
+	isMyMeets || usesMyMeets() || vaultSettings().sync;
+
 /** Keeps this device and the shared folder the same. */
 class SyncState {
 	folder = $state<string | null>(null);
@@ -46,7 +53,9 @@ class SyncState {
 	#done = $state.raw<SyncTimes>(readTimes());
 	readonly lastAt = $derived(this.#done.settings ?? null);
 	/** Of this device alone. */
-	period = $state<SyncPeriod>(readPeriod(localStorage.getItem(PERIOD)));
+	period = $state<SyncPeriod>(
+		isMyMeets ? 0 : readPeriod(localStorage.getItem(PERIOD)),
+	);
 	#triedAt = 0;
 	failure = $state.raw<unknown>(null);
 	media = $state(localStorage.getItem(WITHOUT_MEDIA) === null);
@@ -75,6 +84,7 @@ class SyncState {
 	}
 
 	#forgetTimes(): void {
+		forgetPeople();
 		this.#settled = null;
 		this.#done = {};
 		this.#triedAt = 0;
@@ -85,7 +95,7 @@ class SyncState {
 		const { period } = this;
 		const parts: SyncPart[] = ["settings"];
 		if (privateHistory.loaded) parts.push("journal");
-		if (vault.open && vaultSettings().sync) parts.push("vault");
+		if (vault.open && syncsVault()) parts.push("vault");
 		const [done, triedAt] = [this.#done, this.#triedAt];
 		if (isDue({ period, parts, done, triedAt, now: Date.now() }))
 			await this.sync();
@@ -170,12 +180,16 @@ class SyncState {
 			this.#settled = { theirs: merged, own: settingsMark() };
 		}
 		this.#note("settings");
+		// Both apps show the same only when neither waits.
+		if (usesMyMeets() && localStorage.getItem(PERIOD) === null)
+			this.period = 0;
+		await exchangePeople();
 		if (privateHistory.loaded) {
 			const changed = await nativeArchive.syncFolder(this.media);
 			if (changed) await privateHistory.renew({ changed });
 			this.#note("journal");
 		}
-		if (vault.open && vaultSettings().sync && vault.progress === null) {
+		if (vault.open && syncsVault() && vault.progress === null) {
 			if (await nativeArchive.syncVault()) await vault.renew();
 			this.#note("vault");
 		}
@@ -209,7 +223,7 @@ export function keepInSync(): () => void {
 		$effect(() => {
 			if (sharedFolder.period !== 0) return;
 			void [privateHistory.loaded, privateHistory.changes];
-			void [vault.open, vault.changes, vaultSettings().sync];
+			void [vault.open, vault.changes, syncsVault()];
 			void preferencesSnapshot();
 			const timer = setTimeout(
 				() => untrack(() => void sharedFolder.sync()),

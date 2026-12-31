@@ -31,6 +31,8 @@
 	} from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { whileWorking } from "#lib/keep-alive/keep-alive.svelte.ts";
+	import { isMyMeets } from "#lib/mymeets/here.ts";
+	import { PrivateHistoryError } from "#lib/private-history/store.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import BackupParts from "./BackupParts.svelte";
 	import CodeField from "./CodeField.svelte";
@@ -158,25 +160,27 @@
 			{t("added.archive.backup.title")}
 		</h2>
 	</div>
-	<p class="text-sm text-muted-foreground">
-		{t("added.archive.backup.description")}
-	</p>
-	<BackupParts {sizes} disabled={busy} />
-	<!-- While it is hidden nothing may hint at it, and all is included. -->
-	{#if privateHistory.open}
-		<SwitchField
-			title={t("added.archive.backup.media")}
-			bind:checked={media}
-		/>
+	{#if !isMyMeets}
+		<p class="text-sm text-muted-foreground">
+			{t("added.archive.backup.description")}
+		</p>
+		<BackupParts {sizes} disabled={busy} />
+		<!-- While it is hidden nothing may hint at it, and all is included. -->
+		{#if privateHistory.open}
+			<SwitchField
+				title={t("added.archive.backup.media")}
+				bind:checked={media}
+			/>
+		{/if}
+		<Button size="lg" aria-busy={busy} disabled={busy} onclick={create}>
+			{#if busy}<Spinner />{/if}
+			{sizes === null
+				? t("added.archive.backup.create")
+				: t("added.archive.parts.create", {
+						size: describeCacheSize(total),
+					})}
+		</Button>
 	{/if}
-	<Button size="lg" aria-busy={busy} disabled={busy} onclick={create}>
-		{#if busy}<Spinner />{/if}
-		{sizes === null
-			? t("added.archive.backup.create")
-			: t("added.archive.parts.create", {
-					size: describeCacheSize(total),
-				})}
-	</Button>
 	<Button
 		size="lg"
 		variant="secondary"
@@ -189,6 +193,8 @@
 					await receive(file);
 					return;
 				}
+				if (isMyMeets && file.kind !== "hookbook")
+					throw new PrivateHistoryError("notArchive");
 				incomingFile.current = file;
 				await goto(INCOMING_PAGES[file.kind]);
 			})}

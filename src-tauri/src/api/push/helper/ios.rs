@@ -366,6 +366,9 @@ pub fn install(app: &AppHandle) {
 			taps::leave(deeplink);
 		}
 	});
+	if cfg!(feature = "mymeets") {
+		return;
+	}
 	let foregrounded = app.clone();
 	on_main_thread(app, MAIN_THREAD_TAG, move |_| {
 		FOREGROUND.with(|observer| {

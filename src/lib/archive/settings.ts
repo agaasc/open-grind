@@ -10,6 +10,7 @@ import { filtersArrived } from "#lib/app-data/persisted-filters-state.svelte.ts"
 import { citiesSchema, mergeCities } from "#lib/cities/model.ts";
 import { detailsSchema, mergeDetails } from "#lib/details/model.ts";
 import { healthSchema, mergeHealth } from "#lib/health/model.ts";
+import { mergeTogether, togetherSchema } from "#lib/mymeets/model.ts";
 import { mergeMoods, moodsSchema } from "#lib/moods/model.ts";
 import { mergePhones, phonesSchema } from "#lib/phones/model.ts";
 import { mergePhrases, phrasesSchema } from "#lib/phrases/model.ts";
@@ -39,6 +40,7 @@ const SHARED = [
 	"rightNowFeedFilters",
 	"socials",
 	"stayOnline",
+	"together",
 	"units",
 ] as const satisfies (keyof Preferences)[];
 type SharedKey = (typeof SHARED)[number];
@@ -202,6 +204,17 @@ export function mergeStamped(
 			at: Math.max(healthHere.at, healthThere.at),
 		};
 	}
+	const [ourWord, theirWord] = [ours.together, theirs.together];
+	if (ourWord !== undefined && theirWord !== undefined) {
+		const read = togetherSchema.catch(togetherSchema.parse({}));
+		merged.together = {
+			value: mergeTogether(
+				read.parse(ourWord.value),
+				read.parse(theirWord.value),
+			),
+			at: Math.max(ourWord.at, theirWord.at),
+		};
+	}
 	return merged;
 }
 
@@ -218,6 +231,7 @@ const SEALED = [
 	"phrases",
 	"places",
 	"socials",
+	"together",
 ] as const;
 
 function noted(settings: StampedSettings): StampedSettings {

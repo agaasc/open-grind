@@ -38,6 +38,8 @@ private-api = []
 devtools = ["dep:tauri-plugin-devtools"]
 demo = []
 own-keys = []
+# MyMeets: a second app from this source, see src/mymeets.
+mymeets = ["own-keys"]
 push-e2e = ["push-client/e2e-root"]
 
 [lints.clippy]

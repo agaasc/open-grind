@@ -48,6 +48,9 @@ const sizesSchema = z.object({
 });
 
 /** Everything here is sealed and opened outside the page. */
+/** `chat` is where it lies when it was saved with a chat. */
+export type SharedPhoto = { id: string; chat: [number, string] | null };
+
 export const nativeArchive = {
 	state: async () => stateSchema.parse(await call("archive_state")),
 	code: async () => z.string().parse(await call("archive_code")),
@@ -55,6 +58,8 @@ export const nativeArchive = {
 		z.array(backupSchema).parse(await call("archive_backups")),
 	create: async (options: {
 		settings: string | null;
+		/** False for one without the journal. */
+		records?: boolean;
 		media: boolean;
 		vault: boolean;
 		extras: {
@@ -131,6 +136,18 @@ export const nativeArchive = {
 	/** Only while the photo vault is open. */
 	syncVault: async () =>
 		z.boolean().parse(await call("archive_folder_sync_vault")),
+	/** Parts of the list, each a JSON text. */
+	readPeople: async (onlyNew: boolean) =>
+		z
+			.array(z.tuple([z.number(), z.string()]))
+			.parse(await call("archive_people_read", { onlyNew })),
+	writePeople: (parts: [number, string][]) =>
+		call<null>("archive_people_write", { parts }),
+	/** Answers which of them are in the folder now. */
+	sharePhotos: async (photos: SharedPhoto[]) =>
+		z
+			.array(z.string())
+			.parse(await call("archive_people_photos", { photos })),
 	/** Null when the person closed the camera. */
 	scan: async () =>
 		z

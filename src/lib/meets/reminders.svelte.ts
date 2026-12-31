@@ -7,6 +7,7 @@ import { t } from "#lib/i18n/index.ts";
 import { currentPlatform } from "#lib/platform/os.ts";
 import { privateMediaUrl } from "#lib/private-history/media.ts";
 import { faceOf } from "#lib/private-history/face.svelte.ts";
+import { sendsReminders } from "#lib/mymeets/reminders.svelte.ts";
 import type { Plan } from "#lib/private-history/model.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { pictureOf } from "#lib/push/local-notices.ts";
@@ -91,10 +92,12 @@ export function keepReminders(): () => void {
 			const { phase, loaded, plans, settings } = privateHistory;
 			if (phase === "new" && last !== null) return give([], "");
 			if (!loaded) return;
-			const reminders = remindersFor({
-				...{ plans, settings },
-				now: untrack(getNow),
-			});
+			const reminders = sendsReminders()
+				? remindersFor({
+						...{ plans, settings },
+						now: untrack(getNow),
+					})
+				: [];
 			give(reminders, reminders.map(signed).join());
 		});
 	});
@@ -126,7 +129,7 @@ const shown = new Set<string>();
 /** Without the permission the app says it itself, once it is opened. */
 export async function remindHere(onshow: (plan: Plan) => void): Promise<void> {
 	const { open, plans, settings } = privateHistory;
-	if (!open) return;
+	if (!open || !sendsReminders()) return;
 	const due = dueNow({ plans, settings, now: Date.now() }).filter(
 		({ id }) => !shown.has(id),
 	);

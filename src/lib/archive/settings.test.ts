@@ -33,6 +33,7 @@ const current = {
 	gridSearchFilters: undefined,
 	hapticFeedback: true,
 	health: {},
+	together: { reminders: { byMyMeets: true, at: 0 }, shown: {} },
 	moods: {},
 	phones: {},
 	phrases: { device: {}, copies: {} },

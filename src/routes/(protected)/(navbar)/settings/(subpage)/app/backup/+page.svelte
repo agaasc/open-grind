@@ -39,6 +39,13 @@
 	</Item.Root>
 {/snippet}
 
+{#if extra("backup") && extra("meets")}
+	{@render link({
+		href: "/settings/app/backup/export",
+		title: t("added.mymeets.export.title"),
+		description: t("added.mymeets.export.row"),
+	})}
+{/if}
 {#if extra("favorites")}
 	{@render link({
 		href: "/settings/app/backup/favorites",
