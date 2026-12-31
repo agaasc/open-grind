@@ -5,8 +5,13 @@ import { MeetAt } from "#lib/model/users/profiles.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { talks } from "#lib/private-history/talking.svelte.ts";
 import { savedProfiles } from "#lib/saved-profiles/saved-profiles.svelte.ts";
+import { isMyMeets } from "#lib/mymeets/here.ts";
 import { knownProfile } from "./known.svelte.ts";
 import { blockedPeople, type Presence, prospectsOf } from "./people.ts";
+
+/** What Open Grind told of someone. */
+export const contactWith = (profileId: number | null) =>
+	profileId === null ? null : (savedProfiles.of(profileId)?.contact ?? null);
 
 const NOWHERE: Presence = { onlineUntil: null, metres: null };
 
@@ -15,6 +20,13 @@ const NOWHERE: Presence = { onlineUntil: null, metres: null };
  * nothing. Call it while a component starts, for the context of the inbox.
  */
 export function presences(): { of: (profileId: number | null) => Presence } {
+	if (isMyMeets)
+		return {
+			of: (profileId) => ({
+				onlineUntil: null,
+				metres: contactWith(profileId)?.metres ?? null,
+			}),
+		};
 	const conversations = getConversations();
 	const inInbox = $derived(
 		new Map(

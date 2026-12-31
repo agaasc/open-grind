@@ -360,6 +360,7 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await album.scrollIntoViewIfNeeded();
 	const chooser = page.waitForEvent("filechooser");
 	await album.getByRole("button", { name: "Add" }).click();
+	await page.getByRole("button", { name: "From Photos" }).click();
 	await (
 		await chooser
 	).setFiles(
@@ -378,14 +379,16 @@ test("lists people, group meetings, and the calendar", async ({ page }) => {
 	await shot(page, "album-2-open");
 	await page.keyboard.press("Escape");
 	await expect(page.locator(".pswp")).toHaveCount(0);
-	await album.getByRole("button", { name: "Delete" }).click();
-	const remove = album.getByRole("button", { name: /^Delete item/ });
-	await remove.first().click();
-	await page
-		.getByRole("alertdialog")
-		.getByRole("button", { name: "Delete" })
+	await album.getByRole("button", { name: "Edit" }).click();
+	await album
+		.getByRole("button", { name: /^Delete item/ })
+		.first()
 		.click();
-	await expect(remove).toHaveCount(1);
+	await expect(page.locator('[data-slot="shown-with"]')).toBeVisible();
+	await shot(page, "album-3-photo");
+	await page.getByRole("button", { name: "Delete", exact: true }).click();
+	await page.getByRole("button", { name: "Delete everywhere" }).click();
+	await expect(open).toHaveCount(1);
 
 	const change = details.getByRole("button", { name: "Change his picture" });
 	await change.scrollIntoViewIfNeeded();
@@ -641,6 +644,7 @@ test("shows what he keeps of someone right on the profile", async ({
 	const album = details.locator('[data-slot="private-album"]');
 	const chooser = page.waitForEvent("filechooser");
 	await album.getByRole("button", { name: "Add" }).click();
+	await page.getByRole("button", { name: "From Photos" }).click();
 	await (
 		await chooser
 	).setFiles([

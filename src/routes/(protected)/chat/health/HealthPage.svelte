@@ -12,6 +12,7 @@
 		healthTab,
 	} from "#lib/health/health.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { isMyMeets } from "#lib/mymeets/here.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
@@ -73,14 +74,16 @@
 							</button>
 						{/each}
 					</div>
-					<Button
-						variant="ghost"
-						size="icon-lg"
-						href="/settings/health"
-						aria-label={t("added.health.settings.title")}
-					>
-						<GearIcon weight="bold" class="size-5.5" />
-					</Button>
+					{#if !isMyMeets}
+						<Button
+							variant="ghost"
+							size="icon-lg"
+							href="/settings/health"
+							aria-label={t("added.health.settings.title")}
+						>
+							<GearIcon weight="bold" class="size-5.5" />
+						</Button>
+					{/if}
 					<Button
 						variant="ghost"
 						size="icon-lg"
@@ -110,7 +113,12 @@
 				className,
 			]}
 		>
-			<div class="flex shrink-0 flex-col gap-4 pb-nav-clear">
+			<div
+				class={[
+					"flex shrink-0 flex-col gap-4 pb-nav-clear",
+					isMyMeets && "pt-2",
+				]}
+			>
 				<InboxTabs />
 				{#if !healthLock.open}
 					<LockedHealth />

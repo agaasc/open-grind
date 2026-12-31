@@ -1,6 +1,8 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 
 import { demoMediaUrl } from "#lib/demo/index.ts";
+import { isMyMeets } from "#lib/mymeets/here.ts";
+import { thumbId } from "#lib/saved-profiles/photo-id.ts";
 import { toBase64Url } from "#lib/util/base64.ts";
 
 const MEDIA_SCHEME = "ogmedia";
@@ -51,6 +53,12 @@ export function profileMediaUrl({
 	size: keyof typeof CDN_VARIANTS;
 }): string {
 	if (__DEMO__) return demoMediaUrl(mediaHash);
+	// Nobody is asked there, but Open Grind may have saved it.
+	if (isMyMeets)
+		return convertFileSrc(
+			`s${size === "thumb" ? thumbId(mediaHash) : mediaHash}`,
+			MEDIA_SCHEME,
+		);
 	return proxyMediaUrl(profilePhotoAddress({ mediaHash, size }));
 }
 

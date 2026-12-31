@@ -18,8 +18,8 @@ use objc2_ui_kit::{
 };
 use security_framework::access_control::{ProtectionMode, SecAccessControl};
 use security_framework::passwords::{
-	delete_generic_password, generic_password, set_generic_password_options,
-	AccessControlOptions, PasswordOptions,
+	delete_generic_password, generic_password, set_generic_password,
+	set_generic_password_options, AccessControlOptions, PasswordOptions,
 };
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
@@ -92,6 +92,13 @@ pub fn confirm_switching() -> Outcome<()> {
 /// Asks who it is before the health data show. Nothing in it is a secret, and
 /// it is only there from the first time on.
 pub fn confirm_health() -> Outcome<()> {
+	if gate::IS_USED {
+		return gate::pass();
+	}
+	ask_health()
+}
+
+fn ask_health() -> Outcome<()> {
 	match load_of(HEALTH_SERVICE) {
 		Err(PrivateHistoryError::KeyLost) => {
 			let protection = Protection {
@@ -105,7 +112,32 @@ pub fn confirm_health() -> Outcome<()> {
 	}
 }
 
+/// MyMeets asks once for the whole app. Its keys lie in the keychain without a
+/// question of their own, and nothing hands them out before the one was
+/// answered.
+pub(crate) mod gate {
+	use super::{ask_health, AtomicBool, Ordering, Outcome};
+
+	pub const IS_USED: bool = cfg!(feature = "mymeets");
+	static OPEN: AtomicBool = AtomicBool::new(false);
+
+	pub fn pass() -> Outcome<()> {
+		if !OPEN.load(Ordering::Acquire) {
+			ask_health()?;
+			OPEN.store(true, Ordering::Release);
+		}
+		Ok(())
+	}
+
+	pub fn close() {
+		OPEN.store(false, Ordering::Release);
+	}
+}
+
 pub(crate) fn load_of(service: &str) -> Outcome<Vec<u8>> {
+	if gate::IS_USED && service != HEALTH_SERVICE {
+		gate::pass()?;
+	}
 	generic_password(PasswordOptions::new_generic_password(service, ACCOUNT))
 		.map_err(refused)
 }
@@ -115,6 +147,10 @@ pub(crate) fn save_of(
 	secret: &[u8],
 	protection: Protection,
 ) -> Outcome<()> {
+	if gate::IS_USED && service != HEALTH_SERVICE {
+		delete_of(service)?;
+		return set_generic_password(service, ACCOUNT, secret).map_err(refused);
+	}
 	let mut guard = if protection.current_biometrics_only {
 		AccessControlOptions::BIOMETRY_CURRENT_SET
 	} else {

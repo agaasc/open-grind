@@ -628,8 +628,14 @@ export class PrivateHistoryState {
 		);
 	}
 
-	/** Takes him out of every meeting, and drops those with nobody left. */
-	async removePerson(person: Person): Promise<void> {
+	/**
+	 * Takes him out of every meeting, and drops those with nobody left. A photo
+	 * that shows with someone else as well goes to that one.
+	 */
+	async removePerson(
+		person: Person,
+		heirOf: (mediaId: string) => string | null = () => null,
+	): Promise<void> {
 		for (const meeting of this.meetingsWith(person.id)) {
 			const people = meeting.people.filter((id) => id !== person.id);
 			if (people.length === 0 && meeting.unknownPeople === 0) {
@@ -646,7 +652,20 @@ export class PrivateHistoryState {
 				await this.removePlan(plan);
 			else await this.#savePlan({ ...plan, people });
 		}
-		for (const { id } of person.media) await this.#dropMedia(id);
+		for (const media of person.media) {
+			const heir = this.#people.get(heirOf(media.id) ?? "");
+			if (heir === undefined || heir.id === person.id) {
+				await this.#dropMedia(media.id);
+				continue;
+			}
+			const richer = {
+				...heir,
+				media: [...heir.media, media],
+				updatedAt: this.#now(),
+			};
+			await this.#write(richer);
+			if (this.loaded) this.#people.set(richer.id, richer);
+		}
 		await this.#queue(() => this.#store.remove(person));
 		this.#people.delete(person.id);
 	}

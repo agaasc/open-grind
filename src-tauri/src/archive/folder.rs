@@ -20,6 +20,30 @@ use crate::private_history::{Files, Outcome, PrivateHistoryError as Error};
 const UNWANTED_FOR: Duration = Duration::from_secs(24 * 60 * 60);
 const NAME_LEN: usize = 64;
 
+/// Where photos and videos go.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Media {
+	/// Not at all.
+	Leave,
+	/// To both sides.
+	Copy,
+	/// Into the folder and nowhere else: this app reads them from there.
+	Move,
+}
+
+impl Media {
+	pub fn wanted(wanted: bool) -> Self {
+		match (wanted || Self::ONLY_THERE, Self::ONLY_THERE) {
+			(false, _) => Self::Leave,
+			(true, false) => Self::Copy,
+			(true, true) => Self::Move,
+		}
+	}
+
+	/// MyMeets keeps no copies of its own.
+	pub const ONLY_THERE: bool = cfg!(feature = "mymeets");
+}
+
 /// How a file outside the app is reached. The system may have to download it
 /// first or tell other apps to wait.
 pub trait Reach {
@@ -35,14 +59,20 @@ pub trait Reach {
 	) -> io::Result<T>;
 }
 
+fn is_old(path: &Path) -> bool {
+	stamp(path).is_some_and(|(modified, _)| {
+		modified.elapsed().is_ok_and(|age| age > UNWANTED_FOR)
+	})
+}
+
 pub struct Folder<R: Reach> {
 	pub root: PathBuf,
 	pub reach: R,
 }
 
-type Stamp = (SystemTime, u64);
+pub(super) type Stamp = (SystemTime, u64);
 
-fn stamp(path: &Path) -> Option<Stamp> {
+pub(super) fn stamp(path: &Path) -> Option<Stamp> {
 	let about = fs::metadata(path).ok()?;
 	Some((about.modified().ok()?, about.len()))
 }
@@ -86,7 +116,7 @@ fn is_ours(name: &str) -> bool {
 }
 
 impl<R: Reach> Folder<R> {
-	fn path(&self, dir: &str, name: &str) -> PathBuf {
+	pub(super) fn path(&self, dir: &str, name: &str) -> PathBuf {
 		self.root.join(dir).join(name)
 	}
 
@@ -96,7 +126,7 @@ impl<R: Reach> Folder<R> {
 			|| path.with_file_name(format!(".{name}.icloud")).is_file()
 	}
 
-	fn names(&self, dir: &str) -> io::Result<BTreeSet<String>> {
+	pub(super) fn names(&self, dir: &str) -> io::Result<BTreeSet<String>> {
 		let dir = self.root.join(dir);
 		if !dir.is_dir() {
 			return Ok(BTreeSet::new());
@@ -110,7 +140,11 @@ impl<R: Reach> Folder<R> {
 		})
 	}
 
-	fn read(&self, dir: &str, name: &str) -> io::Result<Option<Vec<u8>>> {
+	pub(super) fn read(
+		&self,
+		dir: &str,
+		name: &str,
+	) -> io::Result<Option<Vec<u8>>> {
 		if !self.exists(dir, name) {
 			return Ok(None);
 		}
@@ -119,7 +153,12 @@ impl<R: Reach> Folder<R> {
 			.map(Some)
 	}
 
-	fn write(&self, dir: &str, name: &str, content: &[u8]) -> io::Result<()> {
+	pub(super) fn write(
+		&self,
+		dir: &str,
+		name: &str,
+		content: &[u8],
+	) -> io::Result<()> {
 		fs::create_dir_all(self.root.join(dir))?;
 		self.reach.writing(&self.path(dir, name), |path| {
 			// Half a file must never be uploaded under the real name.
@@ -193,11 +232,13 @@ impl<R: Reach> Folder<R> {
 		&self,
 		files: &Files,
 		secret: &Secret,
-		with_media: bool,
+		media: Media,
 	) -> io::Result<bool> {
 		let mut changed = self.sync_records(files, secret)?;
-		if with_media {
-			changed |= self.sync_media(files, secret)?;
+		match media {
+			Media::Leave => {}
+			Media::Copy => changed |= self.sync_media(files, secret)?,
+			Media::Move => self.move_media(files, secret)?,
 		}
 		Ok(changed)
 	}
@@ -235,6 +276,76 @@ impl<R: Reach> Folder<R> {
 		Ok(changed)
 	}
 
+	/// One photo or video, straight from the folder.
+	pub fn media(&self, secret: &Secret, id: &str) -> Option<Vec<u8>> {
+		let name = secret.name_of(id);
+		let sealed = self.read(MEDIA_DIR, &name).ok()??;
+		open(&secret.key(), &name, &sealed)
+	}
+
+	/// Tidying up is left to the app that has them all.
+	/// Every photo that these files have no copy of, still sealed.
+	pub fn media_not_in(
+		&self,
+		files: &Files,
+		take: &mut dyn FnMut(&str, &[u8]) -> io::Result<()>,
+	) -> io::Result<()> {
+		let here = files.sealed_names(MEDIA_DIR)?;
+		for name in self.names(MEDIA_DIR)? {
+			if here.contains(&name) {
+				continue;
+			}
+			if let Some(sealed) = self.read(MEDIA_DIR, &name)? {
+				take(&name, &sealed)?;
+			}
+		}
+		Ok(())
+	}
+
+	pub fn media_size(&self) -> u64 {
+		self.names(MEDIA_DIR)
+			.unwrap_or_default()
+			.iter()
+			.filter_map(|name| fs::metadata(self.path(MEDIA_DIR, name)).ok())
+			.map(|file| file.len())
+			.sum()
+	}
+
+	fn move_media(&self, files: &Files, secret: &Secret) -> io::Result<()> {
+		let wanted: BTreeSet<String> = files
+			.wanted_media(secret)?
+			.iter()
+			.map(|id| secret.name_of(id))
+			.collect();
+		let here = files.sealed_names(MEDIA_DIR)?;
+		if here.is_empty() {
+			return Ok(());
+		}
+		let there = self.names(MEDIA_DIR)?;
+		for name in here.iter().filter(|name| wanted.contains(*name)) {
+			let path = files.sealed_path(MEDIA_DIR, name);
+			if !there.contains(name) {
+				self.write(MEDIA_DIR, name, &fs::read(&path)?)?;
+			}
+			remove_any(&path)?;
+		}
+		Ok(())
+	}
+
+	/// Removes these once they lay there for a day without being wanted.
+	pub(super) fn tidy<'a>(
+		&self,
+		dir: &str,
+		unwanted: impl Iterator<Item = &'a String>,
+	) -> io::Result<()> {
+		for name in unwanted {
+			if is_old(&self.path(dir, name)) {
+				self.remove(dir, name)?;
+			}
+		}
+		Ok(())
+	}
+
 	fn sync_media(&self, files: &Files, secret: &Secret) -> io::Result<bool> {
 		let wanted: BTreeSet<String> = files
 			.wanted_media(secret)?
@@ -264,19 +375,10 @@ impl<R: Reach> Folder<R> {
 				_ => {}
 			}
 		}
-		let old = |path: &Path| {
-			stamp(path).is_some_and(|(modified, _)| {
-				modified.elapsed().is_ok_and(|age| age > UNWANTED_FOR)
-			})
-		};
-		for name in there.difference(&wanted) {
-			if old(&self.path(MEDIA_DIR, name)) {
-				self.remove(MEDIA_DIR, name)?;
-			}
-		}
+		self.tidy(MEDIA_DIR, there.difference(&wanted))?;
 		for name in here.difference(&wanted) {
 			let path = files.sealed_path(MEDIA_DIR, name);
-			if old(&path) {
+			if is_old(&path) {
 				remove_any(&path)?;
 			}
 		}
@@ -342,10 +444,10 @@ mod tests {
 		phone.write_media(&secret(1), "p", b"photo").unwrap();
 		add(&tablet, "x", 3, "");
 		add(&tablet, "y", 3, "");
-		assert!(!folder.sync(&phone, &secret(1), true).unwrap());
-		assert!(folder.sync(&tablet, &secret(1), true).unwrap());
-		assert!(folder.sync(&phone, &secret(1), true).unwrap());
-		assert!(!folder.sync(&phone, &secret(1), true).unwrap());
+		assert!(!folder.sync(&phone, &secret(1), Media::Copy).unwrap());
+		assert!(folder.sync(&tablet, &secret(1), Media::Copy).unwrap());
+		assert!(folder.sync(&phone, &secret(1), Media::Copy).unwrap());
+		assert!(!folder.sync(&phone, &secret(1), Media::Copy).unwrap());
 		for files in [&phone, &tablet] {
 			let records = text(files);
 			assert!(records.contains("\"x\",\"updatedAt\":5"), "{records}");
@@ -355,18 +457,40 @@ mod tests {
 	}
 
 	#[test]
+	fn an_app_that_only_reads_from_the_folder_keeps_no_photo() {
+		let dir = ScratchDir::new();
+		let folder = folder(&dir);
+		let (_a, phone) = files();
+		let (_b, second) = files();
+		add(&phone, "x", 5, "{\"id\":\"p\"}");
+		phone.write_media(&secret(1), "p", b"photo").unwrap();
+		folder.sync(&phone, &secret(1), Media::Copy).unwrap();
+		assert!(folder.sync(&second, &secret(1), Media::Move).unwrap());
+		assert!(second.sealed_names(MEDIA_DIR).unwrap().is_empty());
+		assert_eq!(folder.media(&secret(1), "p").unwrap(), b"photo");
+		assert!(folder.media(&secret(2), "p").is_none());
+
+		add(&second, "y", 6, "{\"id\":\"q\"}");
+		second.write_media(&secret(1), "q", b"new").unwrap();
+		folder.sync(&second, &secret(1), Media::Move).unwrap();
+		assert!(second.sealed_names(MEDIA_DIR).unwrap().is_empty());
+		folder.sync(&phone, &secret(1), Media::Copy).unwrap();
+		assert_eq!(phone.read_media(&secret(1), "q").unwrap(), "new");
+	}
+
+	#[test]
 	fn a_deleted_record_goes_everywhere() {
 		let dir = ScratchDir::new();
 		let folder = folder(&dir);
 		let (_a, phone) = files();
 		let (_b, tablet) = files();
 		add(&phone, "x", 5, "");
-		folder.sync(&phone, &secret(1), true).unwrap();
-		folder.sync(&tablet, &secret(1), true).unwrap();
+		folder.sync(&phone, &secret(1), Media::Copy).unwrap();
+		folder.sync(&tablet, &secret(1), Media::Copy).unwrap();
 		assert!(text(&tablet).contains("\"x\""));
 		tablet.remove(&secret(1), "person:x").unwrap();
-		folder.sync(&tablet, &secret(1), true).unwrap();
-		assert!(folder.sync(&phone, &secret(1), true).unwrap());
+		folder.sync(&tablet, &secret(1), Media::Copy).unwrap();
+		assert!(folder.sync(&phone, &secret(1), Media::Copy).unwrap());
 		assert_eq!(text(&phone), "[]");
 	}
 
@@ -390,12 +514,12 @@ mod tests {
 		let folder = folder(&dir);
 		let (_a, phone) = files();
 		add(&phone, "x", 5, "");
-		folder.sync(&phone, &secret(1), true).unwrap();
+		folder.sync(&phone, &secret(1), Media::Copy).unwrap();
 		let [name] = &phone.sealed_names(RECORDS_DIR).unwrap()[..] else {
 			panic!("one record");
 		};
 		fs::write(folder.path(RECORDS_DIR, name), b"half").unwrap();
-		assert!(!folder.sync(&phone, &secret(1), true).unwrap());
+		assert!(!folder.sync(&phone, &secret(1), Media::Copy).unwrap());
 		assert!(text(&phone).contains("\"x\""));
 		let healed = fs::read(folder.path(RECORDS_DIR, name)).unwrap();
 		assert_ne!(healed, b"half");

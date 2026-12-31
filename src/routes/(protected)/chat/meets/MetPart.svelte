@@ -4,6 +4,7 @@
 	import CalendarDotsIcon from "phosphor-svelte/lib/CalendarDotsIcon";
 	import ListIcon from "phosphor-svelte/lib/ListIcon";
 	import UserPlusIcon from "phosphor-svelte/lib/UserPlusIcon";
+	import XIcon from "phosphor-svelte/lib/XIcon";
 	import { onMount } from "svelte";
 	import { toast } from "svelte-sonner";
 
@@ -26,6 +27,7 @@
 		notMetFor,
 		numbers,
 	} from "#lib/meets/people.ts";
+	import { isMyMeets } from "#lib/mymeets/here.ts";
 	import { oldChats } from "#lib/old-chats/old-chats.svelte.ts";
 	import {
 		goneNames,
@@ -184,30 +186,47 @@
 	}
 </script>
 
-<div class="flex gap-2">
-	<Input
-		bind:value={query}
-		type="search"
-		class="min-w-0 flex-1"
-		aria-label={t("added.private.people.search")}
-		placeholder={t("added.private.people.search")}
-		autocomplete="off"
-	/>
-	<Button
-		variant="secondary"
-		size="icon-lg"
-		aria-label={meetsTab.calendar
-			? t("added.meets.met.list")
-			: t("added.private.calendar.open")}
-		onclick={() => (meetsTab.calendar = !meetsTab.calendar)}
-	>
-		{#if meetsTab.calendar}
-			<ListIcon weight="bold" class="size-5" />
+{#if !isMyMeets || meetsTab.searching}
+	<div class="flex gap-2">
+		<Input
+			autofocus={isMyMeets}
+			bind:value={query}
+			type="search"
+			class="min-w-0 flex-1"
+			aria-label={t("added.private.people.search")}
+			placeholder={t("added.private.people.search")}
+			autocomplete="off"
+		/>
+		{#if isMyMeets}
+			<Button
+				variant="secondary"
+				size="icon-lg"
+				aria-label={t("shell.toaster.a11y.close")}
+				onclick={() => {
+					query = "";
+					meetsTab.searching = false;
+				}}
+			>
+				<XIcon weight="bold" class="size-5" />
+			</Button>
 		{:else}
-			<CalendarDotsIcon weight="bold" class="size-5" />
+			<Button
+				variant="secondary"
+				size="icon-lg"
+				aria-label={meetsTab.calendar
+					? t("added.meets.met.list")
+					: t("added.private.calendar.open")}
+				onclick={() => (meetsTab.calendar = !meetsTab.calendar)}
+			>
+				{#if meetsTab.calendar}
+					<ListIcon weight="bold" class="size-5" />
+				{:else}
+					<CalendarDotsIcon weight="bold" class="size-5" />
+				{/if}
+			</Button>
 		{/if}
-	</Button>
-</div>
+	</div>
+{/if}
 {#if meetsTab.calendar && query.trim() === ""}
 	<MeetingCalendar />
 {:else}
@@ -357,7 +376,11 @@
 	{/if}
 	<Button variant="secondary" size="lg" onclick={() => (adding = true)}>
 		<UserPlusIcon weight="bold" />
-		{t("added.private.people.add")}
+		{t(
+			isMyMeets
+				? "added.mymeets.dating.addSomeone"
+				: "added.private.people.add",
+		)}
 	</Button>
 {/if}
 
@@ -368,7 +391,11 @@
 		<ResponsiveDialog.Content class="flex flex-col gap-4">
 			<ResponsiveDialog.Header drawerClass="p-0">
 				<ResponsiveDialog.Title>
-					{t("added.private.people.add")}
+					{t(
+						isMyMeets
+							? "added.mymeets.dating.addSomeone"
+							: "added.private.people.add",
+					)}
 				</ResponsiveDialog.Title>
 			</ResponsiveDialog.Header>
 			<ResponsiveDialog.Body drawerClass="px-4">

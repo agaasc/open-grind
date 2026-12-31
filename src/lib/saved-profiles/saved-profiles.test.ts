@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { forgettable, type SavedProfile, type Seen } from "./model";
-import { SavedProfilesState, thumbId } from "./saved-profiles-state.svelte";
+import { forgettable, type SavedProfile, type Seen, thumbId } from "./model";
+import { SavedProfilesState } from "./saved-profiles-state.svelte";
 import type { SavedProfilesStore, SavedRecord } from "./store";
 
 const DAY = 24 * 60 * 60 * 1000;

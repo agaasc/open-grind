@@ -9,8 +9,16 @@ const RECORD: &str = "{\"kind\":\"person\",\"id\":\"x\",\"updatedAt\":5}";
 fn backup(dir: &ScratchDir, files: &Files, by: u8) -> PathBuf {
 	let path = dir.join("backup");
 	let key = secret(by).archive_key();
-	write_backup(&path, files, &key, Some("{\"units\":1}"), true, None, None)
-		.unwrap();
+	write_backup(
+		&path,
+		files,
+		&key,
+		Some("{\"units\":1}"),
+		Records::WithMedia(None),
+		None,
+		None,
+	)
+	.unwrap();
 	path
 }
 
@@ -114,12 +122,21 @@ fn the_photo_vault_travels_with_a_backup_under_its_own_secret() {
 	let vault = Vault {
 		files: theirs,
 		secret: secret(3),
+		elsewhere: None,
 	};
 	let dir = ScratchDir::new();
 	let path = dir.join("backup");
 	let key = secret(1).archive_key();
-	write_backup(&path, &history, &key, None, true, Some(&vault), None)
-		.unwrap();
+	write_backup(
+		&path,
+		&history,
+		&key,
+		None,
+		Records::WithMedia(None),
+		Some(&vault),
+		None,
+	)
+	.unwrap();
 
 	let mut bundle = open_bundle(&path).unwrap();
 	assert_eq!(bundle.size_of(RECORDS_DIR), 0);
@@ -269,7 +286,8 @@ fn a_backup_holds_the_chats_and_profiles_that_were_chosen() {
 	let path = dir.join("backup");
 	let write = |chosen: &Chosen| {
 		let extras = Some((&stores, chosen));
-		write_backup(&path, &history, &key, None, false, None, extras).unwrap();
+		write_backup(&path, &history, &key, None, Records::Alone, None, extras)
+			.unwrap();
 		open_bundle(&path).unwrap()
 	};
 
@@ -422,8 +440,16 @@ fn the_other_device_has_everything_in_the_same_place() {
 				..Chosen::default()
 			};
 			let extras = Some((&stores, &chosen));
-			write_backup(&path, &history, &key, None, false, None, extras)
-				.unwrap();
+			write_backup(
+				&path,
+				&history,
+				&key,
+				None,
+				Records::Alone,
+				None,
+				extras,
+			)
+			.unwrap();
 		}
 
 		let there = old(&dir.join("b-cache"), [4; 32]);
@@ -509,7 +535,8 @@ fn a_chat_that_is_there_twice_is_saved_once_and_stays_read() {
 		..Chosen::default()
 	};
 	let extras = Some((&stores, &chosen));
-	write_backup(&path, &history, &key, None, false, None, extras).unwrap();
+	write_backup(&path, &history, &key, None, Records::Alone, None, extras)
+		.unwrap();
 	let size = fs::metadata(&path).unwrap().len();
 	assert!((100_000..110_000).contains(&size), "{size}");
 

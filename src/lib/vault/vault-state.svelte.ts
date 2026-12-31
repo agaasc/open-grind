@@ -2,12 +2,14 @@ import type { VaultKnown } from "./known.svelte";
 import {
 	type FilledGroup,
 	groupItems,
+	OWN_GROUP,
 	type VaultGroup,
 	type VaultItem,
 	type VaultSource,
 } from "./model";
 import { misfiled, type SenderOf } from "./sources";
-import type { VaultStore } from "./store";
+import type { PickedMedia } from "#lib/platform/media-picker.ts";
+import type { KeptFile, VaultStore } from "./store";
 
 const BETWEEN_MS = 400;
 
@@ -177,6 +179,17 @@ export class VaultState {
 		return result;
 	}
 
+	/** One of his own, from the Photos app or the camera. */
+	async addFile(media: PickedMedia): Promise<VaultItem> {
+		await this.unlock();
+		const id = crypto.randomUUID();
+		return this.#add({
+			id,
+			kept: await this.#store.keepFile({ id, media }),
+			...{ origin: `own:${id}`, order: 0, group: OWN_GROUP },
+		});
+	}
+
 	async #keepOne({
 		group,
 		source,
@@ -188,12 +201,23 @@ export class VaultState {
 	}): Promise<VaultItem> {
 		const id = crypto.randomUUID();
 		const kept = await this.#store.keep({ id, source });
+		return this.#add({ id, kept, origin: source.origin, order, group });
+	}
+
+	async #add({
+		id,
+		kept,
+		...rest
+	}: { id: string; kept: KeptFile } & Pick<
+		VaultItem,
+		"origin" | "order" | "group"
+	>): Promise<VaultItem> {
 		const now = Date.now();
 		const item: VaultItem = {
 			...{ kind: "photo", id, media: [{ id }] },
 			...{ savedAt: now, updatedAt: now },
 			...kept,
-			...{ origin: source.origin, order, group },
+			...rest,
 		};
 		await this.#store.write(item);
 		if (this.open) this.items = [...this.items, item];

@@ -1,3 +1,4 @@
+import { isMyMeets } from "#lib/mymeets/here.ts";
 import { decode, encode } from "@msgpack/msgpack";
 import { invoke } from "@tauri-apps/api/core";
 import z from "zod";
@@ -190,6 +191,11 @@ export function restInvokeError({
 	});
 }
 
+/** MyMeets has no account and talks to no server at all. */
+function nobodyIsAsked(): void {
+	if (isMyMeets) throw new Error("MyMeets asks no server");
+}
+
 // https://github.com/tauri-apps/tauri/issues/10573
 export async function invokeRest(
 	command: string,
@@ -197,6 +203,7 @@ export async function invokeRest(
 ) {
 	const { requestInfo } = options;
 	try {
+		nobodyIsAsked();
 		const encoded = await invoke(command, options.args);
 		return decodeRestResponse({ encoded, requestInfo });
 	} catch (error) {
@@ -389,6 +396,7 @@ async function sendExternalRequest({
 	requestInfo: RequestInfo;
 }) {
 	try {
+		nobodyIsAsked();
 		const encoded = await invoke("fetch_external", {
 			url: url.href,
 			range,

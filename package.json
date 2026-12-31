@@ -5,7 +5,9 @@
 	"author": "Open Grind Governance (https://opengrind.org/governance)",
 	"type": "module",
 	"imports": {
-		"#lib/*": "./src/lib/*"
+		"#lib/*": "./src/lib/*",
+		"#mymeets/*": "./src/mymeets/lib/*",
+		"#og/*": "./src/routes/*"
 	},
 	"scripts": {
 		"postinstall": "bun run patch-deps",

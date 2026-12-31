@@ -11,6 +11,7 @@ pub mod documents;
 mod extras;
 mod folder;
 mod hookbook;
+pub(crate) mod people;
 #[cfg(target_os = "ios")]
 mod scanner;
 mod signature;
@@ -44,7 +45,7 @@ use crate::storage::{
 };
 use bundle::{Bundle, Writer};
 use extras::{Chosen, Sizes, Stores};
-use folder::{Folder, Reach};
+use folder::{Folder, Media, Reach};
 
 const BACKUPS: &str = "backups";
 const EXTENSION: &str = "ogbackup";
@@ -60,6 +61,7 @@ const FILTERS: &str = "filters";
 const SOCIALS: &str = "socials";
 const DETAILS: &str = "details";
 const PLACES: &str = "places";
+const TOGETHER: &str = "together";
 const HEALTH: &str = "health";
 const VAULT_KNOWN: &str = "vault-known";
 const CHATS: &str = "chats";
@@ -120,7 +122,7 @@ pub(crate) fn forget() -> Outcome<()> {
 }
 
 /// The secret of this device. Shows Face ID when it lies behind it.
-fn own_secret(files: &Files) -> Outcome<Secret> {
+pub(crate) fn own_secret(files: &Files) -> Outcome<Secret> {
 	ensure(files)?;
 	match seed()? {
 		Some(secret) => Ok(secret),
@@ -263,7 +265,7 @@ fn write_backup(
 	files: &Files,
 	key: &Key,
 	settings: Option<&str>,
-	media: bool,
+	records: Records<'_>,
 	vault: Option<&Vault>,
 	extras: Option<(&Stores, &Chosen)>,
 ) -> Outcome<()> {
@@ -272,16 +274,21 @@ fn write_backup(
 	if let Some(settings) = settings {
 		writer.add(SETTINGS, &seal(key, SETTINGS, settings.as_bytes())?)?;
 	}
-	let dirs: &[&str] = if media {
-		&[RECORDS_DIR, MEDIA_DIR]
-	} else {
-		&[RECORDS_DIR]
+	let (dirs, elsewhere): (&[&str], _) = match records {
+		Records::None => (&[], None),
+		Records::Alone => (&[RECORDS_DIR], None),
+		Records::WithMedia(elsewhere) => (&[RECORDS_DIR, MEDIA_DIR], elsewhere),
 	};
 	for dir in dirs {
 		for name in files.sealed_names(dir)? {
 			let path = files.sealed_path(dir, &name);
 			writer.add_file(&format!("{dir}/{name}"), &path)?;
 		}
+	}
+	if let Some(folder) = elsewhere {
+		folder(files, &mut |name, sealed| {
+			writer.add(&format!("{MEDIA_DIR}/{name}"), sealed)
+		})?;
 	}
 	if let Some(vault) = vault {
 		vault.add_to(&mut writer, key)?;
@@ -292,10 +299,31 @@ fn write_backup(
 	Ok(writer.finish()?)
 }
 
+/// What of the journal goes into a backup.
+enum Records<'a> {
+	None,
+	Alone,
+	/// And the photos that lie only in the folder, for the app without a copy.
+	WithMedia(Option<&'a Elsewhere>),
+}
+
+/// Hands over each photo that these files have no copy of, still sealed.
+type Elsewhere = Box<
+	dyn Fn(
+		&Files,
+		&mut dyn FnMut(&str, &[u8]) -> std::io::Result<()>,
+	) -> std::io::Result<()>,
+>;
+
+fn all_of(shared: Folder<impl Reach + 'static>) -> Elsewhere {
+	Box::new(move |files, take| shared.media_not_in(files, take))
+}
+
 /// The photo vault, which has files and a secret of its own.
 struct Vault {
 	files: Files,
 	secret: Secret,
+	elsewhere: Option<Elsewhere>,
 }
 
 impl Vault {
@@ -305,7 +333,11 @@ impl Vault {
 			return Ok(None);
 		}
 		let secret = photo_vault::own_secret(&files)?;
-		Ok(Some(Self { files, secret }))
+		Ok(Some(Self {
+			files,
+			secret,
+			elsewhere: None,
+		}))
 	}
 
 	fn add_to(&self, writer: &mut Writer, key: &Key) -> Outcome<()> {
@@ -316,6 +348,11 @@ impl Vault {
 				let path = self.files.sealed_path(dir, &name);
 				writer.add_file(&format!("{VAULT}{dir}/{name}"), &path)?;
 			}
+		}
+		if let Some(folder) = &self.elsewhere {
+			folder(&self.files, &mut |name, sealed| {
+				writer.add(&format!("{VAULT}{MEDIA_DIR}/{name}"), sealed)
+			})?;
 		}
 		Ok(())
 	}
@@ -376,6 +413,14 @@ fn stores_of(app: &AppHandle) -> Outcome<Stores> {
 	})
 }
 
+/// How much of the vault lies only in the folder, for the app without a copy.
+fn vault_elsewhere(app: &AppHandle) -> u64 {
+	if !Media::ONLY_THERE {
+		return 0;
+	}
+	open_shared(app).map_or(0, |folder| folder.vault().media_size())
+}
+
 /// What each part of a backup would add.
 #[tauri::command]
 pub async fn archive_backup_sizes(app: AppHandle) -> Outcome<Sizes> {
@@ -397,7 +442,7 @@ pub async fn archive_backup_sizes(app: AppHandle) -> Outcome<Sizes> {
 			chat_media,
 			old_chats: (old + old_media).saturating_sub(twice),
 			profiles: stores.profiles.size()?,
-			vault: in_vault,
+			vault: in_vault + vault_elsewhere(&app),
 		})
 	})
 	.await
@@ -407,6 +452,7 @@ pub async fn archive_backup_sizes(app: AppHandle) -> Outcome<Sizes> {
 pub async fn archive_backup_create(
 	app: AppHandle,
 	settings: Option<String>,
+	records: Option<bool>,
 	media: bool,
 	vault: bool,
 	extras: Chosen,
@@ -419,7 +465,19 @@ pub async fn archive_backup_create(
 		let id = uuid::Uuid::new_v4().to_string();
 		let path = backups.path(&id)?;
 		let temp = backups.root.join(".writing");
-		let vault = if vault { Vault::of(vault_files)? } else { None };
+		let mut vault = if vault { Vault::of(vault_files)? } else { None };
+		let mut elsewhere = None;
+		if Media::ONLY_THERE && media {
+			elsewhere = Some(all_of(open_shared(&app)?));
+			if let Some(vault) = &mut vault {
+				vault.elsewhere = Some(all_of(open_shared(&app)?.vault()));
+			}
+		}
+		let records = match (records.unwrap_or(true), media) {
+			(false, _) => Records::None,
+			(true, false) => Records::Alone,
+			(true, true) => Records::WithMedia(elsewhere.as_ref()),
+		};
 		let settings = settings.as_deref();
 		let stores = stores_of(&app)?;
 		let written = write_backup(
@@ -427,7 +485,7 @@ pub async fn archive_backup_create(
 			&files,
 			&key,
 			settings,
-			media,
+			records,
 			vault.as_ref(),
 			Some((&stores, &extras)),
 		)
@@ -1177,6 +1235,16 @@ pub async fn places_save(app: AppHandle, content: String) -> Outcome<()> {
 	save_sealed(&app, PLACES, content).await
 }
 
+#[tauri::command]
+pub async fn together_load(app: AppHandle) -> Outcome<Option<String>> {
+	load_sealed(&app, TOGETHER).await
+}
+
+#[tauri::command]
+pub async fn together_save(app: AppHandle, content: String) -> Outcome<()> {
+	save_sealed(&app, TOGETHER, content).await
+}
+
 /// Which albums the vault has, for the chats to show while it is locked.
 #[tauri::command]
 pub async fn vault_known_load(app: AppHandle) -> Outcome<Option<String>> {
@@ -1250,9 +1318,9 @@ impl KnownFolder {
 	}
 
 	#[cfg(target_os = "ios")]
-	fn open(
+	fn open<R: Runtime>(
 		&self,
-		app: &AppHandle,
+		app: &AppHandle<R>,
 	) -> Outcome<Folder<documents::SharedFolder>> {
 		let shared =
 			documents::open_folder(&self.bookmark).ok_or(Error::NoFolder)?;
@@ -1270,12 +1338,15 @@ impl KnownFolder {
 	}
 
 	#[cfg(not(target_os = "ios"))]
-	fn open(&self, _app: &AppHandle) -> Outcome<Folder<folder::Direct>> {
+	fn open<R: Runtime>(
+		&self,
+		_app: &AppHandle<R>,
+	) -> Outcome<Folder<folder::Direct>> {
 		Err(Error::NoFolder)
 	}
 }
 
-fn open_shared(app: &AppHandle) -> Outcome<Folder<impl Reach>> {
+fn open_shared<R: Runtime>(app: &AppHandle<R>) -> Outcome<Folder<impl Reach>> {
 	KnownFolder::load(app)?.ok_or(Error::NoFolder)?.open(app)
 }
 
@@ -1313,6 +1384,7 @@ pub async fn archive_folder_choose(
 			shared.claim(&ensure(&files)?)?;
 		}
 		folder::forget_seen();
+		people::forget_read();
 		known.save(&app)?;
 		Ok(Some(ChosenFolder {
 			name: known.name,
@@ -1352,6 +1424,7 @@ pub async fn archive_folder_join(app: AppHandle, code: String) -> Outcome<()> {
 #[tauri::command]
 pub async fn archive_folder_forget(app: AppHandle) -> Outcome<()> {
 	folder::forget_seen();
+	people::forget_read();
 	Ok(remove_any(&known_folder_file(&app)?)?)
 }
 
@@ -1396,7 +1469,7 @@ pub async fn archive_folder_sync(app: AppHandle, media: bool) -> Outcome<bool> {
 		let secret = opened()?;
 		let shared = open_shared(&app)?;
 		shared.claim(&secret.archive_key())?;
-		Ok(shared.sync(&files, &secret, media)?)
+		Ok(shared.sync(&files, &secret, Media::wanted(media))?)
 	})
 	.await
 }
@@ -1423,9 +1496,24 @@ pub async fn archive_folder_sync_vault(app: AppHandle) -> Outcome<bool> {
 		if secret.key() != ours.key() {
 			photo_vault::change_secret(&files, &ours, &secret)?;
 		}
-		Ok(shared.sync(&files, &secret, true)?)
+		Ok(shared.sync(&files, &secret, Media::wanted(true))?)
 	})
 	.await
+}
+
+/// A photo or video this app has no copy of.
+pub(crate) fn media_in_folder<R: Runtime>(
+	app: &AppHandle<R>,
+	secret: &Secret,
+	id: &str,
+	vault: bool,
+) -> Option<grindr::Bytes> {
+	if !Media::ONLY_THERE {
+		return None;
+	}
+	let shared = open_shared(app).ok()?;
+	let shared = if vault { shared.vault() } else { shared };
+	shared.media(secret, id).map(grindr::Bytes::from)
 }
 
 /// What the QR code of another device says, or None when closed.

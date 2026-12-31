@@ -4,6 +4,18 @@ import { savedProfile as withoutTheMoment } from "#lib/chat-cache/model.ts";
 import { type Profile, profileSchema } from "#lib/model/users/profiles.ts";
 import { deepEqual } from "#lib/util/deep-equal.ts";
 
+/** What Open Grind tells the other app of someone, see `#lib/people`. */
+export const contactSchema = z.object({
+	/** Which account of his they wrote with. */
+	account: z.number().nullable(),
+	wroteAt: z.number().nullable(),
+	/** When both last wrote, and not only one of them. */
+	talkedAt: z.number().nullable(),
+	metres: z.number().nullable(),
+	metresAt: z.number().nullable(),
+});
+export type Contact = z.infer<typeof contactSchema>;
+
 export const savedProfileSchema = z.object({
 	kind: z.literal("profile"),
 	id: z.number(),
@@ -22,6 +34,8 @@ export const savedProfileSchema = z.object({
 		.nullable()
 		.default(null),
 	blockedAt: z.number().nullable().default(null),
+	/** Only in the copy for the other app. */
+	contact: contactSchema.nullable().optional(),
 });
 export type SavedProfile = z.infer<typeof savedProfileSchema>;
 
@@ -38,6 +52,8 @@ export const recordSchema = z.discriminatedUnion("kind", [
 	savedProfileSchema,
 	savedGridSchema,
 ]);
+
+export { thumbId } from "./photo-id";
 
 /** Neither where or when he was, nor anything about his health. */
 export const forKeeping = (profile: Profile): Profile => ({

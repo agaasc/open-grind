@@ -23,6 +23,7 @@ export const extraGroups = [
 			"socials",
 			"meets",
 			"health",
+			"myMeets",
 		],
 	},
 	{
@@ -62,6 +63,7 @@ const NEEDS: Partial<Record<ExtraId, ExtraId>> = {
 	saveFromChats: "vault",
 	chatDetails: "details",
 	sync: "backup",
+	myMeets: "sync",
 	localNotices: "background",
 };
 

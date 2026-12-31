@@ -2,10 +2,11 @@ import { toast } from "svelte-sonner";
 
 import { type MessageKey, t } from "#lib/i18n/index.ts";
 import { PrivateHistoryError } from "#lib/private-history/store.ts";
-import { AlbumLimitedError, type VaultGroup } from "./model";
+import { AlbumLimitedError, OWN_GROUP, type VaultGroup } from "./model";
 import type { KeepResult } from "./vault-state.svelte";
 
 export function vaultGroupName(group: VaultGroup): string {
+	if (group.id === OWN_GROUP.id) return t("added.vault.own");
 	if (group.profilePhotos) return t("added.vault.profilePhotos");
 	if (group.source === "received")
 		return group.person ?? t("added.vault.someone");

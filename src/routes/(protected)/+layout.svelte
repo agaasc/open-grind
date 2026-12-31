@@ -35,6 +35,8 @@
 	import { guardMeets } from "#lib/meets/guard.svelte.ts";
 	import { meetsLock } from "#lib/meets/meets.svelte.ts";
 	import { keepReminders } from "#lib/meets/reminders.svelte.ts";
+	import { watchForMyMeets } from "#lib/mymeets/reminders.svelte.ts";
+	import MyMeetsAsks from "#lib/mymeets/MyMeetsAsks.svelte";
 	import { finishUpgrades } from "#lib/private-history/finish-upgrade.svelte.ts";
 	import { followBlocks } from "#lib/private-history/follow-blocks.svelte.ts";
 	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
@@ -103,6 +105,11 @@
 		return untrack(() => followBlocks(profileId));
 	});
 	$effect(() => guardVault());
+	$effect(() =>
+		extra("myMeets")
+			? untrack(() => watchForMyMeets())
+			: undefined,
+	);
 	$effect(() => keepAppAlive());
 	$effect(() =>
 		extra("autoLocation") ? locationFollower.start() : undefined,
@@ -139,6 +146,9 @@
 <PrivateCover />
 {#if extra("meets")}
 	<FillProfile />
+{/if}
+{#if ourProfileId !== null && extra("myMeets")}
+	<MyMeetsAsks {ourProfileId} />
 {/if}
 {#if ourProfileId !== null && extra("accounts")}
 	<AskFastMode />

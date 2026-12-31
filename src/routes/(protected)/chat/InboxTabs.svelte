@@ -4,6 +4,7 @@
 	import { healthLock } from "#lib/health/health.svelte.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { isMyMeets } from "#lib/mymeets/here.ts";
 	import {
 		inbox,
 		type InboxPage,
@@ -35,7 +36,7 @@
 	}
 </script>
 
-{#if inbox.pages.length > 1}
+{#if inbox.pages.length > 1 && !isMyMeets}
 	<div
 		role="group"
 		aria-label={t("added.albumFeed.pages")}

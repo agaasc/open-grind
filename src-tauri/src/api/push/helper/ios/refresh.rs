@@ -47,6 +47,10 @@ fn scheduler() -> Option<Retained<AnyObject>> {
 }
 
 pub fn register() {
+	// MyMeets gets no messages, and iOS knows of no such task in it.
+	if cfg!(feature = "mymeets") {
+		return;
+	}
 	let Some(scheduler) = scheduler() else {
 		tracing::warn!("[push-helper] background tasks are unavailable");
 		return;

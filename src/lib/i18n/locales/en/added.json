@@ -1034,7 +1034,8 @@
 			"someChats": "{{chosen}} of {{total}} chats",
 			"chosen": "{{chosen}} of {{total}} chosen",
 			"noChats": "No chats with photos in the Chat Cache yet"
-		}
+		},
+		"own": "Added by me"
 	},
 	"keepAlive": {
 		"title": "Background",
@@ -1658,7 +1659,8 @@
 			"autoLocation": "Automatic location",
 			"typing": "Typing in long chats",
 			"meets": "Meets",
-			"health": "Health"
+			"health": "Health",
+			"myMeets": "MyMeets"
 		},
 		"about": {
 			"chatCache": "Chats kept offline",
@@ -1692,7 +1694,8 @@
 			"fastMode": "Fast Mode with your own signing",
 			"autoLocation": "Keeps trying when it fails",
 			"typing": "Stays fast",
-			"health": "Medicines, tests and reminders, behind biometrics"
+			"health": "Medicines, tests and reminders, behind biometrics",
+			"myMeets": "Shares meets, health and photos with the MyMeets app"
 		},
 		"meets": {},
 		"descriptions": {
@@ -2198,5 +2201,108 @@
 		},
 		"error": "That could not be saved. Try again.",
 		"keep": "Keep"
+	},
+	"mymeets": {
+		"tabs": {
+			"calendar": "Calendar",
+			"vault": "Vault",
+			"settings": "Settings"
+		},
+		"start": {
+			"chosen": "iCloud folder chosen",
+			"choose": "Choose the iCloud folder",
+			"fromOpenGrind": "Get the code from Open Grind",
+			"type": "Scan or type the code",
+			"alone": "Start without a folder",
+			"begin": "Start"
+		},
+		"open": {
+			"button": "Open",
+			"title": "Open {{name}} in",
+			"profile": "Open Grind, profile",
+			"chat": "Open Grind, chat",
+			"grindr": "Grindr, chat",
+			"none": "Neither Open Grind nor Grindr is installed",
+			"failed": "Couldn’t open it"
+		},
+		"facts": {
+			"wrote": "Last wrote",
+			"position": "Position",
+			"into": "Into",
+			"lookingFor": "Looking for",
+			"city": "City",
+			"away": "Last seen away",
+			"saved": "Saved"
+		},
+		"dating": {
+			"title": "Dating profiles",
+			"add": "Add a dating profile",
+			"linked": "Linked",
+			"app": "App",
+			"idOrName": "Profile ID or name",
+			"from": "Suggested",
+			"favorites": "Favorites",
+			"saved": "Saved profiles",
+			"preview": "Preview",
+			"unknown": "Not saved yet",
+			"addSomeone": "Add someone",
+			"lookUp": "Look him up in Open Grind",
+			"without": "Link without preview",
+			"linkTo": "Link to {{name}}"
+		},
+		"photo": {
+			"title": "Photo",
+			"photos": "Photos",
+			"add": "Add photos",
+			"fromPhotos": "From Photos",
+			"fromVault": "From the vault",
+			"people": "People",
+			"all": "All",
+			"noOne": "No one yet",
+			"shownWith": "Shown with",
+			"showWith": "Show with",
+			"meets": "Meets",
+			"save": "Save to Photos",
+			"delete": "Delete photo?",
+			"also": "Shown with {{names}}",
+			"removeFrom": "Remove from {{name}}",
+			"everywhere": "Delete everywhere",
+			"zoom": "Full screen",
+			"inVault_one": "{{count}} more in the vault",
+			"inVault_other": "{{count}} more in the vault"
+		},
+		"export": {
+			"title": "Export",
+			"row": "Only Meets, only Health, or both",
+			"media": "Photos and videos",
+			"sealed": "Encrypted, opens with your code",
+			"people_one": "{{count}} person",
+			"people_other": "{{count}} people",
+			"medicines_one": "{{count}} medicine",
+			"medicines_other": "{{count}} medicines",
+			"tests_one": "{{count}} test or vaccine",
+			"tests_other": "{{count}} tests and vaccines"
+		},
+		"settings": {
+			"folder": "iCloud folder",
+			"on": "On",
+			"off": "Off",
+			"justNow": "Updated just now",
+			"updated": "Updated {{time}}",
+			"byMyMeets": "Sent by MyMeets",
+			"lock": "Lock",
+			"lockNow": "Lock now",
+			"lockAgain": "Lock again",
+			"lockStart": "When the app is closed",
+			"tags": "Tags and places"
+		},
+		"asked": {
+			"link": "Link to {{name}} in MyMeets?",
+			"linkNoName": "Link him in MyMeets?",
+			"linkButton": "Link",
+			"code": "Give the recovery code to MyMeets?",
+			"codeNote": "Only if you just asked for it in MyMeets.",
+			"give": "Give it"
+		}
 	}
 }

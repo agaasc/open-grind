@@ -603,6 +603,21 @@ describe("what is noted, and meetings", () => {
 		expect(store.media.size).toBe(0);
 	});
 
+	it("keeps a photo that shows with someone else, and gives it to him", async () => {
+		await history.setUp();
+		const dan = await history.addPerson("Dan");
+		const leo = await history.addPerson("Leo");
+		const both = await history.addMedia({ personId: dan, media: picked });
+		await history.addMedia({ personId: dan, media: picked });
+		await history.removePerson(history.personById(dan)!, (id) =>
+			id === both ? leo : null,
+		);
+		expect(history.personById(leo)!.media.map(({ id }) => id)).toEqual([
+			both,
+		]);
+		expect([...store.media]).toEqual([both]);
+	});
+
 	it("forgets a profile picture deleted from the album", async () => {
 		await history.setUp();
 		const personId = await history.addPerson("Dan");
