@@ -8,6 +8,7 @@
 	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { peopleToLink } from "#lib/private-history/people.ts";
+	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import type { ProfileOfPerson } from "#lib/private-history/private-history-state.svelte.ts";
 
@@ -35,6 +36,7 @@
 					meetings: privateHistory.meetings,
 					profile,
 					query,
+					nameOf: nameOfPerson,
 				})
 			: [],
 	);
@@ -100,7 +102,7 @@
 								/>
 								<span class="flex min-w-0 flex-col">
 									<span class="truncate" translate="no">
-										{person.name ||
+										{nameOfPerson(person) ||
 											t("added.private.with.unnamed")}
 									</span>
 									<span

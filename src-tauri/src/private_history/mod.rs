@@ -28,6 +28,7 @@ use tauri::{AppHandle, Runtime};
 
 use crate::chat_cache::{entries, file_name, open, remove_any, seal};
 use crate::error::AppError;
+use crate::storage::StayingKeyStorage;
 use secret::Secret;
 
 const DIR: &str = "private-history";
@@ -155,7 +156,7 @@ impl Files {
 				continue;
 			}
 			if json.len() > 1 {
-				json.push(b',');
+				json.extend_from_slice(b",\n");
 			}
 			json.extend_from_slice(&record);
 		}
@@ -228,9 +229,16 @@ pub(crate) async fn blocking<T: Send + 'static>(
 	work: impl FnOnce() -> Outcome<T> + Send + 'static,
 ) -> Outcome<T> {
 	static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+	in_turn(&ONE_AT_A_TIME, work).await
+}
+
+/// The same for work that has its own line to stand in.
+pub(crate) async fn in_turn<T: Send + 'static>(
+	line: &'static Mutex<()>,
+	work: impl FnOnce() -> Outcome<T> + Send + 'static,
+) -> Outcome<T> {
 	tauri::async_runtime::spawn_blocking(move || {
-		let _turn =
-			ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
+		let _turn = line.lock().unwrap_or_else(PoisonError::into_inner);
 		work()
 	})
 	.await?
@@ -280,6 +288,41 @@ pub async fn private_history_unlock(app: AppHandle) -> Outcome<Response> {
 		let secret = stored_secret()?;
 		if !files.opens_with(&secret)? {
 			return Err(PrivateHistoryError::KeyLost);
+		}
+		let records = files.load(&secret)?;
+		*unlocked() = Some(secret);
+		Ok(Response::new(records))
+	})
+	.await
+}
+
+/// Whether it opens at the next start without Face ID.
+#[tauri::command]
+pub async fn private_history_stay(on: bool) -> Outcome<()> {
+	static LINE: Mutex<()> = Mutex::new(());
+	in_turn(&LINE, move || {
+		if on {
+			Ok(StayingKeyStorage::save(opened()?.as_bytes())?)
+		} else {
+			Ok(StayingKeyStorage::delete()?)
+		}
+	})
+	.await
+}
+
+/// Every record without asking, or nothing when it may not stay on.
+#[tauri::command]
+pub async fn private_history_reopen(app: AppHandle) -> Outcome<Response> {
+	let files = Files::of(&app)?;
+	blocking(move || {
+		let staying = StayingKeyStorage::load()?
+			.and_then(|secret| Secret::from_bytes(&secret));
+		let Some(secret) = staying else {
+			return Err(PrivateHistoryError::Locked);
+		};
+		if !files.set_up() || !files.opens_with(&secret)? {
+			StayingKeyStorage::delete()?;
+			return Err(PrivateHistoryError::Locked);
 		}
 		let records = files.load(&secret)?;
 		*unlocked() = Some(secret);
@@ -340,6 +383,9 @@ pub(crate) fn change_secret(
 			current_biometrics_only: true,
 		},
 	)?;
+	if StayingKeyStorage::load()?.is_some() {
+		StayingKeyStorage::save(to.as_bytes())?;
+	}
 	let mut unlocked = unlocked();
 	if unlocked.is_some() {
 		*unlocked = Some(to.clone());
@@ -381,10 +427,32 @@ pub async fn account_switch_confirm() -> Outcome<()> {
 	Ok(())
 }
 
-/// Face ID again, for coming back to the app.
+/// Biometrics or the passcode, before the health data show. Does not wait for
+/// a sync: someone is looking at the screen.
+#[tauri::command]
+pub async fn health_confirm() -> Outcome<()> {
+	#[cfg(target_os = "ios")]
+	{
+		static LINE: Mutex<()> = Mutex::new(());
+		in_turn(&LINE, ios::confirm_health).await
+	}
+	#[cfg(not(target_os = "ios"))]
+	Ok(())
+}
+
+/// MyMeets was left: the next key asks again.
+#[tauri::command]
+pub fn app_gate_close() {
+	#[cfg(target_os = "ios")]
+	ios::gate::close();
+}
+
+/// Face ID again, for coming back to the app. Only reads the key, so it does
+/// not wait for a sync: someone is looking at the screen.
 #[tauri::command]
 pub async fn private_history_confirm() -> Outcome<()> {
-	blocking(|| {
+	static LINE: Mutex<()> = Mutex::new(());
+	in_turn(&LINE, || {
 		opened()?;
 		stored_secret().map(drop)
 	})
@@ -437,6 +505,7 @@ pub async fn private_history_erase(app: AppHandle) -> Outcome<()> {
 		*unlocked() = None;
 		media::forget();
 		vault::delete()?;
+		StayingKeyStorage::delete()?;
 		crate::archive::forget()
 	})
 	.await

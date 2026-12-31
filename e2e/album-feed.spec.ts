@@ -67,7 +67,7 @@ test("saves nothing from there that was shared to be seen once", async ({
 		.getByRole("button", { name: /^Albums/ })
 		.click();
 	await page
-		.locator('[data-slot="album-feed-tile"]')
+		.locator('[data-slot="album-feed-person"]')
 		.filter({ has: page.locator('a[href="/profile/100250"]') })
 		.locator('[data-slot="album-preview"]')
 		.first()
@@ -105,4 +105,41 @@ test("takes away the access to several albums at once", async ({ page }) => {
 	await expect(tiles).toHaveCount(all - 2);
 	await expect(toggles).toHaveCount(0);
 	await shot(page, "6-done");
+});
+
+test("shows who shared them, and comes back from his profile to the same place", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 560 });
+	await page
+		.locator('[data-slot="inbox-tabs"]')
+		.getByRole("button", { name: /^Albums/ })
+		.click();
+	const people = page.locator('[data-slot="album-feed-person"]');
+	await expect(people.first()).toBeVisible();
+	const profiles = await people
+		.locator('a[href^="/profile/"]')
+		.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
+	expect(new Set(profiles).size).toBe(profiles.length);
+	expect(
+		await page.locator('[data-slot="album-feed-tile"]').count(),
+	).toBeGreaterThan(profiles.length - 1);
+	await expect(people.first().locator("a img")).toBeAttached();
+	await shot(page, "7-people");
+
+	const feed = page.locator('[data-slot="album-feed"]');
+	await feed.evaluate((element) => (element.scrollTop = 180));
+	await page.waitForTimeout(300);
+	const top = await feed.evaluate((element) => element.scrollTop);
+	expect(top).toBeGreaterThan(0);
+	const link = people.locator("a").nth(1);
+	const href = await link.getAttribute("href");
+	await link.click();
+	await expect(page).toHaveURL(new RegExp(`${href}$`));
+	await page.waitForTimeout(1000);
+	await page.goBack();
+	await expect(page).toHaveURL(/\/chat$/);
+	await expect
+		.poll(() => feed.last().evaluate((element) => element.scrollTop))
+		.toBe(top);
 });

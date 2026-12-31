@@ -306,11 +306,9 @@ test.describe("attachments drawer", () => {
 		const before = await bubbles.count();
 
 		await page.locator(SELECTABLE_MEDIA_TILE).first().click();
-		const toggle = page
-			.locator(DRAWER)
-			.getByRole("button", {
-				name: "Set photo as expiring after 10 seconds",
-			});
+		const toggle = page.locator(DRAWER).getByRole("button", {
+			name: "Set photo as expiring after 10 seconds",
+		});
 		await expect(toggle).toHaveAttribute("aria-pressed", "false");
 		await toggle.click();
 		await expect(toggle).toHaveAttribute("aria-pressed", "true");

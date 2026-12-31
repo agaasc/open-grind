@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import FunnelSimpleIcon from "phosphor-svelte/lib/FunnelSimpleIcon";
 
 	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
@@ -7,7 +8,7 @@
 		maxDistanceLabel,
 	} from "#lib/components/filters/distance/distance-steps.ts";
 	import GridDistanceQuickFilter from "#lib/components/filters/distance/GridDistanceQuickFilter.svelte";
-	import { setGridDistance } from "#lib/grid/grid-distance.ts";
+	import { rightNowLimit, setGridDistance } from "#lib/grid/grid-distance.ts";
 	import AgeQuickFilter from "#lib/components/filters/age/AgeQuickFilter.svelte";
 	import PositionQuickFilter from "#lib/components/filters/position/PositionQuickFilter.svelte";
 	import {
@@ -36,7 +37,7 @@
 	});
 
 	const units = $derived(preferencesSnapshot().units);
-	const distance = $derived(preferencesSnapshot().rightNowDistance ?? null);
+	const distance = $derived(rightNowLimit());
 	const { sort, ageEnabled, positionEnabled, hostingEnabled } = $derived(
 		filters.current,
 	);
@@ -78,25 +79,27 @@
 	{t("browse.rightNow.filters.hosting.label")}
 </QuickFilterButton>
 
-<QuickFilterButton
-	active={distance !== null}
-	drawerOpen={openFilters.distance}
-	onclick={() => (openFilters.distance = true)}
-	{@attach chips?.chip("distance")}
->
-	{distance === null
-		? t("added.distance.max")
-		: maxDistanceLabel({
-				step: closestMaxDistanceStep({ ...distance, units }),
-				units,
-			})}
-</QuickFilterButton>
+{#if extra("distance")}
+	<QuickFilterButton
+		active={distance !== null}
+		drawerOpen={openFilters.distance}
+		onclick={() => (openFilters.distance = true)}
+		{@attach chips?.chip("distance")}
+	>
+		{distance === null
+			? t("added.distance.max")
+			: maxDistanceLabel({
+					step: closestMaxDistanceStep({ ...distance, units }),
+					units,
+				})}
+	</QuickFilterButton>
 
-<GridDistanceQuickFilter
-	bind:open={openFilters.distance}
-	limit={distance}
-	onapply={(limit) => void setGridDistance(limit, { rightNow: true })}
-/>
+	<GridDistanceQuickFilter
+		bind:open={openFilters.distance}
+		limit={distance}
+		onapply={(limit) => void setGridDistance(limit, { rightNow: true })}
+	/>
+{/if}
 <AgeQuickFilter bind:open={openFilters.age} {filters} />
 <PositionQuickFilter bind:open={openFilters.position} {filters} />
 <HostingQuickFilter bind:open={openFilters.hosting} {filters} />

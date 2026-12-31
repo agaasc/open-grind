@@ -1,42 +1,42 @@
 import {
-	type PersonStatus,
+	type NoSayer,
 	type Relation,
 	relations,
+	type Step,
 	type Tastes,
+	type Verdict,
 } from "./model";
 
-/** The same choices as when holding the star on a profile. */
 export const journalMarks = [
+	"planned",
+	"prospects",
 	"met",
+	"again",
+	"never",
 	"favorite",
 	"inJournal",
-	"prospective",
-	"dating",
-	"notForMe",
-	"notIntoMe",
+	"noMe",
+	"noHim",
 	...relations,
-] as const satisfies (PersonStatus | Relation | "favorite" | "inJournal")[];
+] as const;
 export type JournalMark = (typeof journalMarks)[number];
+
+/** Whom he may want to leave out. */
+export const hidable = ["noMe", "noHim"] as const;
+export type Hidable = (typeof hidable)[number];
 
 export type HistoryFilter = {
 	marks: readonly JournalMark[];
-	/** All of them have to fit. */
-	tastes: Tastes;
-	/** Whoever likes at least one of his own kinks. */
-	myKinks: boolean;
+	hide: readonly Hidable[];
 };
 
 export const NO_HISTORY_FILTER: HistoryFilter = {
 	marks: [],
-	tastes: {},
-	myKinks: false,
+	hide: [],
 };
 
 export const filtersHistory = (filter: HistoryFilter): boolean =>
-	filter.marks.length > 0 || filtersTastes(filter);
-
-export const filtersTastes = ({ tastes, myKinks }: HistoryFilter): boolean =>
-	myKinks || Object.keys(tastes).length > 0;
+	filter.marks.length > 0 || filter.hide.length > 0;
 
 /** Which of these kinks he is known to like. */
 export const likedOf = ({
@@ -48,18 +48,46 @@ export const likedOf = ({
 }): string[] => kinks.filter((kink) => tastes[kink] === "likes");
 
 export type HistoryFacts = {
-	hookedUp: boolean;
-	status: PersonStatus | null;
+	met: boolean;
+	planned: boolean;
+	step: Step | null;
+	verdict: Verdict | null;
+	no: NoSayer | null;
 	relation: Relation | null;
 	inJournal: boolean;
-	tastes: Tastes;
-	likesMyKinks: boolean;
 };
 
-/** Any of the chosen marks, and all that was chosen of his tastes. */
+/** Only them, or everyone but them. */
+export const hiding = (
+	{ marks, hide }: HistoryFilter,
+	{ status, on }: { status: Hidable; on: boolean },
+): HistoryFilter => {
+	const others = hide.filter((one) => one !== status);
+	return on
+		? {
+				marks: marks.filter((mark) => mark !== status),
+				hide: [...others, status],
+			}
+		: { marks, hide: others };
+};
+
+export const togglingMark = (
+	{ marks, hide }: HistoryFilter,
+	mark: JournalMark,
+): HistoryFilter => {
+	const chosen = marks.includes(mark);
+	return {
+		marks: chosen ? marks.filter((one) => one !== mark) : [...marks, mark],
+		hide: chosen ? hide : hide.filter((one) => one !== mark),
+	};
+};
+
+const NO = { noMe: "me", noHim: "him" } as const;
+
+/** Any of the chosen marks. */
 export function passesHistoryFilter({
 	filter,
-	facts: { hookedUp, status, relation, inJournal, tastes, likesMyKinks },
+	facts: { met, planned, step, verdict, no, relation, inJournal },
 	favorite,
 }: {
 	filter: HistoryFilter;
@@ -67,29 +95,30 @@ export function passesHistoryFilter({
 	/** The favorite of Grindr. */
 	favorite: boolean;
 }): boolean {
-	if (filter.myKinks && !likesMyKinks) return false;
-	const fits = Object.entries(filter.tastes).every(
-		([tag, taste]) => tastes[tag] === taste,
-	);
-	if (!fits) return false;
+	if (filter.hide.some((one) => NO[one] === no)) return false;
 	return (
 		filter.marks.length === 0 ||
 		filter.marks.some((mark) => {
 			switch (mark) {
+				case "planned":
+					return planned;
+				case "prospects":
+					return step !== null && no === null;
+				case "met":
+					return met;
+				case "again":
+					return verdict === "again" || verdict === "regular";
+				case "never":
+					return verdict === "never";
 				case "favorite":
-					// Everyone with a status is one too, so those are left out.
-					return favorite && status === null && relation === null;
+					return favorite;
 				case "inJournal":
 					return inJournal;
-				case "met":
-					// Also whoever has a meeting and another status.
-					return hookedUp;
-				case "prospective":
-				case "dating":
-				case "notForMe":
-				case "notIntoMe":
-					return status === mark;
+				case "noMe":
+				case "noHim":
+					return no === NO[mark];
 				case "partner":
+				case "dating":
 				case "ex":
 				case "friend":
 				case "acquaintance":
@@ -98,3 +127,13 @@ export function passesHistoryFilter({
 		})
 	);
 }
+
+/** In Browse nobody shows who is a no, unless he looks for them. */
+export const passesInBrowse = (
+	options: Parameters<typeof passesHistoryFilter>[0],
+): boolean =>
+	(options.facts.no === null ||
+		options.filter.marks.some(
+			(mark) => mark === "noMe" || mark === "noHim",
+		)) &&
+	passesHistoryFilter(options);

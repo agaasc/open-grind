@@ -57,7 +57,7 @@
 </script>
 
 {#if privateHistory.open && profile}
-	<StatusButton {profile} {onFavorite} onTap={toggle} busy={submitting} />
+	<StatusButton {profile} onTap={toggle} busy={submitting} />
 {:else}
 	<Button
 		size="icon-lg"

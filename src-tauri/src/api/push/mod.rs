@@ -12,10 +12,11 @@ pub mod helper;
 pub mod ios;
 #[cfg(target_os = "ios")]
 mod ios_backend;
+pub mod local;
 #[cfg(test)]
 mod pins;
 #[cfg(any(target_os = "ios", test))]
-mod taps;
+pub(crate) mod taps;
 #[cfg(any(mobile, test))]
 pub(crate) mod token_calls;
 

@@ -38,7 +38,10 @@ test("sends, changes and imports saved messages", async ({ page }) => {
 		.getByRole("link", { name: /^Inbox/ })
 		.first()
 		.click();
-	await page.locator('[data-slot="conversation-row"] a[href^="/chat/"]').first().click();
+	await page
+		.locator('[data-slot="conversation-row"] a[href^="/chat/"]')
+		.first()
+		.click();
 	const composer = page.locator('[data-slot="message-composer"]');
 	const button = composer.getByRole("button", { name: "Saved messages" });
 	await expect(button).toBeVisible();

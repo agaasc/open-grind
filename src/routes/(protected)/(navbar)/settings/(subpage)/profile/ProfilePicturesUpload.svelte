@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
 	import { toast } from "svelte-sonner";
 
@@ -249,10 +250,12 @@
 		(medias = moveItem({ items: medias, from, to }))}
 />
 
-<Button variant="ghost" onclick={() => (savingToVault = true)}>
-	<VaultIcon class="size-5" />
-	{t("added.vault.save.action")}
-</Button>
+{#if extra("vault")}
+	<Button variant="ghost" onclick={() => (savingToVault = true)}>
+		<VaultIcon class="size-5" />
+		{t("added.vault.save.action")}
+	</Button>
+{/if}
 <SaveToVaultDialog bind:open={savingToVault} load={savable} />
 
 <PreviousUploadsSheet

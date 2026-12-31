@@ -140,19 +140,16 @@ function scrollGridTo(page: Page, edge: "start" | "end"): Promise<number> {
 }
 
 function gridShape(page: Page): Promise<GridShape> {
-	return page
-		.locator(GRID)
-		.evaluate((grid) => ({
-			count: grid.querySelectorAll(
-				':scope > [role="row"] > [role="gridcell"] > a[href^="/profile/"]',
-			).length,
-			columns: getComputedStyle(grid)
-				.gridTemplateColumns.trim()
-				.split(/\s+/).length,
-			complete:
-				!grid.hasAttribute("data-rows-above") &&
-				!grid.hasAttribute("data-rows-below"),
-		}));
+	return page.locator(GRID).evaluate((grid) => ({
+		count: grid.querySelectorAll(
+			':scope > [role="row"] > [role="gridcell"] > a[href^="/profile/"]',
+		).length,
+		columns: getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/)
+			.length,
+		complete:
+			!grid.hasAttribute("data-rows-above") &&
+			!grid.hasAttribute("data-rows-below"),
+	}));
 }
 
 function drawnRows(page: Page) {

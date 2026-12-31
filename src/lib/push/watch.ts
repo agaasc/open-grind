@@ -1,8 +1,10 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { goto } from "$app/navigation";
+import { page } from "$app/state";
 
 import { registerPushToken } from "#lib/api/settings/account.ts";
 import { onSignOut } from "#lib/api/sign-out.ts";
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { isDesktopPlatform } from "#lib/platform/os.ts";
 import { loadNotificationCategories } from "./categories.svelte";
 import { watchChatWithdrawals } from "./chat-withdrawals";
@@ -27,6 +29,7 @@ import {
 import { deliversThroughHelperOnIos } from "./ios-delivery.svelte";
 import { reconcileNotifications } from "./notifications.svelte";
 import { whileOpeningPushDeeplink } from "./opening-deeplink";
+import { followOwnDeeplink } from "./own-deeplinks";
 import { recheckReadsWhileAway, resyncWhileShown } from "./read-sync";
 import {
 	forgetFastAddonRegistration,
@@ -35,6 +38,8 @@ import {
 
 export async function startPushWatch(): Promise<void> {
 	if (deliversThroughHelperOnIos()) {
+		// Those that the app makes itself are taken back here as well.
+		if (extra("localNotices")) await watchChatWithdrawals();
 		await watchSignals();
 		return;
 	}
@@ -75,11 +80,20 @@ async function releaseRegistration(): Promise<void> {
 		await forgetFastAddonRegistration();
 }
 
+/**
+ * Opening the page that is open puts a second copy of it on the first one. The
+ * route writes the colon of a chat as `%3A`, a tap in the list does not.
+ */
+function alreadyOpen(route: string): boolean {
+	return decodeURIComponent(page.url.pathname) === decodeURIComponent(route);
+}
+
 function openPendingDeeplink(): Promise<void> {
 	return whileOpeningPushDeeplink(async () => {
 		const deeplink = await takePushDeeplink().catch(() => null);
+		if (deeplink !== null && followOwnDeeplink(deeplink)) return;
 		const route = deeplink === null ? null : routeForDeeplink(deeplink);
-		if (!route) return;
+		if (!route || alreadyOpen(route)) return;
 		await goto(route).catch((error: unknown) => {
 			console.error("Failed to open the push notification", error);
 		});

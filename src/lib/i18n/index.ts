@@ -1,3 +1,4 @@
+import { isMyMeets } from "#lib/mymeets/here.ts";
 import type { Messages } from "./generated";
 import {
 	type Catalog,
@@ -127,12 +128,21 @@ function interpolate({
 	);
 }
 
+/** MyMeets says its own name, unless it speaks of the other app. */
+const named = (key: string, text: string): string =>
+	isMyMeets && !key.startsWith("added.mymeets.")
+		? text.replaceAll("Open Grind", "MyMeets")
+		: text;
+
 export function t<K extends MessageKey>(
 	key: K,
 	...args: KeyArgs<Messages[K]>
 ): string {
 	const [params] = args;
-	const template = lookup({ key, params, catalogs: getCatalogs() });
+	const template = named(
+		key,
+		lookup({ key, params, catalogs: getCatalogs() }),
+	);
 	return interpolate({ template, params, locales: getFormatLocales() });
 }
 
@@ -153,7 +163,10 @@ export function richParts<K extends RichKey>(
 ): RichPart[] {
 	const [params] = args;
 	const locales = getFormatLocales();
-	const template = lookup({ key, params, catalogs: getCatalogs() });
+	const template = named(
+		key,
+		lookup({ key, params, catalogs: getCatalogs() }),
+	);
 	const parts: RichPart[] = [];
 	const appendText = (text: string) => {
 		const last = parts.at(-1);

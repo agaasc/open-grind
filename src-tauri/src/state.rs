@@ -10,13 +10,17 @@ pub struct AppState {
 
 impl AppState {
 	pub fn client(&self) -> Result<&grindr::GrindrClient, AppError> {
+		// MyMeets has no account, and nothing in it may ask any server.
+		if cfg!(feature = "mymeets") {
+			return Err(AppError::NotInitialized);
+		}
 		self.client.get().ok_or(AppError::NotInitialized)
 	}
 }
 
 #[cfg(any(target_os = "android", target_os = "ios"))]
 pub fn shared() -> Option<grindr::GrindrClient> {
-	SHARED.get().cloned()
+	SHARED.get().filter(|_| !cfg!(feature = "mymeets")).cloned()
 }
 
 pub fn share(

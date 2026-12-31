@@ -2,12 +2,14 @@ import type { VaultKnown } from "./known.svelte";
 import {
 	type FilledGroup,
 	groupItems,
+	OWN_GROUP,
 	type VaultGroup,
 	type VaultItem,
 	type VaultSource,
 } from "./model";
 import { misfiled, type SenderOf } from "./sources";
-import type { VaultStore } from "./store";
+import type { PickedMedia } from "#lib/platform/media-picker.ts";
+import type { KeptFile, VaultStore } from "./store";
 
 const BETWEEN_MS = 400;
 
@@ -19,7 +21,11 @@ export type VaultProgress = {
 };
 
 /** What came of saving several, the ones that were there before left out. */
-export type KeepResult = { saved: number; failed: number };
+export type KeepResult = {
+	saved: number;
+	failed: number;
+	bytes: number;
+};
 
 export class VaultState {
 	open = $state(false);
@@ -116,6 +122,11 @@ export class VaultState {
 		this.#store.lock().catch((error: unknown) => console.error(error));
 	}
 
+	/** Saving something now, and anything else has to wait for it. */
+	get busy(): boolean {
+		return this.#busy;
+	}
+
 	holds(group: string, origin: string): boolean {
 		return this.items.some(
 			(item) => item.group.id === group && item.origin === origin,
@@ -130,9 +141,9 @@ export class VaultState {
 		group: VaultGroup,
 		sources: readonly VaultSource[],
 	): Promise<KeepResult> {
-		if (this.#busy) return { saved: 0, failed: 0 };
+		if (this.#busy) return { saved: 0, failed: 0, bytes: 0 };
 		this.#busy = true;
-		const result = { saved: 0, failed: 0 };
+		const result = { saved: 0, failed: 0, bytes: 0 };
 		try {
 			await this.unlock();
 			const missing = sources
@@ -144,7 +155,8 @@ export class VaultState {
 					groupId: group.id,
 					...{ done, total: missing.length, bytes },
 				};
-				if (done > 0) await this.#wait();
+				// Only Grindr needs the pause.
+				if (done > 0 && source.saved === undefined) await this.#wait();
 				if (!this.open && !this.#finishing) {
 					result.failed += missing.length - done;
 					break;
@@ -152,6 +164,7 @@ export class VaultState {
 				try {
 					const item = await this.#keepOne({ group, source, order });
 					bytes += item.size;
+					result.bytes = bytes;
 					result.saved += 1;
 				} catch (error) {
 					console.error(error);
@@ -166,6 +179,17 @@ export class VaultState {
 		return result;
 	}
 
+	/** One of his own, from the Photos app or the camera. */
+	async addFile(media: PickedMedia): Promise<VaultItem> {
+		await this.unlock();
+		const id = crypto.randomUUID();
+		return this.#add({
+			id,
+			kept: await this.#store.keepFile({ id, media }),
+			...{ origin: `own:${id}`, order: 0, group: OWN_GROUP },
+		});
+	}
+
 	async #keepOne({
 		group,
 		source,
@@ -177,12 +201,23 @@ export class VaultState {
 	}): Promise<VaultItem> {
 		const id = crypto.randomUUID();
 		const kept = await this.#store.keep({ id, source });
+		return this.#add({ id, kept, origin: source.origin, order, group });
+	}
+
+	async #add({
+		id,
+		kept,
+		...rest
+	}: { id: string; kept: KeptFile } & Pick<
+		VaultItem,
+		"origin" | "order" | "group"
+	>): Promise<VaultItem> {
 		const now = Date.now();
 		const item: VaultItem = {
 			...{ kind: "photo", id, media: [{ id }] },
 			...{ savedAt: now, updatedAt: now },
 			...kept,
-			...{ origin: source.origin, order, group },
+			...rest,
 		};
 		await this.#store.write(item);
 		if (this.open) this.items = [...this.items, item];

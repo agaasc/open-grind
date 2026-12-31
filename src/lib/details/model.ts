@@ -56,6 +56,8 @@ const ownDetailsSchema = z.object({
 	at: z.record(z.string(), z.number()),
 	/** Names that he does not want to be offered again. */
 	declined: z.array(z.string()).default([]),
+	/** What was found in the chat and is not to be offered again. */
+	passed: z.array(z.string()).optional(),
 	/** As the app last saw him. */
 	name: z.string().nullable(),
 	photo: z.string().nullable(),
@@ -91,6 +93,11 @@ export function applyChanges({
 	return { given: givenDetailsSchema.parse(given), at };
 }
 
+export const withPassed = (
+	passed: readonly string[],
+): Pick<OwnDetails, "passed"> =>
+	passed.length === 0 ? {} : { passed: [...new Set(passed)] };
+
 /** For each detail the later word counts, so two devices add to each other. */
 export function mergeDetails(ours: Details, theirs: Details): Details {
 	const merged = { ...ours };
@@ -114,6 +121,7 @@ export function mergeDetails(ours: Details, theirs: Details): Details {
 			given: givenDetailsSchema.parse(given),
 			at,
 			declined: [...new Set([...our.declined, ...their.declined])],
+			...withPassed([...(our.passed ?? []), ...(their.passed ?? [])]),
 		};
 	}
 	return merged;

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { onNavigate } from "$app/navigation";
 	import { onDestroy, tick, untrack } from "svelte";
 
@@ -242,20 +243,24 @@
 						open: true,
 					})}
 			/>
-			<ComposerPhrasesTrigger
-				bind:ref={phrasesTrigger}
-				onClick={() =>
-					sheets.setOpen({
-						conversationId,
-						sheet: "phrases",
-						open: true,
-					})}
-			/>
+			{#if extra("phrases")}
+				<ComposerPhrasesTrigger
+					bind:ref={phrasesTrigger}
+					onClick={() =>
+						sheets.setOpen({
+							conversationId,
+							sheet: "phrases",
+							open: true,
+						})}
+				/>
+			{/if}
 		</div>
 		<div class={fadedWhileRecording}>
 			<MessageTextInput
 				placeholder={t("common.chat.writeMessage")}
-				padding="pr-[calc(--spacing(5)+var(--icon-unit)*5)] pl-[calc(--spacing(7.5)+var(--icon-unit)*11)] placeholder-shown:pr-[calc(--spacing(7)+var(--icon-unit)*10.5)]"
+				padding={extra("phrases")
+					? "pr-[calc(--spacing(5)+var(--icon-unit)*5)] pl-[calc(--spacing(7.5)+var(--icon-unit)*11)] placeholder-shown:pr-[calc(--spacing(7)+var(--icon-unit)*10.5)]"
+					: "pr-[calc(--spacing(5)+var(--icon-unit)*5)] pl-[calc(--spacing(4.5)+var(--icon-unit)*5.5)] placeholder-shown:pr-[calc(--spacing(7)+var(--icon-unit)*10.5)]"}
 				filled={false}
 				tabindex={recording ? -1 : undefined}
 				aria-disabled={recording ? true : undefined}

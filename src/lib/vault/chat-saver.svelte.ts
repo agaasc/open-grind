@@ -6,6 +6,11 @@ import { getConversationMessages } from "#lib/api/messaging/messages.ts";
 import { type CachedChat, savableMedia } from "#lib/chat-cache/model.ts";
 import type { SharedAlbum } from "#lib/model/messaging/albums.ts";
 import type { ApiResponseMessage } from "#lib/model/messaging/messages.ts";
+import {
+	newestIn,
+	type OldAccount,
+	oldFaceUrl,
+} from "#lib/old-chats/old-chats.svelte.ts";
 import type { VaultGroup, VaultSource } from "./model";
 import {
 	albumSources,
@@ -21,6 +26,8 @@ export type ChatToSave = {
 	name: string | null;
 	photo: string | null;
 	lastActivity: number;
+	/** From another account, so only what came along with its chats. */
+	old?: { account: string; face: string | null; sources: VaultSource[] };
 };
 
 export const KINDS = ["photos", "videos", "albums"] as const;
@@ -53,6 +60,90 @@ export const chatsToSave = (chats: readonly CachedChat[]): ChatToSave[] =>
 				: [],
 		)
 		.sort((a, b) => b.lastActivity - a.lastActivity);
+
+/**
+ * Grindr gives only the chats of the account that is signed in. Those brought
+ * from another one have their photos and videos on this device.
+ */
+export function oldChatsToSave({
+	accounts,
+	known,
+	profileId: only,
+}: {
+	accounts: readonly OldAccount[];
+	/** Chats of the account in use, which Grindr still gives. */
+	known: ReadonlySet<string>;
+	/** Only those with him. */
+	profileId?: number;
+}): ChatToSave[] {
+	return accounts
+		.flatMap(({ id: account, name: accountName, chats }) =>
+			chats.flatMap((chat) => {
+				const { id, profileId, name, photo, messages } = chat;
+				if (profileId === null || known.has(id)) return [];
+				if (only !== undefined && profileId !== only) return [];
+				const sources = messages
+					.filter(({ mine, unsent }) => !mine && !unsent)
+					.flatMap(({ id: message, media }) =>
+						media === undefined || media.type === "audio"
+							? []
+							: {
+									...{ origin: message, url: "" },
+									video: media.type === "video",
+									saved: { account, message },
+								},
+					)
+					.reverse();
+				return sources.length === 0
+					? []
+					: {
+							...{ conversationId: id, profileId, photo },
+							name: name || null,
+							lastActivity: newestIn(chat),
+							old: {
+								...{ account: accountName, sources },
+								face: oldFaceUrl({ ...chat, account }),
+							},
+						};
+			}),
+		)
+		.sort((a, b) => b.lastActivity - a.lastActivity);
+}
+
+/** Whether he ever sent something that can be in the vault. */
+export function sentSomething({
+	messages,
+	profileId,
+	cached,
+}: {
+	/** Those that are loaded, which say it exactly. */
+	messages: readonly ApiResponseMessage[];
+	profileId: number;
+	cached: CachedChat | undefined;
+}): boolean {
+	const isLoaded = new Set(messages.map(({ messageId }) => messageId));
+	const { photos, videos } = mediaOf({ messages, profileId });
+	return (
+		photos.sources.length + videos.sources.length > 0 ||
+		messages.some(
+			(message) =>
+				keepableAlbum({
+					message,
+					peer: { profileId, name: null },
+				}) !== null,
+		) ||
+		(cached?.messages ?? []).some(
+			({ id, mine, unsent, text, reaction, media }) =>
+				!mine &&
+				!unsent &&
+				!isLoaded.has(id) &&
+				(media === undefined
+					? // Not looked at yet, so it may be one.
+						!cached?.media?.done && text === null && !reaction
+					: media.type !== "audio"),
+		)
+	);
+}
 
 /** The single photos and videos he sent, oldest first. */
 export function mediaOf({
@@ -114,6 +205,32 @@ export function albumsOf({
 	};
 }
 
+/** Every message of a chat, newest first, page by page. */
+export async function readChat({
+	conversationId,
+	load,
+	wait,
+	stopped,
+}: {
+	conversationId: string;
+	load: typeof getConversationMessages;
+	wait: () => Promise<void>;
+	stopped: () => boolean;
+}): Promise<ApiResponseMessage[]> {
+	const messages = new Map<string, ApiResponseMessage>();
+	let pageKey: string | undefined;
+	while (!stopped()) {
+		await wait();
+		const page = await load({ conversationId, pageKey });
+		const oldest = page.messages.at(-1)?.messageId;
+		if (oldest === undefined || oldest === pageKey) break;
+		for (const message of page.messages)
+			messages.set(message.messageId, message);
+		pageKey = oldest;
+	}
+	return [...messages.values()].sort((a, b) => b.timestamp - a.timestamp);
+}
+
 /** Saves what others sent in whole chats into the vault. */
 export class ChatSaver {
 	running = $state(false);
@@ -156,19 +273,11 @@ export class ChatSaver {
 		this.#stop = true;
 	}
 
-	async #read(conversationId: string): Promise<ApiResponseMessage[]> {
-		const messages = new Map<string, ApiResponseMessage>();
-		let pageKey: string | undefined;
-		while (!this.#stop) {
-			await this.#wait();
-			const page = await this.#messages({ conversationId, pageKey });
-			const oldest = page.messages.at(-1)?.messageId;
-			if (oldest === undefined || oldest === pageKey) break;
-			for (const message of page.messages)
-				messages.set(message.messageId, message);
-			pageKey = oldest;
-		}
-		return [...messages.values()].sort((a, b) => b.timestamp - a.timestamp);
+	#read(conversationId: string): Promise<ApiResponseMessage[]> {
+		return readChat({
+			...{ conversationId, load: this.#messages, wait: this.#wait },
+			stopped: () => this.#stop,
+		});
 	}
 
 	async #keep(
@@ -188,7 +297,19 @@ export class ChatSaver {
 		kinds: ReadonlySet<SaveKind>,
 		result: SavedFromChats,
 	): Promise<void> {
-		const { conversationId, profileId, name } = chat;
+		const { conversationId, profileId, name, old } = chat;
+		if (old !== undefined) {
+			const group = chatPhotosGroup({ profileId, name });
+			for (const kind of ["photos", "videos"] as const) {
+				if (!kinds.has(kind) || this.#stop) continue;
+				const video = kind === "videos";
+				const sources = old.sources.filter(
+					(source) => source.video === video,
+				);
+				result[kind] += await this.#keep(group, sources, result);
+			}
+			return;
+		}
 		const messages = await this.#read(conversationId);
 		const media = mediaOf({ messages, profileId });
 		for (const kind of ["photos", "videos"] as const) {

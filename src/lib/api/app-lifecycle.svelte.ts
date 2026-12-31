@@ -9,6 +9,13 @@ export const UNFINISHED_PATIENCE_MS = 10_000;
 
 class AppLifecycle {
 	active = $state(true);
+	/**
+	 * Whether messages shall still arrive while the app is not in front. Without
+	 * it the connection ends then, and nothing can be announced.
+	 */
+	staysConnected: () => boolean = () => false;
+	/** It was left without telling native. */
+	#stayed = false;
 	#pending: Promise<void> | null = null;
 	#deactivatesBy: number | null = null;
 	readonly #unfinished = new Set<Promise<unknown>>();
@@ -62,7 +69,10 @@ class AppLifecycle {
 	async #activateNow(change: number): Promise<void> {
 		const deactivatesBy = this.#deactivatesBy;
 		this.#deactivatesBy = null;
-		if (deactivatesBy !== null && Date.now() >= deactivatesBy) {
+		const stayed = this.#stayed;
+		this.#stayed = false;
+		// Then it starts anew, as after every return.
+		if (stayed || (deactivatesBy !== null && Date.now() >= deactivatesBy)) {
 			await this.#tellNative({ active: false });
 			if (this.#changes.isStale(change)) return;
 		}
@@ -78,6 +88,10 @@ class AppLifecycle {
 			}).catch(() => {});
 			if (this.#changes.isStale(change)) return;
 			this.#deactivatesBy = null;
+		}
+		if (this.staysConnected()) {
+			this.#stayed = true;
+			return;
 		}
 		await this.#tellNative({ active: false });
 	}

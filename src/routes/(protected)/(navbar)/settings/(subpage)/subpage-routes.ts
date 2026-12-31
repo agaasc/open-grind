@@ -83,6 +83,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.phones.title",
 		back: "/settings/app",
 	},
+	[`${base}/app/chat-details`]: {
+		title: "added.chatDetails.title",
+		back: "/settings/app",
+	},
 	[`${base}/app/names`]: {
 		title: "added.names.title",
 		back: "/settings/app",
@@ -91,9 +95,17 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.keepAlive.title",
 		back: "/settings/app",
 	},
+	[`${base}/app/extras`]: {
+		title: "added.extras.title",
+		back: "/settings/app",
+	},
 	[`${base}/app/backup`]: {
 		title: "added.archive.title",
 		back: "/settings/app",
+	},
+	[`${base}/app/backup/export`]: {
+		title: "added.mymeets.export.title",
+		back: "/settings/app/backup",
 	},
 	[`${base}/app/backup/favorites`]: {
 		title: "added.favorites.title",
@@ -117,7 +129,7 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 	},
 	[`${base}/app/private`]: {
 		title: "added.private.title",
-		back: "/settings/app",
+		back: "/chat",
 	},
 	[`${base}/app/updates`]: {
 		title: "settings.app.sections.updates",
@@ -127,17 +139,25 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "settings.subpage.titles.credits",
 		back: "/settings/app",
 	},
-	[`${base}/history`]: {
-		title: "added.private.people.title",
-		back: "/settings",
+	[`${base}/health`]: {
+		title: "added.health.settings.title",
+		back: "/chat",
 	},
-	[`${base}/history/calendar`]: {
-		title: "added.private.calendar.title",
-		back: "/settings/history",
+	[`${base}/into`]: {
+		title: "added.meets.into.title",
+		back: "/chat",
 	},
 	[`${base}/history/[personId]`]: {
 		title: "added.private.person.title",
-		back: "/settings/history",
+		back: "/chat",
+	},
+	[`${base}/picture/[pictureId]`]: {
+		title: "added.mymeets.photo.title",
+		back: "/chat",
+	},
+	[`${base}/details/[profileId]`]: {
+		title: "added.details.title",
+		back: "/settings",
 	},
 	[`${base}/accounts`]: {
 		title: "added.accounts.title",
@@ -158,6 +178,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 	[`${base}/moods`]: {
 		title: "added.moods.title",
 		back: "/settings",
+	},
+	[`${base}/moods/new`]: {
+		title: "added.moods.new",
+		back: "/settings/moods",
 	},
 	[`${base}/moods/[moodId]`]: {
 		title: "added.moods.edit",

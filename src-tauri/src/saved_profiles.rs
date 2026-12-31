@@ -75,7 +75,7 @@ pub async fn saved_profiles_load(app: AppHandle) -> Outcome<Response> {
 	blocking(move || {
 		let records = SavedProfiles::of(&app)?.records()?;
 		Ok(Response::new(
-			[&b"["[..], &records.join(&b','), b"]"].concat(),
+			[&b"["[..], &records.join(&b",\n"[..]), b"]"].concat(),
 		))
 	})
 	.await
@@ -159,7 +159,11 @@ pub(crate) async fn read<R: Runtime>(
 ) -> Option<(&'static str, Bytes)> {
 	let app = app.clone();
 	tauri::async_runtime::spawn_blocking(move || {
-		let bytes = SavedProfiles::of(&app).ok()?.photo(&id)?;
+		let Some(bytes) = SavedProfiles::of(&app).ok()?.photo(&id) else {
+			// MyMeets has them only there.
+			return cfg!(feature = "mymeets")
+				.then(|| crate::archive::people::photo(&app, &id))?;
+		};
 		Some((content_type(&bytes), Bytes::from(bytes)))
 	})
 	.await

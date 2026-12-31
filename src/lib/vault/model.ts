@@ -15,6 +15,12 @@ const groupSchema = z.object({
 /** What was saved together: one album, or the profile photos. */
 export type VaultGroup = z.infer<typeof groupSchema>;
 
+/** What he added himself. */
+export const OWN_GROUP: VaultGroup = {
+	...{ id: "own", source: "mine", title: null, profilePhotos: false },
+	...{ person: null, profileId: null },
+};
+
 export const vaultItemSchema = z.object({
 	kind: z.literal("photo"),
 	id: z.string(),
@@ -41,7 +47,13 @@ export class AlbumLimitedError extends Error {
 }
 
 /** One photo or video that can be fetched. */
-export type VaultSource = { origin: string; url: string; video: boolean };
+export type VaultSource = {
+	origin: string;
+	url: string;
+	video: boolean;
+	/** On this device already, with the chats of this account. */
+	saved?: { account: number; message: string };
+};
 
 export const recordOf = (id: string) => `photo:${id}`;
 

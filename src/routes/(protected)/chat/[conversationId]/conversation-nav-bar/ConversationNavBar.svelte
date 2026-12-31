@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import ArrowLeftIcon from "phosphor-svelte/lib/ArrowLeftIcon";
 
 	import BackLink from "#lib/components/navigation/BackLink.svelte";
@@ -37,8 +38,10 @@
 			profile={conversationState.profile}
 			kept={conversationState.kept}
 		/>
-		<SharedAlbumsButton onclick={onalbums} />
-		{#if conversationState.kept === null}
+		{#if extra("albumsTab")}
+			<SharedAlbumsButton onclick={onalbums} />
+		{/if}
+		{#if conversationState.kept === null && extra("saveFromChats")}
 			<SaveFromChatButton
 				conversationId={conversationState.conversationId}
 				profile={conversationState.profile}

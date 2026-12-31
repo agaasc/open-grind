@@ -97,3 +97,22 @@ fn erasing_leaves_nothing() {
 	files.erase().unwrap();
 	assert!(!files.root.exists());
 }
+
+#[test]
+fn a_waiting_sync_does_not_hold_up_another_line() {
+	use std::sync::{mpsc::channel, Mutex};
+	static OTHER: Mutex<()> = Mutex::new(());
+	tauri::async_runtime::block_on(async {
+		let (started, starts) = channel();
+		let (finish, finished) = channel::<()>();
+		let sync = tauri::async_runtime::spawn(super::blocking(move || {
+			started.send(()).unwrap();
+			finished.recv().unwrap();
+			Ok(())
+		}));
+		starts.recv().unwrap();
+		super::in_turn(&OTHER, || Ok(())).await.unwrap();
+		finish.send(()).unwrap();
+		sync.await.unwrap().unwrap();
+	});
+}

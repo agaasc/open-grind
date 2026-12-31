@@ -16,8 +16,13 @@
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import Skeleton from "#lib/components/ui/skeleton/skeleton.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
+	import { byPerson } from "#lib/albums/by-person.ts";
+	import { linkedProfiles } from "#lib/private-history/linked-profile.ts";
+	import { restoreScrollOnce } from "#lib/util/scroll-restore.svelte.ts";
+	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import { topChrome } from "#lib/util/screen-chrome.svelte.ts";
-	import AlbumFeedTile from "./AlbumFeedTile.svelte";
+	import AlbumFeedPerson from "./AlbumFeedPerson.svelte";
 	import InboxTabs from "./InboxTabs.svelte";
 
 	let {
@@ -75,18 +80,43 @@
 	}
 
 	let container: HTMLDivElement | null = $state(null);
-	const groups = $derived([
-		{
-			title: t("added.albumFeed.newOnes"),
-			albums: albumFeed.albums.filter((album) => albumFeed.isNew(album)),
+	restoreScrollOnce({
+		container: () => container,
+		state: {
+			get loading() {
+				return !albumFeed.loaded;
+			},
+			error: null,
+			get scrollY() {
+				return albumFeed.scrollY;
+			},
 		},
+	});
+
+	const knownOf = $derived(linkedProfiles());
+	const conversations = getConversations();
+	const inboxPhotos = $derived(
+		new Map(
+			conversations.entries.flatMap(({ data }) =>
+				data.participants.map(
+					({ profileId, primaryMediaHash }) =>
+						[profileId, primaryMediaHash] as const,
+				),
+			),
+		),
+	);
+	const people = $derived(byPerson(albumFeed.albums));
+	const hasNew = (albums: (typeof people)[number]) =>
+		albums.some((album) => albumFeed.isNew(album));
+	const groups = $derived([
+		{ title: t("added.albumFeed.newOnes"), people: people.filter(hasNew) },
 		{
 			title: t("added.albumFeed.all"),
-			albums: albumFeed.albums.filter((album) => !albumFeed.isNew(album)),
+			people: people.filter((albums) => !hasNew(albums)),
 		},
 	]);
 	const firstShown = $derived(
-		groups.findIndex(({ albums }) => albums.length > 0),
+		groups.findIndex((group) => group.people.length > 0),
 	);
 </script>
 
@@ -167,6 +197,8 @@
 		<div
 			bind:this={container}
 			data-slot="album-feed"
+			{@attach scrollsToTopOnStatusBarTap}
+			onscroll={() => (albumFeed.scrollY = container?.scrollTop ?? 0)}
 			class={[
 				"flex min-h-0 flex-1 scroll-pt-header-clear-15 flex-col gap-3 overflow-auto overscroll-contain px-4 pt-header-clear-15",
 				className,
@@ -186,11 +218,12 @@
 						class="m-auto"
 					/>
 				{:else if !albumFeed.loaded}
-					<div class="grid grid-cols-3 gap-2">
-						{#each Array(9)}
+					{#each Array(3)}
+						<Skeleton class="h-12 w-40 rounded-full" />
+						<div class="grid grid-cols-3 gap-2">
 							<Skeleton class="aspect-3/4 w-full rounded-xl" />
-						{/each}
-					</div>
+						</div>
+					{/each}
 				{:else if albumFeed.albums.length === 0}
 					<div
 						class="flex flex-col items-center gap-4 py-10 text-center"
@@ -212,11 +245,11 @@
 						{/if}
 					</div>
 				{:else}
-					{#each groups as { title, albums }, index (title)}
-						{#if albums.length > 0}
+					{#each groups as group, index (group.title)}
+						{#if group.people.length > 0}
 							<div class="flex min-h-10 items-center gap-2 px-1">
 								<h2 class="flex-1 text-sm font-semibold">
-									{title}
+									{group.title}
 								</h2>
 								{#if !selecting && index === firstShown}
 									<Button
@@ -227,20 +260,18 @@
 									</Button>
 								{/if}
 							</div>
-							<ul class="grid grid-cols-3 gap-x-2 gap-y-3">
-								{#each albums as album (album.albumId)}
-									<li class="min-w-0">
-										<AlbumFeedTile
-											{album}
-											selected={selecting
-												? selection.has(album.albumId)
-												: null}
-											onselect={() =>
-												selection.toggle(album.albumId)}
-										/>
-									</li>
-								{/each}
-							</ul>
+							{#each group.people as albums (albums[0]?.ownerProfileId)}
+								<AlbumFeedPerson
+									{albums}
+									known={knownOf(
+										albums[0]?.ownerProfileId ?? 0,
+									)}
+									photo={inboxPhotos.get(
+										albums[0]?.ownerProfileId ?? 0,
+									)}
+									selection={selecting ? selection : null}
+								/>
+							{/each}
 						{/if}
 					{/each}
 				{/if}

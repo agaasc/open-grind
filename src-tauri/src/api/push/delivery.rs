@@ -47,9 +47,41 @@ pub fn this_build() -> Option<IosDelivery> {
 		let app = std::path::PathBuf::from(bundle.bundlePath().to_string());
 		ios_delivery(
 			bundle_identifier.as_deref(),
-			app.join(SERVICE_EXTENSION).is_dir(),
+			// He wants it as the original decides it, by the name alone.
+			app.join(SERVICE_EXTENSION).is_dir()
+				|| by_name_alone().is_some_and(|mark| mark.exists()),
 		)
 	})
+}
+
+/// Read before the app has a handle, so it is a file at a fixed place.
+#[cfg(target_os = "ios")]
+fn by_name_alone() -> Option<std::path::PathBuf> {
+	let home = std::path::PathBuf::from(std::env::var_os("HOME")?);
+	Some(home.join("Library").join("delivery-by-name-alone"))
+}
+
+/// Whether a copy with a signature of its own gets its pushes through the
+/// helper. Counts from the next start on.
+#[cfg_attr(not(target_os = "ios"), allow(unused_variables))]
+#[tauri::command]
+pub fn push_any_signature(on: bool) -> Result<(), String> {
+	#[cfg(target_os = "ios")]
+	{
+		let mark = by_name_alone().ok_or("no home")?;
+		let done = if on {
+			match std::fs::remove_file(mark) {
+				Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+					Err(error)
+				}
+				_ => Ok(()),
+			}
+		} else {
+			std::fs::write(mark, [])
+		};
+		done.map_err(|error| error.to_string())?;
+	}
+	Ok(())
 }
 
 #[cfg(test)]

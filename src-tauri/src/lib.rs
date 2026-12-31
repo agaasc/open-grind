@@ -25,6 +25,7 @@ mod error;
 mod feedback;
 mod haptics;
 mod hex;
+mod health;
 mod keep_alive;
 #[cfg(target_os = "android")]
 mod keyboard_media;
@@ -35,6 +36,7 @@ mod media_drag;
 mod media_picker;
 #[cfg(any(desktop, target_os = "ios"))]
 mod native_strings;
+mod neighbours;
 mod old_chats;
 #[cfg(any(target_os = "ios", test))]
 mod page_point;
@@ -333,6 +335,7 @@ pub fn run() {
             api::push::push_play_services,
             api::push::push_server,
             api::push::push_ios_delivery,
+            api::push::delivery::push_any_signature,
             api::push::push_relay_enable,
             api::push::push_relay_register,
             api::push::push_relay_unregister,
@@ -346,6 +349,11 @@ pub fn run() {
             api::push::push_open_category_settings,
             api::push::push_notification_permission,
             api::push::push_request_notification_permission,
+            api::push::local::local_notice_permission,
+            api::push::local::local_notice_schedule,
+            api::push::local::local_notice_show,
+            api::push::local::local_notice_threads,
+            api::push::local::local_notice_withdraw,
             api::push::push_notify,
             api::push::push_take_deeplink,
             api::push::push_deeplink_pending,
@@ -482,11 +490,24 @@ pub fn run() {
             archive::details_save,
             archive::socials_load,
             archive::socials_save,
+            archive::filters_load,
+            archive::filters_save,
             archive::phrases_load,
             archive::phrases_save,
+            archive::health_load,
+            archive::health_save,
             archive::places_load,
             archive::places_save,
+            photo_vault::photo_vault_keep_file,
+            photo_vault::photo_vault_save_private,
+            archive::together_load,
+            archive::together_save,
             contacts::contact_number_pick,
+            health::health_alarm_permission,
+            health::health_answers,
+            health::health_answers_done,
+            health::health_notices_drop,
+            health::health_notices_replace,
             archive::vault_known_load,
             archive::vault_known_save,
             archive::archive_chats_export,
@@ -494,11 +515,23 @@ pub fn run() {
             private_history::private_history_state,
             private_history::private_history_set_up,
             private_history::private_history_unlock,
+            private_history::private_history_stay,
+            private_history::private_history_reopen,
             private_history::private_history_recover,
             private_history::private_history_lock,
             private_history::private_history_confirm,
             private_history::account_switch_guard,
             private_history::account_switch_confirm,
+            private_history::health_confirm,
+            private_history::app_gate_close,
+            neighbours::neighbour_here,
+            neighbours::neighbour_open,
+            neighbours::neighbour_code_ask,
+            neighbours::neighbour_code_give,
+            neighbours::neighbour_code_take,
+            archive::people::archive_people_read,
+            archive::people::archive_people_write,
+            archive::people::archive_people_photos,
             private_history::private_history_code,
             private_history::private_history_protect,
             private_history::private_history_write,
@@ -539,6 +572,7 @@ pub fn run() {
             photo_vault::photo_vault_lock,
             photo_vault::photo_vault_cover,
             photo_vault::photo_vault_keep,
+            photo_vault::photo_vault_room,
             photo_vault::photo_vault_photo,
             photo_vault::photo_vault_save_photo,
             photo_vault::photo_vault_write,
@@ -556,7 +590,10 @@ pub fn run() {
             #[cfg(target_os = "ios")]
             background_task::install(app.handle());
             #[cfg(target_os = "ios")]
-            api::push::ios::install();
+            {
+                health::ios::prepare(app.handle());
+                api::push::ios::install();
+            }
             #[cfg(target_os = "macos")]
             scroll_phase::macos::install(app.handle().clone());
             #[cfg(target_os = "android")]

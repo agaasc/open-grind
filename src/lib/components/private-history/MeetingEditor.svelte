@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CaretDownIcon from "phosphor-svelte/lib/CaretDownIcon";
 	import QuestionIcon from "phosphor-svelte/lib/QuestionIcon";
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 	import { untrack } from "svelte";
@@ -16,17 +17,29 @@
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import {
+		kindNames,
 		protectionNames,
-		typeNames,
+		verdictNames,
 	} from "#lib/private-history/describe.ts";
 	import {
 		MAX_STARS,
+		isMeet,
+		type Person,
 		type Meeting,
-		type MeetingType,
-		meetingTypes,
+		type MeetingKind,
 		protections,
+		type Verdict,
+		verdicts,
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import {
+		loadTags,
+		tagNames,
+	} from "#lib/chat-details/chat-details.svelte.ts";
+	import { extra } from "#lib/extras/extras.svelte.ts";
+	import { learnedFrom } from "#lib/meets/fill.ts";
+	import { fillOffer } from "#lib/meets/fill-offer.svelte.ts";
+	import { knownProfile } from "#lib/meets/known.svelte.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
 	import type {
 		MeetingDraft,
@@ -38,17 +51,19 @@
 	} from "#lib/private-history/local-time.ts";
 	import GrowingChips from "./GrowingChips.svelte";
 	import WhoWasItList from "./WhoWasItList.svelte";
-	import TypeIcon from "./TypeIcon.svelte";
 	import PeoplePicker from "./PeoplePicker.svelte";
-	import TagPicker from "./TagPicker.svelte";
+	import DidPicker from "./DidPicker.svelte";
 
 	const MAX_ADDRESS = 200;
 	const MAX_NOTE = 2000;
+	const ORDER = ["none", "condom", "notNeeded"];
 
 	let {
 		startPeople = [],
 		startAt = null,
 		meeting,
+		start: begun = null,
+		onsaved,
 		open = $bindable(),
 	}: {
 		/** Ids of the people a new meeting begins with. */
@@ -57,36 +72,42 @@
 		startAt?: number | null;
 		/** Null to add one. */
 		meeting: Meeting | null;
+		/** What the plan for it said already. */
+		start?: Partial<MeetingDraft> | null;
+		onsaved?: () => unknown;
 		open: boolean;
 	} = $props();
 
 	function start(): MeetingDraft {
 		if (meeting !== null) {
-			const { type, at, people, unknownPeople, protection } = meeting;
+			const { what, at, people, unknownPeople, protection } = meeting;
 			const { stars, did } = meeting;
 			const { place, address, note } = meeting;
 			return {
-				...{ type, at, people, unknownPeople, protection, stars, did },
+				...{ what, at, people, unknownPeople, protection, stars, did },
 				...{ place, address, note },
 			};
 		}
 		const { startProtection, startPlace } = privateHistory.settings;
 		return {
-			type: "hookup",
+			what: ["sex"],
 			at: startAt ?? Math.floor(Date.now() / 60_000) * 60_000,
 			people: startPeople,
 			unknownPeople: 0,
 			protection: startProtection,
 			stars: 0,
-			did: { me: [], him: [], both: [] },
+			did: [],
 			place: startPlace,
 			address: "",
 			note: "",
+			...begun,
 		};
 	}
 
 	let original = $state.raw(untrack(start));
 	let draft = $state.raw(untrack(() => original));
+	/** Undefined until he chose something here. */
+	let verdict = $state<Verdict | null | undefined>(undefined);
 	let saving = $state(false);
 	let confirmingDiscard = $state(false);
 	let confirmingDelete = $state(false);
@@ -94,19 +115,16 @@
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {
-			had = {};
+			verdict = undefined;
+			void loadTags();
 			asking = false;
 			original = start();
 			draft = original;
 		});
 	});
 
-	const dirty = $derived(!deepEqual(draft, original));
-	const places = $derived(
-		draft.place === "" ||
-			privateHistory.settings.places.includes(draft.place)
-			? privateHistory.settings.places
-			: [...privateHistory.settings.places, draft.place],
+	const dirty = $derived(
+		!deepEqual(draft, original) || verdict !== undefined,
 	);
 	const valid = $derived(
 		draft.people.length + draft.unknownPeople > 0 &&
@@ -114,40 +132,35 @@
 			draft.address.length <= MAX_ADDRESS,
 	);
 
-	const NOTHING = { me: [], him: [], both: [] };
-	/** What each type had, so that trying another one loses nothing. */
-	let had: Partial<
-		Record<MeetingType, Pick<MeetingDraft, "protection" | "did" | "place">>
-	> = {};
-	function changeType(type: MeetingType) {
-		if (type === draft.type) return;
-		const { protection, did, place } = draft;
-		had[draft.type] = { protection, did, place };
-		const before = had[type];
-		change({
-			type,
-			protection:
-				before?.protection ??
-				(type === "hookup"
-					? privateHistory.settings.startProtection
-					: null),
-			did: before?.did ?? NOTHING,
-			place:
-				before?.place ??
-				(type === "hookup" ? privateHistory.settings.startPlace : ""),
-		});
+	/** One of a hi and a meet, which can be a date, sex or both. */
+	function toggleWhat(kind: MeetingKind) {
+		if (kind === "hi") return change({ what: ["hi"] });
+		const { what } = draft;
+		const others = what.filter((one) => one !== kind && one !== "hi");
+		if (!what.includes(kind)) change({ what: [...others, kind] });
+		else if (others.length > 0) change({ what: others });
 	}
-	const hasDetails = ({ type, protection, did }: MeetingDraft) =>
-		type === "hookup" &&
-		(protection !== null ||
-			did.me.length + did.him.length + did.both.length > 0);
-	/** Saved details that this would delete. */
-	const losesDetails = $derived(
-		meeting !== null && draft.type !== "hookup" && hasDetails(original),
+	const kinds = $derived<MeetingKind[]>(
+		original.what.includes("hi") ? ["date", "sex", "hi"] : ["date", "sex"],
 	);
-	let confirmingLoss = $state(false);
+	/** "Not needed" is no longer asked, only shown where it was said. */
+	const shownProtections = $derived(
+		protections
+			.filter((one) => one !== "notNeeded" || original.protection === one)
+			.toSorted((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)),
+	);
 
-	const addTo = (key: "dateTags" | "hiPlaces", name: string) =>
+	/** Only with one person it is clear whom the verdict is about. */
+	const only = $derived(
+		draft.people.length === 1
+			? privateHistory.personById(draft.people[0]!)
+			: null,
+	);
+	const shownVerdict = $derived(
+		verdict === undefined ? (only?.verdict ?? null) : verdict,
+	);
+
+	const addTo = (key: "places" | "hiPlaces", name: string) =>
 		void privateHistory
 			.updateSettings({
 				[key]: [...privateHistory.settings[key], name],
@@ -192,16 +205,37 @@
 	}
 
 	const save = () =>
-		run(() =>
-			privateHistory.saveMeeting({
+		run(async () => {
+			await privateHistory.saveMeeting({
 				id: meeting?.id ?? null,
 				draft: {
 					...draft,
 					address: draft.address.trim(),
 					note: draft.note.trim(),
 				},
-			}),
-		);
+			});
+			if (verdict !== undefined && only !== null && isMeet(draft))
+				await privateHistory.updatePerson({
+					id: only.id,
+					details: { verdict },
+				});
+			offerToFill(only);
+			await onsaved?.();
+		});
+
+	/** What the meet told about him, where nobody noted it yet. */
+	function offerToFill(only: Person | null) {
+		if (meeting !== null || only === null || !isMeet(draft)) return;
+		if (only.profileId === null) return;
+		const learned = learnedFrom({
+			meeting: draft,
+			profile: knownProfile(only.profileId),
+			tastes: only.tastes,
+			tagKeys: extra("details") ? [...tagNames().keys()] : [],
+			ownTags: privateHistory.settings.tastes,
+		}).filter(({ key }) => key === "tastes" || extra("details"));
+		if (learned.length > 0) fillOffer.current = { person: only, learned };
+	}
 
 	const remove = () =>
 		run(async () => {
@@ -238,64 +272,18 @@
 				drawerClass="px-4"
 				dialogClass="-mx-1 px-1"
 			>
-				<div
-					role="group"
-					aria-label={t("added.private.type.title")}
-					class="grid grid-cols-3 gap-2"
-				>
-					{#each meetingTypes as type (type)}
-						<button
-							type="button"
-							aria-pressed={draft.type === type}
-							onclick={() => changeType(type)}
-							class={[
-								"flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-3xl border-2 text-sm font-semibold",
-								draft.type === type
-									? "border-primary bg-primary/15 text-primary"
-									: "border-transparent bg-secondary",
-							]}
-						>
-							<TypeIcon {type} class="size-6" />
-							{t(typeNames[type])}
-						</button>
-					{/each}
-				</div>
-				{#if draft.type === "hookup"}
-					<section class="flex flex-col gap-2">
-						<h3 class="px-1 text-sm font-medium">
-							{t("added.private.protection.title")}
-						</h3>
-						<ChoiceChips
-							label={t("added.private.protection.title")}
-							options={protections.map((value) => ({
-								value,
-								name: t(protectionNames[value]),
-							}))}
-							selected={draft.protection === null
-								? []
-								: [draft.protection]}
-							onToggle={(value) =>
-								change({
-									protection:
-										draft.protection === value
-											? null
-											: value,
-								})}
-						/>
-					</section>
-				{/if}
-				{#if draft.type !== "hi"}
-					<section class="flex flex-col gap-1">
-						<h3 class="px-1 text-sm font-medium">
-							{t("added.private.meeting.stars")}
-						</h3>
+				{#if isMeet(draft)}
+					<section
+						aria-label={t("added.private.meeting.stars")}
+						class="flex justify-center"
+					>
 						<div class="flex">
 							{#each { length: MAX_STARS }, index (index)}
 								{@const stars = index + 1}
 								<Button
 									variant="ghost"
 									size="icon-lg"
-									class="size-12"
+									class="size-14"
 									aria-pressed={draft.stars === stars}
 									aria-label={t(
 										"added.private.stars.a11y.rating",
@@ -314,7 +302,7 @@
 											? "fill"
 											: "regular"}
 										class={[
-											"size-8",
+											"size-10",
 											stars <= draft.stars
 												? "text-primary"
 												: "text-muted-foreground",
@@ -324,6 +312,95 @@
 							{/each}
 						</div>
 					</section>
+					{#if draft.what.includes("sex")}
+						<div
+							role="group"
+							aria-label={t("added.private.protection.title")}
+							class="flex gap-2"
+						>
+							{#each shownProtections as value (value)}
+								<Button
+									size="lg"
+									class="h-13 flex-1"
+									variant={draft.protection === value
+										? "default"
+										: "secondary"}
+									aria-pressed={draft.protection === value}
+									onclick={() =>
+										change({
+											protection:
+												draft.protection === value
+													? null
+													: value,
+										})}
+								>
+									{t(protectionNames[value])}
+								</Button>
+							{/each}
+						</div>
+					{/if}
+				{/if}
+				<section class="flex flex-col gap-2">
+					<h3 class="px-1 text-sm font-medium">
+						{t("added.private.type.title")}
+					</h3>
+					<ChoiceChips
+						label={t("added.private.type.title")}
+						options={kinds.map((kind) => ({
+							value: kind,
+							name: t(kindNames[kind]),
+						}))}
+						selected={draft.what}
+						onToggle={toggleWhat}
+					/>
+				</section>
+				{#if isMeet(draft)}
+					<details class="group flex flex-col rounded-2xl bg-card">
+						<summary
+							class="flex min-h-13 cursor-pointer items-center gap-2 px-4 font-medium"
+						>
+							<span class="flex-1">
+								{t("added.private.type.did")}
+							</span>
+							{#if draft.did.length > 0}
+								<span class="text-primary">
+									{formatInteger(draft.did.length)}
+								</span>
+							{/if}
+							<CaretDownIcon
+								weight="bold"
+								class="size-4 group-open:rotate-180"
+							/>
+						</summary>
+						<div class="flex flex-col gap-4 px-4 pb-4">
+							<DidPicker
+								what={draft.what}
+								bind:did={
+									() => draft.did, (did) => change({ did })
+								}
+							/>
+						</div>
+					</details>
+					{#if only !== null}
+						<section class="flex flex-col gap-2">
+							<h3 class="px-1 text-sm font-medium">
+								{t("added.private.verdict.ask")}
+							</h3>
+							<ChoiceChips
+								label={t("added.private.verdict.ask")}
+								options={verdicts.map((value) => ({
+									value,
+									name: t(verdictNames[value]),
+								}))}
+								selected={shownVerdict === null
+									? []
+									: [shownVerdict]}
+								onToggle={(value) =>
+									(verdict =
+										shownVerdict === value ? null : value)}
+							/>
+						</section>
+					{/if}
 				{/if}
 				<Field label={t("added.private.meeting.when")}>
 					{#snippet control({ id })}
@@ -376,64 +453,23 @@
 						</Button>
 					{/if}
 				{/if}
-				{#if draft.type === "hookup"}
-					<TagPicker
-						several={draft.people.length + draft.unknownPeople > 1}
-						bind:did={() => draft.did, (did) => change({ did })}
-					/>
-				{:else if draft.type === "date"}
-					<section class="flex flex-col gap-2">
-						<h3 class="px-1 text-sm font-medium">
-							{t("added.private.type.did")}
-						</h3>
-						<GrowingChips
-							label={t("added.private.type.did")}
-							names={privateHistory.settings.dateTags}
-							selected={draft.did.both}
-							onToggle={(tag) => {
-								const { both } = draft.did;
-								change({
-									did: {
-										...NOTHING,
-										both: both.includes(tag)
-											? both.filter((one) => one !== tag)
-											: [...both, tag],
-									},
-								});
-							}}
-							onAdd={(tag) => addTo("dateTags", tag)}
-						/>
-					</section>
-				{/if}
 				<section class="flex flex-col gap-2">
 					<h3 class="px-1 text-sm font-medium">
 						{t("added.private.meeting.where")}
 					</h3>
-					{#if draft.type === "hi"}
-						<GrowingChips
-							label={t("added.private.meeting.where")}
-							names={privateHistory.settings.hiPlaces}
-							selected={draft.place === "" ? [] : [draft.place]}
-							onToggle={(place) =>
-								change({
-									place: draft.place === place ? "" : place,
-								})}
-							onAdd={(place) => addTo("hiPlaces", place)}
-						/>
-					{:else}
-						<ChoiceChips
-							label={t("added.private.meeting.where")}
-							options={places.map((place) => ({
-								value: place,
-								name: place,
-							}))}
-							selected={[draft.place]}
-							onToggle={(place) =>
-								change({
-									place: draft.place === place ? "" : place,
-								})}
-						/>
-					{/if}
+					<GrowingChips
+						label={t("added.private.meeting.where")}
+						names={isMeet(draft)
+							? privateHistory.settings.places
+							: privateHistory.settings.hiPlaces}
+						selected={draft.place === "" ? [] : [draft.place]}
+						onToggle={(place) =>
+							change({
+								place: draft.place === place ? "" : place,
+							})}
+						onAdd={(place) =>
+							addTo(isMeet(draft) ? "places" : "hiPlaces", place)}
+					/>
 				</section>
 				<TextField
 					label={t("added.private.meeting.address")}
@@ -448,23 +484,13 @@
 					maxLength={MAX_NOTE}
 					bind:value={() => draft.note, (note) => change({ note })}
 				/>
-				{#if draft.type !== "hookup"}
-					<p class="px-1 text-sm text-muted-foreground">
-						{t(
-							draft.type === "date"
-								? "added.private.type.dateNote"
-								: "added.private.type.hiNote",
-						)}
-					</p>
-				{/if}
 			</ResponsiveDialog.Body>
 			<ResponsiveDialog.Footer drawerClass="pt-0">
 				<Button
 					size="lg"
 					disabled={!valid || (meeting !== null && !dirty)}
 					aria-busy={saving}
-					onclick={() =>
-						losesDetails ? (confirmingLoss = true) : save()}
+					onclick={save}
 				>
 					{t("common.actions.save")}
 				</Button>
@@ -485,31 +511,6 @@
 	bind:open={confirmingDiscard}
 	ondiscard={() => (open = false)}
 />
-<AlertDialog.Root bind:open={confirmingLoss}>
-	<AlertDialog.Content>
-		<AlertDialog.Header>
-			<AlertDialog.Title>
-				{t("added.private.type.loss.title")}
-			</AlertDialog.Title>
-			<AlertDialog.Description>
-				{t("added.private.type.loss.description")}
-			</AlertDialog.Description>
-		</AlertDialog.Header>
-		<AlertDialog.Footer>
-			<AlertDialog.Cancel>{t("common.actions.cancel")}</AlertDialog.Cancel
-			>
-			<AlertDialog.Action
-				variant="destructive"
-				onclick={() => {
-					confirmingLoss = false;
-					void save();
-				}}
-			>
-				{t("added.private.type.loss.confirm")}
-			</AlertDialog.Action>
-		</AlertDialog.Footer>
-	</AlertDialog.Content>
-</AlertDialog.Root>
 <AlertDialog.Root bind:open={confirmingDelete}>
 	<AlertDialog.Content>
 		<AlertDialog.Header>

@@ -1,8 +1,4 @@
-import {
-	sexualPositionIcons,
-	sexualPositionOrder,
-} from "#lib/components/profile/sexual-position-icons.ts";
-import type { PlainMessageKey } from "#lib/i18n/types.ts";
+import { formatDate, formatInteger, formatList } from "#lib/i18n/format.ts";
 import {
 	acceptNSFWPics,
 	bodyTypes,
@@ -17,144 +13,12 @@ import {
 	tribes,
 	vaccines,
 } from "#lib/model/users/profiles.ts";
-import { optionsFromMap } from "#lib/util/options.ts";
+import {
+	formatHeight,
+	formatWeightGrams,
+	type UnitSystem,
+} from "#lib/util/units.ts";
 import type { DetailKey, GivenDetails } from "./model";
-
-type Icon = (typeof sexualPositionIcons)[keyof typeof sexualPositionIcons];
-export type Choice = { value: number | string; label: string; icon?: Icon };
-
-/** Lists that Grindr sends. */
-export type FetchedList = "genders" | "pronouns" | "tags";
-
-export type DetailField = { key: DetailKey; label: PlainMessageKey } & (
-	| { kind: "name" | "text" | "date" | "height" | "weight" }
-	| { kind: "number"; min: number; max: number }
-	| { kind: "one" | "many"; options: Choice[] }
-	| { kind: "many"; options: FetchedList; max: number }
-);
-
-const positions: Choice[] = sexualPositionOrder.map((value) => ({
-	value,
-	get label() {
-		return sexualPositions[value];
-	},
-	icon: sexualPositionIcons[value],
-}));
-
-const F = "settings.profile.fields" as const;
-
-/** Everything that Edit Profile has, in its order. */
-export const detailGroups: { title: PlainMessageKey; fields: DetailField[] }[] =
-	[
-		{
-			title: "settings.profile.sections.basics",
-			fields: [
-				{ key: "displayName", label: "added.names.one", kind: "name" },
-				{
-					key: "age",
-					label: `${F}.age`,
-					kind: "number",
-					min: 18,
-					max: 99,
-				},
-				{
-					...{ key: "sexualPosition", label: `${F}.position` },
-					...{ kind: "one", options: positions },
-				},
-				{ key: "height", label: `${F}.height`, kind: "height" },
-				{ key: "weight", label: `${F}.weight`, kind: "weight" },
-				{
-					...{ key: "bodyType", label: `${F}.bodyType` },
-					...{ kind: "one", options: optionsFromMap(bodyTypes) },
-				},
-			],
-		},
-		{
-			title: "settings.profile.sections.about",
-			fields: [
-				{
-					...{ key: "profileTags", label: `${F}.tags` },
-					...{ kind: "many", options: "tags", max: 30 },
-				},
-				{ key: "aboutMe", label: `${F}.aboutMe`, kind: "text" },
-			],
-		},
-		{
-			title: "common.profileSections.stats",
-			fields: [
-				{
-					...{ key: "genders", label: `${F}.gender` },
-					...{ kind: "many", options: "genders", max: 3 },
-				},
-				{
-					...{ key: "pronouns", label: `${F}.pronouns` },
-					...{ kind: "many", options: "pronouns", max: 3 },
-				},
-				{
-					...{ key: "grindrTribes", label: "added.details.tribes" },
-					...{ kind: "many", options: optionsFromMap(tribes) },
-				},
-				{
-					...{ key: "ethnicity", label: `${F}.ethnicity` },
-					...{ kind: "one", options: optionsFromMap(ethnicities) },
-				},
-				{
-					key: "relationshipStatus",
-					label: `${F}.relationshipStatus`,
-					kind: "one",
-					options: optionsFromMap(relationshipStatuses),
-				},
-			],
-		},
-		{
-			title: "common.profileSections.expectations",
-			fields: [
-				{
-					...{ key: "lookingFor", label: `${F}.lookingFor` },
-					...{ kind: "many", options: optionsFromMap(lookingFor) },
-				},
-				{
-					...{ key: "meetAt", label: `${F}.meetAt` },
-					...{ kind: "many", options: optionsFromMap(meetAt) },
-				},
-				{
-					...{ key: "nsfw", label: `${F}.acceptNsfwPics` },
-					...{ kind: "one", options: optionsFromMap(acceptNSFWPics) },
-				},
-				{
-					...{
-						key: "tribesImInto",
-						label: "added.details.tribesInto",
-					},
-					...{ kind: "many", options: optionsFromMap(tribes) },
-				},
-			],
-		},
-		{
-			title: "common.profileSections.health",
-			fields: [
-				{
-					...{ key: "hivStatus", label: `${F}.hivStatus` },
-					...{ kind: "one", options: optionsFromMap(hivStatuses) },
-				},
-				{
-					key: "lastTestedDate",
-					label: `${F}.lastTested`,
-					kind: "date",
-				},
-				{
-					key: "sexualHealth",
-					label: `${F}.sexualHealthPractices`,
-					kind: "many",
-					options: optionsFromMap(healthPractices),
-				},
-				{
-					...{ key: "vaccines", label: `${F}.vaccines` },
-					...{ kind: "many", options: optionsFromMap(vaccines) },
-				},
-			],
-		},
-	];
 
 export type DetailValue = NonNullable<GivenDetails[DetailKey]> | null;
 
@@ -165,5 +29,59 @@ export function onGrindr(profile: Profile, key: DetailKey): DetailValue {
 	return Array.isArray(value) && value.length === 0 ? null : value;
 }
 
-export const heightRange = { min: 120, max: 250 };
-export const weightRange = { min: 30, max: 250 };
+const LABELS: Partial<Record<DetailKey, Record<number, string>>> = {
+	sexualPosition: sexualPositions,
+	bodyType: bodyTypes,
+	grindrTribes: tribes,
+	tribesImInto: tribes,
+	ethnicity: ethnicities,
+	relationshipStatus: relationshipStatuses,
+	lookingFor,
+	meetAt,
+	nsfw: acceptNSFWPics,
+	hivStatus: hivStatuses,
+	sexualHealth: healthPractices,
+	vaccines,
+};
+
+/** A detail in words, null for none. */
+export function describeDetail({
+	key,
+	value,
+	labels: { genders, pronouns, tags },
+	units,
+}: {
+	key: DetailKey;
+	value: DetailValue;
+	/** Of the lists that Grindr sends. */
+	labels: {
+		genders: (id: number) => string | undefined;
+		pronouns: (id: number) => string | undefined;
+		tags: (key: string) => string | undefined;
+	};
+	units: UnitSystem;
+}): string | null {
+	if (value === null) return null;
+	const labelOf = (one: number | string): string =>
+		(typeof one === "string"
+			? tags(one)
+			: key === "genders"
+				? genders(one)
+				: key === "pronouns"
+					? pronouns(one)
+					: LABELS[key]?.[one]) ?? String(one);
+	if (Array.isArray(value)) return formatList(value.map(labelOf));
+	if (typeof value === "string") return value;
+	switch (key) {
+		case "height":
+			return formatHeight(value, units);
+		case "weight":
+			return formatWeightGrams(value, units);
+		case "lastTestedDate":
+			return formatDate({ date: value, preset: "monthYear" });
+		case "age":
+			return formatInteger(value);
+		default:
+			return labelOf(value);
+	}
+}

@@ -121,56 +121,34 @@
 		"profiles": "{{done}} of {{total}} profiles"
 	},
 	"private": {
-		"title": "Private App Settings",
-		"status": {
-			"met": "Met",
-			"prospective": "Prospective meet",
-			"dating": "Dating",
-			"notForMe": "I’m not interested",
-			"notIntoMe": "He’s not interested",
-			"favorite": "Favorite"
-		},
-		"statusHint": {
-			"met": "Favorite, plus meetings you log",
-			"prospective": "You want to meet him, not yet",
-			"dating": "Now or before, plus meetings",
-			"notForMe": "A reminder for when he texts again",
-			"notIntoMe": "No reply, said no, or ghosted you",
-			"favorite": "The normal Grindr favorite"
-		},
+		"title": "Meets",
 		"statusMenu": {
 			"a11y": {
-				"label": "Set status",
-				"current": "Status: {{status}}. Opens the options"
-			},
-			"remove": "Remove status",
-			"favoriteFailed": "Status saved, but Grindr refused to add him to your favorites"
+				"label": "Journal"
+			}
 		},
 		"reason": {
-			"title": "{{status}}",
-			"description": "Why? You can skip this.",
+			"description": "Why?",
 			"noReply": "No reply",
 			"politeNo": "Said no politely",
 			"ghosted": "Ghosted me",
 			"notMyType": "Not my type",
 			"other": "Other",
 			"note": "Private note",
-			"skip": "Skip",
-			"kept_one": "{{count}} meeting stays saved.",
-			"kept_other": "All {{count}} meetings stay saved."
+			"skip": "Skip"
 		},
 		"history": {
 			"title": "Meets Journal",
 			"onlyYou": "Only you see this",
-			"none": "No meetings yet",
+			"none": "No meets yet",
 			"met_one": "Met {{count}} time",
 			"met_other": "Met {{count}} times",
-			"add": "Add meeting",
-			"edit": "Edit meeting on {{date}}",
-			"showAll": "Show all {{total}} meetings",
+			"add": "Log a meet",
+			"edit": "Edit meet on {{date}}",
+			"showAll": "Show all {{total}} meets",
 			"since": "Since {{date}}",
 			"last": "Last on {{date}}",
-			"onlyHi": "Only said hi so far"
+			"onlyHi": "Said hi"
 		},
 		"stars": {
 			"a11y": {
@@ -181,49 +159,31 @@
 		"protection": {
 			"title": "Protection",
 			"condom": "Condom",
-			"none": "No condom",
-			"notNeeded": "Not needed"
-		},
-		"did": {
-			"me": "I did",
-			"him": "He did",
-			"both": "Together",
-			"title": "What we did",
-			"nothing": "Nothing yet",
-			"them": "They did"
+			"none": "Bareback",
+			"notNeeded": "Not needed",
+			"condoms": "Condoms"
 		},
 		"meeting": {
-			"new": "Add Meeting",
-			"edit": "Edit Meeting",
+			"new": "How was it?",
+			"edit": "Edit meet",
 			"description": "What it was, when, and where",
-			"stars": "How was it?",
+			"stars": "Stars",
 			"when": "When",
 			"where": "Where",
 			"address": "Area or address",
 			"addressPlaceholder": "Optional",
 			"note": "Notes",
-			"delete": "Delete meeting",
-			"deleted": "Meeting deleted",
+			"delete": "Delete meet",
+			"deleted": "Meet deleted",
 			"deleteDialog": {
-				"title": "Delete this meeting?",
+				"title": "Delete this meet?",
 				"description": "This can’t be undone."
 			}
 		},
-		"banner": {
-			"notForMe": "You’re not interested",
-			"notIntoMe": "He’s not interested",
-			"since": "Set on {{date}}",
-			"change": "Change"
-		},
 		"intro": {
-			"title": "Keep a Meets Journal",
-			"description": "Statuses, ratings, and meetings for the people you know from Grindr. Everything is encrypted, stays on this device, and only opens with Face ID.",
+			"title": "Meets",
+			"description": "Encrypted on this device. Only biometrics or the passcode open it.",
 			"start": "Turn on"
-		},
-		"hidden": {
-			"title": "Hidden",
-			"description": "Face ID shows it again.",
-			"show": "Show with Face ID"
 		},
 		"keyLost": {
 			"title": "Recovery Code Needed",
@@ -239,23 +199,19 @@
 			"saved": "I saved it"
 		},
 		"settings": {
-			"on": "Meets Journal",
-			"onDescription": "Turn off to hide everything now",
-			"show": "Show",
-			"profiles": "Journal on profiles",
-			"grid": "Status icons in the grid",
-			"chats": "Status in inbox and chats",
+			"on": "Marks",
+			"profiles": "On profiles",
+			"grid": "In Browse and Interest",
+			"chats": "In chats",
 			"privacy": "Privacy",
-			"autoHide": "Hides by itself when you close the app from the app switcher.",
+			"enhanced": "Marks off when the app closes",
 			"confirm": "Ask when I come back",
-			"confirmDescription": "Face ID each time you return to the app. If it fails, the journal is hidden.",
-			"shake": "Shake to hide",
+			"shake": "Shake hides the marks",
 			"cover": "Black screen in the app switcher",
 			"newFace": "Lock after a new face is added",
 			"passcode": "Allow the device passcode",
-			"passcodeDescription": "If Face ID does not work",
 			"code": "Recovery code",
-			"newMeetings": "New Meetings",
+			"newMeetings": "New meets",
 			"startProtection": "Protection to start with",
 			"startPlace": "Place to start with",
 			"noStart": "Nothing",
@@ -267,16 +223,15 @@
 			"add": "Add",
 			"remove": "Remove {{name}}",
 			"data": "Data",
-			"counts": "{{meetings}} meetings, {{people}} people",
+			"counts": "{{meetings}} meets, {{people}} people",
 			"erase": "Delete the whole journal",
 			"eraseDialog": {
 				"title": "Delete the whole Meets Journal?",
-				"description": "Every status, rating, and meeting on this device is deleted. This can’t be undone."
+				"description": "Everything you noted about people and every meet on this device is deleted. This can’t be undone."
 			},
 			"dateTags": "What we did on dates",
 			"hiPlaces": "Places for “Said hi”",
-			"kinks": "My kinks",
-			"tastes": "Tags for “My notes”"
+			"tastes": "Tags for what someone is into"
 		},
 		"cover": {
 			"title": "Locked",
@@ -307,20 +262,21 @@
 			"others_other": "with {{count}} more people"
 		},
 		"people": {
-			"link": "Meets Journal",
-			"linkDescription": "People, ratings, and calendar",
-			"title": "People I Met",
 			"search": "Search names, notes, and tags",
 			"all": "All",
 			"none": "Nobody here yet",
-			"noneDescription": "Set a status on a profile, or add someone who is not on Grindr.",
 			"notFound": "Nobody found",
 			"add": "Add someone not on Grindr",
 			"name": "Name",
 			"last": "Last met {{date}}",
-			"meetings_one": "{{count}} meeting",
-			"meetings_other": "{{count}} meetings",
-			"notOnGrindr": "Not on Grindr",
+			"meetings_one": "{{count}} meet",
+			"meetings_other": "{{count}} meets",
+			"linked": "On Grindr",
+			"linkedAs": "On Grindr as {{name}}",
+			"gone": "Profile is gone from Grindr",
+			"goneThem": "He blocked you",
+			"goneUs": "You blocked him",
+			"notLinked": "No profile linked",
 			"archive": "Archive",
 			"showArchive": "Archive, {{total}}",
 			"leaveArchive": "Leave the archive"
@@ -330,7 +286,16 @@
 			"phone": "Phone",
 			"address": "Address",
 			"note": "Private note",
-			"openProfile": "Open Grindr profile",
+			"profile": {
+				"title": "His Grindr profile",
+				"open": "Open profile",
+				"chat": "Chat",
+				"saved": "Saved profile",
+				"savedChat": "Saved chat",
+				"kept": "What was saved of him on this device is still here.",
+				"noneNote": "Choose someone from your chats or from Browse, or let the app look for people you chatted with that day.",
+				"link": "Link a profile"
+			},
 			"added": "Added {{date}}",
 			"saved": "Saved",
 			"archive": "Move to archive",
@@ -356,24 +321,25 @@
 			"open": "Calendar",
 			"previous": "Previous month",
 			"next": "Next month",
-			"month_one": "{{count}} meeting this month",
-			"month_other": "{{count}} meetings this month",
-			"none": "No meetings on this day",
-			"add": "Add meeting on this day"
+			"month_one": "{{count}} meet this month",
+			"month_other": "{{count}} meets this month",
+			"none": "No meets on this day",
+			"add": "Log a meet on this day"
 		},
 		"filter": {
 			"title": "Journal",
 			"status": "Status",
-			"note": "Grindr can’t filter by these, so the app checks the people it has loaded.",
+			"hide": {
+				"noMe": "Hide who I said no to",
+				"noHim": "Hide who said no to me"
+			},
+			"only": "Show only",
 			"shown": "{{shown}} of {{checked}} loaded people",
 			"more": "Check more people",
 			"clear": "Clear filter",
 			"inJournal": "In my journal",
-			"hint": {
-				"met": "Also everyone you logged a meeting with",
-				"favorite": "Those without any of the others",
-				"inJournal": "Everyone you have a note, status, or meeting of"
-			}
+			"prospects": "Prospects",
+			"note": "Grindr can’t filter by these, so the app checks the people it has loaded."
 		},
 		"album": {
 			"title": "Private album",
@@ -420,7 +386,6 @@
 		},
 		"fromJournal": {
 			"action": "Already in my journal",
-			"hint": "Choose him from the people you have there",
 			"title": "Who is he in your journal?",
 			"description": "His meetings, notes, and photos then show on this profile. What you noted here goes to him too.",
 			"otherProfile": "Linked to another profile. Choosing him moves the link here.",
@@ -436,23 +401,13 @@
 		},
 		"type": {
 			"title": "What was it?",
-			"hookup": "Hookup",
 			"date": "Date",
 			"hi": "Said hi",
-			"hookups": "Hookups",
-			"dates": "Dates",
-			"his": "Said hi",
 			"did": "What we did",
 			"own": "Add your own",
 			"add": "Add",
-			"list": "All meetings, {{total}}",
-			"dateNote": "Protection and sexual details are only for hookups. Change it to Hookup if it became one.",
-			"hiNote": "He does not count as met.",
-			"loss": {
-				"title": "Delete the hookup details?",
-				"description": "Protection and what you did belong to a hookup. They are deleted when you save this as something else.",
-				"confirm": "Delete and save"
-			}
+			"list": "All meets, {{total}}",
+			"sex": "Sex"
 		},
 		"relation": {
 			"title": "He is my",
@@ -460,11 +415,13 @@
 			"ex": "Ex",
 			"friend": "Friend",
 			"acquaintance": "Acquaintance",
-			"log": "Log a meeting",
-			"logHint": "Hookup, date, or just a hi"
+			"log": "Log a meet",
+			"dating": "Dating",
+			"hiToday": "Said hi today",
+			"hiSaved": "Saved"
 		},
 		"taste": {
-			"title": "My notes",
+			"title": "What he’s into",
 			"likes": "Likes",
 			"dislikes": "Doesn’t like",
 			"mine": "Your kink too",
@@ -474,15 +431,10 @@
 			"question": "What is {{name}} into?",
 			"questionUnnamed": "What is he into?",
 			"own": "Your own tag",
-			"note": "Yellow is what he likes, red is what he doesn’t. Tap again to clear it. A star marks your own kinks, which you choose in Private App Settings.",
 			"a11y": {
 				"likes": "Likes {{tag}}",
 				"dislikes": "Doesn’t like {{tag}}"
-			},
-			"myKinks": "Likes at least one of my kinks",
-			"noKinks": "Choose your kinks in Private App Settings first",
-			"taps": "One tap: he likes it. Two taps: he doesn’t. Everything you choose here has to fit.",
-			"kinksNote": "Tap what you are into. It gets a star on every profile, and you can filter by it."
+			}
 		},
 		"ownMedia": {
 			"title": "Their photos and videos",
@@ -516,6 +468,32 @@
 			"around": "Also the day before and after",
 			"onlyThatDay": "Only that day",
 			"none": "None of them"
+		},
+		"favorite": "Favorite",
+		"step": {
+			"title": "Step",
+			"like": "I like him",
+			"talking": "Talking",
+			"both": "We both want it"
+		},
+		"verdict": {
+			"title": "After you met",
+			"ask": "Meet him again?",
+			"regular": "Regular",
+			"again": "Want again",
+			"maybe": "Maybe",
+			"never": "Never again"
+		},
+		"no": {
+			"title": "No",
+			"me": "I said no",
+			"him": "He said no"
+		},
+		"mark": {
+			"planned": "Planned",
+			"met": "Met",
+			"again": "Want again, regular",
+			"never": "Never again"
 		}
 	},
 	"archive": {
@@ -584,7 +562,7 @@
 			"notYet": "Not synced yet",
 			"folder": "Folder “{{folder}}”, encrypted",
 			"media": "Private photos and videos",
-			"whileShown": "The Meets Journal syncs while it is open. App settings always sync.",
+			"whileShown": "The Meets Journal syncs while it is open. App settings and the filters in Browse and Right Now always sync.",
 			"now": "Sync now",
 			"period": {
 				"title": "How often",
@@ -739,16 +717,15 @@
 		"change": "Edit",
 		"row": "Change your profile to your mood",
 		"now": "Now: {{name}}",
-		"preview": "Preview of your profile",
 		"photos_one": "{{count}} photo",
 		"photos_other": "{{count}} photos",
 		"photosAsNow": "Photos stay as they are",
 		"yours": "Your moods",
-		"new": "New",
-		"use": "Use {{name}} now",
+		"new": "New mood",
+		"use": "Use {{name}}",
 		"changing": "Changing your profile…",
 		"active": "On your profile now",
-		"onlyYou": "Only you see the mood names.",
+		"onlyYou": "Only you see the mood names. A new mood is only added here, your profile stays as it is.",
 		"loadFailed": "Couldn’t load your profile",
 		"empty": {
 			"title": "One tap to show another side",
@@ -761,12 +738,20 @@
 			"vers": "Vers",
 			"top": "Top"
 		},
-		"name": "Mood name, only you see it",
+		"name": "Mood name",
+		"nameNote": "Only you see it.",
+		"onGrindr": "Name on Grindr",
+		"profileNameNote": "Everyone sees it once you use this mood.",
+		"untitled": "Mood without a name",
+		"onNow": "On now",
 		"namePlaceholder": "For example Flip mood",
 		"photosTitle": "Photos, the first one is your main photo",
 		"photosHint": "Without photos here, the ones on your profile stay.",
 		"save": "Save mood",
 		"saved": "Mood saved",
+		"added": "Mood added. Your profile stays as it is.",
+		"profileName": "On Grindr:",
+		"noProfileName": "none",
 		"saveFailed": "Couldn’t save the mood",
 		"fromProfile": "Take over my profile as it is now",
 		"delete": "Delete mood",
@@ -790,20 +775,35 @@
 			"refusedPhotos_one": "{{count}} photo could not be uploaded.",
 			"refusedPhotos_other": "{{count}} photos could not be uploaded."
 		},
+		"view": {
+			"open": "Preview",
+			"of": "Preview of {{name}}",
+			"label": "What to show",
+			"note": "Preview only. Your profile is not changed.",
+			"others": "As others see it",
+			"changes": "What changes",
+			"now": "Now",
+			"with": "With {{name}}",
+			"browse": "Browse shows",
+			"also": "Also changes",
+			"otherDetails": "Other details",
+			"nothing": "Nothing changes. Your profile looks like this already.",
+			"same": "Stays the same: {{parts}}.",
+			"else": "everything else"
+		},
 		"grid": {
 			"title": "Who you look for",
 			"on": "Set the Browse filters",
 			"description": "Using this mood also changes position and age in Browse. Other filters stay as they are.",
-			"shows": "Browse shows:",
 			"everyone": "everyone",
 			"apply": "Set the Browse filters"
 		},
 		"whole": {
-			"name": "My profile",
+			"nameHint": "Only you see this name. Your name on Grindr is saved with it and stays as it is.",
 			"title": "Save your whole profile",
 			"description": "Your profile as it is now, with its pictures, age, height, and everything else. You can use it later, also in another account.",
 			"save": "Save my profile as a mood",
-			"saved": "Your profile is saved as a mood",
+			"saved": "Mood added. Your profile stays as it is.",
 			"badge": "whole profile",
 			"elsewhere": "From your other accounts",
 			"bring": "Take over",
@@ -964,6 +964,37 @@
 		"profile": "Profile",
 		"profileOf": "Open the profile of {{name}}",
 		"openProfile": "Open the profile",
+		"importAll": {
+			"title": "Import everything",
+			"about": "All photos, videos, and albums from your chats and the cache",
+			"counting": "Counting and measuring",
+			"countingAt": "{{at}} of {{total}}, nothing is saved yet",
+			"ask": "Import everything?",
+			"nothing": "Everything is in the vault already",
+			"nothingNote": "Nothing new was found in your chats and the cache.",
+			"size": "Size",
+			"sizeAbout": "About {{size}}",
+			"inAll_one": "{{count}} file in all, with those in the albums",
+			"inAll_other": "{{count}} files in all, with those in the albums",
+			"here": "Already on this device",
+			"toLoad": "To load from Grindr",
+			"free": "Free on this device",
+			"noRoom": "This may not fit. Free some space first, or choose single chats with Save from chats.",
+			"limited_one": "{{count}} sent with a limit is left out",
+			"limited_other": "{{count}} sent with a limit are left out",
+			"unread_one": "{{count}} chat could not be read",
+			"unread_other": "{{count}} chats could not be read",
+			"note": "Grindr does not say sizes, so what still has to load is an estimate. What is in the vault already is not counted.",
+			"cacheOff": "Chat Cache is off, so photos from the chats of this account are missing here.",
+			"start": "Import",
+			"notNow": "Not now",
+			"close": "Close",
+			"saving": "Importing {{done}} of {{total}}",
+			"savedSize": "{{size}} of about {{total}}",
+			"stop": "Stop",
+			"ready": "Counting is done. Open the vault to see the size.",
+			"open": "Open"
+		},
 		"fromChats": {
 			"title": "Save from chats",
 			"titleOne": "Save from this chat",
@@ -984,6 +1015,7 @@
 				"all": "All"
 			},
 			"note": "What is already in the vault is skipped. Anything sent to be seen once or for a limited time is never saved.",
+			"noteOld": "From your other accounts, it saves the photos and videos that are on this device. Their albums can only be saved while you are signed in to that account.",
 			"saving": "Saving from chats",
 			"running": "Chat {{at}} of {{total}}, {{saved}} saved",
 			"stop": "Stop",
@@ -1002,7 +1034,8 @@
 			"someChats": "{{chosen}} of {{total}} chats",
 			"chosen": "{{chosen}} of {{total}} chosen",
 			"noChats": "No chats with photos in the Chat Cache yet"
-		}
+		},
+		"own": "Added by me"
 	},
 	"keepAlive": {
 		"title": "Background",
@@ -1024,6 +1057,8 @@
 		"note": "iOS lets an app run on only while it uses your location. The app asks for the roughest location and does not use, save, or send it. iOS shows the location sign, and the battery drains faster. Closing the app in the app switcher stops everything.",
 		"offNote": "While this is off, chat cache, backups, sync, and moving favorites pause when you leave the app and go on when you come back.",
 		"noLocation": "Allow location for Open Grind in the Settings app first",
+		"noNotices": "Allow notifications for Open Grind in the Settings app first",
+		"forNotices": "On all the time, for local notifications",
 		"backup": "Making a backup",
 		"restore": "Restoring a backup",
 		"exportChats": "Exporting chats",
@@ -1379,6 +1414,8 @@
 		"none": "Nobody shares an album with you right now",
 		"noneFiltered": "No album fits this filter",
 		"open": "Open the album of {{name}}",
+		"count_one": "{{count}} album",
+		"count_other": "{{count}} albums",
 		"profile": "Open the profile of {{name}}",
 		"locked": "Grindr doesn’t open this one",
 		"select": "Select",
@@ -1409,10 +1446,75 @@
 			"nobody": "No longer on Grindr for you, saved on {{date}}"
 		}
 	},
+	"chatDetails": {
+		"title": "Details from Chats",
+		"row": "Fill their profiles with what they told you",
+		"card": {
+			"label": "Found in this chat",
+			"title": "Add to his profile?",
+			"addAll": "Add all",
+			"choose": "Choose",
+			"notNow": "Not now"
+		},
+		"sheet": {
+			"title": "What {{name}} told you",
+			"titleNoName": "What he told you",
+			"note": "Read on this device and saved only here. Neither Grindr nor he can see it.",
+			"tag": "Tag",
+			"asked": "You asked: “{{question}}”",
+			"said": "He wrote: “{{said}}”",
+			"health": "Health is never ticked for you",
+			"add_one": "Add {{count}}",
+			"add_other": "Add {{count}}",
+			"never": "None of these, don’t ask again"
+		},
+		"change": {
+			"label": "Something new in the chat",
+			"title": "Change {{before}} to {{after}}?",
+			"note": "He wrote later: “{{said}}”",
+			"change": "Change",
+			"keep": "Keep"
+		},
+		"no": {
+			"label": "He said no",
+			"title": "Did he say no?",
+			"mark": "He said no",
+			"no": "No"
+		},
+		"page": {
+			"suggest": "Suggest from new messages",
+			"suggestNote": "Shows at the top of the chat",
+			"reading": "Reading old chats",
+			"count": "{{done}} of {{total}} chats, all accounts. You can go on using the app.",
+			"stop": "Stop",
+			"stopped": "Stopped at {{done}} of {{total}} chats",
+			"finished": "{{total}} chats read, all accounts",
+			"again": "Read again",
+			"goOn": "Go on",
+			"people_one": "{{count}} person",
+			"people_other": "{{count}} people",
+			"addAll": "Add all",
+			"addFor": "Add for {{name}}",
+			"show": "What {{name}} wrote",
+			"note": "Tap a person to see what he wrote. Health is left out of “Add all”.",
+			"none": "Nothing new was found."
+		},
+		"his": {
+			"place": "His place",
+			"yourPlace": "Your place",
+			"prep": "On PrEP",
+			"doxyPep": "On doxyPEP"
+		},
+		"noName": "No name",
+		"readFailed": "Couldn’t read the chats",
+		"saved": "Added to his profile",
+		"savedCount_one": "Added for {{count}} person",
+		"savedCount_other": "Added for {{count}} people",
+		"saveFailed": "Couldn’t add the details"
+	},
 	"names": {
-		"title": "Names from Favorites",
-		"row": "Find them in your favorite notes",
-		"add": "Add name",
+		"title": "Find Names",
+		"row": "In your favorite notes and on their profiles",
 		"of": "Name of {{name}}",
 		"one": "Name",
 		"field": "Name, only you see it",
@@ -1421,6 +1523,12 @@
 		"likely": "Could be his name",
 		"words": "Other words in the note",
 		"fromNote": "From your favorite note",
+		"fromProfile": "From his profile",
+		"where": "Where to look",
+		"inNotes": "Favorite notes",
+		"onProfiles": "Profiles",
+		"tickAll": "Tick all",
+		"tickNone": "Untick all",
 		"fromChat": "He wrote it in your chat",
 		"dismiss": "Don’t save this name",
 		"saveFailed": "Couldn’t save the name",
@@ -1432,7 +1540,7 @@
 		"onGrindr": "{{name}} on Grindr",
 		"found_one": "{{count}} name found",
 		"found_other": "{{count}} names found",
-		"foundNote": "In {{notes}} favorite notes. Tap a name to choose another word or to write it yourself.",
+		"foundNote": "In your favorite notes, and on the profiles of your favorites, the people you chatted with, and those you opened. Tap a name to choose another word or to write it yourself. It stays when he changes his profile.",
 		"unsure": "Not sure this is his name",
 		"saveCount_one": "Save {{count}} name",
 		"saveCount_other": "Save {{count}} names",
@@ -1445,16 +1553,19 @@
 		}
 	},
 	"details": {
-		"title": "His details",
-		"of": "Details of {{name}}",
+		"title": "Edit details",
 		"add": "Add details",
 		"edit": "Edit details",
 		"tribes": "Tribes",
 		"tribesInto": "Tribes he’s into",
-		"note": "Yellow is what you added. Only you see it, encrypted on this device.",
+		"note": "Works like your own profile, but only you see it. Stays encrypted on this device, never sent to Grindr.",
+		"yours": "Yours",
+		"takeBack": "Remove",
+		"saved": "Details saved",
+		"wrongAccount": "This can’t be an account there",
+		"wrongNumber": "Start with + and the country code",
 		"onGrindr": "On Grindr: {{value}}",
 		"notOnGrindr": "He doesn’t say it on Grindr",
-		"remove": "Remove what I added",
 		"saveFailed": "Couldn’t save it",
 		"fromChat": "Add to his profile",
 		"noProfile": "Grindr doesn’t show his profile",
@@ -1482,6 +1593,716 @@
 			"another": "Choose another",
 			"remove": "Remove, show the one from Grindr",
 			"openFailed": "Couldn’t open this photo"
+		}
+	},
+	"extras": {
+		"title": "Extra Features",
+		"row": "{{on}} of {{total}} on",
+		"rowOriginal": "Off, this is the original Open Grind",
+		"original": {
+			"title": "Original Open Grind",
+			"description": "Turns off everything we added. What you saved stays on this device.",
+			"on": "All extra features are off. Your choice below comes back when you turn this off.",
+			"ask": "Use the original Open Grind?",
+			"askDescription": "All extra features turn off, and the app starts again. Nothing you saved is deleted. App Settings, Extra Features stays, so you can turn them on again.",
+			"confirm": "Turn off and restart",
+			"back": "Bring the extra features back?",
+			"backDescription": "The app starts again, with the features you had on before.",
+			"backConfirm": "Turn on and restart"
+		},
+		"needs": "Needs {{name}}",
+		"turnOff": "Turn off {{name}}?",
+		"turnOffDescription": "{{others}} needs it and turns off too. What you saved stays, and you see it again when you turn it on.",
+		"turnOffBoth": "Turn off both",
+		"note": "A feature you turn off disappears from the app. What it saved stays and is back when you turn it on. Each device has its own choice.",
+		"groups": {
+			"chats": "Chats",
+			"people": "People",
+			"albums": "Photos and albums",
+			"browse": "Browse and location",
+			"accounts": "Profile and accounts",
+			"app": "App",
+			"corrections": "Corrections"
+		},
+		"names": {
+			"chatCache": "Chat Cache",
+			"search": "Search",
+			"phrases": "Saved messages",
+			"replies": "Replies filter",
+			"oldChats": "Chats from other accounts",
+			"gone": "Blocked and gone",
+			"enter": "Enter sends",
+			"savedProfiles": "Saved profiles",
+			"details": "Names and details",
+			"chatDetails": "Details from chats",
+			"city": "City",
+			"phones": "Phone numbers",
+			"socials": "Social accounts",
+			"vault": "Photo Vault",
+			"saveFromChats": "Save from chats",
+			"albumsTab": "Albums tab",
+			"albumLimit": "Album time limit",
+			"stopSharing": "Stop sharing",
+			"albumAccess": "Sees my albums",
+			"distance": "Maximum distance",
+			"places": "Saved places",
+			"tabToTop": "Tap a tab to go up",
+			"moods": "Mood Board",
+			"accounts": "Several accounts",
+			"favorites": "Move favorites",
+			"backup": "Backup",
+			"sync": "iCloud sync",
+			"color": "Own color",
+			"background": "Run in the background",
+			"localNotices": "Local notifications",
+			"fastMode": "Notifications for any signature",
+			"autoLocation": "Automatic location",
+			"typing": "Typing in long chats",
+			"meets": "Meets",
+			"health": "Health",
+			"myMeets": "MyMeets"
+		},
+		"about": {
+			"chatCache": "Chats kept offline",
+			"search": "Chats, messages, dates, and profiles",
+			"phrases": "Ready texts in the chat field",
+			"replies": "Texted, not texted, he replied, no reply",
+			"oldChats": "Imported chats, to read",
+			"gone": "Their chats and profiles stay",
+			"enter": "With a keyboard",
+			"savedProfiles": "Profiles kept after they are gone",
+			"details": "What you add to a profile, with picture",
+			"chatDetails": "Suggests what people told you, read on this device",
+			"city": "On profiles, and as a filter",
+			"phones": "Found in chats, or from Contacts",
+			"socials": "Links on a profile",
+			"vault": "Locked photos, videos, and albums",
+			"albumsTab": "All albums shared with you",
+			"albumLimit": "How long yours can be seen",
+			"stopSharing": "Take an album back",
+			"albumAccess": "Who can open yours",
+			"distance": "In Browse and Right Now",
+			"places": "Locations by name",
+			"tabToTop": "Back to the top of the list",
+			"moods": "Looks for your own profile",
+			"accounts": "Up to three, switch in Me",
+			"favorites": "From one account to another",
+			"backup": "A file you keep, and restoring",
+			"color": "In place of the yellow",
+			"background": "While work is being done",
+			"localNotices": "With the name and picture you gave him. The app keeps running in the background. Turn off other Open Grind notifications, or each message shows twice.",
+			"fastMode": "Fast Mode with your own signing",
+			"autoLocation": "Keeps trying when it fails",
+			"typing": "Stays fast",
+			"health": "Medicines, tests and reminders, behind biometrics",
+			"myMeets": "Shares meets, health and photos with the MyMeets app"
+		},
+		"meets": {},
+		"descriptions": {
+			"meets": "Who you want to meet, met and said no to, behind biometrics",
+			"health": "Medicines, tests and reminders, behind biometrics"
+		}
+	},
+	"meets": {
+		"tab": "Meets",
+		"parts": "Parts of Meets",
+		"part": {
+			"next": "Next",
+			"met": "Met",
+			"no": "No"
+		},
+		"locked": {
+			"title": "Meets is locked",
+			"unlock": "Unlock with biometrics"
+		},
+		"settings": "Settings",
+		"next": {
+			"prospects": "Prospects",
+			"none": "Nobody here yet",
+			"unknown": "Not enough known yet, {{number}}"
+		},
+		"filter": {
+			"title": "Filters",
+			"online": "Online now",
+			"host": "Can host",
+			"near": "Near me",
+			"tonight": "Tonight"
+		},
+		"online": "Online now",
+		"met": {
+			"list": "List",
+			"month": "meets in {{month}}",
+			"people": "different people",
+			"regulars": "regulars",
+			"filters": {
+				"all": "All",
+				"date": "Dates",
+				"hi": "Said hi"
+			},
+			"notFor_one": "Not met for {{count}} week",
+			"notFor_other": "Not met for {{count}} weeks",
+			"change": "Change",
+			"last": "Last on {{date}}",
+			"times_one": "met {{count}} time",
+			"times_other": "met {{count}} times",
+			"noVerdict": "Verdict missing",
+			"rate": "Rate",
+			"everyone": "Everyone"
+		},
+		"no": {
+			"filter": {
+				"all": "All",
+				"me": "I said no",
+				"him": "He said no",
+				"blocked": "Blocked"
+			},
+			"blockedKept": "Blocked, profile saved",
+			"blocked": "Blocked",
+			"notInterested": "Not interested"
+		},
+		"lock": {
+			"title": "Lock Meets",
+			"tab": "Leaving the tab",
+			"app": "Leaving the app",
+			"shake": "Only after a shake",
+			"min1": "After 1 minute",
+			"min5": "After 5 minutes",
+			"min15": "After 15 minutes"
+		},
+		"weeks": {
+			"title": "Not met for",
+			"value_one": "{{count}} week",
+			"value_other": "{{count}} weeks",
+			"fewer": "One week less",
+			"more": "One week more"
+		},
+		"marksBack": "Marks are back",
+		"into": {
+			"title": "What I’m into",
+			"fill": "Fill in from my own profile",
+			"filled": "Filled in",
+			"nothing": "Nothing new in your profile",
+			"level": {
+				"never": "Never",
+				"ratherNot": "Rather not",
+				"dontCare": "Don’t care",
+				"like": "Like",
+				"mustHave": "Must have"
+			},
+			"group": {
+				"position": "His position",
+				"safe": "Protection",
+				"practical": "Practical",
+				"health": "Health",
+				"own": "Own tags"
+			},
+			"hosts": "He can host",
+			"comes": "He comes to me",
+			"distance": "Within {{distance}}",
+			"nearer": "Nearer",
+			"farther": "Farther",
+			"prep": "On PrEP",
+			"tested": "Tested in the last 6 months",
+			"status": "States his status",
+			"points": "{{points}} of {{of}}",
+			"edit": "Own tags"
+		},
+		"fit": {
+			"percent": "{{percent}}%",
+			"away": "{{distance}} away",
+			"cantHost": "Can’t host",
+			"doesntCome": "Doesn’t come to you",
+			"no": "Not {{name}}",
+			"well": "You fit well",
+			"partly": "You fit partly",
+			"badly": "You hardly fit"
+		},
+		"plan": {
+			"title": "Plan a meet",
+			"change": "Change plan",
+			"cancel": "Cancel meet",
+			"list": "Planned",
+			"open": "No day yet",
+			"weekend": "This weekend",
+			"tonight": "Tonight",
+			"today": "Today",
+			"tomorrow": "Tomorrow",
+			"yesterday": "Yesterday",
+			"time": "Time",
+			"agreed": "What we agreed",
+			"when": {
+				"now": "Now",
+				"tonight": "Tonight",
+				"tomorrow": "Tomorrow",
+				"weekend": "Weekend",
+				"day": "Pick a day"
+			}
+		},
+		"ask": {
+			"title": "Did you meet {{name}}?",
+			"yes": "Yes",
+			"no": "No",
+			"moved": "Moved",
+			"heCancelled": "He cancelled",
+			"noShow": "He didn’t show up",
+			"iCancelled": "I cancelled"
+		},
+		"remind": {
+			"title": "Reminders",
+			"on": "Remind me",
+			"before": "How long before",
+			"ask": "Ask if we met",
+			"text": "Text",
+			"name": "His name",
+			"own": "My own text",
+			"ownText": "My own text",
+			"start": "Reminder",
+			"at": "{{name}} at {{time}}",
+			"inHalf": "in 30 minutes",
+			"inHours_one": "in {{count}} hour",
+			"inHours_other": "in {{count}} hours",
+			"show": "Show",
+			"time": {
+				"t30": "30 min",
+				"t60": "1 hour",
+				"t120": "2 hours",
+				"tmorning": "Morning"
+			},
+			"me": {
+				"t30": "Remind me 30 minutes before",
+				"t60": "Remind me 1 hour before",
+				"t120": "Remind me 2 hours before",
+				"tmorning": "Remind me in the morning"
+			}
+		},
+		"fill": {
+			"title": "Add to his profile?",
+			"add": "Add {{number}}",
+			"later": "Not now"
+		},
+		"summary": {
+			"copy": "Copy address",
+			"copied": "Address copied",
+			"likes": "He likes",
+			"dislikes": "He doesn’t like",
+			"tell": "Tell a friend",
+			"message": "I’m meeting {{name}}: {{when}}",
+			"messageCopied": "Message copied",
+			"prep": "On PrEP",
+			"doxy": "DoxyPEP",
+			"tested": "last test {{date}}"
+		},
+		"letDown_one": "Cancelled once",
+		"letDown_other": "Cancelled {{count}} times",
+		"chat": {
+			"plan": "He wrote “{{said}}”. Plan it?",
+			"doPlan": "Plan",
+			"both": "Do you both want it?"
+		},
+		"same": {
+			"title": "Is this {{name}}?"
+		},
+		"again": {
+			"online": "{{name}} is online",
+			"text": "Text him"
+		}
+	},
+	"health": {
+		"tab": "Health",
+		"parts": "Parts of Health",
+		"part": {
+			"today": "Today",
+			"tests": "Tests",
+			"history": "History"
+		},
+		"locked": {
+			"title": "Health is locked"
+		},
+		"taken": "Taken",
+		"skip": "Skip",
+		"later": "Later today",
+		"notNeeded": "Not needed",
+		"save": "Save",
+		"remove": "Remove",
+		"add": "Add",
+		"addOwn": "+ Add",
+		"today": {
+			"now": "Now",
+			"next": "Next",
+			"pills": "Pills left",
+			"snooze": "Snooze",
+			"left_one": "{{count}} left",
+			"left_other": "{{count}} left",
+			"pillCount_one": "{{count}} pill",
+			"pillCount_other": "{{count}} pills",
+			"doses_one": "{{count}} dose",
+			"doses_other": "{{count}} doses",
+			"last": "Last night",
+			"done": "All taken",
+			"none": "No medicines yet",
+			"addMedicine": "Add a medicine",
+			"test": "Test",
+			"helperNext": "Not again before {{time}}",
+			"takeNow": "Take now",
+			"bareback": "Bareback, start Doxy",
+			"moveTo": "New time today",
+			"zone": "You are in another time zone",
+			"zoneKeep": "Keep the 24 hours",
+			"zoneMove": "Same time here"
+		},
+		"doxy": {
+			"left_one": "{{count}} h",
+			"left_other": "{{count}} h",
+			"until": "left, until {{time}}",
+			"notBefore": "Not before {{time}}",
+			"food": "With food",
+			"glass": "Big glass",
+			"dairy": "No dairy, 2 h",
+			"sun": "Sunscreen",
+			"own": "Noted by hand"
+		},
+		"warn": {
+			"poppers": "{{name}} and poppers: dangerous together",
+			"booster": "Your HIV pill makes {{name}} much stronger. Ask your doctor first",
+			"wait": "Wait until {{date}}",
+			"pep": "PEP works only within 72 hours. Call your clinic"
+		},
+		"medicine": {
+			"new": "Medicine",
+			"name": "Name",
+			"use": {
+				"hiv": "HIV treatment",
+				"prepDaily": "PrEP, daily",
+				"prepOnDemand": "PrEP, on demand",
+				"doxy": "DoxyPEP",
+				"erection": "Erection helper",
+				"other": "Other"
+			},
+			"defaultName": {
+				"hiv": "HIV pill",
+				"prepDaily": "PrEP",
+				"prepOnDemand": "PrEP",
+				"doxy": "Doxy",
+				"erection": "Cialis"
+			},
+			"time": "Time",
+			"addTime": "Another time",
+			"pills": "Pills each time",
+			"fewer": "Fewer",
+			"more": "More",
+			"left": "Left",
+			"count": "Count them",
+			"warn": "Warn, days before",
+			"add30": "Add 30",
+			"addSome": "Add other",
+			"howMany": "How many?",
+			"alert": "Loud alert",
+			"boosted": "Contains ritonavir or cobicistat",
+			"paused": "Paused",
+			"delete": "Delete medicine",
+			"deleteTitle": "Delete this medicine?",
+			"deleteText": "Its history goes with it."
+		},
+		"plan": {
+			"prep": "PrEP on demand",
+			"first": "2 pills",
+			"one": "1 pill",
+			"after": "{{hours}} h after",
+			"window": "{{from}} to {{to}}",
+			"helper": "{{name}}, {{time}}"
+		},
+		"tests": {
+			"inform_one": "{{count}} to inform",
+			"inform_other": "{{count}} to inform",
+			"informed_one": "{{count}} informed",
+			"informed_other": "{{count}} informed",
+			"treatment": "Treatment, {{name}}",
+			"noSex": "No sex until {{date}}",
+			"next": "Next test",
+			"last": "Last result of each",
+			"days": "Test days",
+			"vaccines": "Vaccines",
+			"negative_one": "{{count}} negative",
+			"negative_other": "{{count}} negative",
+			"waiting": "{{name}}, waiting",
+			"fine": "Kidneys fine",
+			"none": "No tests yet",
+			"isNegative": "{{name}} negative"
+		},
+		"test": {
+			"title": "Test day",
+			"day": "Day",
+			"tested": "Tested",
+			"results": "Results",
+			"allNegative": "All negative",
+			"name": {
+				"hiv": "HIV",
+				"syphilis": "Syphilis",
+				"gonorrhea": "Gonorrhea",
+				"chlamydia": "Chlamydia",
+				"hepatitisB": "Hep B",
+				"hepatitisC": "Hep C",
+				"kidneys": "Kidneys"
+			},
+			"site": {
+				"throat": "Throat",
+				"ass": "Ass",
+				"pee": "Pee"
+			},
+			"at": "{{name}}, {{site}}",
+			"result": {
+				"waiting": "Waiting",
+				"negative": "Neg",
+				"positive": "Pos"
+			},
+			"long": {
+				"waiting": "Waiting",
+				"negative": "Negative",
+				"positive": "Positive"
+			},
+			"fine": "Fine",
+			"notFine": "Not fine",
+			"load": "Viral load",
+			"stage": "Stage of syphilis",
+			"stages": {
+				"primary": "Primary",
+				"secondary": "Secondary",
+				"latent": "Early latent"
+			},
+			"symptoms": "Days with symptoms",
+			"treatment": "Treatment",
+			"waitUntil": "No sex until",
+			"delete": "Delete test day",
+			"deleteTitle": "Delete this test day?",
+			"own": "Name of the test",
+			"removeOwn": "Remove {{name}}?"
+		},
+		"vaccine": {
+			"title": "Vaccine",
+			"name": {
+				"hepatitisA": "Hepatitis A",
+				"hepatitisB": "Hepatitis B",
+				"hpv": "HPV",
+				"mpox": "Mpox",
+				"menB": "MenB",
+				"flu": "Flu",
+				"covid": "Covid",
+				"tetanus": "Tetanus"
+			},
+			"doses": "Doses I had",
+			"dose": "Dose {{number}}",
+			"addDose": "Add a dose",
+			"next": "Next dose",
+			"day": "Day",
+			"none": "None",
+			"remind": "Remind me",
+			"nextOn": "Next {{date}}",
+			"own": "Name of the vaccine",
+			"delete": "Delete vaccine",
+			"deleteTitle": "Delete this vaccine?"
+		},
+		"inform": {
+			"title": "To inform",
+			"since": "Sex since {{date}}",
+			"doctor": "Ask your doctor how far back",
+			"stage": "Set the stage of syphilis first",
+			"mark": "Mark informed",
+			"informed": "Informed",
+			"someone": "Someone",
+			"noName": "no name",
+			"bareback": "bareback",
+			"nobody": "Nobody in that time",
+			"unlock": "Show who it was",
+			"not": "{{name}}, not informed",
+			"done": "{{name}}, informed"
+		},
+		"told": {
+			"title": "He told me",
+			"add": "He told me he has something",
+			"infection": "What",
+			"sex": "Sex with him on",
+			"text": "{{name}}, {{infection}}",
+			"when": "Told you {{date}}, sex on {{sex}}",
+			"clinic": "Call your clinic",
+			"now": "Now",
+			"final": "Test, final",
+			"since": "Sex since then",
+			"done": "Done"
+		},
+		"mark": {
+			"inform": "To inform",
+			"informed": "Informed",
+			"told": "Told you"
+		},
+		"history": {
+			"in": "in {{month}}",
+			"taken": "taken",
+			"missed": "missed",
+			"late": "Late",
+			"takenKey": "Taken",
+			"missedKey": "Missed",
+			"perMonth": "{{name}} per month",
+			"before": "Month before",
+			"after": "Next month",
+			"none": "Nothing yet",
+			"dayState": {
+				"taken": "{{date}}, taken",
+				"late": "{{date}}, late",
+				"missed": "{{date}}, missed",
+				"skipped": "{{date}}, skipped",
+				"none": "{{date}}"
+			}
+		},
+		"settings": {
+			"title": "Health settings",
+			"medicines": "Medicines",
+			"everyDay": "Every day, {{times}}",
+			"afterBareback": "After bareback",
+			"beforeMeet": "Before a meet",
+			"reminders": "Reminders",
+			"again": "Again every",
+			"snooze": "Snooze",
+			"text": "Text when locked",
+			"nameOnButton": "Name on the button",
+			"alert": "Loud alert",
+			"alertAfter": "Alert after",
+			"doxy": "Doxy reminders",
+			"first": "First, hours after",
+			"morning": "Next morning",
+			"last": "Last, hours before the end",
+			"tests": "Tests",
+			"testEvery": "Next test every",
+			"remind": "Remind, days before",
+			"hints": "Hints",
+			"pep": "PEP after missed PrEP",
+			"marks": "Marks on profiles and chats",
+			"helper": "Erection helper, hours before",
+			"lock": "Lock again",
+			"minutes_one": "{{count}} min",
+			"minutes_other": "{{count}} min",
+			"months_one": "{{count}} month",
+			"months_other": "{{count}} months",
+			"lockWhen": {
+				"tab": "Leaving the tab",
+				"app": "Leaving the app",
+				"min1": "After 1 minute",
+				"min5": "After 5 minutes",
+				"min15": "After 15 minutes"
+			}
+		},
+		"notice": {
+			"pill": "Time for your pill",
+			"other": "Something in Health is due",
+			"took": "Took {{name}}",
+			"tookLeft": "Took {{name}}, {{left}} left",
+			"snooze_one": "Snooze {{count}} min",
+			"snooze_other": "Snooze {{count}} min",
+			"quiet": "Quiet"
+		},
+		"error": "That could not be saved. Try again.",
+		"keep": "Keep"
+	},
+	"mymeets": {
+		"tabs": {
+			"calendar": "Calendar",
+			"vault": "Vault",
+			"settings": "Settings"
+		},
+		"start": {
+			"chosen": "iCloud folder chosen",
+			"choose": "Choose the iCloud folder",
+			"fromOpenGrind": "Get the code from Open Grind",
+			"type": "Scan or type the code",
+			"alone": "Start without a folder",
+			"begin": "Start"
+		},
+		"open": {
+			"button": "Open",
+			"title": "Open {{name}} in",
+			"profile": "Open Grind, profile",
+			"chat": "Open Grind, chat",
+			"grindr": "Grindr, chat",
+			"none": "Neither Open Grind nor Grindr is installed",
+			"failed": "Couldn’t open it"
+		},
+		"facts": {
+			"wrote": "Last wrote",
+			"position": "Position",
+			"into": "Into",
+			"lookingFor": "Looking for",
+			"city": "City",
+			"away": "Last seen away",
+			"saved": "Saved"
+		},
+		"dating": {
+			"title": "Dating profiles",
+			"add": "Add a dating profile",
+			"linked": "Linked",
+			"app": "App",
+			"idOrName": "Profile ID or name",
+			"from": "Suggested",
+			"favorites": "Favorites",
+			"saved": "Saved profiles",
+			"preview": "Preview",
+			"unknown": "Not saved yet",
+			"addSomeone": "Add someone",
+			"lookUp": "Look him up in Open Grind",
+			"without": "Link without preview",
+			"linkTo": "Link to {{name}}"
+		},
+		"photo": {
+			"title": "Photo",
+			"photos": "Photos",
+			"add": "Add photos",
+			"fromPhotos": "From Photos",
+			"fromVault": "From the vault",
+			"people": "People",
+			"all": "All",
+			"noOne": "No one yet",
+			"shownWith": "Shown with",
+			"showWith": "Show with",
+			"meets": "Meets",
+			"save": "Save to Photos",
+			"delete": "Delete photo?",
+			"also": "Shown with {{names}}",
+			"removeFrom": "Remove from {{name}}",
+			"everywhere": "Delete everywhere",
+			"zoom": "Full screen",
+			"inVault_one": "{{count}} more in the vault",
+			"inVault_other": "{{count}} more in the vault"
+		},
+		"export": {
+			"title": "Export",
+			"row": "Only Meets, only Health, or both",
+			"media": "Photos and videos",
+			"sealed": "Encrypted, opens with your code",
+			"people_one": "{{count}} person",
+			"people_other": "{{count}} people",
+			"medicines_one": "{{count}} medicine",
+			"medicines_other": "{{count}} medicines",
+			"tests_one": "{{count}} test or vaccine",
+			"tests_other": "{{count}} tests and vaccines"
+		},
+		"settings": {
+			"folder": "iCloud folder",
+			"on": "On",
+			"off": "Off",
+			"justNow": "Updated just now",
+			"updated": "Updated {{time}}",
+			"byMyMeets": "Sent by MyMeets",
+			"lock": "Lock",
+			"lockNow": "Lock now",
+			"lockAgain": "Lock again",
+			"lockStart": "When the app is closed",
+			"tags": "Tags and places"
+		},
+		"asked": {
+			"link": "Link to {{name}} in MyMeets?",
+			"linkNoName": "Link him in MyMeets?",
+			"linkButton": "Link",
+			"code": "Give the recovery code to MyMeets?",
+			"codeNote": "Only if you just asked for it in MyMeets.",
+			"give": "Give it"
 		}
 	}
 }

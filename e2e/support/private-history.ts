@@ -5,7 +5,18 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 	await page.addInitScript(() => {
 		const records = new Map<string, string>();
 		const code = "0110-ABCD-EFGH-JKMN-PQRS-TVWX";
-		let setUp = false;
+		// What a test kept before it starts the app again.
+		const kept = sessionStorage.getItem("journal");
+		for (const [key, value] of JSON.parse(kept ?? "[]") as [
+			string,
+			string,
+		][])
+			records.set(key, value);
+		Object.assign(window, {
+			__keepJournal: () =>
+				sessionStorage.setItem("journal", JSON.stringify([...records])),
+		});
+		let setUp = kept !== null;
 		let unlocked = false;
 		const face = { answers: "yes" as "yes" | "cancelled" | "keyLost" };
 		Object.assign(window, { __faceId: face });
@@ -151,6 +162,13 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 			const given = (args ?? {}) as Record<string, string>;
 			const archived = archive(cmd, given);
 			if (archived !== undefined) return archived;
+			if (cmd === "local_notice_schedule") {
+				Object.assign(window, {
+					__reminders: (args as { notices: unknown }).notices,
+				});
+				return Promise.resolve(null);
+			}
+			if (cmd === "local_notice_permission") return Promise.resolve(true);
 			if (!cmd.startsWith("private_history_")) return others(cmd, args);
 			const asksFace = ["set_up", "unlock", "confirm", "code"].some(
 				(name) => cmd === `private_history_${name}`,
@@ -167,6 +185,15 @@ export async function installPrivateHistoryShim(page: Page): Promise<void> {
 					setUp = true;
 					unlocked = true;
 					return Promise.resolve(code);
+				case "stay":
+					if (given.on) sessionStorage.setItem("staying", "1");
+					else sessionStorage.removeItem("staying");
+					return Promise.resolve(null);
+				case "reopen":
+					if (sessionStorage.getItem("staying") === null)
+						return refuse("locked");
+					unlocked = true;
+					return Promise.resolve(all());
 				case "reload":
 				case "unlock":
 					unlocked = true;

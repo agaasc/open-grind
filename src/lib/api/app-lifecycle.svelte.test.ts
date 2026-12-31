@@ -336,3 +336,21 @@ describe("hiding the app on iOS while a message is being delivered", () => {
 		expect(allowedSuspensions()).toBe(0);
 	});
 });
+
+describe("while the app makes its notifications itself", () => {
+	afterEach(() => (appLifecycle.staysConnected = () => false));
+
+	it("stays connected when it is left, and starts anew on return", async () => {
+		runningOn("ios");
+		appLifecycle.staysConnected = () => true;
+
+		setVisibility("hidden");
+		await settle();
+		expect(appLifecycle.active).toBe(false);
+		expect(toldNative()).toEqual([]);
+
+		setVisibility("visible");
+		await settle();
+		expect(toldNative()).toEqual([{ active: false }, { active: true }]);
+	});
+});

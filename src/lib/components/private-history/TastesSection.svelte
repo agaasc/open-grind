@@ -6,7 +6,7 @@
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { likedOf } from "#lib/private-history/history-filter.ts";
-	import type { Tastes } from "#lib/private-history/model.ts";
+	import { likedTags, type Tastes } from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import TastesSheet from "./TastesSheet.svelte";
 	import TasteTag from "./TasteTag.svelte";
@@ -21,7 +21,7 @@
 		onChange: (tastes: Tastes) => void;
 	} = $props();
 
-	const kinks = $derived(privateHistory.settings.myKinks);
+	const kinks = $derived(likedTags(privateHistory.settings));
 	// What he likes comes first, and of that his own kinks.
 	const shown = $derived(
 		Object.entries(tastes).sort(

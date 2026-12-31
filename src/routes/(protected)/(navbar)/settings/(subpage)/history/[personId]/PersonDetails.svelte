@@ -1,104 +1,49 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
-	import { resolve } from "$app/paths";
-	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
-	import { untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
-	import MultilineField from "#lib/components/fields/MultilineField.svelte";
-	import TextField from "#lib/components/fields/TextField.svelte";
-	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
-	import BodyDetails from "#lib/components/private-history/BodyDetails.svelte";
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
 	import PrivateAlbum from "#lib/components/private-history/PrivateAlbum.svelte";
 	import Stars from "#lib/components/private-history/Stars.svelte";
-	import TastesSection from "#lib/components/private-history/TastesSection.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
-	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import {
-		relationNames,
-		statusNames,
-	} from "#lib/private-history/describe.ts";
-	import {
-		averageStars,
-		type Meeting,
-		relations,
-	} from "#lib/private-history/model.ts";
+	import { markNames } from "#lib/private-history/describe.ts";
+	import { averageStars, type Meeting } from "#lib/private-history/model.ts";
+	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
-	import { deepEqual } from "#lib/util/deep-equal.ts";
+	import LinkedProfile from "./LinkedProfile.svelte";
 	import LinkProfile from "./LinkProfile.svelte";
 	import WhoWasIt from "./WhoWasIt.svelte";
-	import PersonPhone from "./PersonPhone.svelte";
+	import PersonFields from "./PersonFields.svelte";
 	import PersonPicture from "./PersonPicture.svelte";
-
-	const MAX_NAME = 100;
-	const MAX_LINE = 200;
-	const MAX_NOTE = 2000;
 
 	let { personId }: { personId: string } = $props();
 
 	const person = $derived(privateHistory.personById(personId));
 	const meetings = $derived(privateHistory.meetingsWith(personId));
 	const average = $derived(averageStars(meetings));
-
-	const read = () => ({
-		name: person?.name ?? "",
-		phone: person?.phone ?? "",
-		address: person?.address ?? "",
-		note: person?.note ?? "",
-	});
-	let draft = $state(untrack(read));
-	let saving = $state(false);
-	let editing = $state(false);
-	let edited = $state.raw<Meeting | null>(null);
-	let confirmingDelete = $state(false);
-
-	const dirty = $derived(!deepEqual($state.snapshot(draft), read()));
-	const valid = $derived(
-		draft.name.length <= MAX_NAME &&
-			draft.phone.length <= MAX_LINE &&
-			draft.address.length <= MAX_LINE &&
-			draft.note.length <= MAX_NOTE &&
-			// Without a profile there is nothing else to know him by.
-			(draft.name.trim() !== "" || person?.profileId !== null),
+	const mark = $derived(
+		person === null ? null : privateHistory.markOfPerson(person),
 	);
 
-	async function run(work: () => Promise<void>) {
-		if (saving) return;
-		saving = true;
+	let busy = $state(false);
+	let editing = $state(false);
+	let edited = $state.raw<Meeting | null>(null);
+
+	async function unlink() {
+		if (busy) return;
+		busy = true;
 		try {
-			await work();
+			await privateHistory.unlink(personId);
 		} catch (error) {
 			console.error(error);
 			toast.error(t("added.private.errors.saveFailed"));
 		} finally {
-			saving = false;
+			busy = false;
 		}
 	}
-
-	const save = () =>
-		run(async () => {
-			const details = {
-				name: draft.name.trim(),
-				phone: draft.phone.trim(),
-				address: draft.address.trim(),
-				note: draft.note.trim(),
-			};
-			await privateHistory.updatePerson({ id: personId, details });
-			draft = details;
-			toast.success(t("added.private.person.saved"));
-		});
-
-	const remove = () =>
-		run(async () => {
-			confirmingDelete = false;
-			if (person !== null) await privateHistory.removePerson(person);
-			await goto("/settings/history", { replaceState: true });
-		});
 
 	function edit(meeting: Meeting | null) {
 		edited = meeting;
@@ -112,12 +57,12 @@
 			<PersonPicture {person} />
 			<div class="flex min-w-0 flex-col gap-1">
 				<h2 class="truncate text-xl font-semibold" translate="no">
-					{person.name || t("added.private.with.unnamed")}
+					{nameOfPerson(person) || t("added.private.with.unnamed")}
 				</h2>
-				{#if person.status !== null}
+				{#if mark !== null}
 					<span class="flex items-center gap-1.5 text-sm">
-						<StatusIcon status={person.status} named={false} />
-						{t(statusNames[person.status])}
+						<StatusIcon status={mark} named={false} />
+						{t(markNames[mark])}
 					</span>
 				{/if}
 				{#if average !== null}
@@ -134,24 +79,24 @@
 			</div>
 		</div>
 		{#if person.profileId === null}
-			<LinkProfile {personId} />
-			<WhoWasIt {personId} {meetings} />
+			<section
+				data-slot="no-linked-profile"
+				class="flex flex-col gap-3 rounded-3xl border border-dashed border-muted-foreground/50 p-4"
+			>
+				<h3 class="font-semibold">
+					{t("added.private.people.notLinked")}
+				</h3>
+				<p class="text-sm text-muted-foreground">
+					{t("added.private.person.profile.noneNote")}
+				</p>
+				<div class="flex gap-2.5">
+					<LinkProfile {personId} />
+					<WhoWasIt {personId} {meetings} />
+				</div>
+			</section>
 		{:else}
-			<Button
-				variant="secondary"
-				size="lg"
-				class="justify-between"
-				href={resolve("/(protected)/(navbar)/profile/[profileId]", {
-					profileId: String(person.profileId),
-				})}
-			>
-				{t("added.private.person.openProfile")}
-				<CaretRightIcon />
-			</Button>
-			<Button
-				variant="ghost"
-				onclick={() => run(() => privateHistory.unlink(personId))}
-			>
+			<LinkedProfile profileId={person.profileId} />
+			<Button variant="ghost" onclick={unlink}>
 				{t("added.private.person.unlink")}
 			</Button>
 		{/if}
@@ -180,132 +125,11 @@
 			</Button>
 		</section>
 		<PrivateAlbum {person} />
-		<section class="flex flex-col gap-2">
-			<h3 class="px-1 text-sm font-medium">
-				{t("added.private.relation.title")}
-			</h3>
-			<ChoiceChips
-				label={t("added.private.relation.title")}
-				options={relations.map((value) => ({
-					value,
-					name: t(relationNames[value]),
-				}))}
-				selected={person.relation === null ? [] : [person.relation]}
-				onToggle={(value) =>
-					run(() =>
-						privateHistory.updatePerson({
-							id: personId,
-							details: {
-								relation:
-									person.relation === value ? null : value,
-							},
-						}),
-					)}
-			/>
-		</section>
-		<TastesSection
-			name={person.name}
-			tastes={person.tastes}
-			onChange={(tastes) =>
-				run(() =>
-					privateHistory.updatePerson({
-						id: personId,
-						details: { tastes },
-					}),
-				)}
-		/>
-		<BodyDetails
-			body={person.body}
-			onChange={(body) =>
-				run(() =>
-					privateHistory.updatePerson({
-						id: personId,
-						details: { body },
-					}),
-				)}
-		/>
-		<TextField
-			label={t("added.private.people.name")}
-			maxLength={MAX_NAME}
-			bind:value={draft.name}
-		/>
-		<PersonPhone
-			{person}
-			onsave={(phone) =>
-				run(async () => {
-					await privateHistory.updatePerson({
-						id: personId,
-						details: { phone },
-					});
-					draft.phone = phone;
-				})}
-		/>
-		<TextField
-			label={t("added.private.person.address")}
-			maxLength={MAX_LINE}
-			bind:value={draft.address}
-		/>
-		<MultilineField
-			label={t("added.private.person.note")}
-			maxLength={MAX_NOTE}
-			bind:value={draft.note}
-		/>
-		<Button
-			size="lg"
-			disabled={!dirty || !valid}
-			aria-busy={saving}
-			onclick={save}
-		>
-			{t("common.actions.save")}
-		</Button>
-		<div class="flex flex-col gap-2">
-			<Button
-				variant="secondary"
-				size="lg"
-				onclick={() =>
-					run(() =>
-						privateHistory.updatePerson({
-							id: personId,
-							details: { archived: !person.archived },
-						}),
-					)}
-			>
-				{person.archived
-					? t("added.private.person.unarchive")
-					: t("added.private.person.archive")}
-			</Button>
-			<Button
-				variant="destructive"
-				size="lg"
-				onclick={() => (confirmingDelete = true)}
-			>
-				{t("added.private.person.delete")}
-			</Button>
-		</div>
+		<PersonFields {personId} />
 	</div>
 	<MeetingEditor
 		startPeople={[personId]}
 		meeting={edited}
 		bind:open={editing}
 	/>
-	<AlertDialog.Root bind:open={confirmingDelete}>
-		<AlertDialog.Content>
-			<AlertDialog.Header>
-				<AlertDialog.Title>
-					{t("added.private.person.deleteDialog.title")}
-				</AlertDialog.Title>
-				<AlertDialog.Description>
-					{t("added.private.person.deleteDialog.description")}
-				</AlertDialog.Description>
-			</AlertDialog.Header>
-			<AlertDialog.Footer>
-				<AlertDialog.Cancel>
-					{t("common.actions.cancel")}
-				</AlertDialog.Cancel>
-				<AlertDialog.Action variant="destructive" onclick={remove}>
-					{t("common.actions.delete")}
-				</AlertDialog.Action>
-			</AlertDialog.Footer>
-		</AlertDialog.Content>
-	</AlertDialog.Root>
 {/if}

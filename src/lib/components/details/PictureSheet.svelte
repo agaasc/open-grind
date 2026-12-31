@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import ArrowLeftIcon from "phosphor-svelte/lib/ArrowLeftIcon";
 	import CheckIcon from "phosphor-svelte/lib/CheckIcon";
 	import ImageIcon from "phosphor-svelte/lib/ImageIcon";
@@ -123,9 +124,11 @@
 	async function save(picture: OwnPicture | null) {
 		if (busy) return;
 		busy = true;
-		const saved = await onsave(picture);
-		busy = false;
-		if (saved) open = false;
+		try {
+			if (await onsave(picture)) open = false;
+		} finally {
+			busy = false;
+		}
 	}
 
 	function back() {
@@ -273,17 +276,19 @@
 						size={bitmap}
 						bind:crop
 					/>
+				</ResponsiveDialog.Body>
+				<ResponsiveDialog.Footer>
 					<p class="text-center text-sm text-muted-foreground">
 						{t("added.details.picture.note")}
 					</p>
-				</ResponsiveDialog.Body>
-				<ResponsiveDialog.Footer>
 					<Button
 						size="lg"
 						disabled={busy}
+						aria-busy={busy}
 						onclick={() =>
 							void save(cropped(bitmap, { full, crop }))}
 					>
+						{#if busy}<Spinner />{/if}
 						{t("added.details.picture.use")}
 					</Button>
 				</ResponsiveDialog.Footer>
@@ -293,47 +298,51 @@
 					drawerClass="px-4"
 					data-autofocus
 				>
-					<section
-						class="flex flex-col gap-2.5"
-						data-slot="picture-vault"
-					>
-						<h3 class="flex items-center gap-2 font-semibold">
-							<LockKeyIcon
-								weight="bold"
-								class="size-5 text-primary"
-							/>
-							{t("added.details.picture.vault")}
-							{#if inVault.length > 0}
-								<span class="font-normal text-muted-foreground">
-									{formatInteger(inVault.length)}
-								</span>
+					{#if extra("vault")}
+						<section
+							class="flex flex-col gap-2.5"
+							data-slot="picture-vault"
+						>
+							<h3 class="flex items-center gap-2 font-semibold">
+								<LockKeyIcon
+									weight="bold"
+									class="size-5 text-primary"
+								/>
+								{t("added.details.picture.vault")}
+								{#if inVault.length > 0}
+									<span
+										class="font-normal text-muted-foreground"
+									>
+										{formatInteger(inVault.length)}
+									</span>
+								{/if}
+							</h3>
+							{#if locked > 0}
+								<Button
+									size="lg"
+									variant="secondary"
+									disabled={vault.opening}
+									onclick={unlock}
+								>
+									{t("added.private.ownMedia.unlock", {
+										count: locked,
+									})}
+								</Button>
+							{:else if inVault.length === 0}
+								<p class="text-sm text-muted-foreground">
+									{t("added.details.picture.noVault")}
+								</p>
+							{:else}
+								{@render tiles(
+									inVault.map(({ id }) => ({
+										key: `vault-${id}`,
+										src: vaultMediaUrl({ id, small: true }),
+										from: { vaultId: id },
+									})),
+								)}
 							{/if}
-						</h3>
-						{#if locked > 0}
-							<Button
-								size="lg"
-								variant="secondary"
-								disabled={vault.opening}
-								onclick={unlock}
-							>
-								{t("added.private.ownMedia.unlock", {
-									count: locked,
-								})}
-							</Button>
-						{:else if inVault.length === 0}
-							<p class="text-sm text-muted-foreground">
-								{t("added.details.picture.noVault")}
-							</p>
-						{:else}
-							{@render tiles(
-								inVault.map(({ id }) => ({
-									key: `vault-${id}`,
-									src: vaultMediaUrl({ id, small: true }),
-									from: { vaultId: id },
-								})),
-							)}
-						{/if}
-					</section>
+						</section>
+					{/if}
 					{#if chat !== null}
 						<section
 							class="flex flex-col gap-2.5"

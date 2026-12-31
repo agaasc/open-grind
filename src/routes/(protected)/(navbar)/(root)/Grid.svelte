@@ -19,6 +19,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { visibleBand } from "#lib/platform/reveal-keyboard-focus.ts";
 	import { NO_HISTORY_FILTER } from "#lib/private-history/history-filter.ts";
+	import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import {
 		gridColumns,
@@ -46,7 +47,7 @@
 	let gridElement: HTMLElement | null = $state(null);
 	let wrapper: HTMLElement | null = null;
 
-	const historyFilter = $derived(privateHistory.gridFilter);
+	const historyFilter = $derived(historyFilters.grid);
 	const textsChoice = $derived(textsFilter.grid);
 	const cityChoice = $derived(cityFilter.grid);
 	const { distance, filtering, filteringByList, pastDistance, profiles } =
@@ -338,7 +339,7 @@
 					? () => (checkedFrom = hiddenByFilter)
 					: null}
 				onclear={() => {
-					privateHistory.gridFilter = NO_HISTORY_FILTER;
+					historyFilters.grid = NO_HISTORY_FILTER;
 					textsFilter.grid = null;
 					cityFilter.grid = null;
 					if (distance !== null) void setGridDistance(null);

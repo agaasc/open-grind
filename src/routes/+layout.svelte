@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import "@fontsource-variable/ibm-plex-sans/wght.css";
 	import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
 
@@ -123,7 +124,7 @@
 	beforeNavigate(() => abortBackdropBlurTrialGesture());
 
 	$effect(() => {
-		applyAccent(preferencesSnapshot().accentColor);
+		applyAccent(extra("color") ? preferencesSnapshot().accentColor : null);
 	});
 
 	$effect(() => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { anyExtra, extra, isOriginal } from "#lib/extras/extras.svelte.ts";
 	import { onMount, untrack } from "svelte";
 
 	import SavedFromChats from "#lib/components/vault/SavedFromChats.svelte";
@@ -9,6 +10,7 @@
 		startChatCache,
 	} from "#lib/chat-cache/chat-cache.svelte.ts";
 	import CommandCenter from "#lib/components/command-center/CommandCenter.svelte";
+	import FillProfile from "#lib/components/private-history/FillProfile.svelte";
 	import PrivateCover from "#lib/components/private-history/PrivateCover.svelte";
 	import RefreshAnnouncements from "#lib/components/feedback/refresh/RefreshAnnouncements.svelte";
 	import { trackScreenSnapshots } from "#lib/components/navigation/stack/screen-snapshots.svelte.ts";
@@ -29,6 +31,13 @@
 	import { keepAppAlive } from "#lib/keep-alive/keep-alive.svelte.ts";
 	import { copyPhrases } from "#lib/phrases/phrases.svelte.ts";
 	import { guardVault } from "#lib/vault/vault.svelte.ts";
+	import { guardHealth } from "#lib/health/guard.svelte.ts";
+	import { guardMeets } from "#lib/meets/guard.svelte.ts";
+	import { meetsLock } from "#lib/meets/meets.svelte.ts";
+	import { keepReminders } from "#lib/meets/reminders.svelte.ts";
+	import { watchForMyMeets } from "#lib/mymeets/reminders.svelte.ts";
+	import MyMeetsAsks from "#lib/mymeets/MyMeetsAsks.svelte";
+	import { finishUpgrades } from "#lib/private-history/finish-upgrade.svelte.ts";
 	import { followBlocks } from "#lib/private-history/follow-blocks.svelte.ts";
 	import { guardPrivateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { guardDeletedPages } from "#lib/util/deleted-pages.ts";
@@ -57,38 +66,58 @@
 	$effect(() => {
 		const profileId = ourProfileId;
 		if (profileId === null || !preferencesLoaded()) return;
+		if (!extra("savedProfiles")) return;
 		return untrack(() => startSavedProfiles(profileId));
 	});
 
 	$effect(() => {
 		const profileId = ourProfileId;
 		if (profileId === null || !preferencesLoaded()) return;
+		if (!extra("socials")) return;
 		return untrack(() => startKeepingAccounts(profileId));
 	});
 
 	$effect(() => {
 		const profileId = ourProfileId;
-		if (profileId === null) return;
+		if (profileId === null || !extra("favorites")) return;
 		return untrack(() => continueFavoritesTransfer(profileId));
 	});
 
 	$effect(() => {
 		const profileId = ourProfileId;
 		if (profileId === null || !preferencesLoaded()) return;
+		if (!extra("phrases")) return;
 		return untrack(() => copyPhrases(profileId));
 	});
 
-	$effect(() => guardPrivateHistory());
+	$effect(() => guardPrivateHistory({ onShake: () => meetsLock.lock() }));
+	$effect(() => untrack(() => guardMeets()));
+	$effect(() =>
+		preferencesLoaded() ? untrack(() => guardHealth()) : undefined,
+	);
+	$effect(() =>
+		extra("meets") ? untrack(() => keepReminders()) : undefined,
+	);
+	$effect(() => (isOriginal() ? undefined : untrack(() => finishUpgrades())));
 	$effect(() => {
 		const profileId = ourProfileId;
-		if (profileId === null) return;
+		if (profileId === null || !extra("meets")) return;
 		return untrack(() => followBlocks(profileId));
 	});
 	$effect(() => guardVault());
+	$effect(() =>
+		extra("myMeets") ? untrack(() => watchForMyMeets()) : undefined,
+	);
 	$effect(() => keepAppAlive());
-	$effect(() => locationFollower.start());
-	$effect(() => keepInSync());
-	$effect(() => untrack(() => watchArrivedFiles()));
+	$effect(() =>
+		extra("autoLocation") ? locationFollower.start() : undefined,
+	);
+	$effect(() => (extra("sync") ? keepInSync() : undefined));
+	$effect(() =>
+		anyExtra("backup", "favorites", "oldChats")
+			? untrack(() => watchArrivedFiles())
+			: undefined,
+	);
 	$effect(() => startOnlineHeartbeat());
 	$effect(() => retryBrokenMediaWhenOnline());
 	$effect(() => listenForMedia());
@@ -113,10 +142,18 @@
 	{@render children()}
 </ScreenStack>
 <PrivateCover />
-{#if ourProfileId !== null}
+{#if extra("meets")}
+	<FillProfile />
+{/if}
+{#if ourProfileId !== null && extra("myMeets")}
+	<MyMeetsAsks {ourProfileId} />
+{/if}
+{#if ourProfileId !== null && extra("accounts")}
 	<AskFastMode />
 {/if}
-<SavedFromChats />
+{#if extra("saveFromChats")}
+	<SavedFromChats />
+{/if}
 <CommandCenter />
 <ChildSafetyBar />
 <MediaDropOverlay />

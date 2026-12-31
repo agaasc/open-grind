@@ -10,7 +10,7 @@ use objc2_user_notifications::{
 };
 
 use super::delivery::{self, IosDelivery};
-use super::{direct, helper};
+use super::{direct, helper, local};
 use crate::background_task::while_held;
 
 define_class!(
@@ -28,6 +28,19 @@ define_class!(
 			notification: &UNNotification,
 			completion: &DynBlock<dyn Fn(UNNotificationPresentationOptions)>,
 		) {
+			if local::ios::shows_in_front(notification)
+				|| crate::health::ios::is_ours(notification)
+			{
+				completion.call((UNNotificationPresentationOptions::Banner
+					| UNNotificationPresentationOptions::List
+					| UNNotificationPresentationOptions::Sound,));
+				return;
+			}
+			if local::ios::is_ours(notification) {
+				// The app is in front and shows the message itself.
+				completion.call((UNNotificationPresentationOptions::empty(),));
+				return;
+			}
 			let presented = match delivery::this_build() {
 				Some(IosDelivery::Direct) => direct::presentation(notification),
 				Some(IosDelivery::Helper) | None => {
@@ -44,6 +57,12 @@ define_class!(
 			response: &UNNotificationResponse,
 			completion: &DynBlock<dyn Fn()>,
 		) {
+			if local::ios::tapped(response)
+				|| crate::health::ios::tapped(response)
+			{
+				completion.call(());
+				return;
+			}
 			match delivery::this_build() {
 				Some(IosDelivery::Direct) => direct::tapped(response),
 				Some(IosDelivery::Helper) | None => {}

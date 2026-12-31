@@ -101,6 +101,10 @@ const numberCases: Record<NumberPresetName, [number, string][]> = {
 		[0, "0 kB"],
 		[12, "12 kB"],
 	],
+	sizeGigabytes: [
+		[1.04, "1.0 GB"],
+		[44.7, "44.7 GB"],
+	],
 	sizeMegabytes: [
 		[0.5, "0.50 MB"],
 		[2.345, "2.35 MB"],
@@ -129,6 +133,10 @@ const dateCases: Record<DatePresetName, [Date, string][]> = {
 		[new Date(2026, 9, 5, 9, 5), "Mon, Oct 5"],
 		[new Date(2024, 1, 29), "Thu, Feb 29"],
 		[new Date(2026, 5, 7), "Sun, Jun 7"],
+	],
+	month: [
+		[new Date(2026, 11, 1), "December"],
+		[new Date(2019, 4, 31, 23, 59), "May"],
 	],
 	monthYear: [
 		[new Date(2026, 8, 1), "September 2026"],

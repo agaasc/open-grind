@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { untrack } from "svelte";
 
 	import { getConversations } from "#lib/chat/conversations-context.svelte.ts";
@@ -20,10 +21,10 @@
 	} from "./conversation-state.svelte";
 	import MessageComposer from "./message-composer/MessageComposer.svelte";
 	import ConversationMessages from "./messages/ConversationMessages.svelte";
+	import ChatSuggestions from "./ChatSuggestions.svelte";
+	import MeetSuggestions from "./MeetSuggestions.svelte";
 	import OldChatBanner from "./OldChatBanner.svelte";
 	import SharedAlbums from "./shared-albums/SharedAlbums.svelte";
-	import ChatDetails from "./ChatDetails.svelte";
-	import PrivateStatusBanner from "./PrivateStatusBanner.svelte";
 
 	let {
 		conversationId,
@@ -118,10 +119,30 @@
 		<div
 			class="pointer-events-none absolute inset-x-0 top-(--chat-header-height) z-10 flex flex-col gap-2 px-4 pt-2"
 		>
-			{#if privateHistory.open}
-				<PrivateStatusBanner {profileId} />
-			{/if}
 			<OldChatBanner {profileId} {ourProfileId} />
+			{#snippet details(
+				profile: NonNullable<typeof conversationState.profile>,
+			)}
+				{#if extra("chatDetails")}
+					<ChatSuggestions {profile} {ourProfileId} />
+				{/if}
+			{/snippet}
+			{#if !leaving}
+				{@const { profile } = conversationState}
+				{#if extra("meets") && privateHistory.open && privateHistory.settings.showInChats}
+					<MeetSuggestions
+						owner={{
+							profileId,
+							name: profile.name || null,
+							photo: profile.mediaHash ?? null,
+						}}
+					>
+						{@render details(profile)}
+					</MeetSuggestions>
+				{:else}
+					{@render details(profile)}
+				{/if}
+			{/if}
 		</div>
 	{/if}
 	<ConversationMessages
@@ -149,11 +170,5 @@
 			conversationState.profile.name,
 		)}
 		onclose={() => (albumsOf = null)}
-	/>
-{/if}
-{#if conversationState.profile && !leaving}
-	<ChatDetails
-		profileId={conversationState.profile.profileId}
-		{ourProfileId}
 	/>
 {/if}

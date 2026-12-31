@@ -40,17 +40,15 @@ const profileDisplayName = (page: Page) =>
 
 async function makeDirty(field: Locator): Promise<void> {
 	await field.waitFor({ timeout: 60_000 });
-	const saveBarShown = field
-		.page()
-		.evaluate(
-			() =>
-				new Promise<void>((shown) =>
-					document.addEventListener("introend", () => shown(), {
-						capture: true,
-						once: true,
-					}),
-				),
-		);
+	const saveBarShown = field.page().evaluate(
+		() =>
+			new Promise<void>((shown) =>
+				document.addEventListener("introend", () => shown(), {
+					capture: true,
+					once: true,
+				}),
+			),
+	);
 	await field.fill("Renamed in a test");
 	await saveBarShown;
 }

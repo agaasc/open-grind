@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { afterNavigate } from "$app/navigation";
 	import { page } from "$app/state";
 	import { onDestroy, tick } from "svelte";
@@ -31,6 +32,7 @@
 		passesHistoryFilter,
 	} from "#lib/private-history/history-filter.ts";
 	import { repliesByProfile } from "#lib/private-history/texted.svelte.ts";
+	import { historyFilters } from "#lib/private-history/history-filter-state.svelte.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { searchState } from "#lib/search/search-state.svelte.ts";
 	import { below } from "#lib/util/breakpoints.svelte.ts";
@@ -72,7 +74,7 @@
 
 	const conversations: ConversationsState = getConversations();
 	const ourProfileId = $derived(signedInProfileIdSnapshot());
-	const historyFilter = $derived(privateHistory.inboxFilter);
+	const historyFilter = $derived(historyFilters.inbox);
 	const byHistory = $derived(
 		privateHistory.open && filtersHistory(historyFilter),
 	);
@@ -90,7 +92,7 @@
 		),
 	);
 	const placed = $derived(
-		positions.length === 0
+		positions.length === 0 || !extra("details")
 			? conversations.entries
 			: byPosition({
 					entries: conversations.entries,
@@ -496,7 +498,7 @@
 								? () => (checkedFrom = hiddenByFilter)
 								: null}
 							onclear={() => {
-								privateHistory.inboxFilter = NO_HISTORY_FILTER;
+								historyFilters.inbox = NO_HISTORY_FILTER;
 								textsFilter.inbox = null;
 								cityFilter.inbox = null;
 								albumAccess.toggle(false);

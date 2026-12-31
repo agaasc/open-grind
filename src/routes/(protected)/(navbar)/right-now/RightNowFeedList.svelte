@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { preferencesSnapshot } from "#lib/app-data/preferences.svelte.ts";
 	import DistanceEnd from "#lib/components/filters/distance/DistanceEnd.svelte";
-	import { setGridDistance } from "#lib/grid/grid-distance.ts";
+	import { rightNowLimit, setGridDistance } from "#lib/grid/grid-distance.ts";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import { RightNowPostReportState } from "#lib/components/report/right-now-post-report-state.svelte.ts";
 	import RightNowPostReportSheet from "#lib/components/report/RightNowPostReportSheet.svelte";
@@ -32,7 +31,7 @@
 		onedit: (() => void) | null;
 	} = $props();
 
-	const limit = $derived(preferencesSnapshot().rightNowDistance ?? null);
+	const limit = $derived(rightNowLimit());
 	const byDistance = $derived(feed.filters.current.sort === "DISTANCE");
 	const shown = $derived(
 		postsWithin({ posts: feed.entries, limit, ownPostId, byDistance }),

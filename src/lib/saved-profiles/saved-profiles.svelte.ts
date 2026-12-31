@@ -1,3 +1,4 @@
+import { extra } from "#lib/extras/extras.svelte.ts";
 import { onProfileViewabilityChange } from "#lib/api/users/profile-viewability.ts";
 import { onProfileLoad } from "#lib/api/users/profile-loads.ts";
 import {
@@ -10,15 +11,17 @@ import { saveGridIn } from "#lib/grid/saved-grid.ts";
 import { profileMediaUrl } from "#lib/util/media.ts";
 import { setAccount } from "./account";
 import { readCopiesWith } from "./copy";
-import { SavedProfilesState, thumbId } from "./saved-profiles-state.svelte";
+import { SavedProfilesState } from "./saved-profiles-state.svelte";
 import { onMissing, onSeen } from "./seen";
 import { nativeSavedProfiles, savedPhotoUrl } from "./store";
-import { infoOf, type SavedProfile } from "./model";
+import { infoOf, type SavedProfile, thumbId } from "./model";
 
 const FORGET_AFTER_MS = 30_000;
 
 export const saveProfiles = (): boolean =>
-	preferencesLoaded() && preferencesSnapshot().saveProfiles;
+	extra("savedProfiles") &&
+	preferencesLoaded() &&
+	preferencesSnapshot().saveProfiles;
 
 export const savedProfiles = new SavedProfilesState({
 	store: nativeSavedProfiles,
@@ -61,6 +64,8 @@ export function savedMedias({ photos, kept }: SavedProfile): {
 /** Those someone chatted with stay, and they are known only a while later. */
 export async function forgetOldProfiles(): Promise<void> {
 	const cache = chatCache();
+	// Then nobody knows with whom he chatted, and they would go as well.
+	if (!extra("chatCache")) return;
 	if (cache !== null && cache.phase === "opening") return;
 	const chats = [
 		...(cache?.chats ?? []),

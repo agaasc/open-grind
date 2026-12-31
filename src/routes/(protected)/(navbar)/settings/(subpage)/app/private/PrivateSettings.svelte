@@ -2,11 +2,12 @@
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import { toast } from "svelte-sonner";
 
-	import KinksEditor from "#lib/components/private-history/KinksEditor.svelte";
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
+	import WeeksField from "#lib/components/private-history/WeeksField.svelte";
 	import NameListEditor from "#lib/components/private-history/NameListEditor.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import { Input } from "#lib/components/ui/input/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
 	import { formatInteger } from "#lib/i18n/format.ts";
@@ -14,24 +15,35 @@
 	import {
 		describePrivateError,
 		protectionNames,
+		remindTimeNames,
 	} from "#lib/private-history/describe.ts";
 	import {
+		lockTimes,
 		type PrivateSettings,
 		protections,
+		remindTimes,
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 
-	let { showCode }: { showCode: (code: string) => void } = $props();
+	let {
+		showCode = () => undefined,
+		part = "all",
+	}: {
+		showCode?: (code: string) => void;
+		/** MyMeets has them on pages of their own. */
+		part?: "all" | "reminders" | "lists";
+	} = $props();
 
 	type Switch = {
-		[Key in keyof PrivateSettings]: PrivateSettings[Key] extends boolean
+		[Key in keyof PrivateSettings]-?: NonNullable<
+			PrivateSettings[Key]
+		> extends boolean
 			? Key
 			: never;
 	}[keyof PrivateSettings];
 	type Row = {
 		key: Switch;
 		title: PlainMessageKey;
-		description?: PlainMessageKey;
 	};
 
 	const SHOW: Row[] = [
@@ -39,11 +51,18 @@
 		{ key: "showInGrid", title: "added.private.settings.grid" },
 		{ key: "showInChats", title: "added.private.settings.chats" },
 	];
+	const REMIND: Row[] = [
+		{ key: "remind", title: "added.meets.remind.on" },
+		{ key: "askIfMet", title: "added.meets.remind.ask" },
+	];
 	const PRIVACY: Row[] = [
+		{
+			key: "enhancedSecurity",
+			title: "added.private.settings.enhanced",
+		},
 		{
 			key: "confirmOnReturn",
 			title: "added.private.settings.confirm",
-			description: "added.private.settings.confirmDescription",
 		},
 		{ key: "shakeToHide", title: "added.private.settings.shake" },
 		{ key: "coverInSwitcher", title: "added.private.settings.cover" },
@@ -54,15 +73,14 @@
 		{
 			key: "allowPasscode",
 			title: "added.private.settings.passcode",
-			description: "added.private.settings.passcodeDescription",
 		},
 	];
 
 	const settings = $derived(privateHistory.settings);
 
-	let editing = $state<
-		"tags" | "places" | "dateTags" | "hiPlaces" | "kinks" | null
-	>(null);
+	let editing = $state<"tags" | "places" | "dateTags" | "hiPlaces" | null>(
+		null,
+	);
 	let confirmingErase = $state(false);
 
 	function run(work: Promise<unknown>) {
@@ -96,10 +114,9 @@
 </script>
 
 {#snippet switches(rows: Row[])}
-	{#each rows as { key, title, description } (key)}
+	{#each rows as { key, title } (key)}
 		<SwitchField
 			title={t(title)}
-			description={description && t(description)}
 			bind:checked={
 				() => settings[key],
 				(checked: boolean) => update({ [key]: checked })
@@ -121,89 +138,171 @@
 	</Button>
 {/snippet}
 
-<SwitchField
-	title={t("added.private.settings.on")}
-	description={t("added.private.settings.onDescription")}
-	class="border-primary/50"
-	bind:checked={() => true, () => privateHistory.hide()}
-/>
-{@render heading(t("added.private.settings.show"))}
-{@render switches(SHOW)}
-{@render heading(t("added.private.settings.privacy"))}
-<p class="px-1 text-sm">{t("added.private.settings.autoHide")}</p>
-{@render switches(PRIVACY)}
-{@render row({
-	title: t("added.private.settings.code"),
-	onclick: () => run(privateHistory.recoveryCode().then(showCode)),
-})}
-{@render heading(t("added.private.settings.newMeetings"))}
-<section class="flex flex-col gap-3 rounded-xl border p-4">
-	<h3 class="text-sm font-medium">
-		{t("added.private.settings.startProtection")}
-	</h3>
+{#if part === "all"}
+	{@render heading(t("added.meets.lock.title"))}
 	<ChoiceChips
-		label={t("added.private.settings.startProtection")}
-		options={protections.map((value) => ({
+		label={t("added.meets.lock.title")}
+		options={lockTimes.map((value) => ({
 			value,
-			name: t(protectionNames[value]),
+			name: t(`added.meets.lock.${value}`),
 		}))}
-		selected={settings.startProtection === null
-			? []
-			: [settings.startProtection]}
-		onToggle={(value) =>
-			update({
-				startProtection:
-					settings.startProtection === value ? null : value,
-			})}
+		selected={[settings.lockWhen]}
+		onToggle={(lockWhen) => update({ lockWhen })}
 	/>
-	<h3 class="text-sm font-medium">
-		{t("added.private.settings.startPlace")}
-	</h3>
-	<ChoiceChips
-		label={t("added.private.settings.startPlace")}
-		options={settings.places.map((place) => ({
-			value: place,
-			name: place,
-		}))}
-		selected={[settings.startPlace]}
-		onToggle={(place) =>
-			update({ startPlace: settings.startPlace === place ? "" : place })}
+	{@render heading(t("added.private.settings.on"))}
+	<SwitchField
+		title={t("added.private.settings.on")}
+		class="border-primary/50"
+		bind:checked={
+			() => privateHistory.open,
+			(on) =>
+				on ? run(privateHistory.show()) : void privateHistory.turnOff()
+		}
 	/>
-</section>
-{@render row({
-	title: t("added.private.settings.kinks"),
-	onclick: () => (editing = "kinks"),
-})}
-{@render row({
-	title: t("added.private.settings.tags"),
-	onclick: () => (editing = "tags"),
-})}
-{@render row({
-	title: t("added.private.settings.places"),
-	onclick: () => (editing = "places"),
-})}
-{@render row({
-	title: t("added.private.settings.dateTags"),
-	onclick: () => (editing = "dateTags"),
-})}
-{@render row({
-	title: t("added.private.settings.hiPlaces"),
-	onclick: () => (editing = "hiPlaces"),
-})}
-{@render heading(t("added.private.settings.data"))}
-<p class="px-1 text-sm">
-	{t("added.private.settings.counts", {
-		meetings: formatInteger(privateHistory.meetingCount),
-		people: formatInteger(privateHistory.personCount),
+	{#if privateHistory.open}
+		{@render switches(SHOW)}
+	{/if}
+{/if}
+{#if part !== "lists"}
+	{#if part === "all"}{@render heading(t("added.meets.remind.title"))}{/if}
+	{@render switches(REMIND)}
+	{#if settings.remind || settings.askIfMet}
+		<section class="flex flex-col gap-3 rounded-xl border p-4">
+			{#if settings.remind}
+				<h3 class="text-sm font-medium">
+					{t("added.meets.remind.before")}
+				</h3>
+				<ChoiceChips
+					label={t("added.meets.remind.before")}
+					options={remindTimes.map((value) => ({
+						value,
+						name: t(remindTimeNames[value]),
+					}))}
+					selected={[settings.remindBefore]}
+					onToggle={(remindBefore) => update({ remindBefore })}
+				/>
+			{/if}
+			<h3 class="text-sm font-medium">{t("added.meets.remind.text")}</h3>
+			<ChoiceChips
+				label={t("added.meets.remind.text")}
+				options={(["name", "own"] as const).map((value) => ({
+					value,
+					name: t(`added.meets.remind.${value}`),
+				}))}
+				selected={[settings.remindOwnText ? "own" : "name"]}
+				onToggle={(value) =>
+					update({
+						remindOwnText: value === "own",
+						remindText:
+							settings.remindText ||
+							t("added.meets.remind.start"),
+					})}
+			/>
+			{#if settings.remindOwnText}
+				<Input
+					value={settings.remindText}
+					aria-label={t("added.meets.remind.ownText")}
+					maxlength={60}
+					autocomplete="off"
+					onchange={(event) =>
+						update({
+							remindText: event.currentTarget.value.trim(),
+						})}
+				/>
+			{/if}
+		</section>
+	{/if}
+	{@render heading(t("added.meets.weeks.title"))}
+	<WeeksField />
+{/if}
+{#if part === "all"}
+	{@render heading(t("added.private.settings.privacy"))}
+	{@render switches(PRIVACY)}
+	{@render row({
+		title: t("added.private.settings.code"),
+		onclick: () => run(privateHistory.recoveryCode().then(showCode)),
 	})}
-</p>
-<Button
-	variant="destructive"
-	size="lg"
-	onclick={() => (confirmingErase = true)}
->
-	{t("added.private.settings.erase")}
-</Button>
+{/if}
+{#if part !== "reminders"}
+	{@render heading(t("added.private.settings.newMeetings"))}
+	<section class="flex flex-col gap-3 rounded-xl border p-4">
+		<h3 class="text-sm font-medium">
+			{t("added.private.settings.startProtection")}
+		</h3>
+		<ChoiceChips
+			label={t("added.private.settings.startProtection")}
+			options={protections.map((value) => ({
+				value,
+				name: t(protectionNames[value]),
+			}))}
+			selected={settings.startProtection === null
+				? []
+				: [settings.startProtection]}
+			onToggle={(value) =>
+				update({
+					startProtection:
+						settings.startProtection === value ? null : value,
+				})}
+		/>
+		<h3 class="text-sm font-medium">
+			{t("added.private.settings.startPlace")}
+		</h3>
+		<ChoiceChips
+			label={t("added.private.settings.startPlace")}
+			options={settings.places.map((place) => ({
+				value: place,
+				name: place,
+			}))}
+			selected={[settings.startPlace]}
+			onToggle={(place) =>
+				update({
+					startPlace: settings.startPlace === place ? "" : place,
+				})}
+		/>
+	</section>
+	{#if part === "all"}
+		<Button
+			variant="outline"
+			class="h-auto min-h-14 justify-between rounded-xl px-4"
+			href="/settings/into"
+		>
+			{t("added.meets.into.title")}
+			<CaretRightIcon />
+		</Button>
+	{/if}
+	{@render row({
+		title: t("added.private.settings.tags"),
+		onclick: () => (editing = "tags"),
+	})}
+	{@render row({
+		title: t("added.private.settings.places"),
+		onclick: () => (editing = "places"),
+	})}
+	{@render row({
+		title: t("added.private.settings.dateTags"),
+		onclick: () => (editing = "dateTags"),
+	})}
+	{@render row({
+		title: t("added.private.settings.hiPlaces"),
+		onclick: () => (editing = "hiPlaces"),
+	})}
+{/if}
+{#if part === "all"}
+	{@render heading(t("added.private.settings.data"))}
+	<p class="px-1 text-sm">
+		{t("added.private.settings.counts", {
+			meetings: formatInteger(privateHistory.meetingCount),
+			people: formatInteger(privateHistory.personCount),
+		})}
+	</p>
+	<Button
+		variant="destructive"
+		size="lg"
+		onclick={() => (confirmingErase = true)}
+	>
+		{t("added.private.settings.erase")}
+	</Button>
+{/if}
 
 <ResponsiveDialog.Root
 	bind:open={
@@ -228,9 +327,7 @@
 				drawerClass="px-4"
 				dialogClass="-mx-1 px-1"
 			>
-				{#if editing === "kinks"}
-					<KinksEditor {settings} onChange={update} />
-				{:else if editing !== null && editing !== "tags"}
+				{#if editing !== null && editing !== "tags"}
 					{@const list = editing}
 					<NameListEditor
 						names={settings[list]}

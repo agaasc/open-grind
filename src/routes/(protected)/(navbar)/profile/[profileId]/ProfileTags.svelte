@@ -9,13 +9,13 @@
 	let {
 		tags,
 		more = [],
-		starred = [],
+		isStarred = () => false,
 	}: {
 		tags: string[] | null;
 		/** What we know that he likes. */
 		more?: string[];
-		/** Our own kinks. */
-		starred?: string[];
+		/** Whether we are into it as well. */
+		isStarred?: (tag: string) => boolean;
 	} = $props();
 
 	const all = $derived([...new Set([...(tags ?? []), ...more])]);
@@ -39,7 +39,7 @@
 		{#each all as tag (tag)}
 			<Badge variant="secondary" class="font-normal">
 				{textByKey.get(tag) ?? tag}
-				{#if starred.includes(tag)}
+				{#if isStarred(tag)}
 					<StarIcon
 						weight="fill"
 						class="text-primary"

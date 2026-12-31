@@ -1,18 +1,17 @@
 <script lang="ts">
+	import { extra } from "#lib/extras/extras.svelte.ts";
 	import { version } from "$app/env";
 	import { page } from "$app/state";
 
 	import PageTitle from "#lib/components/shared/PageTitle.svelte";
 	import { t } from "#lib/i18n/index.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
-	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 	import { RovingFocusState } from "#lib/util/roving-focus-state.svelte.ts";
 	import AccountsLink from "./AccountsLink.svelte";
 	import AccountSettingsLink from "./AccountSettingsLink.svelte";
 	import AlbumsLink from "./AlbumsLink.svelte";
 	import AppSettingsLink from "./AppSettingsLink.svelte";
 	import MoodsLink from "./MoodsLink.svelte";
-	import PrivateHistoryLink from "./PrivateHistoryLink.svelte";
 	import ProfileLink from "./ProfileLink.svelte";
 	import SignOutButton from "./SignOutButton.svelte";
 	import Socials from "./Socials.svelte";
@@ -22,11 +21,10 @@
 
 	const LINK_KEYS = $derived([
 		"profile",
-		"moods",
-		...(privateHistory.open ? ["history"] : []),
+		...(extra("moods") ? ["moods"] : []),
 		"albums",
-		"vault",
-		"accounts",
+		...(extra("vault") ? ["vault"] : []),
+		...(extra("accounts") ? ["accounts"] : []),
 		"account",
 		"app",
 		"signOut",
@@ -61,17 +59,20 @@
 					id={data.ourProfileId}
 					{@attach links.item("profile")}
 				/>
-				<MoodsLink {@attach links.item("moods")} />
-				{#if privateHistory.open}
-					<PrivateHistoryLink {@attach links.item("history")} />
+				{#if extra("moods")}
+					<MoodsLink {@attach links.item("moods")} />
 				{/if}
 				<AlbumsLink
 					ourProfileId={data.ourProfileId}
 					{@attach links.item("albums")}
 				/>
-				<VaultLink {@attach links.item("vault")} />
+				{#if extra("vault")}
+					<VaultLink {@attach links.item("vault")} />
+				{/if}
 				<span role="separator"></span>
-				<AccountsLink {@attach links.item("accounts")} />
+				{#if extra("accounts")}
+					<AccountsLink {@attach links.item("accounts")} />
+				{/if}
 				<AccountSettingsLink {@attach links.item("account")} />
 				<AppSettingsLink {@attach links.item("app")} />
 				<SignOutButton {@attach links.item("signOut")} />

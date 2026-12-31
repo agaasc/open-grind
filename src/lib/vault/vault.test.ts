@@ -50,6 +50,7 @@ beforeEach(() => {
 		remove: vi.fn(() => Promise.resolve()),
 		startOver: vi.fn(),
 		letOut: vi.fn(),
+		keepFile: vi.fn(),
 		savePhoto: vi.fn(),
 	};
 });
@@ -91,12 +92,12 @@ describe("the photo vault", () => {
 		const state = vault();
 		const sources = [source("a"), source("b")];
 		expect(await state.keep(group, sources)).toEqual({
-			...{ saved: 2, failed: 0 },
+			...{ saved: 2, failed: 0, bytes: 200 },
 		});
 		expect(store.open).toHaveBeenCalledOnce();
 		expect(readVaultItems(written)).toHaveLength(2);
 		expect(await state.keep(group, [...sources, source("c")])).toEqual({
-			...{ saved: 1, failed: 0 },
+			...{ saved: 1, failed: 0, bytes: 100 },
 		});
 		expect(state.groups.map(({ items }) => items.length)).toEqual([3]);
 		expect(state.progress).toBeNull();
@@ -105,7 +106,7 @@ describe("the photo vault", () => {
 	it("goes on after one that fails", async () => {
 		vi.mocked(store.keep).mockRejectedValueOnce(new Error("gone"));
 		expect(await vault().keep(group, [source("a"), source("b")])).toEqual({
-			...{ saved: 1, failed: 1 },
+			...{ saved: 1, failed: 1, bytes: 100 },
 		});
 	});
 
@@ -116,7 +117,7 @@ describe("the photo vault", () => {
 		});
 		const sources = [source("a"), source("b"), source("c")];
 		expect(await state.keep(group, sources)).toEqual({
-			...{ saved: 1, failed: 2 },
+			...{ saved: 1, failed: 2, bytes: 100 },
 		});
 		expect(state.items).toEqual([]);
 	});
@@ -128,7 +129,7 @@ describe("the photo vault", () => {
 			return Promise.resolve();
 		});
 		expect(await state.keep(group, [source("a"), source("b")])).toEqual({
-			...{ saved: 2, failed: 0 },
+			...{ saved: 2, failed: 0, bytes: 200 },
 		});
 		expect(state.open).toBe(false);
 		expect(state.items).toEqual([]);

@@ -323,6 +323,7 @@ describe("TapsState", () => {
 		expect(onIncomingTap).toHaveBeenCalledExactlyOnceWith({
 			senderId: 1,
 			senderName: "Profile 1",
+			senderPhoto: null,
 		});
 	});
 

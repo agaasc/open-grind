@@ -1,77 +1,68 @@
 <script lang="ts">
 	import CalendarPlusIcon from "phosphor-svelte/lib/CalendarPlusIcon";
+	import HandWavingIcon from "phosphor-svelte/lib/HandWavingIcon";
 	import LinkIcon from "phosphor-svelte/lib/LinkIcon";
+	import NotePencilIcon from "phosphor-svelte/lib/NotePencilIcon";
 	import StarIcon from "phosphor-svelte/lib/StarIcon";
 	import { toast } from "svelte-sonner";
 
-	import { addFavoriteUser } from "#lib/api/users/favorites.ts";
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
-	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
+	import PlanEditor from "#lib/components/private-history/PlanEditor.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import * as DropdownMenu from "#lib/components/ui/dropdown-menu/index.ts";
-	import { reachingProfile } from "#lib/grid/profile-reach.ts";
 	import { type PlainMessageKey, t } from "#lib/i18n/index.ts";
 	import {
+		noNames,
 		relationNames,
-		statusNames,
+		stepNames,
+		verdictNames,
 	} from "#lib/private-history/describe.ts";
 	import {
-		type PersonStatus,
-		personStatuses,
-		type Relation,
+		noSayers,
+		type NoSayer,
 		relations,
+		steps,
+		verdicts,
 	} from "#lib/private-history/model.ts";
+	import { isNoted } from "#lib/private-history/people.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import type { Noted } from "#lib/private-history/private-history-state.svelte.ts";
 	import type { Profile } from "#lib/model/users/profiles.ts";
 	import {
 		type LongPressHandlers,
 		menuPressHandlers,
 	} from "#lib/util/long-press.ts";
 	import ChooseFromJournal from "./ChooseFromJournal.svelte";
+	import NoDialog from "./NoDialog.svelte";
 	import { profileOfPerson } from "./status-profile";
-	import StatusReasonDialog from "./StatusReasonDialog.svelte";
-
-	const HINTS = {
-		met: "added.private.statusHint.met",
-		prospective: "added.private.statusHint.prospective",
-		dating: "added.private.statusHint.dating",
-		notForMe: "added.private.statusHint.notForMe",
-		notIntoMe: "added.private.statusHint.notIntoMe",
-	} as const satisfies Record<PersonStatus, PlainMessageKey>;
 
 	let {
 		profile,
-		onFavorite,
 		onTap,
 		busy,
 	}: {
 		profile: Profile;
-		onFavorite: (isFavorite: boolean) => void;
 		/** Adds or removes the Grindr favorite. */
 		onTap: () => void;
 		busy: boolean;
 	} = $props();
 
-	const person = $derived(profileOfPerson(profile));
-	const status = $derived(privateHistory.statusOf(profile.profileId));
+	const who = $derived(profileOfPerson(profile));
+	const person = $derived(privateHistory.person(profile.profileId));
 
 	let button: HTMLButtonElement | null = $state(null);
 	let open = $state(false);
 	let heldOpen = false;
 	let choosing = $state(false);
-	/** With a status, a relation or a meeting he is linked already. */
-	const canChoose = $derived.by(() => {
-		const known = privateHistory.person(profile.profileId);
-		return (
-			privateHistory.people.some(({ id }) => id !== known?.id) &&
-			(known === null ||
-				(known.status === null &&
-					known.relation === null &&
-					privateHistory.meetingsWith(known.id).length === 0))
-		);
-	});
+	/** With anything noted or logged he is linked already. */
+	const canChoose = $derived(
+		privateHistory.people.some(({ id }) => id !== person?.id) &&
+			(person === null ||
+				(!isNoted(person) &&
+					privateHistory.meetingsWith(person.id).length === 0)),
+	);
 	let askingWhy = $state(false);
-	let why = $state<PersonStatus>("notIntoMe");
+	let why = $state<NoSayer>("him");
 
 	const press = menuPressHandlers({
 		openMenu: () => {
@@ -89,65 +80,121 @@
 		},
 	};
 
-	async function choose(next: PersonStatus | null) {
+	async function saving(work: () => Promise<unknown>): Promise<boolean> {
 		try {
-			await privateHistory.setStatus({ profile: person, status: next });
+			await work();
+			return true;
 		} catch (error) {
 			console.error(error);
 			toast.error(t("added.private.errors.saveFailed"));
+			return false;
+		}
+	}
+	const note = (details: Noted) =>
+		saving(() => privateHistory.note({ profile: who, details }));
+
+	async function sayNo(by: NoSayer) {
+		if (person?.no?.by === by) {
+			await note({ no: null });
 			return;
 		}
-		if (next === "notForMe" || next === "notIntoMe") {
-			why = next;
-			askingWhy = true;
-		}
-		await keepFavorite();
+		if (!(await note({ no: { by } }))) return;
+		why = by;
+		open = false;
+		askingWhy = true;
 	}
 
-	const relation = $derived(
-		privateHistory.person(profile.profileId)?.relation ?? null,
-	);
-	async function chooseRelation(next: Relation | null) {
-		try {
-			await privateHistory.setRelation({
-				profile: person,
-				relation: next,
-			});
-		} catch (error) {
-			console.error(error);
-			toast.error(t("added.private.errors.saveFailed"));
-		}
-	}
+	let planning = $state(false);
+	let planFor = $state<string[]>([]);
+	const planMeet = () =>
+		saving(async () => {
+			planFor = [await privateHistory.addProfile(who)];
+			planning = true;
+		});
 
 	let logging = $state(false);
 	let logFor = $state<string[]>([]);
-	/** He gets his place in the journal with the first meeting. */
-	async function logMeeting() {
-		try {
-			logFor = [await privateHistory.addProfile(person)];
+	/** He gets his place in the journal with the first meet. */
+	const logMeeting = () =>
+		saving(async () => {
+			logFor = [await privateHistory.addProfile(who)];
 			logging = true;
-		} catch (error) {
-			console.error(error);
-			toast.error(t("added.private.errors.saveFailed"));
-		}
-	}
+		});
+	const sayHi = async () => {
+		if (await saving(() => privateHistory.sayHi(who)))
+			toast.success(t("added.private.relation.hiSaved"));
+	};
 
-	/** Everyone with a status stays findable among the favorites. */
-	async function keepFavorite() {
-		const { profileId } = profile;
-		if (profile.isFavorite) return;
-		try {
-			await reachingProfile({
-				profileId,
-				request: () => addFavoriteUser({ profileId }),
-			});
-			onFavorite(true);
-		} catch (error) {
-			console.error(error);
-			toast(t("added.private.statusMenu.favoriteFailed"));
-		}
-	}
+	type Chip = { key: string; name: string; on: boolean; pick: () => unknown };
+	const groups: { title: PlainMessageKey; chips: Chip[] }[] = $derived([
+		{
+			title: "added.private.step.title",
+			chips: steps.map((step) => ({
+				key: step,
+				name: t(stepNames[step]),
+				on: person?.step === step,
+				pick: () => note({ step: person?.step === step ? null : step }),
+			})),
+		},
+		{
+			title: "added.private.verdict.title",
+			chips: verdicts.map((verdict) => ({
+				key: verdict,
+				name: t(verdictNames[verdict]),
+				on: person?.verdict === verdict,
+				pick: () =>
+					note({
+						verdict: person?.verdict === verdict ? null : verdict,
+					}),
+			})),
+		},
+		{
+			title: "added.private.no.title",
+			chips: noSayers.map((by) => ({
+				key: by,
+				name: t(noNames[by]),
+				on: person?.no?.by === by,
+				pick: () => sayNo(by),
+			})),
+		},
+		{
+			title: "added.private.relation.title",
+			chips: relations.map((relation) => ({
+				key: relation,
+				name: t(relationNames[relation]),
+				on: person?.relation === relation,
+				pick: () =>
+					note({
+						relation:
+							person?.relation === relation ? null : relation,
+					}),
+			})),
+		},
+	]);
 </script>
+
+{#snippet chips({ title, chips }: (typeof groups)[number])}
+	<DropdownMenu.Group aria-label={t(title)}>
+		<DropdownMenu.Label>{t(title)}</DropdownMenu.Label>
+		<div class="flex flex-wrap gap-1.5 px-2 pb-2">
+			{#each chips as { key, name, on, pick } (key)}
+				<DropdownMenu.Item
+					closeOnSelect={false}
+					class={[
+						"min-h-11 rounded-full px-3.5",
+						on
+							? "bg-primary text-primary-foreground focus:bg-primary focus:text-primary-foreground"
+							: "bg-secondary",
+					]}
+					aria-current={on ? "true" : undefined}
+					onclick={() => void pick()}
+				>
+					{name}
+				</DropdownMenu.Item>
+			{/each}
+		</div>
+	</DropdownMenu.Group>
+{/snippet}
 
 <Button
 	size="icon-lg"
@@ -158,135 +205,70 @@
 	disabled={busy}
 	aria-haspopup="menu"
 	aria-expanded={open}
-	aria-label={status === null
-		? profile.isFavorite
-			? t("profile.topNav.favorite.a11y.remove")
-			: t("profile.topNav.favorite.a11y.add")
-		: t("added.private.statusMenu.a11y.current", {
-				status: t(statusNames[status]),
-			})}
+	aria-label={profile.isFavorite
+		? t("profile.topNav.favorite.a11y.remove")
+		: t("profile.topNav.favorite.a11y.add")}
 	{...handlers}
 	onclick={(event) => {
 		const holdsClick = heldOpen && event.detail !== 0;
 		heldOpen = false;
-		if (holdsClick) return;
-		// A tap must not undo a status by accident.
-		if (status === null) onTap();
-		else open = true;
+		if (!holdsClick) onTap();
 	}}
 >
-	{#if status === null}
-		<StarIcon
-			weight={profile.isFavorite ? "fill" : "bold"}
-			class="size-6"
-		/>
-	{:else}
-		<StatusIcon {status} named={false} class="size-6" />
-	{/if}
+	<StarIcon weight={profile.isFavorite ? "fill" : "bold"} class="size-6" />
 </Button>
 
 <DropdownMenu.Root bind:open>
 	<DropdownMenu.Content
-		class="w-76 max-w-[calc(100vw-1rem)]"
+		class="w-86 max-w-[calc(100vw-1rem)]"
 		align="end"
 		customAnchor={button}
 		aria-label={t("added.private.statusMenu.a11y.label")}
 	>
-		<DropdownMenu.Group aria-label={t("added.private.relation.title")}>
-			<DropdownMenu.Label>
-				{t("added.private.relation.title")}
-			</DropdownMenu.Label>
-			<div class="grid grid-cols-2 gap-1">
-				{#each relations as one (one)}
-					<DropdownMenu.Item
-						class={["min-h-11", { "bg-muted": one === relation }]}
-						aria-current={one === relation ? "true" : undefined}
-						onclick={() =>
-							chooseRelation(one === relation ? null : one)}
-					>
-						<StatusIcon
-							status={one}
-							named={false}
-							class="size-5 shrink-0"
-						/>
-						{t(relationNames[one])}
-					</DropdownMenu.Item>
-				{/each}
-			</div>
-		</DropdownMenu.Group>
-		<DropdownMenu.Separator />
-		{#each personStatuses as option (option)}
-			<DropdownMenu.Item
-				class={["min-h-14", { "bg-muted": option === status }]}
-				aria-current={option === status ? "true" : undefined}
-				onclick={() => choose(option)}
-			>
-				<StatusIcon
-					status={option}
-					named={false}
-					class="size-6 shrink-0"
-				/>
-				<span class="flex flex-col">
-					<span>{t(statusNames[option])}</span>
-					<span class="text-xs font-normal opacity-70">
-						{t(HINTS[option])}
-					</span>
-				</span>
-			</DropdownMenu.Item>
-			{#if option === "met"}
-				<DropdownMenu.Item
-					class={[
-						"min-h-14",
-						{
-							"bg-muted": status === null && profile.isFavorite,
-						},
-					]}
-					onclick={() => choose(null)}
-				>
-					<StarIcon
-						weight="fill"
-						class="size-6 shrink-0 text-favorite"
-					/>
-					<span class="flex flex-col">
-						<span>{t("added.private.status.favorite")}</span>
-						<span class="text-xs font-normal opacity-70">
-							{t("added.private.statusHint.favorite")}
-						</span>
-					</span>
-				</DropdownMenu.Item>
-				{#if canChoose}
-					<DropdownMenu.Item
-						class="min-h-14"
-						onclick={() => (choosing = true)}
-					>
-						<LinkIcon weight="bold" class="size-6 shrink-0" />
-						<span class="flex flex-col">
-							<span>{t("added.private.fromJournal.action")}</span>
-							<span class="text-xs font-normal opacity-70">
-								{t("added.private.fromJournal.hint")}
-							</span>
-						</span>
-					</DropdownMenu.Item>
-				{/if}
-			{/if}
-		{/each}
-		<DropdownMenu.Separator />
-		<DropdownMenu.Item class="min-h-14" onclick={() => void logMeeting()}>
-			<CalendarPlusIcon weight="bold" class="size-6 shrink-0" />
-			<span class="flex flex-col">
-				<span>{t("added.private.relation.log")}</span>
-				<span class="text-xs font-normal opacity-70">
-					{t("added.private.relation.logHint")}
-				</span>
-			</span>
+		<DropdownMenu.Item class="min-h-12" onclick={onTap}>
+			<StarIcon
+				weight={profile.isFavorite ? "fill" : "bold"}
+				class={[
+					"size-6 shrink-0",
+					profile.isFavorite && "text-favorite",
+				]}
+			/>
+			{t("added.private.favorite")}
 		</DropdownMenu.Item>
+		<DropdownMenu.Separator />
+		{@render chips(groups[0]!)}
+		<DropdownMenu.Item class="min-h-12" onclick={() => void planMeet()}>
+			<CalendarPlusIcon weight="bold" class="size-6 shrink-0" />
+			{t("added.meets.plan.title")}
+		</DropdownMenu.Item>
+		<DropdownMenu.Separator />
+		{@render chips(groups[1]!)}
+		<DropdownMenu.Item class="min-h-12" onclick={() => void logMeeting()}>
+			<NotePencilIcon weight="bold" class="size-6 shrink-0" />
+			{t("added.private.relation.log")}
+		</DropdownMenu.Item>
+		<DropdownMenu.Item class="min-h-12" onclick={() => void sayHi()}>
+			<HandWavingIcon weight="bold" class="size-6 shrink-0" />
+			{t("added.private.relation.hiToday")}
+		</DropdownMenu.Item>
+		<DropdownMenu.Separator />
+		{@render chips(groups[2]!)}
+		<DropdownMenu.Separator />
+		{@render chips(groups[3]!)}
+		{#if canChoose}
+			<DropdownMenu.Separator />
+			<DropdownMenu.Item
+				class="min-h-12"
+				onclick={() => (choosing = true)}
+			>
+				<LinkIcon weight="bold" class="size-6 shrink-0" />
+				{t("added.private.fromJournal.action")}
+			</DropdownMenu.Item>
+		{/if}
 	</DropdownMenu.Content>
 </DropdownMenu.Root>
 
-<ChooseFromJournal
-	profile={person}
-	bind:open={choosing}
-	onlinked={() => void keepFavorite()}
-/>
+<ChooseFromJournal profile={who} bind:open={choosing} />
 <MeetingEditor startPeople={logFor} meeting={null} bind:open={logging} />
-<StatusReasonDialog profile={person} status={why} bind:open={askingWhy} />
+<NoDialog profile={who} by={why} bind:open={askingWhy} />
+<PlanEditor startPeople={planFor} plan={null} bind:open={planning} />

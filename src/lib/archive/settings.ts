@@ -6,8 +6,11 @@ import {
 	preferencesSnapshot,
 	setPreferences,
 } from "#lib/app-data/preferences.svelte.ts";
+import { filtersArrived } from "#lib/app-data/persisted-filters-state.svelte.ts";
 import { citiesSchema, mergeCities } from "#lib/cities/model.ts";
 import { detailsSchema, mergeDetails } from "#lib/details/model.ts";
+import { healthSchema, mergeHealth } from "#lib/health/model.ts";
+import { mergeTogether, togetherSchema } from "#lib/mymeets/model.ts";
 import { mergeMoods, moodsSchema } from "#lib/moods/model.ts";
 import { mergePhones, phonesSchema } from "#lib/phones/model.ts";
 import { mergePhrases, phrasesSchema } from "#lib/phrases/model.ts";
@@ -22,7 +25,10 @@ const SHARED = [
 	"chatCacheEnabled",
 	"cities",
 	"giphyConsent",
+	"gridDistance",
+	"gridSearchFilters",
 	"hapticFeedback",
+	"health",
 	"moods",
 	"phones",
 	"phrases",
@@ -30,8 +36,11 @@ const SHARED = [
 	"details",
 	"revealMessageRead",
 	"revealProfileViews",
+	"rightNowDistance",
+	"rightNowFeedFilters",
 	"socials",
 	"stayOnline",
+	"together",
 	"units",
 ] as const satisfies (keyof Preferences)[];
 type SharedKey = (typeof SHARED)[number];
@@ -184,6 +193,28 @@ export function mergeStamped(
 			at: Math.max(here.at, there.at),
 		};
 	}
+	const [healthHere, healthThere] = [ours.health, theirs.health];
+	if (healthHere !== undefined && healthThere !== undefined) {
+		const read = healthSchema.catch({});
+		merged.health = {
+			value: mergeHealth(
+				read.parse(healthHere.value),
+				read.parse(healthThere.value),
+			),
+			at: Math.max(healthHere.at, healthThere.at),
+		};
+	}
+	const [ourWord, theirWord] = [ours.together, theirs.together];
+	if (ourWord !== undefined && theirWord !== undefined) {
+		const read = togetherSchema.catch(togetherSchema.parse({}));
+		merged.together = {
+			value: mergeTogether(
+				read.parse(ourWord.value),
+				read.parse(theirWord.value),
+			),
+			at: Math.max(ourWord.at, theirWord.at),
+		};
+	}
 	return merged;
 }
 
@@ -195,10 +226,12 @@ const SEALED = [
 	"moods",
 	"cities",
 	"details",
+	"health",
 	"phones",
 	"phrases",
 	"places",
 	"socials",
+	"together",
 ] as const;
 
 function noted(settings: StampedSettings): StampedSettings {
@@ -211,7 +244,17 @@ function noted(settings: StampedSettings): StampedSettings {
 	return notes;
 }
 
+/** They hold pictures, and the same one is asked for again and again. */
+const fingerprints = new WeakMap<object, string>();
+
 function fingerprint(value: unknown): string {
+	if (typeof value !== "object" || value === null) return madeOf(value);
+	const known = fingerprints.get(value) ?? madeOf(value);
+	fingerprints.set(value, known);
+	return known;
+}
+
+function madeOf(value: unknown): string {
 	const text = JSON.stringify(value) ?? "";
 	let [a, b] = [0x811c9dc5, 0x1000193];
 	for (let index = 0; index < text.length; index++) {
@@ -243,6 +286,9 @@ export function ownSettings(now = Date.now()): StampedSettings {
 	return settings;
 }
 
+/** Short, and another one after any change of a shared setting. */
+export const settingsMark = (): string => JSON.stringify(noted(ownSettings()));
+
 /** Takes over the later changes. Answers all settings as they are now. */
 export async function adoptSettings(
 	theirs: StampedSettings,
@@ -256,6 +302,7 @@ export async function adoptSettings(
 		await setPreferences(
 			Object.fromEntries(changed.map((key) => [key, merged[key]?.value])),
 		);
+		filtersArrived(changed);
 	}
 	// What the app did not accept stays as it is.
 	const now = preferencesSnapshot();

@@ -6,7 +6,7 @@
 
 	import { showErrorToast } from "#lib/api/error-toast.ts";
 	import { getFavoriteNotes } from "#lib/api/users/favorites.ts";
-	import { getProfiles } from "#lib/api/users/profiles.ts";
+	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import NameSheet from "#lib/components/details/NameSheet.svelte";
 	import ApiErrorDisplay from "#lib/components/feedback/ApiErrorDisplay.svelte";
 	import UserAvatar from "#lib/components/profile/UserAvatar.svelte";
@@ -17,16 +17,30 @@
 		isNewName,
 		type Owner,
 		ownNameOf,
+		wasDeclined,
 	} from "#lib/details/details.svelte.ts";
-	import { namesInNote } from "#lib/details/find-name.ts";
-	import { formatInteger } from "#lib/i18n/format.ts";
+	import { nameInProfile, namesInNote } from "#lib/details/find-name.ts";
+	import { knownPeople } from "#lib/details/known-people.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { savedProfiles } from "#lib/saved-profiles/saved-profiles.svelte.ts";
 
-	type Found = { owner: Owner; note: string; sure: boolean };
+	type Found = {
+		owner: Owner;
+		from: "note" | "profile";
+		/** Our note, empty when there is none. */
+		note: string;
+		about: string | null;
+		sure: boolean;
+	};
 
-	let found = $state.raw<Found[] | null>(null);
-	let notes = $state(0);
+	const sources = ["note", "profile"] as const;
+	type Source = (typeof sources)[number];
+
+	let all = $state.raw<Found[] | null>(null);
+	let looking = $state.raw<readonly Source[]>(sources);
+	const found = $derived(
+		all?.filter(({ from }) => looking.includes(from)) ?? null,
+	);
 	let failure = $state.raw<Error | null>(null);
 	let saving = $state(false);
 	let changing = $state.raw<Found | null>(null);
@@ -35,43 +49,44 @@
 	const ticked = new SvelteSet<number>();
 
 	async function look() {
-		found = null;
+		all = null;
 		failure = null;
 		try {
-			const all = (await getFavoriteNotes()).filter(
-				({ notes: note }) => note.trim() !== "",
+			const notes = new Map(
+				(await getFavoriteNotes()).map(
+					({ counterpartyId, notes: note }) => [counterpartyId, note],
+				),
 			);
-			notes = all.length;
-			const named = all.flatMap(
-				({ counterpartyId: profileId, notes: note }) => {
-					const [best] = namesInNote(note);
-					return best === undefined || ownNameOf(profileId) !== null
-						? []
-						: [{ profileId, note, ...best }];
-				},
-			);
-			const profiles = new Map(
-				(
-					await getProfiles(named.map(({ profileId }) => profileId))
-				).map((profile) => [profile.profileId, profile]),
-			);
+			await savedProfiles.load().catch(console.error);
+			const people = await knownPeople([...notes.keys()]);
 			names.clear();
 			ticked.clear();
 			const list: Found[] = [];
-			for (const { profileId, note, name, sure } of named) {
-				const profile = profiles.get(profileId);
-				const saved = savedProfiles.of(profileId);
-				const owner = {
-					profileId,
-					name: profile?.displayName ?? (saved?.name || null),
-					photo: profile?.medias?.[0]?.mediaHash ?? null,
-				};
-				if (!isNewName(owner, name)) continue;
-				list.push({ owner, note, sure });
+			for (const { owner, about } of people) {
+				const { profileId } = owner;
+				if (ownNameOf(profileId) !== null) continue;
+				const note = notes.get(profileId) ?? "";
+				const [inNote] = namesInNote(note);
+				const onProfile = nameInProfile({
+					displayName: owner.name,
+					about,
+				});
+				const best =
+					onProfile === null ||
+					inNote?.sure ||
+					(inNote !== undefined && !onProfile.sure)
+						? inNote && { ...inNote, from: "note" as const }
+						: { ...onProfile, from: "profile" as const };
+				if (best === undefined || wasDeclined(profileId, best.name))
+					continue;
+				// The same as on Grindr is worth keeping too: he may change it.
+				const { name, sure } = best;
+				const from = isNewName(owner, name) ? best.from : "profile";
+				list.push({ owner, from, note, about, sure });
 				names.set(profileId, name);
 				if (sure) ticked.add(profileId);
 			}
-			found = list.sort((a, b) => Number(b.sure) - Number(a.sure));
+			all = list.sort((a, b) => Number(b.sure) - Number(a.sure));
 		} catch (error) {
 			console.error(error);
 			failure = error instanceof Error ? error : new Error(String(error));
@@ -83,6 +98,14 @@
 	const picked = $derived(
 		(found ?? []).filter(({ owner }) => ticked.has(owner.profileId)),
 	);
+	const allTicked = $derived(picked.length === found?.length);
+
+	function tickAll() {
+		const wanted = !allTicked;
+		for (const { owner } of found ?? [])
+			if (wanted) ticked.add(owner.profileId);
+			else ticked.delete(owner.profileId);
+	}
 
 	function toggle(profileId: number) {
 		if (!ticked.delete(profileId)) ticked.add(profileId);
@@ -101,10 +124,10 @@
 				})),
 			);
 			toast.success(t("added.names.savedCount", { count }));
-			found = (found ?? []).filter(
+			all = (all ?? []).filter(
 				({ owner }) => !saved.has(owner.profileId),
 			);
-			ticked.clear();
+			for (const id of saved) ticked.delete(id);
 		} catch (error) {
 			console.error(error);
 			showErrorToast({ label: t("added.names.saveFailed"), error });
@@ -124,10 +147,25 @@
 			{t("added.names.found", { count: found.length })}
 		</h2>
 		<p class="text-sm text-muted-foreground">
-			{t("added.names.foundNote", { notes: formatInteger(notes) })}
+			{t("added.names.foundNote")}
 		</p>
 	</div>
+	<ChoiceChips
+		label={t("added.names.where")}
+		options={[
+			{ value: "note", name: t("added.names.inNotes") },
+			{ value: "profile", name: t("added.names.onProfiles") },
+		]}
+		selected={looking}
+		onToggle={(source) =>
+			(looking = looking.includes(source)
+				? looking.filter((one) => one !== source)
+				: [...looking, source])}
+	/>
 	{#if found.length > 0}
+		<Button variant="secondary" class="self-end" onclick={tickAll}>
+			{t(allTicked ? "added.names.tickNone" : "added.names.tickAll")}
+		</Button>
 		<ul class="flex flex-col">
 			{#each found as one (one.owner.profileId)}
 				{@const { profileId, photo, name: onGrindr } = one.owner}
@@ -162,7 +200,19 @@
 							<span
 								class="line-clamp-2 text-sm wrap-anywhere text-muted-foreground"
 							>
-								{one.note}
+								{one.from === "note" || one.note.trim() !== ""
+									? one.note
+									: (one.about ?? "")}
+							</span>
+							<span
+								class="text-sm text-muted-foreground"
+								translate="yes"
+							>
+								{t(
+									one.from === "note"
+										? "added.names.fromNote"
+										: "added.names.fromProfile",
+								)}
 							</span>
 							{#if !one.sure}
 								<span
@@ -215,6 +265,7 @@
 	onGrindr={changing?.owner.name ?? null}
 	current={names.get(changing?.owner.profileId ?? -1) ?? null}
 	note={changing?.note ?? ""}
+	about={changing?.about ?? null}
 	written={null}
 	onsave={(name) => {
 		const id = changing?.owner.profileId;

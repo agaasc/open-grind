@@ -311,9 +311,12 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>opengrind-notifications</string>
+		<string>mymeets</string>
 	</array>
 	<key>MKSellsDigitalGoods</key>
 	<false/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Open Grind rings when it is time for your pill.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Open Grind uses Face ID to keep parts of the app private.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
