@@ -64,6 +64,13 @@ export class PhotoLook {
 
 export const photoLook = new PhotoLook(() => call("photo_vault_look"));
 
-/** For the picture itself, in something that cuts off what is around it. */
-export const lookClass = (): string =>
-	photoLook.clear ? "" : "scale-125 blur-xl";
+/**
+ * For the picture itself, in something that cuts off what is around it. A large
+ * one needs more of it, or it can still be made out.
+ */
+export const lookClass = (size: "small" | "large" = "small"): string =>
+	photoLook.clear
+		? ""
+		: size === "small"
+			? "scale-150 blur-2xl"
+			: "scale-150 blur-[5rem]";

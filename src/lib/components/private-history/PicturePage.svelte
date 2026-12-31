@@ -68,7 +68,7 @@
 				draggable="false"
 				class={[
 					"mx-auto max-h-[58dvh] w-full object-contain",
-					lookClass(),
+					lookClass("large"),
 				]}
 			/>
 		</button>
@@ -87,7 +87,7 @@
 				playsinline
 				class={[
 					"pointer-events-none max-h-[58dvh] w-full",
-					lookClass(),
+					lookClass("large"),
 				]}
 			></video>
 		</button>
