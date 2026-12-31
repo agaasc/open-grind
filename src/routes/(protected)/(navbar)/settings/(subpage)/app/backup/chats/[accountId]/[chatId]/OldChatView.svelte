@@ -216,6 +216,7 @@
 			{:else if one.media}
 				<div class="w-48">
 					<VaultTile
+						elsewhere
 						src={src(one.id)}
 						video={one.media.type === "video"}
 						label={t(

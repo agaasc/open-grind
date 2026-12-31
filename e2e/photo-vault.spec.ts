@@ -32,6 +32,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 type VaultLog = {
+	looks: number;
 	refuse: string | null;
 	letOut: unknown[];
 	kept: string[];
@@ -70,6 +71,33 @@ test("saves an own album, shows it, and lets photos out", async ({ page }) => {
 		page.getByRole("link", { name: "Vault Settings" }),
 	).toBeVisible();
 	await shot(page, "04-vault");
+	const picture = mine.locator("img").first();
+	const toggle = page.getByRole("switch", { name: "Show photos" });
+	const refuse = (refuseLook: boolean) =>
+		page.evaluate(
+			(refuseLook) =>
+				Object.assign(
+					(window as unknown as { __vault: object }).__vault,
+					{
+						refuseLook,
+					},
+				),
+			refuseLook,
+		);
+	await expect(picture).toHaveClass(/blur/);
+	await refuse(true);
+	await toggle.click();
+	await expect.poll(async () => (await log(page)).looks).toBe(1);
+	await expect(toggle).not.toBeChecked();
+	await expect(picture).toHaveClass(/blur/);
+	await refuse(false);
+	await toggle.click();
+	await expect(toggle).toBeChecked();
+	await expect(picture).not.toHaveClass(/blur/);
+	await shot(page, "04-vault-clear");
+	await toggle.click();
+	await expect(picture).toHaveClass(/blur/);
+	expect((await log(page)).looks).toBe(2);
 	await mine.getByRole("link").first().click();
 	await page.getByRole("button", { name: /^(Photo|Video) 1$/ }).click();
 	const actions = page.locator('.pswp [data-slot="vault-actions"]');

@@ -1782,6 +1782,7 @@ export interface Messages {
 	"added.vault.selected": { number: string };
 	"added.vault.settings": undefined;
 	"added.vault.share": undefined;
+	"added.vault.show": undefined;
 	"added.vault.someFailed": { count: number };
 	"added.vault.someone": undefined;
 	"added.vault.space": undefined;

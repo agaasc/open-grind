@@ -14,6 +14,7 @@
 	import ImportAllQuestion from "#lib/components/vault/ImportAllQuestion.svelte";
 	import SaveFromChats from "#lib/components/vault/SaveFromChats.svelte";
 	import SavingFromChats from "#lib/components/vault/SavingFromChats.svelte";
+	import ShowPhotos from "#lib/components/vault/ShowPhotos.svelte";
 	import VaultGate from "#lib/components/vault/VaultGate.svelte";
 	import VaultProgressBar from "#lib/components/vault/VaultProgressBar.svelte";
 	import { t } from "#lib/i18n/index.ts";
@@ -32,6 +33,7 @@
 		importAll,
 		savableOldChats,
 	} from "#lib/vault/save-from-chats.svelte.ts";
+	import { lookClass } from "#lib/vault/look.svelte.ts";
 	import { vaultMediaUrl } from "#lib/vault/store.ts";
 	import { vault } from "#lib/vault/vault.svelte.ts";
 
@@ -85,25 +87,29 @@
 	{#if item === undefined}
 		<span class={["bg-muted", className]}></span>
 	{:else if item.type === "video"}
-		<!-- svelte-ignore a11y_media_has_caption -->
-		<video
-			src={firstFrameSrc(vaultMediaUrl({ id: item.id }))}
-			preload="metadata"
-			muted
-			playsinline
-			class={[
-				"pointer-events-none size-full bg-muted object-cover",
-				className,
-			]}
-		></video>
+		<span class={["overflow-hidden bg-muted", className]}>
+			<!-- svelte-ignore a11y_media_has_caption -->
+			<video
+				src={firstFrameSrc(vaultMediaUrl({ id: item.id }))}
+				preload="metadata"
+				muted
+				playsinline
+				class={[
+					"pointer-events-none size-full object-cover",
+					lookClass(),
+				]}
+			></video>
+		</span>
 	{:else}
-		<img
-			src={vaultMediaUrl({ id: item.id, small: true })}
-			alt=""
-			loading="lazy"
-			draggable="false"
-			class={["size-full bg-muted object-cover", className]}
-		/>
+		<span class={["overflow-hidden bg-muted", className]}>
+			<img
+				src={vaultMediaUrl({ id: item.id, small: true })}
+				alt=""
+				loading="lazy"
+				draggable="false"
+				class={["size-full object-cover", lookClass()]}
+			/>
+		</span>
 	{/if}
 {/snippet}
 
@@ -124,6 +130,9 @@
 			</Button>
 		{/each}
 	</div>
+	{#if sections.length > 0}
+		<ShowPhotos class="justify-between px-1" />
+	{/if}
 	{#if chatSaver.running}
 		<SavingFromChats />
 	{:else if importAll.working}

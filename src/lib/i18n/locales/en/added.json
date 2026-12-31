@@ -860,6 +860,7 @@
 		"lockedNote": "Face ID opens it. If that fails, your passcode does.",
 		"unlock": "Unlock",
 		"filter": "Show",
+		"show": "Show photos",
 		"all": "All",
 		"mine": "Mine",
 		"received": "Received",

@@ -6,6 +6,8 @@ export async function installPhotoVaultShim(page: Page): Promise<void> {
 		const records = new Map<string, string>();
 		const log = {
 			refuse: null as string | null,
+			refuseLook: false,
+			looks: 0,
 			letOut: [] as unknown[],
 			kept: [] as string[],
 			photos: [] as string[],
@@ -40,6 +42,11 @@ export async function installPhotoVaultShim(page: Page): Promise<void> {
 							`[${[...records.values()].join(",")}]`,
 						).buffer,
 					);
+				case "look":
+					log.looks += 1;
+					return log.refuseLook
+						? Promise.reject("cancelled")
+						: Promise.resolve(null);
 				case "lock":
 					unlocked = false;
 					return Promise.resolve(null);

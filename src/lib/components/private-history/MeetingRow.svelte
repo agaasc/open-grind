@@ -7,6 +7,7 @@
 	import { t } from "#lib/i18n/index.ts";
 	import { picturesWith, pictureUrl } from "#lib/mymeets/album.svelte.ts";
 	import { firstFrameSrc } from "#lib/util/media.ts";
+	import { lookClass } from "#lib/vault/look.svelte.ts";
 	import {
 		kindNames,
 		protectionNames,
@@ -119,24 +120,29 @@
 	{#if pictures.length > 0}
 		<span class="flex gap-1.5 pt-1" data-slot="meeting-pictures">
 			{#each pictures.slice(0, MOST_PICTURES) as picture (picture.id)}
-				{#if picture.type === "photo"}
-					<img
-						src={pictureUrl(picture, true)}
-						alt=""
-						loading="lazy"
-						draggable="false"
-						class="size-14 rounded-xl bg-muted object-cover"
-					/>
-				{:else}
-					<!-- svelte-ignore a11y_media_has_caption -->
-					<video
-						src={firstFrameSrc(pictureUrl(picture))}
-						preload="metadata"
-						muted
-						playsinline
-						class="pointer-events-none size-14 rounded-xl bg-muted object-cover"
-					></video>
-				{/if}
+				<span class="size-14 overflow-hidden rounded-xl bg-muted">
+					{#if picture.type === "photo"}
+						<img
+							src={pictureUrl(picture, true)}
+							alt=""
+							loading="lazy"
+							draggable="false"
+							class={["size-full object-cover", lookClass()]}
+						/>
+					{:else}
+						<!-- svelte-ignore a11y_media_has_caption -->
+						<video
+							src={firstFrameSrc(pictureUrl(picture))}
+							preload="metadata"
+							muted
+							playsinline
+							class={[
+								"pointer-events-none size-full object-cover",
+								lookClass(),
+							]}
+						></video>
+					{/if}
+				</span>
 			{/each}
 		</span>
 	{/if}

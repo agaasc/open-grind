@@ -168,6 +168,23 @@ pub fn photo_vault_lock() {
 	LAST_VIDEO.forget();
 }
 
+/// Biometrics or the passcode, every time, before the photos show without the
+/// blur. Does not wait for a sync: someone is looking at the screen.
+#[tauri::command]
+pub async fn photo_vault_look() -> Outcome<()> {
+	#[cfg(target_os = "ios")]
+	{
+		static LINE: Mutex<()> = Mutex::new(());
+		crate::private_history::in_turn(
+			&LINE,
+			crate::private_history::ios::ask_who,
+		)
+		.await
+	}
+	#[cfg(not(target_os = "ios"))]
+	Ok(())
+}
+
 #[tauri::command]
 pub fn photo_vault_cover(enabled: bool) {
 	COVERS.store(enabled, Ordering::Relaxed);
