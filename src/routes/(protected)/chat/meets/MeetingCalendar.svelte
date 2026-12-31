@@ -10,7 +10,7 @@
 	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { loggedIn, stays } from "#lib/meets/stay.svelte.ts";
-	import { daysOf } from "#lib/meets/stays.ts";
+	import { daysOf, stayOf } from "#lib/meets/stays.ts";
 	import { getFormatLocales } from "#lib/i18n/locale-state.svelte.ts";
 	import {
 		dayKey,
@@ -74,15 +74,16 @@
 			),
 		),
 	);
+	/** Several days with someone are one of them. */
 	const inMonth = $derived(
-		weeks
-			.flat()
-			.reduce(
-				(sum, day) =>
-					sum +
-					(day === null ? 0 : (byDay.get(dayKey(day))?.length ?? 0)),
-				0,
-			),
+		new Set(
+			weeks
+				.flat()
+				.flatMap((day) =>
+					day === null ? [] : (byDay.get(dayKey(day)) ?? []),
+				)
+				.map((one) => (stayOf(one, withStays) ?? one).id),
+		).size,
 	);
 
 	function move(by: number) {
