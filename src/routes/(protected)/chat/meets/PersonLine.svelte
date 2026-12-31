@@ -3,6 +3,7 @@
 
 	import PersonPhoto from "#lib/components/private-history/PersonPhoto.svelte";
 	import { t } from "#lib/i18n/index.ts";
+	import { beside } from "#lib/meets/beside.svelte.ts";
 	import type { Person } from "#lib/private-history/model.ts";
 	import { getNow } from "#lib/util/now.ts";
 
@@ -29,11 +30,31 @@
 		corner?: Snippet;
 	} = $props();
 
+	const isBeside = $derived(beside.takes({ href, id: person?.id }));
+	const isShown = $derived(isBeside && beside.shown === person?.id);
 	const online = $derived((onlineUntil ?? 0) > getNow());
 </script>
 
-<div class="flex items-center gap-3" data-slot="meets-person">
-	<a {href} class="flex min-w-0 flex-1 items-center gap-3 py-1.5">
+<div
+	class={[
+		"flex items-center gap-3",
+		{
+			"-mx-2 rounded-3xl px-2 pe-3": isBeside,
+			"bg-primary/15": isShown,
+		},
+	]}
+	data-slot="meets-person"
+>
+	<a
+		{href}
+		aria-current={isShown ? "true" : undefined}
+		onclick={(event) => {
+			if (!isBeside || person === null) return;
+			event.preventDefault();
+			beside.chosen = person.id;
+		}}
+		class="flex min-w-0 flex-1 items-center gap-3 py-1.5"
+	>
 		<span class="relative shrink-0">
 			<PersonPhoto {...face} own={person} class="size-14" />
 			{#if online}

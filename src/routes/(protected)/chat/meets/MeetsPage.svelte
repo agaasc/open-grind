@@ -137,7 +137,7 @@
 		>
 			<div
 				class={[
-					"flex shrink-0 flex-col gap-4 pb-nav-clear",
+					"@container flex shrink-0 flex-col gap-4 pb-nav-clear",
 					isMyMeets && "pt-2",
 				]}
 			>

@@ -25,6 +25,9 @@
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 
+	/** The day and the list beside the month, each with a scroll of its own. */
+	let { wide = false }: { wide?: boolean } = $props();
+
 	const today = new Date();
 
 	let shown = $state.raw(monthOf(today));
@@ -77,7 +80,7 @@
 	}
 </script>
 
-<div class="flex flex-col gap-4">
+{#snippet month()}
 	<ChoiceChips
 		label={t("added.private.type.title")}
 		options={[
@@ -144,7 +147,10 @@
 								: date}
 							aria-pressed={dayKey(day) === dayKey(chosen)}
 							class={[
-								"relative flex h-11 items-center justify-center rounded-xl text-sm aria-pressed:ring-2 aria-pressed:ring-foreground",
+								"relative flex items-center justify-center aria-pressed:ring-2 aria-pressed:ring-foreground",
+								wide
+									? "h-20 rounded-3xl text-lg"
+									: "h-11 rounded-xl text-sm",
 								{
 									"bg-primary font-semibold text-primary-foreground":
 										count > 0,
@@ -173,7 +179,9 @@
 	<p class="text-sm text-muted-foreground">
 		{t("added.private.calendar.month", { count: inMonth })}
 	</p>
-	<section class="flex flex-col rounded-2xl border px-4 py-3">
+{/snippet}
+{#snippet days()}
+	<section class="flex shrink-0 flex-col rounded-2xl border px-4 py-3">
 		<h3 class="font-semibold">
 			{formatDate({ date: chosen, preset: "dayMonthYear" })}
 		</h3>
@@ -192,7 +200,7 @@
 	</Button>
 	{#if meetings.length > 0}
 		<section
-			class="flex flex-col rounded-2xl border px-4 py-3"
+			class="flex shrink-0 flex-col rounded-2xl border px-4 py-3"
 			data-slot="all-meetings"
 		>
 			<h3 class="font-semibold">
@@ -218,7 +226,27 @@
 			{/if}
 		</section>
 	{/if}
-</div>
+{/snippet}
+
+{#if wide}
+	<div class="flex min-h-0 flex-1" data-slot="wide-calendar">
+		<div
+			class="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain border-e px-6 py-6"
+		>
+			{@render month()}
+		</div>
+		<div
+			class="flex w-100 shrink-0 flex-col gap-4 overflow-y-auto overscroll-contain px-5 py-6"
+		>
+			{@render days()}
+		</div>
+	</div>
+{:else}
+	<div class="flex flex-col gap-4">
+		{@render month()}
+		{@render days()}
+	</div>
+{/if}
 <MeetingEditor
 	meeting={edited}
 	startAt={startOnDay(chosen)}
