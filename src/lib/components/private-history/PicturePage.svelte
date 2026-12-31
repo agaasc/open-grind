@@ -5,8 +5,10 @@
 		pictureUrl,
 	} from "#lib/mymeets/album.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { firstFrameSrc } from "#lib/util/media.ts";
 	import { goBack } from "#lib/util/history.ts";
 	import { openLightbox } from "#lib/util/photoswipe/index.ts";
+	import { lookClass, photoLook } from "#lib/vault/look.svelte.ts";
 	import ShownWith from "./ShownWith.svelte";
 
 	/** One photo or video, and all the places it shows in. */
@@ -20,6 +22,10 @@
 	// Closes with this page, so nothing stays open once it is locked.
 	$effect(() => {
 		if (!zoomed || picture === null) return;
+		if (!photoLook.clear) {
+			zoomed = false;
+			return;
+		}
 		const [first] = picture.with;
 		const near =
 			first === undefined
@@ -54,14 +60,36 @@
 			type="button"
 			class="overflow-hidden rounded-3xl bg-muted"
 			aria-label={t("added.mymeets.photo.zoom")}
-			onclick={() => (zoomed = true)}
+			onclick={() => photoLook.whenClear(() => (zoomed = true))}
 		>
 			<img
 				src={pictureUrl(picture)}
 				alt=""
 				draggable="false"
-				class="mx-auto max-h-[58dvh] w-full object-contain"
+				class={[
+					"mx-auto max-h-[58dvh] w-full object-contain",
+					lookClass(),
+				]}
 			/>
+		</button>
+	{:else if !photoLook.clear}
+		<button
+			type="button"
+			class="relative overflow-hidden rounded-3xl bg-muted"
+			aria-label={t("added.vault.show")}
+			onclick={() => void photoLook.show()}
+		>
+			<!-- svelte-ignore a11y_media_has_caption -->
+			<video
+				src={firstFrameSrc(pictureUrl(picture))}
+				preload="metadata"
+				muted
+				playsinline
+				class={[
+					"pointer-events-none max-h-[58dvh] w-full",
+					lookClass(),
+				]}
+			></video>
 		</button>
 	{:else}
 		<!-- svelte-ignore a11y_media_has_caption -->

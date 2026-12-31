@@ -18,7 +18,9 @@
 	import { firstFrameSrc } from "#lib/util/media.ts";
 	import { openLightbox } from "#lib/util/photoswipe/index.ts";
 	import { describeVaultError } from "#lib/vault/describe.ts";
+	import { lookClass, photoLook } from "#lib/vault/look.svelte.ts";
 	import { vault } from "#lib/vault/vault.svelte.ts";
+	import ShowPhotos from "#lib/components/vault/ShowPhotos.svelte";
 	import AddPictures from "./AddPictures.svelte";
 
 	let { person }: { person: Person } = $props();
@@ -41,6 +43,10 @@
 	// Closes with this page, so nothing stays open once it is hidden.
 	$effect(() => {
 		if (shown === null) return;
+		if (!photoLook.clear) {
+			shown = null;
+			return;
+		}
 		const items = media;
 		const controller = new AbortController();
 		openLightbox({
@@ -95,6 +101,9 @@
 			</Button>
 		{/if}
 	</div>
+	{#if media.length > 0}
+		<ShowPhotos class="justify-between" />
+	{/if}
 	<ul class="grid grid-cols-3 gap-1.5">
 		{#each media as item, index (item.id)}
 			<li class="aspect-square">
@@ -109,9 +118,11 @@
 								number: formatInteger(index + 1),
 							})}
 					onclick={() => {
-						if (choosing || isMyMeets)
-							void goto(`/settings/picture/${item.id}`);
-						else shown = index;
+						photoLook.whenClear(() => {
+							if (choosing || isMyMeets)
+								void goto(`/settings/picture/${item.id}`);
+							else shown = index;
+						});
 					}}
 				>
 					{#if item.type === "photo"}
@@ -120,7 +131,7 @@
 							alt=""
 							loading="lazy"
 							draggable="false"
-							class="size-full object-cover"
+							class={["size-full object-cover", lookClass()]}
 						/>
 					{:else}
 						<!-- svelte-ignore a11y_media_has_caption -->
@@ -129,7 +140,10 @@
 							preload="metadata"
 							muted
 							playsinline
-							class="pointer-events-none size-full object-cover"
+							class={[
+								"pointer-events-none size-full object-cover",
+								lookClass(),
+							]}
 						></video>
 						<PlayIcon
 							weight="fill"

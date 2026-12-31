@@ -112,6 +112,7 @@
 					{#each items as item, index (item.origin)}
 						<li>
 							<VaultTile
+								elsewhere
 								src={item.thumb}
 								video={item.video}
 								still

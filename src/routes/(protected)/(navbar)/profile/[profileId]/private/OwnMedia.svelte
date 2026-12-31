@@ -5,6 +5,7 @@
 	import { toast } from "svelte-sonner";
 
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import ShowPhotos from "#lib/components/vault/ShowPhotos.svelte";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { privateMediaUrl } from "#lib/private-history/media.ts";
@@ -14,6 +15,7 @@
 	import { describeVaultError } from "#lib/vault/describe.ts";
 	import { vaultKnown } from "#lib/vault/known.svelte.ts";
 	import { vaultMediaUrl } from "#lib/vault/store.ts";
+	import { lookClass, photoLook } from "#lib/vault/look.svelte.ts";
 	import { vault } from "#lib/vault/vault.svelte.ts";
 
 	/** What he keeps of someone, only while the journal is open. */
@@ -54,6 +56,10 @@
 	// Closes with this page, so nothing stays open once it is hidden.
 	$effect(() => {
 		if (shown === null) return;
+		if (!photoLook.clear) {
+			shown = null;
+			return;
+		}
 		const held = items;
 		const controller = new AbortController();
 		openLightbox({
@@ -96,6 +102,7 @@
 			{/if}
 		</h2>
 		{#if items.length > 0}
+			<ShowPhotos class="justify-between" />
 			<ul
 				data-scroll-intent="x"
 				class="scrollbar-thin -mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
@@ -111,7 +118,8 @@
 									: "added.private.ownMedia.a11y.photo",
 								{ number: formatInteger(index + 1) },
 							)}
-							onclick={() => (shown = index)}
+							onclick={() =>
+								photoLook.whenClear(() => (shown = index))}
 						>
 							{#if item.type === "photo"}
 								<img
@@ -119,7 +127,10 @@
 									alt=""
 									loading="lazy"
 									draggable="false"
-									class="size-full object-cover"
+									class={[
+										"size-full object-cover",
+										lookClass(),
+									]}
 								/>
 							{:else}
 								<!-- svelte-ignore a11y_media_has_caption -->
@@ -128,7 +139,10 @@
 									preload="metadata"
 									muted
 									playsinline
-									class="pointer-events-none size-full object-cover"
+									class={[
+										"pointer-events-none size-full object-cover",
+										lookClass(),
+									]}
 								></video>
 								<PlayIcon
 									weight="fill"

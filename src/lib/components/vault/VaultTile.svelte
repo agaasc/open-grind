@@ -4,6 +4,7 @@
 	import VaultIcon from "phosphor-svelte/lib/VaultIcon";
 
 	import { firstFrameSrc } from "#lib/util/media.ts";
+	import { lookClass, photoLook } from "#lib/vault/look.svelte.ts";
 
 	let {
 		src,
@@ -11,6 +12,7 @@
 		still = false,
 		label,
 		held = false,
+		elsewhere = false,
 		selected,
 		disabled = false,
 		onclick,
@@ -21,11 +23,15 @@
 		still?: boolean;
 		label: string;
 		held?: boolean;
+		/** Not one of the vault yet, so there is nothing to blur. */
+		elsewhere?: boolean;
 		/** Undefined while nothing is being selected. */
 		selected?: boolean;
 		disabled?: boolean;
 		onclick: () => void;
 	} = $props();
+
+	const look = $derived(elsewhere ? "" : lookClass());
 </script>
 
 <button
@@ -34,7 +40,10 @@
 	aria-label={label}
 	aria-pressed={selected}
 	{disabled}
-	{onclick}
+	onclick={() =>
+		selected === undefined && !elsewhere
+			? photoLook.whenClear(onclick)
+			: onclick()}
 >
 	{#if video && !still}
 		<!-- svelte-ignore a11y_media_has_caption -->
@@ -43,7 +52,7 @@
 			preload="metadata"
 			muted
 			playsinline
-			class="pointer-events-none size-full object-cover"
+			class={["pointer-events-none size-full object-cover", look]}
 		></video>
 	{:else}
 		<img
@@ -51,7 +60,7 @@
 			alt=""
 			loading="lazy"
 			draggable="false"
-			class="size-full object-cover"
+			class={["size-full object-cover", look]}
 		/>
 	{/if}
 	{#if video}

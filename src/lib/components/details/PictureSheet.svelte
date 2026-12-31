@@ -20,6 +20,7 @@
 	import { describeVaultError } from "#lib/vault/describe.ts";
 	import { vaultKnown } from "#lib/vault/known.svelte.ts";
 	import { vaultMediaUrl } from "#lib/vault/store.ts";
+	import { lookClass } from "#lib/vault/look.svelte.ts";
 	import { vault } from "#lib/vault/vault.svelte.ts";
 	import PictureCrop from "./PictureCrop.svelte";
 
@@ -167,7 +168,10 @@
 						alt=""
 						loading="lazy"
 						draggable="false"
-						class="size-full object-cover"
+						class={[
+							"size-full object-cover",
+							"vaultId" in photo.from && lookClass(),
+						]}
 					/>
 					{#if chosen}
 						<span

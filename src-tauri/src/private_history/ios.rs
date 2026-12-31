@@ -95,10 +95,11 @@ pub fn confirm_health() -> Outcome<()> {
 	if gate::IS_USED {
 		return gate::pass();
 	}
-	ask_health()
+	ask_who()
 }
 
-fn ask_health() -> Outcome<()> {
+/// Always asks, whatever is open.
+pub(crate) fn ask_who() -> Outcome<()> {
 	match load_of(HEALTH_SERVICE) {
 		Err(PrivateHistoryError::KeyLost) => {
 			let protection = Protection {
@@ -116,14 +117,14 @@ fn ask_health() -> Outcome<()> {
 /// question of their own, and nothing hands them out before the one was
 /// answered.
 pub(crate) mod gate {
-	use super::{ask_health, AtomicBool, Ordering, Outcome};
+	use super::{ask_who, AtomicBool, Ordering, Outcome};
 
 	pub const IS_USED: bool = cfg!(feature = "mymeets");
 	static OPEN: AtomicBool = AtomicBool::new(false);
 
 	pub fn pass() -> Outcome<()> {
 		if !OPEN.load(Ordering::Acquire) {
-			ask_health()?;
+			ask_who()?;
 			OPEN.store(true, Ordering::Release);
 		}
 		Ok(())

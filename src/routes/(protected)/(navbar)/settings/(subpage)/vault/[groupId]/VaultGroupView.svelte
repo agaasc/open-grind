@@ -6,6 +6,7 @@
 	import { toast } from "svelte-sonner";
 
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import ShowPhotos from "#lib/components/vault/ShowPhotos.svelte";
 	import VaultActions from "#lib/components/vault/VaultActions.svelte";
 	import VaultTile from "#lib/components/vault/VaultTile.svelte";
 	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
@@ -14,6 +15,7 @@
 	import { applyVaultActions } from "#lib/vault/lightbox-actions.ts";
 	import { describeVaultError, vaultGroupName } from "#lib/vault/describe.ts";
 	import { vaultMediaUrl } from "#lib/vault/store.ts";
+	import { photoLook } from "#lib/vault/look.svelte.ts";
 	import { vault } from "#lib/vault/vault.svelte.ts";
 
 	let { groupId }: { groupId: string } = $props();
@@ -39,6 +41,10 @@
 	// Closes with this page, so nothing stays open once the vault is locked.
 	$effect(() => {
 		if (shown === null) return;
+		if (!photoLook.clear) {
+			shown = null;
+			return;
+		}
 		const held = items;
 		const controller = new AbortController();
 		openLightbox({
@@ -124,6 +130,7 @@
 			<CaretRightIcon class="size-4 shrink-0 text-muted-foreground" />
 		</a>
 	{/if}
+	<ShowPhotos class="justify-between px-1" />
 	<ul class="grid grid-cols-3 gap-2">
 		{#each items as item, index (item.id)}
 			<li>

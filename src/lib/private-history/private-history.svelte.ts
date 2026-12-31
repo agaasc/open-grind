@@ -1,3 +1,4 @@
+import { photoLook } from "#lib/vault/look.svelte.ts";
 import { extra } from "#lib/extras/extras.svelte.ts";
 import { listen } from "@tauri-apps/api/event";
 
@@ -62,6 +63,7 @@ export function guardPrivateHistory({
 	document.addEventListener("visibilitychange", watch);
 	const trying = setInterval(again, AGAIN_EVERY_MS);
 	const shaken = listen("private-history-shaken", () => {
+		photoLook.blur();
 		if (privateHistory.settings.shakeToHide) privateHistory.turnOff();
 		else if (privateHistory.settings.lockWhen === "shake") onShake?.();
 	});

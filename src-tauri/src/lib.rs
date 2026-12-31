@@ -570,6 +570,7 @@ pub fn run() {
             photo_vault::photo_vault_state,
             photo_vault::photo_vault_open,
             photo_vault::photo_vault_lock,
+            photo_vault::photo_vault_look,
             photo_vault::photo_vault_cover,
             photo_vault::photo_vault_keep,
             photo_vault::photo_vault_room,
