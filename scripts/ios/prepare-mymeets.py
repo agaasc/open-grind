@@ -88,6 +88,8 @@ def change_project(path: Path) -> None:
 def change_config(path: Path) -> None:
 	config = json.loads(path.read_text())
 	config["identifier"] = IDENTIFIER
+	# Tauri writes this one into the Xcode project again before it builds.
+	config["productName"] = NAME
 	path.write_text(json.dumps(config, indent="\t") + "\n")
 
 
