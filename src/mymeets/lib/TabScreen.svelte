@@ -7,26 +7,41 @@
 	} from "#lib/components/navigation/stack/screen-root.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import Tabs from "./Tabs.svelte";
+	import { wide } from "./wide";
 
 	let {
 		title,
 		header,
 		scrolls = true,
+		side,
 		children,
 	}: {
 		title: string;
 		header?: Snippet;
 		/** False for a page that scrolls by itself. */
 		scrolls?: boolean;
+		/** Beside the page while the screen is wide. */
+		side?: Snippet;
 		children: Snippet;
 	} = $props();
 </script>
 
 <div
 	{@attach screenRoot}
-	class="fixed inset-0 flex flex-col bg-background pt-(--safe-area-top) px-safe data-raised:shadow-(--stack-edge)"
+	class={[
+		"fixed inset-0 flex bg-background pt-(--safe-area-top) px-safe data-raised:shadow-(--stack-edge)",
+		wide.current ? "flex-row [--nav-clear:1rem]" : "flex-col",
+	]}
 >
-	<main class="mx-auto flex min-h-0 w-full max-w-160 flex-1 flex-col">
+	{#if wide.current}
+		<div class="contents" {@attach navBarRider}><Tabs side /></div>
+	{/if}
+	<main
+		class={[
+			"flex min-h-0 min-w-0 flex-col",
+			wide.current && side ? "w-98 shrink-0 border-e" : "w-full flex-1",
+		]}
+	>
 		<h1 class="sr-only">{title}</h1>
 		{#if scrolls}
 			<div
@@ -46,5 +61,10 @@
 			{@render children()}
 		{/if}
 	</main>
-	<div class="contents" {@attach navBarRider}><Tabs /></div>
+	{#if wide.current && side}
+		<div class="min-h-0 min-w-0 flex-1">{@render side()}</div>
+	{/if}
+	{#if !wide.current}
+		<div class="contents" {@attach navBarRider}><Tabs /></div>
+	{/if}
 </div>

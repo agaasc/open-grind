@@ -39,7 +39,7 @@
 	class={[
 		"flex items-center gap-3",
 		{
-			"-mx-2 rounded-3xl px-2 pe-3": isBeside,
+			"-ms-2 rounded-3xl px-2": isBeside,
 			"bg-primary/15": isShown,
 		},
 	]}

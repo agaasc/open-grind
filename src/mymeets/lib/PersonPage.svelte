@@ -64,69 +64,76 @@
 
 {#if person !== null}
 	<div class="flex flex-col gap-5">
-		<div class="flex items-center gap-4">
-			<PersonPicture {person} />
-			<div class="flex min-w-0 flex-col gap-1.5">
-				<h2 class="truncate text-xl font-semibold">
-					<span translate="no"
-						>{nameOfPerson(person) ||
-							t("added.private.with.unnamed")}</span
-					>{profile?.age == null
-						? ""
-						: `, ${formatInteger(profile.age)}`}
-				</h2>
-				{#if average !== null}
-					<Stars stars={average} class="size-4" />
-				{/if}
-				{#if about !== "" || match !== null}
-					<span
-						class="flex items-center gap-2 text-sm text-muted-foreground"
+		<div class="flex flex-col gap-5 @xl:flex-row @xl:items-center">
+			<div class="flex min-w-0 flex-1 items-center gap-4">
+				<PersonPicture {person} />
+				<div class="flex min-w-0 flex-col gap-1.5">
+					<h2 class="truncate text-xl font-semibold">
+						<span translate="no"
+							>{nameOfPerson(person) ||
+								t("added.private.with.unnamed")}</span
+						>{profile?.age == null
+							? ""
+							: `, ${formatInteger(profile.age)}`}
+					</h2>
+					{#if average !== null}
+						<Stars stars={average} class="size-4" />
+					{/if}
+					{#if about !== "" || match !== null}
+						<span
+							class="flex items-center gap-2 text-sm text-muted-foreground"
+						>
+							{about}
+							{#if match !== null}<MatchBadge {match} />{/if}
+						</span>
+					{/if}
+				</div>
+			</div>
+			<div class="flex shrink-0 gap-2">
+				<Button size="lg" class="flex-1" onclick={() => edit(null)}>
+					<PlusIcon weight="bold" />
+					{t("added.private.history.add")}
+				</Button>
+				{#if profileId !== null}
+					<Button
+						size="lg"
+						variant="secondary"
+						class="flex-1"
+						onclick={() => openHim(profileId)}
 					>
-						{about}
-						{#if match !== null}<MatchBadge {match} />{/if}
-					</span>
+						<ChatIcon weight="bold" />
+						{t("added.mymeets.open.button")}
+					</Button>
 				{/if}
 			</div>
 		</div>
-		<div class="flex gap-2">
-			<Button size="lg" class="flex-1" onclick={() => edit(null)}>
-				<PlusIcon weight="bold" />
-				{t("added.private.history.add")}
-			</Button>
-			{#if profileId !== null}
-				<Button
-					size="lg"
-					variant="secondary"
-					class="flex-1"
-					onclick={() => openHim(profileId)}
+		<div class="grid items-start gap-5 @xl:grid-cols-2">
+			<Facts facts={factsOf({ profileId, person, now: getNow() })} />
+			{#if meetings.length > 0}
+				<section
+					class="flex flex-col gap-1"
+					data-slot="private-meetings"
 				>
-					<ChatIcon weight="bold" />
-					{t("added.mymeets.open.button")}
-				</Button>
+					<h3 class="px-1 font-semibold">
+						{t("added.private.people.meetings", {
+							count: meetings.length,
+						})}
+					</h3>
+					<div
+						class="flex flex-col divide-y divide-border rounded-3xl bg-card px-4"
+					>
+						{#each meetings as meeting (meeting.id)}
+							<MeetingRow
+								{meeting}
+								{personId}
+								onclick={() => edit(meeting)}
+							/>
+						{/each}
+					</div>
+				</section>
 			{/if}
 		</div>
-		<Facts facts={factsOf({ profileId, person, now: getNow() })} />
 		<PrivateAlbum {person} />
-		{#if meetings.length > 0}
-			<section class="flex flex-col gap-1" data-slot="private-meetings">
-				<h3 class="px-1 font-semibold">
-					{t("added.private.people.meetings", {
-						count: meetings.length,
-					})}
-				</h3>
-				<div
-					class="flex flex-col divide-y divide-border rounded-3xl bg-card px-4"
-				>
-					{#each meetings as meeting (meeting.id)}
-						<MeetingRow
-							{meeting}
-							{personId}
-							onclick={() => edit(meeting)}
-						/>
-					{/each}
-				</div>
-			</section>
-		{/if}
 		<section class="flex flex-col gap-1" data-slot="dating-profiles">
 			<div class="flex min-h-11 items-center justify-between px-1">
 				<h3 class="font-semibold">{t("added.mymeets.dating.title")}</h3>

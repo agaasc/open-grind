@@ -55,50 +55,56 @@
 </script>
 
 {#if picture !== null}
-	{#if picture.type === "photo"}
-		<button
-			type="button"
-			class="overflow-hidden rounded-3xl bg-muted"
-			aria-label={t("added.mymeets.photo.zoom")}
-			onclick={() => photoLook.whenClear(() => (zoomed = true))}
-		>
-			<img
-				src={pictureUrl(picture)}
-				alt=""
-				draggable="false"
-				class={[
-					"mx-auto max-h-[58dvh] w-full object-contain",
-					lookClass("large"),
-				]}
-			/>
-		</button>
-	{:else if !photoLook.clear}
-		<button
-			type="button"
-			class="relative overflow-hidden rounded-3xl bg-muted"
-			aria-label={t("added.vault.show")}
-			onclick={() => void photoLook.show()}
-		>
-			<!-- svelte-ignore a11y_media_has_caption -->
-			<video
-				src={firstFrameSrc(pictureUrl(picture))}
-				preload="metadata"
-				muted
-				playsinline
-				class={[
-					"pointer-events-none max-h-[58dvh] w-full",
-					lookClass("large"),
-				]}
-			></video>
-		</button>
-	{:else}
-		<!-- svelte-ignore a11y_media_has_caption -->
-		<video
-			src={pictureUrl(picture)}
-			controls
-			playsinline
-			class="max-h-[58dvh] w-full rounded-3xl bg-muted"
-		></video>
-	{/if}
-	<ShownWith {picture} ondeleted={back} />
+	<div class="flex flex-col gap-3 @2xl:flex-row @2xl:gap-6">
+		<div class="flex min-w-0 flex-col @2xl:flex-1">
+			{#if picture.type === "photo"}
+				<button
+					type="button"
+					class="overflow-hidden rounded-3xl bg-muted"
+					aria-label={t("added.mymeets.photo.zoom")}
+					onclick={() => photoLook.whenClear(() => (zoomed = true))}
+				>
+					<img
+						src={pictureUrl(picture)}
+						alt=""
+						draggable="false"
+						class={[
+							"mx-auto max-h-[58dvh] @2xl:max-h-[78dvh] w-full object-contain",
+							lookClass("large"),
+						]}
+					/>
+				</button>
+			{:else if !photoLook.clear}
+				<button
+					type="button"
+					class="relative overflow-hidden rounded-3xl bg-muted"
+					aria-label={t("added.vault.show")}
+					onclick={() => void photoLook.show()}
+				>
+					<!-- svelte-ignore a11y_media_has_caption -->
+					<video
+						src={firstFrameSrc(pictureUrl(picture))}
+						preload="metadata"
+						muted
+						playsinline
+						class={[
+							"pointer-events-none max-h-[58dvh] @2xl:max-h-[78dvh] w-full",
+							lookClass("large"),
+						]}
+					></video>
+				</button>
+			{:else}
+				<!-- svelte-ignore a11y_media_has_caption -->
+				<video
+					src={pictureUrl(picture)}
+					controls
+					playsinline
+					class="max-h-[58dvh] @2xl:max-h-[78dvh] w-full rounded-3xl bg-muted"
+				></video>
+			{/if}
+		</div>
+		<div class="flex shrink-0 flex-col gap-3 @2xl:w-80">
+			<ShownWith {picture} ondeleted={back} />
+		</div>
+	</div>
 {/if}

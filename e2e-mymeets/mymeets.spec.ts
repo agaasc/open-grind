@@ -310,3 +310,68 @@ test("starts with the folder and the code of Open Grind", async ({ page }) => {
 		page.getByRole("group", { name: "Parts of Meets" }),
 	).toBeVisible();
 });
+
+test.describe("on an iPad on its side", () => {
+	test.use({ viewport: { width: 1194, height: 834 } });
+
+	test("fills the screen, with one thing beside the other", async ({
+		page,
+	}) => {
+		const { parts, tab, done } = await start(page);
+		const nav = page.locator('[data-slot="navbar"]');
+		const { width, height } = (await nav.boundingBox())!;
+		expect(height).toBeGreaterThan(width);
+		await parts.getByRole("button", { name: "Met", exact: true }).click();
+		const side = page.locator('[data-slot="person-beside"]');
+		await expect(
+			side.getByRole("heading", { name: "Marco" }),
+		).toBeVisible();
+		await shot(page, "wide-1-meets");
+		await page.getByRole("link", { name: /Leo/ }).click();
+		await expect(side.getByRole("heading", { name: "Leo" })).toBeVisible();
+		await expect(page).toHaveURL(/chat$/);
+		await tab("Calendar");
+		await expect(page.locator('[data-slot="wide-calendar"]')).toBeVisible();
+		await shot(page, "wide-2-calendar");
+		await tab("Health");
+		await expect(page.locator("[data-side]")).toHaveCount(2);
+		await shot(page, "wide-3-health");
+		await tab("Settings");
+		const beside = page.locator('[data-slot="settings-beside"]');
+		await page.getByRole("link", { name: "Meets" }).nth(1).click();
+		await expect(
+			beside.getByRole("heading", { name: "Reminders" }),
+		).toBeVisible();
+		await expect(page).toHaveURL(/settings$/);
+		await shot(page, "wide-4-settings");
+		await tab("Vault");
+		const picture = page.locator('[data-slot="vault-group"] img').first();
+		await expect(picture).toHaveClass(/blur/);
+		await shot(page, "wide-5-vault");
+		await page.getByRole("switch", { name: "Show photos" }).click();
+		await expect(picture).not.toHaveClass(/blur/);
+		await shot(page, "wide-6-vault-clear");
+		await page
+			.locator('[data-slot="vault-group"]')
+			.first()
+			.getByRole("button")
+			.first()
+			.click();
+		await expect(page.locator('[data-slot="shown-with"]')).toBeVisible();
+		await shot(page, "wide-7-photo");
+		await done();
+	});
+});
+
+test("fills an iPad upright, with the tabs at the bottom", async ({ page }) => {
+	await page.setViewportSize({ width: 834, height: 1194 });
+	const { parts, tab } = await start(page);
+	await parts.getByRole("button", { name: "Met", exact: true }).click();
+	await shot(page, "upright-1-meets");
+	const list = (await page
+		.locator('[data-slot="private-people"]')
+		.boundingBox())!;
+	expect(list.width).toBeGreaterThan(750);
+	await tab("Vault");
+	await shot(page, "upright-2-vault");
+});

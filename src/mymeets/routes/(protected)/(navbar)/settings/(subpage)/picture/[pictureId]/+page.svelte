@@ -5,5 +5,5 @@
 </script>
 
 {#key params.pictureId}
-	<PicturePage pictureId={params.pictureId} />
+	<div class="@container"><PicturePage pictureId={params.pictureId} /></div>
 {/key}
