@@ -22,8 +22,32 @@
 	import TestsPart from "./TestsPart.svelte";
 	import TodayPart from "./TodayPart.svelte";
 
-	let { class: className }: { class?: import("svelte/elements").ClassValue } =
-		$props();
+	let {
+		side = null,
+		class: className,
+	}: {
+		/** On a wide screen today is at the start, and the rest beside it. */
+		side?: "start" | "end" | null;
+		class?: import("svelte/elements").ClassValue;
+	} = $props();
+
+	const parts = $derived(
+		healthParts.filter(
+			(part) =>
+				side === null || (part === "today") === (side === "start"),
+		),
+	);
+	const shown = $derived(
+		parts.includes(healthTab.part) ? healthTab.part : parts[0]!,
+	);
+	/** What the button at the top adds. */
+	const adds = $derived(
+		shown === "today" || side === null
+			? shown === "tests"
+				? "test"
+				: "medicine"
+			: "test",
+	);
 
 	let addingMedicine = $state(false);
 	let addingTest = $state(false);
@@ -37,14 +61,14 @@
 			},
 			error: null,
 			get scrollY() {
-				return healthTab.scrollY[healthTab.part];
+				return healthTab.scrollY[shown];
 			},
 		},
 	});
 </script>
 
 <div class="flex h-full w-full min-w-list-rail flex-col">
-	<div class="relative flex min-h-0 flex-1 flex-col">
+	<div class="relative flex min-h-0 flex-1 flex-col" data-side={side}>
 		{#if healthLock.open}
 			<ProgressiveBlur
 				direction="topToBottom"
@@ -60,10 +84,10 @@
 						data-scroll-intent="x"
 						class="scrollbar-thin flex min-w-0 flex-1 gap-1.5 overflow-x-auto"
 					>
-						{#each healthParts as part (part)}
+						{#each parts as part (part)}
 							<button
 								type="button"
-								aria-pressed={healthTab.part === part}
+								aria-pressed={shown === part}
 								onclick={() => {
 									healthTab.part = part;
 									container?.scrollTo({ top: 0 });
@@ -74,7 +98,7 @@
 							</button>
 						{/each}
 					</div>
-					{#if !isMyMeets}
+					{#if !isMyMeets && side !== "end"}
 						<Button
 							variant="ghost"
 							size="icon-lg"
@@ -88,12 +112,12 @@
 						variant="ghost"
 						size="icon-lg"
 						aria-label={t(
-							healthTab.part === "tests"
+							adds === "test"
 								? "added.health.test.title"
 								: "added.health.today.addMedicine",
 						)}
 						onclick={() => {
-							if (healthTab.part === "tests") addingTest = true;
+							if (adds === "test") addingTest = true;
 							else addingMedicine = true;
 						}}
 					>
@@ -107,7 +131,7 @@
 			data-slot="health"
 			{@attach scrollsToTopOnStatusBarTap}
 			onscroll={() =>
-				(healthTab.scrollY[healthTab.part] = container?.scrollTop ?? 0)}
+				(healthTab.scrollY[shown] = container?.scrollTop ?? 0)}
 			class={[
 				"flex min-h-0 flex-1 scroll-pt-header-clear-15 flex-col gap-3 overflow-auto overscroll-contain px-4 pt-header-clear-15",
 				className,
@@ -119,12 +143,12 @@
 					isMyMeets && "pt-2",
 				]}
 			>
-				<InboxTabs />
+				{#if side !== "end"}<InboxTabs />{/if}
 				{#if !healthLock.open}
-					<LockedHealth />
-				{:else if healthTab.part === "today"}
+					{#if side !== "end"}<LockedHealth />{/if}
+				{:else if shown === "today"}
 					<TodayPart onadd={() => (addingMedicine = true)} />
-				{:else if healthTab.part === "tests"}
+				{:else if shown === "tests"}
 					<TestsPart onadd={() => (addingTest = true)} />
 				{:else}
 					<HistoryPart />

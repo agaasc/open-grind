@@ -220,7 +220,7 @@
 				{:else if inbox.page === "meets"}
 					<MeetsPage class="pe-0.75" />
 				{:else if inbox.page === "health"}
-					<HealthPage class="pe-0.75" />
+					<HealthPage side="start" class="pe-0.75" />
 				{:else if inbox.page === "albums"}
 					<AlbumFeedPage class="pe-0.75" />
 				{:else}
@@ -250,6 +250,8 @@
 									<PersonDetails personId={id} />
 								{/snippet}
 							</PersonBeside>
+						{:else if conversationId === null && !searchState.open && inbox.page === "health"}
+							<HealthPage side="end" />
 						{:else if conversationId === null}
 							<Card.Content class="m-auto flex p-6">
 								<span
