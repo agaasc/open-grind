@@ -79,8 +79,8 @@
 		</Button>
 		<Button
 			size="lg"
-			variant="secondary"
-			class="flex-1"
+			variant="ghost"
+			class="flex-1 bg-background"
 			onclick={() => log("date")}
 		>
 			<CoffeeIcon weight="bold" />
