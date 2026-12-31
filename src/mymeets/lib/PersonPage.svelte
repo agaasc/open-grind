@@ -10,10 +10,13 @@
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
 	import PrivateAlbum from "#lib/components/private-history/PrivateAlbum.svelte";
 	import Stars from "#lib/components/private-history/Stars.svelte";
+	import StayRow from "#lib/components/private-history/StayRow.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { matchFor } from "#lib/meets/match.svelte.ts";
+	import { staysWith } from "#lib/meets/stay.svelte.ts";
+	import { meetRows } from "#lib/meets/stays.ts";
 	import { contactWith } from "#lib/meets/people.svelte.ts";
 	import {
 		goneNames,
@@ -37,6 +40,7 @@
 	const profileId = $derived(person?.profileId ?? null);
 	const profile = $derived(linkedTo(profileId));
 	const meetings = $derived(privateHistory.meetingsWith(personId));
+	const rows = $derived(meetRows(meetings, staysWith(personId)));
 	const average = $derived(averageStars(meetings));
 	const match = $derived(
 		matchFor(
@@ -109,25 +113,32 @@
 		</div>
 		<div class="grid items-start gap-5 @xl:grid-cols-2">
 			<Facts facts={factsOf({ profileId, person, now: getNow() })} />
-			{#if meetings.length > 0}
+			{#if rows.length > 0}
 				<section
 					class="flex flex-col gap-1"
 					data-slot="private-meetings"
 				>
 					<h3 class="px-1 font-semibold">
 						{t("added.private.people.meetings", {
-							count: meetings.length,
+							count: rows.length,
 						})}
 					</h3>
 					<div
 						class="flex flex-col divide-y divide-border rounded-3xl bg-card px-4"
 					>
-						{#each meetings as meeting (meeting.id)}
-							<MeetingRow
-								{meeting}
-								{personId}
-								onclick={() => edit(meeting)}
-							/>
+						{#each rows as row ((row.stay ?? row.meeting).id)}
+							{#if row.stay !== null}
+								<StayRow
+									stay={row.stay}
+									sessions={row.sessions}
+								/>
+							{:else}
+								<MeetingRow
+									meeting={row.meeting}
+									{personId}
+									onclick={() => edit(row.meeting)}
+								/>
+							{/if}
 						{/each}
 					</div>
 				</section>
