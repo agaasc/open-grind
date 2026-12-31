@@ -5,6 +5,8 @@
 		title: PlainMessageKey;
 		back: string;
 		wide?: boolean;
+		/** As wide as the screen is. */
+		full?: boolean;
 	};
 </script>
 
@@ -108,7 +110,7 @@
 					"mx-auto flex w-full flex-col gap-3 pb-16",
 					{
 						"max-w-media-panel": current.wide,
-						"max-w-120": !current.wide,
+						"max-w-120": !current.wide && !current.full,
 					},
 				]}
 			>

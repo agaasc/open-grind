@@ -25,7 +25,10 @@
 		lockAfter,
 		type LockAfter,
 	} from "#mymeets/lock.svelte.ts";
+	import SettingsBeside from "#mymeets/SettingsBeside.svelte";
+	import { settingsTab } from "#mymeets/settings-tab.svelte.ts";
 	import TabScreen from "#mymeets/TabScreen.svelte";
+	import { wide } from "#mymeets/wide.ts";
 
 	let code = $state<string | null>(null);
 	let choosing = $state(false);
@@ -52,6 +55,15 @@
 				? t("added.mymeets.settings.lockStart")
 				: t(`added.meets.lock.min${after}`);
 
+	const isOpen = (href: string | undefined): boolean =>
+		wide.current && settingsTab.open === href;
+	/** Beside the list while there is room. */
+	function follow(event: MouseEvent, href: string) {
+		if (!wide.current) return;
+		event.preventDefault();
+		settingsTab.open = href;
+	}
+
 	function run(work: Promise<unknown>) {
 		work.catch((error: unknown) => {
 			console.error(error);
@@ -74,9 +86,12 @@
 				this={href === undefined ? "button" : "a"}
 				{...href === undefined ? { type: "button" } : { href }}
 				role={href === undefined ? "button" : "link"}
-				onclick={go}
+				aria-current={isOpen(href) ? "true" : undefined}
+				onclick={href === undefined
+					? go
+					: (event: MouseEvent) => follow(event, href)}
 				tabindex="0"
-				class="flex min-h-13 items-center gap-3 text-start"
+				class="flex min-h-13 items-center gap-3 text-start aria-[current=true]:text-primary"
 			>
 				<span class="flex-1 font-medium">{name}</span>
 				{#if value}
@@ -99,7 +114,11 @@
 		<a
 			href="/settings/app/backup/folder"
 			data-slot="folder-state"
-			class="flex min-h-18 items-center gap-3 rounded-3xl bg-card px-4"
+			aria-current={isOpen("/settings/app/backup/folder")
+				? "true"
+				: undefined}
+			onclick={(event) => follow(event, "/settings/app/backup/folder")}
+			class="flex min-h-18 items-center gap-3 rounded-3xl bg-card px-4 aria-[current=true]:text-primary"
 		>
 			<span
 				class="grid size-11 shrink-0 place-items-center rounded-full bg-background text-primary"
@@ -180,6 +199,7 @@
 	<Button variant="secondary" size="lg" onclick={() => appLock.lock()}>
 		{t("added.mymeets.settings.lockNow")}
 	</Button>
+	{#snippet side()}<SettingsBeside />{/snippet}
 </TabScreen>
 
 <ResponsiveDialog.Root bind:open={choosing}>

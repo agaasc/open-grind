@@ -3,6 +3,7 @@
 
 	import AddPictures from "#lib/components/private-history/AddPictures.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import ShowPhotos from "#lib/components/vault/ShowPhotos.svelte";
 	import VaultTile from "#lib/components/vault/VaultTile.svelte";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
@@ -17,10 +18,12 @@
 	import { vault } from "#lib/vault/vault.svelte.ts";
 	import { goto } from "$app/navigation";
 	import TabScreen from "#mymeets/TabScreen.svelte";
+	import { wide } from "#mymeets/wide.ts";
 	import { vaultTab } from "#mymeets/vault-tab.svelte.ts";
 
 	const PAGE = 90;
-	const FEW = 6;
+	/** One full row on a wide screen, two on a phone. */
+	const few = $derived(wide.current ? 8 : 6);
 
 	let adding = $state(false);
 	let most = $state(PAGE);
@@ -72,7 +75,12 @@
 </script>
 
 {#snippet tiles(pictures: readonly Picture[])}
-	<ul class="grid shrink-0 grid-cols-3 gap-1.5">
+	<ul
+		class={[
+			"grid shrink-0 gap-1.5",
+			wide.current ? "grid-cols-8" : "grid-cols-3 md:grid-cols-6",
+		]}
+	>
 		{#each pictures as picture, index (picture.id)}
 			<li>
 				<VaultTile
@@ -109,6 +117,7 @@
 				</button>
 			{/each}
 		</div>
+		{#if allPictures().length > 0}<ShowPhotos />{/if}
 		<Button
 			variant="ghost"
 			size="icon-lg"
@@ -145,9 +154,9 @@
 					</span>
 				</div>
 				{@render tiles(
-					opened.has(id) ? pictures : pictures.slice(0, FEW),
+					opened.has(id) ? pictures : pictures.slice(0, few),
 				)}
-				{#if pictures.length > FEW && !opened.has(id)}
+				{#if pictures.length > few && !opened.has(id)}
 					<Button
 						variant="ghost"
 						onclick={() => (opened = new Set([...opened, id]))}

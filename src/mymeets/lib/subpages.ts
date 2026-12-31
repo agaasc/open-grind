@@ -5,6 +5,7 @@ const base = "/(protected)/(navbar)/settings/(subpage)";
 export const subpages: Readonly<Record<string, SubpageRoute>> = {
 	[`${base}/history/[personId]`]: {
 		title: "added.private.person.title",
+		full: true,
 		back: "/chat",
 	},
 	[`${base}/link/[personId]`]: {
@@ -13,6 +14,7 @@ export const subpages: Readonly<Record<string, SubpageRoute>> = {
 	},
 	[`${base}/picture/[pictureId]`]: {
 		title: "added.mymeets.photo.title",
+		full: true,
 		back: "/vault",
 	},
 	[`${base}/details/[profileId]`]: {

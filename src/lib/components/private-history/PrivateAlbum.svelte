@@ -89,7 +89,9 @@
 				</span>
 			{/if}
 		</h3>
-		{#if media.length > 0 && !isMyMeets}
+		{#if media.length > 0 && isMyMeets}
+			<ShowPhotos />
+		{:else if media.length > 0}
 			<Button
 				variant="ghost"
 				aria-pressed={choosing}
@@ -101,7 +103,7 @@
 			</Button>
 		{/if}
 	</div>
-	{#if media.length > 0}
+	{#if media.length > 0 && !isMyMeets}
 		<ShowPhotos class="justify-between" />
 	{/if}
 	<ul class="grid grid-cols-3 gap-1.5 @xl:grid-cols-5">

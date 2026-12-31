@@ -5,5 +5,5 @@
 </script>
 
 {#key params.personId}
-	<PersonPage personId={params.personId} />
+	<div class="@container"><PersonPage personId={params.personId} /></div>
 {/key}
