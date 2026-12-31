@@ -148,6 +148,7 @@ jobs:
         run: |
           archive="$(find src-tauri/gen/apple -maxdepth 4 -name '*.xcarchive' | head -1)"
           if [ -z "$archive" ]; then echo "No .xcarchive was produced"; exit 1; fi
+          ls "$archive/Products/Applications"
           mkdir -p ipa-work/Payload
           ditto --norsrc --noextattr --noacl "$archive/Products/Applications/$APP_NAME.app" "ipa-work/Payload/$APP_NAME.app"
           rm -rf "ipa-work/Payload/$APP_NAME.app/"{PlugIns,_CodeSignature,embedded.mobileprovision}
