@@ -108,6 +108,10 @@ fn declare_bundle_identifier(target_os: &str, custom_push: bool) {
 		.as_str()
 		.expect("tauri.ios.conf.json names the app's identifier");
 	println!("cargo:rustc-env=OPEN_GRIND_BUNDLE_ID={identifier}");
+	// MyMeets has no account, so there is nothing to push to it.
+	if std::env::var_os("CARGO_FEATURE_MYMEETS").is_some() {
+		return;
+	}
 	assert!(
 		target_os != "ios" || identifier == OFFICIAL_BUNDLE_IDENTIFIER || custom_push,
 		"{identifier} can't receive pushes from push.opengrind.org, which sends only to {OFFICIAL_BUNDLE_IDENTIFIER}; set OPEN_GRIND_PUSH_URL, OPEN_GRIND_PUSH_RELAY_KEY and OPEN_GRIND_PUSH_VAPID_KEY to your own push server"
