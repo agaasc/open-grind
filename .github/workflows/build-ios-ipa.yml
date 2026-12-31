@@ -10,6 +10,11 @@ on:
         description: "Branch or commit to build (empty = the branch chosen above)"
         type: string
         default: ""
+      app:
+        description: "Which app: Open Grind, or MyMeets with the meets and health alone"
+        type: choice
+        options: [open-grind, mymeets]
+        default: open-grind
       build_ipa:
         description: "Build the IPA on macOS after the checks pass (false = checks only)"
         type: boolean
@@ -35,11 +40,15 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-ios-ipa-${{ inputs.ref || github.ref }}
+  group: build-ios-ipa-${{ inputs.app }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 
 env:
   OPEN_GRIND_DEMO: ${{ inputs.demo && '1' || '0' }}
+  OPEN_GRIND_APP: ${{ inputs.app }}
+  APP_NAME: ${{ inputs.app == 'mymeets' && 'MyMeets' || 'Open Grind' }}
+  # MyMeets always has a key storage of its own, next to the one of Open Grind.
+  OWN_KEYS: ${{ inputs.own_keys || inputs.app == 'mymeets' }}
 
 jobs:
   js-checks:
@@ -115,12 +124,22 @@ jobs:
           perl -pi -e 's/TARGETED_DEVICE_FAMILY = 1;/TARGETED_DEVICE_FAMILY = "1,2";/g' "$P"
           grep -n "TARGETED_DEVICE_FAMILY" "$P"
 
+      - name: Name, id, links and icon of MyMeets
+        if: ${{ inputs.app == 'mymeets' }}
+        run: |
+          python3 scripts/ios/prepare-mymeets.py --icon .
+          git diff --stat
+
       - name: Build the archive
         # Upstream's own build command also refuses incomplete translations,
         # which only matters for its releases, so the frontend is built directly.
         run: |
-          bun tauri ios build --no-sign --archive-only --ci ${{ inputs.own_keys && '--features own-keys' || '' }} \
-            --config '{"build":{"beforeBuildCommand":"bun run patch-deps && bunx vite build"}}'
+          features=()
+          dist="../build"
+          if [ "${{ inputs.own_keys }}" = "true" ]; then features=(--features own-keys); fi
+          if [ "$OPEN_GRIND_APP" = "mymeets" ]; then features=(--features mymeets); dist="../build-mymeets"; fi
+          bun tauri ios build --no-sign --archive-only --ci ${features[@]+"${features[@]}"} \
+            --config "{\"build\":{\"beforeBuildCommand\":\"bun run patch-deps && bunx vite build\",\"frontendDist\":\"$dist\"}}"
 
       - name: Package the unsigned IPA
         id: package
@@ -130,17 +149,17 @@ jobs:
           archive="$(find src-tauri/gen/apple -maxdepth 4 -name '*.xcarchive' | head -1)"
           if [ -z "$archive" ]; then echo "No .xcarchive was produced"; exit 1; fi
           mkdir -p ipa-work/Payload
-          ditto --norsrc --noextattr --noacl "$archive/Products/Applications/Open Grind.app" "ipa-work/Payload/Open Grind.app"
-          rm -rf "ipa-work/Payload/Open Grind.app/"{PlugIns,_CodeSignature,embedded.mobileprovision}
+          ditto --norsrc --noextattr --noacl "$archive/Products/Applications/$APP_NAME.app" "ipa-work/Payload/$APP_NAME.app"
+          rm -rf "ipa-work/Payload/$APP_NAME.app/"{PlugIns,_CodeSignature,embedded.mobileprovision}
           tools=.release-tools/.github/ios
           # Standing rule: every Mach-O carries a plain ad-hoc signature.
-          python3 "$tools/check_ipa.py" list "ipa-work/Payload/Open Grind.app" entries-before.json
-          "$tools/sign-adhoc.sh" "ipa-work/Payload/Open Grind.app"
+          python3 "$tools/check_ipa.py" list "ipa-work/Payload/$APP_NAME.app" entries-before.json
+          "$tools/sign-adhoc.sh" "ipa-work/Payload/$APP_NAME.app"
           version="$(jq -r .version src-tauri/tauri.conf.json)"
           suffix=""; if [ "${{ inputs.demo }}" = "true" ]; then suffix="-demo"; fi
           if [ "${{ inputs.own_keys }}" = "true" ]; then suffix="${suffix}-second-copy"; fi
           sha="$(git rev-parse HEAD)"
-          name="OpenGrind-${version}-${sha::7}${suffix}-unsigned.ipa"
+          name="${APP_NAME// /}-${version}-${sha::7}${suffix}-unsigned.ipa"
           (cd ipa-work && zip -qry "../$name" Payload)
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "suffix=$suffix" >> "$GITHUB_OUTPUT"
@@ -151,18 +170,18 @@ jobs:
         run: |
           python3 .release-tools/.github/ios/check_ipa.py verify "${{ steps.package.outputs.name }}" entries-before.json
           mkdir ipa-check && unzip -q "${{ steps.package.outputs.name }}" -d ipa-check
-          app="ipa-check/Payload/Open Grind.app"
+          app="ipa-check/Payload/$APP_NAME.app"
           plutil -p "$app/Info.plist" | grep -A4 "UIBackgroundModes\|UIDeviceFamily\|CFBundleIdentifier\|CFBundleShortVersionString\|DTSDKName"
           test "$(plutil -extract UIDeviceFamily json -o - "$app/Info.plist")" = "[1,2]"
-          test -x "$app/Open Grind"
+          test -x "$app/$APP_NAME"
           test ! -d "$app/_CodeSignature"
           test ! -d "$app/PlugIns"
-          lipo -info "$app/Open Grind"
+          lipo -info "$app/$APP_NAME"
           # Two copies must never share their keys, and the usual app has to find its own.
           for service in app photo-vault private-history account-switch; do
-            found="$(LC_ALL=C grep -a -c "org.opengrind.$service.second" "$app/Open Grind" || true)"
+            found="$(LC_ALL=C grep -a -c "org.opengrind.$service.second" "$app/$APP_NAME" || true)"
             echo "$service: own keys $found"
-            if [ "${{ inputs.own_keys }}" = "true" ]; then test "$found" -gt 0; else test "$found" = 0; fi
+            if [ "$OWN_KEYS" = "true" ]; then test "$found" -gt 0; else test "$found" = 0; fi
           done
 
       # Installed over the usual app it would not find its keys, so it is never
@@ -182,9 +201,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha="${{ steps.package.outputs.sha }}"
-          tag="ios-${sha::7}-run${GITHUB_RUN_NUMBER}${{ steps.package.outputs.suffix }}"
+          prefix=ios; if [ "$OPEN_GRIND_APP" = "mymeets" ]; then prefix=mymeets; fi
+          tag="$prefix-${sha::7}-run${GITHUB_RUN_NUMBER}${{ steps.package.outputs.suffix }}"
           gh release create "$tag" "${{ steps.package.outputs.name }}" \
             --target "$sha" \
-            --title "Open Grind ${sha::7}${{ steps.package.outputs.suffix }} (iPhone and iPad ipa, to be signed)" \
+            --title "$APP_NAME ${sha::7}${{ steps.package.outputs.suffix }} (iPhone and iPad ipa, to be signed)" \
             --notes "Built from ${{ inputs.ref || github.ref_name }} at ${sha}. Every binary has a plain ad-hoc signature, without identity or team. Sign it with your own certificate to install it."
           echo "https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/${{ steps.package.outputs.name }}"
