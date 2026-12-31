@@ -19,6 +19,7 @@
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { beside } from "#lib/meets/beside.svelte.ts";
 	import { meetsTab } from "#lib/meets/meets.svelte.ts";
 	import { faces, presences } from "#lib/meets/people.svelte.ts";
 	import {
@@ -176,7 +177,8 @@
 			const id = await privateHistory.addPerson(newName.trim());
 			adding = false;
 			newName = "";
-			await goto(`/settings/history/${id}`);
+			if (beside.room) beside.chosen = id;
+			else await goto(`/settings/history/${id}`);
 		} catch (error) {
 			console.error(error);
 			toast.error(t("added.private.errors.saveFailed"));
@@ -296,8 +298,11 @@
 				: t("added.meets.next.none")}
 		</p>
 	{:else}
-		<section class="flex flex-col gap-1" data-slot="private-people">
-			<h2 class="px-1 text-sm font-semibold">
+		<section
+			class="grid grid-cols-1 gap-x-6 gap-y-1 @2xl:grid-cols-2"
+			data-slot="private-people"
+		>
+			<h2 class="col-span-full px-1 text-sm font-semibold">
 				{t("added.meets.met.everyone")}
 			</h2>
 			{#each rows.slice(0, most) as row (row.person.id)}
@@ -354,7 +359,11 @@
 				</PersonLine>
 			{/each}
 			{#if rows.length > most}
-				<Button variant="ghost" onclick={() => (most += PAGE)}>
+				<Button
+					variant="ghost"
+					class="col-span-full"
+					onclick={() => (most += PAGE)}
+				>
 					{t("added.oldChats.more")}
 				</Button>
 			{/if}

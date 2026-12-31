@@ -104,7 +104,7 @@
 	{#if media.length > 0}
 		<ShowPhotos class="justify-between" />
 	{/if}
-	<ul class="grid grid-cols-3 gap-1.5">
+	<ul class="grid grid-cols-3 gap-1.5 @xl:grid-cols-5">
 		{#each media as item, index (item.id)}
 			<li class="aspect-square">
 				<button

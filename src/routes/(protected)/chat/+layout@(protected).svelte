@@ -34,6 +34,8 @@
 	import ConversationsList from "./ConversationsList.svelte";
 	import HealthPage from "./health/HealthPage.svelte";
 	import MeetsPage from "./meets/MeetsPage.svelte";
+	import PersonBeside from "./meets/PersonBeside.svelte";
+	import PersonDetails from "../(navbar)/settings/(subpage)/history/[personId]/PersonDetails.svelte";
 	import SearchPanel from "./search/SearchPanel.svelte";
 	import LiveStack from "./live-stack/LiveStack.svelte";
 
@@ -242,7 +244,13 @@
 							{ "bg-card/20 ring-0": conversationId === null },
 						]}
 					>
-						{#if conversationId === null}
+						{#if conversationId === null && !searchState.open && inbox.page === "meets"}
+							<PersonBeside class="rounded-chat-panel p-5">
+								{#snippet person(id)}
+									<PersonDetails personId={id} />
+								{/snippet}
+							</PersonBeside>
+						{:else if conversationId === null}
 							<Card.Content class="m-auto flex p-6">
 								<span
 									class="text-center text-xl text-muted-foreground"
