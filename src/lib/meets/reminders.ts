@@ -1,12 +1,18 @@
-import type { Plan, PrivateSettings } from "#lib/private-history/model.ts";
+import type {
+	Meeting,
+	Plan,
+	PrivateSettings,
+} from "#lib/private-history/model.ts";
 import { askAt, remindAt } from "./plans.ts";
+import { isStay, morningsToAsk, sessionsOf } from "./stays.ts";
 
 /** One that iOS shows at its time, also while the app is closed. */
 export type Reminder = {
 	/** The same for a changed plan, so that it takes the place of the old. */
 	id: string;
 	at: number;
-	kind: "before" | "after";
+	/** "log" is a morning of several days with him. */
+	kind: "before" | "after" | "log";
 	plan: Plan;
 	/** His own words in place of names and places. */
 	text: string | null;
@@ -18,10 +24,12 @@ const MOST = 40;
 /** All that are still to come, the soonest first. */
 export function remindersFor({
 	plans,
+	meetings = [],
 	settings,
 	now,
 }: {
 	plans: readonly Plan[];
+	meetings?: readonly Meeting[];
 	settings: Pick<
 		PrivateSettings,
 		"remind" | "remindBefore" | "remindOwnText" | "remindText" | "askIfMet"
@@ -38,7 +46,15 @@ export function remindersFor({
 				before: settings.remindBefore,
 			});
 			const after = settings.askIfMet ? askAt(plan) : null;
+			const mornings =
+				settings.askIfMet && isStay(plan) && plan.askToLog
+					? morningsToAsk(plan, sessionsOf(plan, meetings))
+					: [];
 			return [
+				...mornings.map((at) => ({
+					...{ id: `${plan.id}:log:${at}`, at },
+					...{ kind: "log" as const, plan, text },
+				})),
 				...(before === null
 					? []
 					: [

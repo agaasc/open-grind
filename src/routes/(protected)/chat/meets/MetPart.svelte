@@ -20,6 +20,7 @@
 	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { beside } from "#lib/meets/beside.svelte.ts";
+	import { stays } from "#lib/meets/stay.svelte.ts";
 	import { meetsTab } from "#lib/meets/meets.svelte.ts";
 	import { faces, presences } from "#lib/meets/people.svelte.ts";
 	import {
@@ -73,7 +74,7 @@
 	const presence = presences();
 	const faceOf = $derived(faces());
 	const linked = $derived(linkedProfiles());
-	const last = $derived(lastMeets(privateHistory.meetings));
+	const last = $derived(lastMeets(privateHistory.meetings, stays()));
 	const blockedIds = $derived(
 		new Set(
 			blockedPeople({
@@ -112,6 +113,7 @@
 		numbers({
 			people: privateHistory.people,
 			meetings: privateHistory.meetings,
+			stays: stays(),
 			now: getNow(),
 		}),
 	);
@@ -143,6 +145,9 @@
 		return [
 			t("added.meets.met.last", { date: day(met.at) }),
 			t("added.meets.met.times", { count: met.count }),
+			...(met.sex === null
+				? []
+				: [t("added.meets.stay.sexCount", { count: met.sex })]),
 		].join(", ");
 	};
 	/** What he is to him now, in a few words. */

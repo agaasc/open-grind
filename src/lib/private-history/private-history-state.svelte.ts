@@ -788,13 +788,14 @@ export class PrivateHistoryState {
 		return this.#queue(() => this.#store.removeMedia(id));
 	}
 
+	/** Answers its id. */
 	async saveMeeting({
 		id,
 		draft,
 	}: {
 		id: string | null;
 		draft: MeetingDraft;
-	}): Promise<void> {
+	}): Promise<string> {
 		const now = this.#now();
 		const old = id === null ? undefined : this.#meetings.get(id);
 		for (const personId of isMeet(draft) ? draft.people : []) {
@@ -816,6 +817,7 @@ export class PrivateHistoryState {
 		};
 		await this.#write(meeting);
 		if (this.loaded) this.#meetings.set(meeting.id, meeting);
+		return meeting.id;
 	}
 
 	/** Once a day is enough. */

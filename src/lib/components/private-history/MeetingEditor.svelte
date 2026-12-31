@@ -1,13 +1,14 @@
 <script lang="ts">
 	import CaretDownIcon from "phosphor-svelte/lib/CaretDownIcon";
 	import QuestionIcon from "phosphor-svelte/lib/QuestionIcon";
-	import StarIcon from "phosphor-svelte/lib/StarIcon";
+	import ImagesIcon from "phosphor-svelte/lib/ImagesIcon";
 	import { untrack } from "svelte";
 	import { toast } from "svelte-sonner";
 
 	import Field from "#lib/components/fields/Field.svelte";
 	import MultilineField from "#lib/components/fields/MultilineField.svelte";
 	import TextField from "#lib/components/fields/TextField.svelte";
+	import AddPictures from "#lib/components/private-history/AddPictures.svelte";
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import DiscardChangesDialog from "#lib/components/shared/DiscardChangesDialog.svelte";
 	import * as AlertDialog from "#lib/components/ui/alert-dialog/index.ts";
@@ -16,13 +17,14 @@
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import { formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { planNames } from "#lib/meets/plan-text.svelte.ts";
+	import type { Stay } from "#lib/meets/stays.ts";
 	import {
 		kindNames,
 		protectionNames,
 		verdictNames,
 	} from "#lib/private-history/describe.ts";
 	import {
-		MAX_STARS,
 		isMeet,
 		type Person,
 		type Meeting,
@@ -50,6 +52,7 @@
 		toLocalInput,
 	} from "#lib/private-history/local-time.ts";
 	import GrowingChips from "./GrowingChips.svelte";
+	import StarPicker from "./StarPicker.svelte";
 	import WhoWasItList from "./WhoWasItList.svelte";
 	import PeoplePicker from "./PeoplePicker.svelte";
 	import DidPicker from "./DidPicker.svelte";
@@ -64,6 +67,7 @@
 		meeting,
 		start: begun = null,
 		onsaved,
+		stay = null,
 		open = $bindable(),
 	}: {
 		/** Ids of the people a new meeting begins with. */
@@ -75,6 +79,8 @@
 		/** What the plan for it said already. */
 		start?: Partial<MeetingDraft> | null;
 		onsaved?: () => unknown;
+		/** One time of several days with him, for which little is asked. */
+		stay?: Stay | null;
 		open: boolean;
 	} = $props();
 
@@ -104,6 +110,34 @@
 		};
 	}
 
+	const HOUR = 60 * 60_000;
+	/** What he most likely wants to say, without a wheel to turn. */
+	const TIMES = ["now", "hourAgo", "lastNight"] as const;
+	type Time = (typeof TIMES)[number];
+	let time = $state<Time | null>(null);
+	function chooseTime(next: Time) {
+		time = next;
+		const now = new Date();
+		if (next === "hourAgo") now.setTime(now.getTime() - HOUR);
+		if (next === "lastNight") {
+			now.setDate(now.getDate() - 1);
+			now.setHours(23, 0);
+		}
+		change({ at: now.setSeconds(0, 0) });
+	}
+	const title = $derived.by(() => {
+		if (meeting !== null) return t("added.private.meeting.edit");
+		if (stay === null) return t("added.private.meeting.new");
+		return t(
+			draft.what.includes("sex")
+				? "added.meets.stay.sexWith"
+				: "added.meets.stay.dateWith",
+			{ name: planNames(draft) },
+		);
+	});
+	let photosFor = $state<string | null>(null);
+	let addingPhotos = $state(false);
+
 	let original = $state.raw(untrack(start));
 	let draft = $state.raw(untrack(() => original));
 	/** Undefined until he chose something here. */
@@ -119,6 +153,10 @@
 			void loadTags();
 			asking = false;
 			original = start();
+			time =
+				meeting === null && Math.abs(original.at - Date.now()) < 120_000
+					? "now"
+					: null;
 			draft = original;
 		});
 	});
@@ -204,9 +242,9 @@
 		}
 	}
 
-	const save = () =>
+	const save = ({ photos = false } = {}) =>
 		run(async () => {
-			await privateHistory.saveMeeting({
+			const id = await privateHistory.saveMeeting({
 				id: meeting?.id ?? null,
 				draft: {
 					...draft,
@@ -221,6 +259,10 @@
 				});
 			offerToFill(only);
 			await onsaved?.();
+			if (photos) {
+				photosFor = id;
+				addingPhotos = true;
+			}
 		});
 
 	/** What the meet told about him, where nobody noted it yet. */
@@ -245,6 +287,117 @@
 		});
 </script>
 
+{#snippet kindOf()}
+	<section class="flex flex-col gap-2">
+		<h3 class="px-1 text-sm font-medium">
+			{t("added.private.type.title")}
+		</h3>
+		<ChoiceChips
+			label={t("added.private.type.title")}
+			options={kinds.map((kind) => ({
+				value: kind,
+				name: t(kindNames[kind]),
+			}))}
+			selected={draft.what}
+			onToggle={toggleWhat}
+		/>
+	</section>
+{/snippet}
+{#snippet whenOf()}
+	{#if stay !== null && meeting === null}
+		<ChoiceChips
+			label={t("added.private.meeting.when")}
+			options={TIMES.map((value) => ({
+				value,
+				name: t(`added.meets.stay.${value}`),
+			}))}
+			selected={time === null ? [] : [time]}
+			onToggle={chooseTime}
+		/>
+	{/if}
+	<Field label={t("added.private.meeting.when")}>
+		{#snippet control({ id })}
+			<Input
+				{id}
+				type="datetime-local"
+				class="appearance-none"
+				bind:value={
+					() => toLocalInput(draft.at),
+					(text: string) => {
+						const at = fromLocalInput(text);
+						if (at === null) return;
+						time = null;
+						change({ at });
+					}
+				}
+			/>
+		{/snippet}
+	</Field>
+{/snippet}
+{#snippet others()}
+	<PeoplePicker
+		people={draft.people}
+		unknownPeople={draft.unknownPeople}
+		onChange={(part) => {
+			if (part.unknownPeople === 0) asking = false;
+			change(part);
+		}}
+	/>
+	{#if draft.unknownPeople > 0}
+		{#if asking}
+			<section
+				aria-label={t("added.private.who.title")}
+				class="flex flex-col gap-2 rounded-2xl border p-3"
+			>
+				<h3 class="text-sm font-medium">
+					{t("added.private.who.title")}
+				</h3>
+				<WhoWasItList
+					meetings={[draft.at]}
+					present={draft.people}
+					disabled={saving}
+					onchoose={(profile) => void addKnown(profile)}
+					onnone={() => (asking = false)}
+				/>
+			</section>
+		{:else}
+			<Button variant="secondary" onclick={() => (asking = true)}>
+				<QuestionIcon weight="bold" />
+				{t("added.private.who.title")}
+			</Button>
+		{/if}
+	{/if}
+	<section class="flex flex-col gap-2">
+		<h3 class="px-1 text-sm font-medium">
+			{t("added.private.meeting.where")}
+		</h3>
+		<GrowingChips
+			label={t("added.private.meeting.where")}
+			names={isMeet(draft)
+				? privateHistory.settings.places
+				: privateHistory.settings.hiPlaces}
+			selected={draft.place === "" ? [] : [draft.place]}
+			onToggle={(place) =>
+				change({
+					place: draft.place === place ? "" : place,
+				})}
+			onAdd={(place) =>
+				addTo(isMeet(draft) ? "places" : "hiPlaces", place)}
+		/>
+	</section>
+	<TextField
+		label={t("added.private.meeting.address")}
+		placeholder={t("added.private.meeting.addressPlaceholder")}
+		maxLength={MAX_ADDRESS}
+		bind:value={() => draft.address, (address) => change({ address })}
+	/>
+	<MultilineField
+		label={t("added.private.meeting.note")}
+		maxLength={MAX_NOTE}
+		bind:value={() => draft.note, (note) => change({ note })}
+	/>
+{/snippet}
+
 <ResponsiveDialog.Root
 	bind:open
 	dismissible={!saving && !dirty}
@@ -259,9 +412,7 @@
 		>
 			<ResponsiveDialog.Header drawerClass="p-0">
 				<ResponsiveDialog.Title>
-					{meeting === null
-						? t("added.private.meeting.new")
-						: t("added.private.meeting.edit")}
+					{title}
 				</ResponsiveDialog.Title>
 				<ResponsiveDialog.Description class="sr-only">
 					{t("added.private.meeting.description")}
@@ -273,45 +424,11 @@
 				dialogClass="-mx-1 px-1"
 			>
 				{#if isMeet(draft)}
-					<section
-						aria-label={t("added.private.meeting.stars")}
-						class="flex justify-center"
-					>
-						<div class="flex">
-							{#each { length: MAX_STARS }, index (index)}
-								{@const stars = index + 1}
-								<Button
-									variant="ghost"
-									size="icon-lg"
-									class="size-14"
-									aria-pressed={draft.stars === stars}
-									aria-label={t(
-										"added.private.stars.a11y.rating",
-										{ stars: formatInteger(stars) },
-									)}
-									onclick={() =>
-										change({
-											stars:
-												draft.stars === stars
-													? 0
-													: stars,
-										})}
-								>
-									<StarIcon
-										weight={stars <= draft.stars
-											? "fill"
-											: "regular"}
-										class={[
-											"size-10",
-											stars <= draft.stars
-												? "text-primary"
-												: "text-muted-foreground",
-										]}
-									/>
-								</Button>
-							{/each}
-						</div>
-					</section>
+					<StarPicker
+						bind:stars={
+							() => draft.stars, (stars) => change({ stars })
+						}
+					/>
 					{#if draft.what.includes("sex")}
 						<div
 							role="group"
@@ -340,22 +457,12 @@
 						</div>
 					{/if}
 				{/if}
-				<section class="flex flex-col gap-2">
-					<h3 class="px-1 text-sm font-medium">
-						{t("added.private.type.title")}
-					</h3>
-					<ChoiceChips
-						label={t("added.private.type.title")}
-						options={kinds.map((kind) => ({
-							value: kind,
-							name: t(kindNames[kind]),
-						}))}
-						selected={draft.what}
-						onToggle={toggleWhat}
-					/>
-				</section>
+				{#if stay === null}{@render kindOf()}{:else}{@render whenOf()}{/if}
 				{#if isMeet(draft)}
-					<details class="group flex flex-col rounded-2xl bg-card">
+					<details
+						open={stay !== null}
+						class="group flex flex-col rounded-2xl bg-card"
+					>
 						<summary
 							class="flex min-h-13 cursor-pointer items-center gap-2 px-4 font-medium"
 						>
@@ -381,7 +488,7 @@
 							/>
 						</div>
 					</details>
-					{#if only !== null}
+					{#if only !== null && stay === null}
 						<section class="flex flex-col gap-2">
 							<h3 class="px-1 text-sm font-medium">
 								{t("added.private.verdict.ask")}
@@ -402,98 +509,49 @@
 						</section>
 					{/if}
 				{/if}
-				<Field label={t("added.private.meeting.when")}>
-					{#snippet control({ id })}
-						<Input
-							{id}
-							type="datetime-local"
-							class="appearance-none"
-							bind:value={
-								() => toLocalInput(draft.at),
-								(text: string) => {
-									const at = fromLocalInput(text);
-									if (at !== null) change({ at });
-								}
-							}
-						/>
-					{/snippet}
-				</Field>
-				<PeoplePicker
-					people={draft.people}
-					unknownPeople={draft.unknownPeople}
-					onChange={(part) => {
-						if (part.unknownPeople === 0) asking = false;
-						change(part);
-					}}
-				/>
-				{#if draft.unknownPeople > 0}
-					{#if asking}
-						<section
-							aria-label={t("added.private.who.title")}
-							class="flex flex-col gap-2 rounded-2xl border p-3"
+				{#if stay === null}
+					{@render whenOf()}
+					{@render others()}
+				{:else}
+					<details class="group flex flex-col rounded-2xl bg-card">
+						<summary
+							class="flex min-h-13 cursor-pointer items-center gap-2 px-4 font-medium"
 						>
-							<h3 class="text-sm font-medium">
-								{t("added.private.who.title")}
-							</h3>
-							<WhoWasItList
-								meetings={[draft.at]}
-								present={draft.people}
-								disabled={saving}
-								onchoose={(profile) => void addKnown(profile)}
-								onnone={() => (asking = false)}
+							<span class="flex-1">
+								{t("added.meets.stay.more")}
+							</span>
+							<CaretDownIcon
+								weight="bold"
+								class="size-4 group-open:rotate-180"
 							/>
-						</section>
-					{:else}
-						<Button
-							variant="secondary"
-							onclick={() => (asking = true)}
-						>
-							<QuestionIcon weight="bold" />
-							{t("added.private.who.title")}
-						</Button>
-					{/if}
+						</summary>
+						<div class="flex flex-col gap-5 px-4 pb-4">
+							{@render kindOf()}
+							{@render others()}
+						</div>
+					</details>
 				{/if}
-				<section class="flex flex-col gap-2">
-					<h3 class="px-1 text-sm font-medium">
-						{t("added.private.meeting.where")}
-					</h3>
-					<GrowingChips
-						label={t("added.private.meeting.where")}
-						names={isMeet(draft)
-							? privateHistory.settings.places
-							: privateHistory.settings.hiPlaces}
-						selected={draft.place === "" ? [] : [draft.place]}
-						onToggle={(place) =>
-							change({
-								place: draft.place === place ? "" : place,
-							})}
-						onAdd={(place) =>
-							addTo(isMeet(draft) ? "places" : "hiPlaces", place)}
-					/>
-				</section>
-				<TextField
-					label={t("added.private.meeting.address")}
-					placeholder={t("added.private.meeting.addressPlaceholder")}
-					maxLength={MAX_ADDRESS}
-					bind:value={
-						() => draft.address, (address) => change({ address })
-					}
-				/>
-				<MultilineField
-					label={t("added.private.meeting.note")}
-					maxLength={MAX_NOTE}
-					bind:value={() => draft.note, (note) => change({ note })}
-				/>
 			</ResponsiveDialog.Body>
 			<ResponsiveDialog.Footer drawerClass="pt-0">
 				<Button
 					size="lg"
 					disabled={!valid || (meeting !== null && !dirty)}
 					aria-busy={saving}
-					onclick={save}
+					onclick={() => void save()}
 				>
 					{t("common.actions.save")}
 				</Button>
+				{#if isMeet(draft)}
+					<Button
+						size="lg"
+						variant="secondary"
+						disabled={!valid || saving}
+						onclick={() => void save({ photos: true })}
+					>
+						<ImagesIcon weight="bold" />
+						{t("added.meets.stay.photos")}
+					</Button>
+				{/if}
 				{#if meeting !== null}
 					<Button
 						size="lg"
@@ -530,3 +588,6 @@
 		</AlertDialog.Footer>
 	</AlertDialog.Content>
 </AlertDialog.Root>
+{#if photosFor !== null}
+	<AddPictures meetingId={photosFor} bind:open={addingPhotos} />
+{/if}

@@ -18,6 +18,7 @@
 		prospects,
 	} from "#lib/meets/people.svelte.ts";
 	import { letDowns, toAsk, upcoming } from "#lib/meets/plans.ts";
+	import { isRunning, isStay } from "#lib/meets/stays.ts";
 	import type { Prospect } from "#lib/meets/people.ts";
 	import { stepNames } from "#lib/private-history/describe.ts";
 	import { getNow } from "#lib/util/now.ts";
@@ -61,7 +62,12 @@
 		}
 	}
 	const asked = $derived(toAsk(privateHistory.plans, getNow()));
-	const planned = $derived(upcoming(privateHistory.plans, getNow()));
+	const planned = $derived(
+		upcoming(privateHistory.plans, getNow()).filter(
+			// They stand above everything else.
+			(plan) => !isStay(plan) || !isRunning(plan, getNow()),
+		),
+	);
 	const all = $derived(
 		prospects().map((one) => {
 			const { metres } = presence.of(one.profileId);

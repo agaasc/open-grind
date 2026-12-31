@@ -5,8 +5,25 @@ import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
 import type { Plan } from "#lib/private-history/model.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { getNow } from "#lib/util/now.ts";
+import type { Stay } from "./stays.ts";
 
 const DAY = 24 * 60 * 60_000;
+
+/** Such as "Jan 2 to Jan 5". */
+export const stayDays = ({ at, until }: Pick<Stay, "at" | "until">): string =>
+	t("added.meets.stay.days", {
+		from: formatDate({ date: at, preset: "monthDay" }),
+		until: formatDate({ date: until, preset: "monthDay" }),
+	});
+
+/** "until Tuesday, 10:00" */
+export const stayEnds = ({ until }: Pick<Stay, "until">, now = getNow()) =>
+	t("added.meets.stay.until", {
+		when: `${formatDate({
+			date: until,
+			preset: until - now < 6 * DAY ? "weekday" : "weekdayMonthDay",
+		})}, ${formatClockTime(until)}`,
+	});
 
 /** Who is coming, also those he can not name. */
 export function planNames({
@@ -24,10 +41,11 @@ export function planNames({
 
 /** Such as "Tonight, 22:00", "Saturday" or "This weekend". */
 export function planWhen(
-	{ at, time }: Pick<Plan, "at" | "time">,
+	{ at, time, until = null }: Pick<Plan, "at" | "time"> & Partial<Plan>,
 	now = getNow(),
 ): string {
 	if (at === null || time === "open") return t("added.meets.plan.open");
+	if (until !== null) return stayDays({ at, until });
 	if (time === "weekend" && at - now < 7 * DAY)
 		return t("added.meets.plan.weekend");
 	const evening = new Date(at).getHours() >= 17 || time !== "time";

@@ -13,6 +13,7 @@ import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { pictureOf } from "#lib/push/local-notices.ts";
 import { getNow } from "#lib/util/now.ts";
 import { planNames, planWhen } from "./plan-text.svelte.ts";
+import { isStay } from "./stays.ts";
 import { dueNow, type Reminder, remindersFor } from "./reminders.ts";
 
 const HOUR = 60 * 60_000;
@@ -24,11 +25,19 @@ export function wordsOf({ kind, plan, text, at }: Reminder): {
 	title: string;
 	body: string;
 } {
-	if (text !== null) return { title: text, body: "" };
 	const name = planNames(plan);
+	if (kind === "log")
+		return {
+			title: t("added.meets.stay.askLog"),
+			body: text ?? name,
+		};
+	if (text !== null) return { title: text, body: "" };
 	if (kind === "after")
 		return {
-			title: t("added.meets.ask.title", { name }),
+			title: t(
+				isStay(plan) ? "added.meets.stay.how" : "added.meets.ask.title",
+				{ name },
+			),
 			body: planWhen(plan, at),
 		};
 	if (plan.time !== "time" || plan.at === null)
@@ -90,11 +99,12 @@ export function keepReminders(): () => void {
 	return $effect.root(() => {
 		$effect(() => {
 			const { phase, loaded, plans, settings } = privateHistory;
+			const { meetings } = privateHistory;
 			if (phase === "new" && last !== null) return give([], "");
 			if (!loaded) return;
 			const reminders = sendsReminders()
 				? remindersFor({
-						...{ plans, settings },
+						...{ plans, meetings, settings },
 						now: untrack(getNow),
 					})
 				: [];

@@ -151,6 +151,10 @@ export const settingsSubpages: Readonly<Record<string, SubpageRoute>> = {
 		title: "added.private.person.title",
 		back: "/chat",
 	},
+	[`${base}/stay/[planId]`]: {
+		title: "added.meets.stay.title",
+		back: "/chat",
+	},
 	[`${base}/picture/[pictureId]`]: {
 		title: "added.mymeets.photo.title",
 		back: "/chat",

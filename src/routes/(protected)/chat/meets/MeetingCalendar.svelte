@@ -4,10 +4,13 @@
 
 	import ChoiceChips from "#lib/components/private-history/ChoiceChips.svelte";
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
+	import StayRow from "#lib/components/private-history/StayRow.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { formatDate, formatInteger } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { loggedIn, stays } from "#lib/meets/stay.svelte.ts";
+	import { daysOf } from "#lib/meets/stays.ts";
 	import { getFormatLocales } from "#lib/i18n/locale-state.svelte.ts";
 	import {
 		dayKey,
@@ -54,6 +57,23 @@
 	let listed = $state(PAGE);
 	const byDay = $derived(meetingsByDay(meetings));
 	const onDay = $derived((byDay.get(dayKey(chosen)) ?? []).toReversed());
+	const withStays = $derived(stays());
+	const staysOn = $derived(
+		withStays.filter((stay) =>
+			daysOf(stay).some((day) => dayKey(day) === dayKey(chosen)),
+		),
+	);
+	/** Which days belong together, and where that begins and ends. */
+	const band = $derived(
+		new Map(
+			withStays.flatMap((stay) =>
+				daysOf(stay).map((day, index, days) => [
+					dayKey(day),
+					{ first: index === 0, last: index === days.length - 1 },
+				]),
+			),
+		),
+	);
 	const inMonth = $derived(
 		weeks
 			.flat()
@@ -135,6 +155,7 @@
 					{#if day === null}
 						<span></span>
 					{:else}
+						{@const together = band.get(dayKey(day))}
 						{@const count = byDay.get(dayKey(day))?.length ?? 0}
 						{@const date = formatDate({
 							date: day,
@@ -151,6 +172,16 @@
 								wide
 									? "h-20 rounded-3xl text-lg"
 									: "h-11 rounded-xl text-sm",
+								together !== undefined && [
+									"before:absolute before:inset-y-0 before:-z-1 before:bg-primary/20",
+									together.first
+										? "before:start-0 before:rounded-s-3xl"
+										: "before:-start-1",
+									together.last
+										? "before:end-0 before:rounded-e-3xl"
+										: "before:end-0",
+									"z-0",
+								],
 								{
 									"bg-primary font-semibold text-primary-foreground":
 										count > 0,
@@ -185,14 +216,21 @@
 		<h3 class="font-semibold">
 			{formatDate({ date: chosen, preset: "dayMonthYear" })}
 		</h3>
+		{#each staysOn as stay (stay.id)}
+			<div class="border-b last:border-b-0">
+				<StayRow {stay} sessions={loggedIn(stay)} named />
+			</div>
+		{/each}
 		{#each onDay as meeting (meeting.id)}
 			<div class="border-b last:border-b-0">
 				<MeetingRow {meeting} onclick={() => edit(meeting)} />
 			</div>
 		{:else}
-			<p class="py-3 text-sm text-muted-foreground">
-				{t("added.private.calendar.none")}
-			</p>
+			{#if staysOn.length === 0}
+				<p class="py-3 text-sm text-muted-foreground">
+					{t("added.private.calendar.none")}
+				</p>
+			{/if}
 		{/each}
 	</section>
 	<Button size="lg" onclick={() => edit(null)}>

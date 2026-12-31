@@ -35,6 +35,12 @@
 		whenFor,
 		type WhenChoice,
 	} from "#lib/meets/plans.ts";
+	import { endAfter, startStay } from "#lib/meets/stays.ts";
+	import { dayStart } from "#lib/private-history/calendar.ts";
+	import {
+		fromLocalInput,
+		toLocalInput,
+	} from "#lib/private-history/local-time.ts";
 	import { allowReminders } from "#lib/meets/reminders.svelte.ts";
 	import {
 		remindNames,
@@ -48,6 +54,7 @@
 	import GrowingChips from "./GrowingChips.svelte";
 	import PeoplePicker from "./PeoplePicker.svelte";
 
+	const DAY = 24 * 60 * 60_000;
 	const MAX_ADDRESS = 200;
 	const MAX_NOTE = 2000;
 	const MAX_TEXT = 60;
@@ -80,13 +87,14 @@
 			agreed: agreedWith(startPeople),
 			...{ note: "", remind: true, remindBefore: null },
 			...{ remindText: null, outcome: null },
+			...{ until: null, askToLog: true, stars: 0 },
 			...start,
 		};
 	}
 	let draft = $state.raw<PlanDraft>(untrack(begin));
 	/** What he may choose from, chosen or not. */
 	let offered = $state.raw<string[]>([]);
-	let choice = $state<WhenChoice | null>(null);
+	let choice = $state<WhenChoice | "stay" | null>(null);
 	let adding = $state(false);
 	let query = $state("");
 	let ownReminder = $state(false);
@@ -108,7 +116,8 @@
 		untrack(() => {
 			draft = begin();
 			offered = draft.agreed;
-			choice = choiceOf(draft, Date.now());
+			choice =
+				draft.until !== null ? "stay" : choiceOf(draft, Date.now());
 			adding = false;
 			query = "";
 			ownReminder =
@@ -128,16 +137,43 @@
 		draft.time === "time" && draft.at !== null ? minutesOf(draft.at) : null,
 	);
 
-	function chooseWhen(next: WhenChoice) {
+	function chooseWhen(next: WhenChoice | "stay") {
 		if (choice === next) {
 			choice = null;
-			change({ at: null, time: "open" });
+			change({ at: null, time: "open", until: null });
 			return;
 		}
-		const kept = choice === "now" ? null : minutes;
+		const kept = choice === "now" || choice === "stay" ? null : minutes;
 		choice = next;
+		change({ until: null });
+		if (next === "stay") {
+			change({ time: "time", ...startStay(draft.at, Date.now()) });
+			return;
+		}
 		change(whenFor(next, { now: Date.now(), minutes: kept }));
 	}
+	/** The end moves along, so that it stays as long as it was. */
+	function setStart(text: string) {
+		const at = fromLocalInput(text);
+		if (at === null || draft.at === null || draft.until === null) return;
+		const until = new Date(draft.until);
+		until.setDate(
+			until.getDate() +
+				Math.round((dayStart(at) - dayStart(draft.at)) / DAY),
+		);
+		change({
+			at,
+			until: until.getTime() > at ? until.getTime() : endAfter(at, 1),
+		});
+	}
+	function setEnd(text: string) {
+		const until = fromLocalInput(text);
+		if (until !== null) change({ until });
+	}
+	const valid = $derived(
+		draft.until === null || (draft.at !== null && draft.until > draft.at),
+	);
+
 	const two = (value: number) => String(value).padStart(2, "0");
 	const dayText = $derived.by(() => {
 		if (draft.at === null) return "";
@@ -163,7 +199,7 @@
 		const [hour, minute] = text.split(":").map(Number);
 		const day = draft.at ?? Date.now();
 		if (hour === undefined || minute === undefined || text === "") {
-			if (choice !== null && choice !== "now")
+			if (choice !== null && choice !== "now" && choice !== "stay")
 				change(
 					whenFor(choice, {
 						...{ now: Date.now(), minutes: null, day },
@@ -242,13 +278,19 @@
 					remindText: ownReminder
 						? draft.remindText?.trim() || null
 						: null,
+					// He stays on after all.
+					...(draft.until !== null &&
+						draft.until > Date.now() &&
+						draft.outcome === "met" && { outcome: null }),
 				},
 			});
 			if (healthOn() && draft.time === "time" && draft.at !== null)
 				await saveHealth(
 					{
 						...{ kind: "planned", at: draft.at, helper },
-						...{ bareback: isBare, prep: wantedPrep },
+						// That he arrives is not sex yet.
+						bareback: isBare && draft.until === null,
+						prep: wantedPrep,
 					},
 					id,
 				);
@@ -294,10 +336,16 @@
 					</h3>
 					<ChoiceChips
 						label={t("added.private.meeting.when")}
-						options={CHOICES.map((value) => ({
-							value,
-							name: t(`added.meets.plan.when.${value}`),
-						}))}
+						options={[
+							...CHOICES.map((value) => ({
+								value,
+								name: t(`added.meets.plan.when.${value}`),
+							})),
+							{
+								value: "stay" as const,
+								name: t("added.meets.stay.choice"),
+							},
+						]}
 						selected={choice === null ? [] : [choice]}
 						onToggle={chooseWhen}
 					/>
@@ -309,16 +357,37 @@
 							bind:value={() => dayText, setDay}
 						/>
 					{/if}
-					<Field label={t("added.meets.plan.time")}>
-						{#snippet control({ id })}
-							<Input
-								{id}
-								type="time"
-								class="appearance-none"
-								bind:value={() => timeText, setTime}
-							/>
-						{/snippet}
-					</Field>
+					{#if draft.until !== null}
+						{#each [["from", draft.at, setStart], ["end", draft.until, setEnd]] as const as [name, at, set] (name)}
+							<Field label={t(`added.meets.stay.${name}`)}>
+								{#snippet control({ id })}
+									<Input
+										{id}
+										type="datetime-local"
+										class="appearance-none"
+										bind:value={
+											() =>
+												at === null
+													? ""
+													: toLocalInput(at),
+											set
+										}
+									/>
+								{/snippet}
+							</Field>
+						{/each}
+					{:else}
+						<Field label={t("added.meets.plan.time")}>
+							{#snippet control({ id })}
+								<Input
+									{id}
+									type="time"
+									class="appearance-none"
+									bind:value={() => timeText, setTime}
+								/>
+							{/snippet}
+						</Field>
+					{/if}
 					{#if close !== null}
 						<p
 							class="flex items-center gap-2 px-1 text-sm text-orange-300"
@@ -418,6 +487,15 @@
 					maxLength={MAX_NOTE}
 					bind:value={() => draft.note, (note) => change({ note })}
 				/>
+				{#if draft.until !== null}
+					<SwitchField
+						title={t("added.meets.stay.askEach")}
+						bind:checked={
+							() => draft.askToLog,
+							(askToLog) => change({ askToLog })
+						}
+					/>
+				{/if}
 				{#if canRemind}
 					<SwitchField
 						title={draft.time === "time"
@@ -463,7 +541,12 @@
 				{/if}
 			</ResponsiveDialog.Body>
 			<ResponsiveDialog.Footer drawerClass="pt-0">
-				<Button size="lg" aria-busy={saving} onclick={save}>
+				<Button
+					size="lg"
+					disabled={!valid}
+					aria-busy={saving}
+					onclick={save}
+				>
 					{t("common.actions.save")}
 				</Button>
 			</ResponsiveDialog.Footer>

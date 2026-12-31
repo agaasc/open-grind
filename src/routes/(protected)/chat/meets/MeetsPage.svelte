@@ -5,6 +5,7 @@
 	import SlidersHorizontalIcon from "phosphor-svelte/lib/SlidersHorizontalIcon";
 
 	import RecoveryCodeDialog from "#lib/components/archive/RecoveryCodeDialog.svelte";
+	import StayCard from "#lib/components/private-history/StayCard.svelte";
 	import PlanEditor from "#lib/components/private-history/PlanEditor.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
@@ -14,6 +15,9 @@
 		meetsParts,
 		meetsTab,
 	} from "#lib/meets/meets.svelte.ts";
+	import { stays } from "#lib/meets/stay.svelte.ts";
+	import { isRunning } from "#lib/meets/stays.ts";
+	import { getNow } from "#lib/util/now.ts";
 	import { isMyMeets } from "#lib/mymeets/here.ts";
 	import { scrollsToTopOnStatusBarTap } from "#lib/platform/status-bar-tap.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
@@ -45,6 +49,12 @@
 		},
 	});
 </script>
+
+{#snippet now()}
+	{#each stays().filter( (stay) => isRunning(stay, getNow()), ) as stay (stay.id)}
+		<StayCard {stay} />
+	{/each}
+{/snippet}
 
 <div class="flex h-full w-full min-w-list-rail flex-col">
 	<div class="relative flex min-h-0 flex-1 flex-col">
@@ -145,8 +155,10 @@
 				{#if !meetsLock.open}
 					<LockedMeets onsetup={(code) => (newCode = code)} />
 				{:else if meetsTab.part === "next"}
+					{@render now()}
 					<NextPart />
 				{:else if meetsTab.part === "met"}
+					{@render now()}
 					<MetPart />
 				{:else}
 					<NoPart />

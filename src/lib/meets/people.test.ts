@@ -82,7 +82,9 @@ describe("those he met", () => {
 	const last = lastMeets(meetings);
 
 	it("counts meets, and not a hi", () => {
-		expect(last.get("Alex")).toEqual({ at: NOW - 30 * DAY, count: 1 });
+		expect(last.get("Alex")).toEqual({
+			...{ at: NOW - 30 * DAY, count: 1, sex: null },
+		});
 		expect(numbers({ people, meetings, now: NOW })).toEqual({
 			...{ month: 1, people: 4, regulars: 1 },
 		});

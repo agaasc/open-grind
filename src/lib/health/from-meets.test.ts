@@ -57,6 +57,19 @@ describe("what Health learns from the meets", () => {
 		expect(changesFromMeets({ ...none, meetings })).toEqual([]);
 	});
 
+	it("does not count the start of several days with someone as sex", () => {
+		const plans = [plan({ until: now + 4 * DAY })];
+		expect(changesFromMeets({ ...none, plans, prep: "pill" })).toEqual([
+			{
+				id: "p",
+				item: {
+					...{ kind: "planned", at: now + DAY, bareback: false },
+					...{ prep: "pill", helper: null },
+				},
+			},
+		]);
+	});
+
 	it("does not touch what he noted by hand", () => {
 		const sex = [
 			{ kind: "sex" as const, at: now - HOUR, meet: null, id: "own" },

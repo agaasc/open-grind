@@ -186,6 +186,12 @@ export const planSchema = z.object({
 	/** The start of the day for "day" and "weekend", null for "open". */
 	at: z.number().nullable().default(null),
 	time: z.enum(planTimes).default("open"),
+	/** When he leaves again, for several days with him. Null for one meet. */
+	until: z.number().nullable().default(null),
+	/** On the mornings of such days it asks what there is to log. */
+	askToLog: z.boolean().default(true),
+	/** For all of these days, 0 while they are not rated. */
+	stars: z.int().min(0).max(MAX_STARS).default(0),
 	place: z.string().default(""),
 	address: z.string().default(""),
 	agreed: z.array(z.string()).default([]),
