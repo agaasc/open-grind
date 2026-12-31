@@ -1,6 +1,7 @@
 import type { Meeting, No, Person, Step } from "#lib/private-history/model.ts";
 import { isMeet } from "#lib/private-history/model.ts";
 import type { SavedProfile } from "#lib/saved-profiles/model.ts";
+import { countMeets, type Stay, stayOf, timesSex } from "./stays";
 
 const DAY = 24 * 60 * 60_000;
 const WEEK = 7 * DAY;
@@ -126,22 +127,36 @@ export function blockedPeople({
 	);
 }
 
-/** When each was last met, a hi aside. */
+export type LastMeet = {
+	at: number;
+	count: number;
+	/** How often it was sex, once a stay makes that another number. */
+	sex: number | null;
+};
+
+/** When each was last met, a hi aside. A stay is one meet. */
 export function lastMeets(
 	meetings: readonly Meeting[],
-): Map<string, { at: number; count: number }> {
-	const last = new Map<string, { at: number; count: number }>();
+	stays: readonly Stay[] = [],
+): Map<string, LastMeet> {
+	const byPerson = new Map<string, Meeting[]>();
 	for (const meeting of meetings) {
 		if (!isMeet(meeting)) continue;
-		for (const id of meeting.people) {
-			const known = last.get(id);
-			last.set(id, {
-				at: Math.max(known?.at ?? 0, meeting.at),
-				count: (known?.count ?? 0) + 1,
-			});
-		}
+		for (const id of meeting.people)
+			byPerson.set(id, [...(byPerson.get(id) ?? []), meeting]);
 	}
-	return last;
+	return new Map(
+		[...byPerson].map(([id, own]) => [
+			id,
+			{
+				at: Math.max(...own.map(({ at }) => at)),
+				count: countMeets(own, stays),
+				sex: own.some((one) => stayOf(one, stays) !== null)
+					? timesSex(own)
+					: null,
+			},
+		]),
+	);
 }
 
 /** Whom he wants to see again and has not for so long, the longest first. */
@@ -175,17 +190,22 @@ export function notMetFor({
 export function numbers({
 	people,
 	meetings,
+	stays = [],
 	now,
 }: {
 	people: readonly Person[];
 	meetings: readonly Meeting[];
+	stays?: readonly Stay[];
 	now: number;
 }): { month: number; people: number; regulars: number } {
 	const date = new Date(now);
 	const start = new Date(date.getFullYear(), date.getMonth(), 1).getTime();
 	const met = meetings.filter(isMeet);
 	return {
-		month: met.filter(({ at }) => at >= start && at <= now).length,
+		month: countMeets(
+			met.filter(({ at }) => at >= start && at <= now),
+			stays,
+		),
 		// Those he could not name were other people all the same.
 		people:
 			new Set(met.flatMap((meeting) => meeting.people)).size +

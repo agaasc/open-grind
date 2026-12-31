@@ -1,5 +1,6 @@
 import type { Meeting, Plan } from "#lib/private-history/model.ts";
 import { meetOf } from "#lib/meets/plans.ts";
+import { isStay } from "#lib/meets/stays.ts";
 import type { Change } from "./health.svelte";
 import type { Planned, Sex, WithId } from "./model";
 import { DAY } from "./rules";
@@ -66,12 +67,14 @@ export function changesFromMeets({
 	for (const plan of open.values()) {
 		const at = plan.at!;
 		const isBare = meetOf(plan).protection === "none";
+		// That he arrives is not sex yet, each time is logged by itself.
+		const bareback = isBare && !isStay(plan);
 		const old = kept.get(plan.id);
-		if (old?.at === at && old.bareback === isBare) continue;
+		if (old?.at === at && old.bareback === bareback) continue;
 		changes.push({
 			id: plan.id,
 			item: {
-				...{ kind: "planned", at, bareback: isBare },
+				...{ kind: "planned", at, bareback },
 				// What he chose for this one stays when it is moved.
 				prep: old ? old.prep : isBare ? prep : null,
 				helper: old?.helper ?? null,

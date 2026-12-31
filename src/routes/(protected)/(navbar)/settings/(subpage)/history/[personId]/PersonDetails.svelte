@@ -3,12 +3,15 @@
 
 	import MeetingEditor from "#lib/components/private-history/MeetingEditor.svelte";
 	import MeetingRow from "#lib/components/private-history/MeetingRow.svelte";
+	import StayRow from "#lib/components/private-history/StayRow.svelte";
 	import PrivateAlbum from "#lib/components/private-history/PrivateAlbum.svelte";
 	import Stars from "#lib/components/private-history/Stars.svelte";
 	import StatusIcon from "#lib/components/private-history/StatusIcon.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { meetRows } from "#lib/meets/stays.ts";
+	import { staysWith } from "#lib/meets/stay.svelte.ts";
 	import { markNames } from "#lib/private-history/describe.ts";
 	import { averageStars, type Meeting } from "#lib/private-history/model.ts";
 	import { nameOfPerson } from "#lib/private-history/face.svelte.ts";
@@ -23,6 +26,7 @@
 
 	const person = $derived(privateHistory.personById(personId));
 	const meetings = $derived(privateHistory.meetingsWith(personId));
+	const rows = $derived(meetRows(meetings, staysWith(personId)));
 	const average = $derived(averageStars(meetings));
 	const mark = $derived(
 		person === null ? null : privateHistory.markOfPerson(person),
@@ -105,19 +109,23 @@
 			data-slot="private-meetings"
 		>
 			<h3 class="font-semibold">
-				{meetings.length > 0
+				{rows.length > 0
 					? t("added.private.people.meetings", {
-							count: meetings.length,
+							count: rows.length,
 						})
 					: t("added.private.history.none")}
 			</h3>
-			{#each meetings as meeting (meeting.id)}
+			{#each rows as row ((row.stay ?? row.meeting).id)}
 				<div class="border-t border-primary/20">
-					<MeetingRow
-						{meeting}
-						{personId}
-						onclick={() => edit(meeting)}
-					/>
+					{#if row.stay !== null}
+						<StayRow stay={row.stay} sessions={row.sessions} />
+					{:else}
+						<MeetingRow
+							meeting={row.meeting}
+							{personId}
+							onclick={() => edit(row.meeting)}
+						/>
+					{/if}
 				</div>
 			{/each}
 			<Button size="lg" onclick={() => edit(null)}>

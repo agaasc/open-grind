@@ -21,7 +21,7 @@ const MORNING_HOUR = 9;
 const NOON = 12;
 export const TOO_CLOSE_MS = 2 * HOUR;
 
-type When = Pick<Plan, "at" | "time">;
+type When = Pick<Plan, "at" | "time"> & { until?: number | null };
 
 const daysAfter = (at: number, days: number): number => {
 	const date = new Date(at);
@@ -42,8 +42,9 @@ const hourOf = (at: number, hour: number): number => {
 };
 
 /** From when on it is asked what became of it. Null when that has no time. */
-export function overAt({ at, time }: When): number | null {
+export function overAt({ at, time, until }: When): number | null {
 	if (at === null) return null;
+	if (typeof until === "number") return until;
 	switch (time) {
 		case "time":
 			return at + MEET_TAKES_MS;
@@ -121,7 +122,8 @@ export function remindAt(
 }
 
 /** When the phone asks whether they met. */
-export function askAt({ at, time }: When): number | null {
+export function askAt({ at, time, until }: When): number | null {
+	if (typeof until === "number") return until + ASK_AFTER_MS;
 	if (at === null || time === "open") return null;
 	if (time === "time") return at + ASK_AFTER_MS;
 	return hourOf(daysAfter(at, time === "day" ? 1 : 2), NOON);
