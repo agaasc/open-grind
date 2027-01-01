@@ -408,3 +408,46 @@ test("has all of several days with someone in one place", async ({ page }) => {
 	await shot(page, "17-stay-calendar");
 	await done();
 });
+
+test("gets him ready, and logs an anonymous one", async ({ page }) => {
+	const { tab, done } = await start(page);
+	const add = () =>
+		page
+			.locator("[data-fixed-header]:visible")
+			.getByRole("button", { name: "Add", exact: true })
+			.click();
+	await tab("Health");
+	await add();
+	await page
+		.getByRole("dialog", { name: "Add" })
+		.getByRole("link", { name: "Settings" })
+		.click();
+	const settings = page.locator('[data-slot="assistant-settings"]');
+	await settings
+		.getByRole("switch", { name: "For plans in which you bottom" })
+		.click();
+	await shot(page, "18-assistant-settings");
+	await page.goBack();
+	await add();
+	await page.getByRole("button", { name: /^Prepare now/ }).click();
+	const sheet = page.getByRole("dialog").last();
+	await expect(sheet).toContainText("First step at");
+	await shot(page, "19-prepare");
+	await sheet.getByRole("button", { name: "Save" }).click();
+	const card = page.locator('[data-slot="assistant"]:visible');
+	await expect(card).toContainText("for 8:00 PM");
+	await shot(page, "20-assistant");
+	await card.getByRole("link").first().click();
+	const steps = page.locator('[data-slot="prep-page"]');
+	await expect(steps).toContainText("Prep for 8:00 PM");
+	await shot(page, "21-steps");
+	await steps.getByRole("button", { name: "Stop for today" }).click();
+	await expect(card).toHaveCount(0);
+	await add();
+	await page
+		.locator('[data-slot="quick-log"]')
+		.getByRole("button", { name: "Bareback" })
+		.click();
+	await expect(page.getByText("Logged")).toBeVisible();
+	await done();
+});
