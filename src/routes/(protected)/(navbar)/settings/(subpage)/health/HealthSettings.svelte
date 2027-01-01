@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { goto } from "$app/navigation";
+
 	import TextField from "#lib/components/fields/TextField.svelte";
 	import MedicineEditor from "#lib/components/health/MedicineEditor.svelte";
 	import NumberRow from "#lib/components/health/NumberRow.svelte";
@@ -11,6 +13,8 @@
 	import { act } from "#lib/health/act.ts";
 	import { startOfDay } from "#lib/health/doses.ts";
 	import {
+		assistantOn,
+		assistantThere,
 		medicines,
 		ownHealthSettings,
 		updateHealthSettings,
@@ -35,7 +39,7 @@
 
 	const whenOf = ({ use, times }: Medicine): string => {
 		if (use === "doxy") return t("added.health.settings.afterBareback");
-		if (use === "prepOnDemand" || use === "erection")
+		if (["prepOnDemand", "erection", "stool"].includes(use))
 			return t("added.health.settings.beforeMeet");
 		return t("added.health.settings.everyDay", {
 			times: times
@@ -76,6 +80,20 @@
 					onclick={() => (editing = medicine)}
 				/>
 			{/each}
+		</Rows>
+	{/if}
+
+	{#if assistantThere()}
+		<Rows>
+			<Row
+				label={t("added.health.bottom.title")}
+				value={t(
+					assistantOn()
+						? "added.mymeets.settings.on"
+						: "added.mymeets.settings.off",
+				)}
+				onclick={() => void goto("/settings/bottoming")}
+			/>
 		</Rows>
 	{/if}
 

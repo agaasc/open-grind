@@ -2,7 +2,8 @@ import type { Meeting, Plan } from "#lib/private-history/model.ts";
 import { meetOf } from "#lib/meets/plans.ts";
 import { isStay } from "#lib/meets/stays.ts";
 import type { Change } from "./health.svelte";
-import type { Planned, Sex, WithId } from "./model";
+import { PREP_OF } from "./bottoming";
+import type { Planned, Prep, Sex, WithId } from "./model";
 import { DAY } from "./rules";
 
 /** Older ones start no clock any more. */
@@ -19,6 +20,7 @@ export function changesFromMeets({
 	plans,
 	sex,
 	planned,
+	preps = [],
 	prep,
 	now,
 }: {
@@ -26,6 +28,8 @@ export function changesFromMeets({
 	plans: readonly Plan[];
 	sex: readonly WithId<Sex>[];
 	planned: readonly WithId<Planned>[];
+	/** What the bottoming assistant has for them. */
+	preps?: readonly WithId<Prep>[];
 	/** The medicine for PrEP on demand, which is offered for bareback. */
 	prep: string | null;
 	now: number;
@@ -83,5 +87,27 @@ export function changesFromMeets({
 	}
 	for (const { id } of planned)
 		if (!open.has(id)) changes.push({ id, item: null });
+
+	const ready = new Map(preps.map((one) => [one.id, one]));
+	for (const { id, at, assist } of open.values()) {
+		const known = ready.get(`${PREP_OF}${id}`);
+		if (!assist || at === null || known?.at === at) continue;
+		changes.push({
+			id: `${PREP_OF}${id}`,
+			item: {
+				...{ kind: "prep", at, plan: id, off: known?.off ?? [] },
+				// Another time is another start.
+				...{ later: 0, done: {}, rinses: known?.rinses ?? [] },
+				...{ skipWait: false, extra: false, stopped: false },
+			},
+		});
+	}
+	for (const { id, plan, at } of preps)
+		if (
+			at < now - BACK ||
+			// Nobody gets ready for one that is called off.
+			(plan !== null && at > now && open.get(plan)?.assist !== true)
+		)
+			changes.push({ id, item: null });
 	return changes;
 }

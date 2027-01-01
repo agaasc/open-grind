@@ -13,8 +13,12 @@ import {
 	pillsLeft,
 	runsLow,
 } from "./doses";
+import { isAhead, type Line, linesOf, PREP_OF } from "./bottoming";
 import { HealthLock } from "./lock.svelte";
 import {
+	type Assistant,
+	ASSISTANT_ID,
+	assistantOf,
 	type Dose,
 	doseId,
 	type Health,
@@ -25,6 +29,7 @@ import {
 	type ItemOf,
 	listHealth,
 	type Medicine,
+	type Prep,
 	SETTINGS_ID,
 	type TestDay,
 	type WithId,
@@ -117,7 +122,9 @@ export const isLow = (medicine: WithId<Medicine>): boolean =>
 
 /** Bareback that was, by hand, logged, or planned and past. */
 export const barebackTimes = (now: number): number[] => [
-	...healthItems("sex").map(({ at }) => at),
+	...healthItems("sex")
+		.filter(({ condom }) => !condom)
+		.map(({ at }) => at),
 	...healthItems("planned")
 		.filter(({ at, bareback }) => bareback && at <= now)
 		.map(({ at }) => at),
@@ -267,6 +274,96 @@ export function pepHint(now: number): boolean {
 	// Four a week is what still protects men who have sex with men.
 	return prep.since < now - 7 * DAY && taken < 4;
 }
+
+export const assistant = (): Assistant => assistantOf(all());
+export const changeAssistant = async (
+	change: Partial<Assistant>,
+): Promise<void> => {
+	await saveHealth({ ...assistant(), ...change }, ASSISTANT_ID);
+};
+export const assistantThere = (): boolean => healthOn() && extra("bottoming");
+export const assistantOn = (): boolean => assistantThere() && assistant().on;
+
+export const preps = (now: number): WithId<Prep>[] =>
+	assistantOn()
+		? healthItems("prep")
+				.filter((prep) => isAhead(prep, now))
+				.sort((a, b) => a.at - b.at)
+		: [];
+export const prepById = (id: string): WithId<Prep> | null =>
+	healthItems("prep").find((one) => one.id === id) ?? null;
+
+export async function changePrep(
+	prep: WithId<Prep>,
+	change: Partial<Prep>,
+): Promise<void> {
+	const { id, ...item } = prep;
+	await saveHealth({ ...item, ...change }, id);
+}
+
+/** The erection helper he wants for this one. */
+export function helperFor(prep: Prep): WithId<Medicine> | null {
+	if (prep.plan === null)
+		return assistant().useHelper ? medicineFor("erection") : null;
+	const planned = healthItems("planned").find(({ id }) => id === prep.plan);
+	return planned?.helper ? medicineById(planned.helper) : null;
+}
+export const stoolFor = (): WithId<Medicine> | null =>
+	assistant().useStool ? medicineFor("stool") : null;
+
+export const prepLines = (prep: Prep, now: number): Line[] =>
+	linesOf({
+		...{ assistant: assistant(), prep, now },
+		helperHours: ownHealthSettings().helperHours,
+		hasHelper: helperFor(prep) !== null,
+		hasStool: stoolFor() !== null,
+	});
+
+/** Done, and for a medicine one pill less. */
+export async function finishStep(
+	prep: WithId<Prep>,
+	{ line, taken = true }: { line: Line; taken?: boolean },
+): Promise<void> {
+	const now = Date.now();
+	const { id, ...item } = prep;
+	const changes: Change[] = [
+		{ id, item: { ...item, done: { ...prep.done, [line.id]: now } } },
+	];
+	const medicine =
+		line.kind === "helper"
+			? helperFor(prep)
+			: line.kind === "stool"
+				? stoolFor()
+				: null;
+	if (medicine !== null && taken)
+		changes.push({
+			id:
+				line.kind === "helper" && prep.plan !== null
+					? `${HELPER}${prep.plan}`
+					: `${id}:${line.id}`,
+			item: {
+				...{ kind: "dose", medicine: medicine.id, due: null },
+				...{ state: "taken", at: now, pills: medicine.pills },
+			},
+		});
+	await changeHealth(changes);
+	if (line.kind === "helper" && !taken && prep.plan !== null)
+		await changeHealth(
+			changesFor({
+				...{ group: `${HELPER}${prep.plan}`, answer: "skip", at: now },
+			}),
+		);
+}
+
+/** Without a plan, for a meet that just comes up. */
+export const startPrep = (at: number): Promise<string> =>
+	saveHealth(newPrep({ at }), `${PREP_OF}${crypto.randomUUID()}`);
+
+export const newPrep = (part: Partial<Prep> & { at: number }): Prep => ({
+	...{ kind: "prep", plan: null, later: 0, off: [], done: {}, rinses: [] },
+	...{ skipWait: false, extra: false, stopped: false },
+	...part,
+});
 
 type Answer = "taken" | "skip";
 

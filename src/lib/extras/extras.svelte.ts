@@ -23,7 +23,14 @@ export const extrasChoice = (): ExtrasChoice => choice;
 
 /** What MyMeets is made of. There is nothing to turn off in it. */
 const IN_MYMEETS: ReadonlySet<ExtraId> = new Set([
-	...(["meets", "health", "vault", "details", "phones"] as const),
+	...([
+		"meets",
+		"health",
+		"bottoming",
+		"vault",
+		"details",
+		"phones",
+	] as const),
 	...(["socials", "city", "savedProfiles", "backup", "sync"] as const),
 ]);
 

@@ -147,7 +147,11 @@ test("adds a medicine, and warns of what does not go together", async ({
 	) => {
 		await page
 			.locator("[data-fixed-header]:visible")
-			.getByRole("button", { name: "Add a medicine" })
+			.getByRole("button", { name: "Add", exact: true })
+			.click();
+		await page
+			.getByRole("dialog", { name: "Add" })
+			.getByRole("button", { name: "Medicine" })
 			.click();
 		const box = page.getByRole("dialog", { name: "Medicine" });
 		await box.getByRole("button", { name: use, exact: true }).click();

@@ -27,6 +27,7 @@
 	import Rows from "./Rows.svelte";
 	import SwitchRow from "./SwitchRow.svelte";
 	import TimeRow from "./TimeRow.svelte";
+	import Warning from "./Warning.svelte";
 
 	const TEN_AT_NIGHT = 22 * 60;
 	const MAX_NAME = 40;
@@ -72,6 +73,10 @@
 			asking = false;
 		});
 	});
+	/** A plan or the bottoming assistant says when, not the medicine. */
+	const isForMeet = $derived(
+		draft.use === "erection" || draft.use === "stool",
+	);
 	const change = (part: Partial<Medicine>) => (draft = { ...draft, ...part });
 
 	function choose(use: MedicineKind) {
@@ -231,9 +236,12 @@
 			</div>
 		{/if}
 	</Rows>
-	{#if draft.use !== "erection" || medicine !== null}
+	{#if draft.use === "stool"}
+		<Warning text={t("added.health.bottom.stoolWarn")} />
+	{/if}
+	{#if !isForMeet || medicine !== null}
 		<Rows>
-			{#if draft.use !== "erection"}
+			{#if !isForMeet}
 				<SwitchRow
 					label={t("added.health.medicine.alert")}
 					checked={draft.alert}

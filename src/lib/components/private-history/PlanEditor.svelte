@@ -9,6 +9,7 @@
 		tagNames,
 	} from "#lib/chat-details/chat-details.svelte.ts";
 	import Field from "#lib/components/fields/Field.svelte";
+	import PlanAssistant from "#lib/components/health/bottoming/PlanAssistant.svelte";
 	import PlanHealth from "#lib/components/health/PlanHealth.svelte";
 	import MultilineField from "#lib/components/fields/MultilineField.svelte";
 	import TextField from "#lib/components/fields/TextField.svelte";
@@ -16,7 +17,14 @@
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import * as ResponsiveDialog from "#lib/components/ui/responsive-dialog/index.ts";
 	import SwitchField from "#lib/components/ui/switch-field/SwitchField.svelte";
+	import { PREP_OF } from "#lib/health/bottoming.ts";
 	import {
+		assistant,
+		assistantOn,
+		assistantThere,
+		changePrep,
+		newPrep,
+		prepById,
 		healthItems,
 		healthOn,
 		medicineFor,
@@ -88,6 +96,7 @@
 			...{ note: "", remind: true, remindBefore: null },
 			...{ remindText: null, outcome: null },
 			...{ until: null, askToLog: true, stars: 0 },
+			...{ role: null, assist: false },
 			...start,
 		};
 	}
@@ -102,6 +111,8 @@
 	/** Undefined as long as he chose nothing, then it goes by the plan. */
 	let prep = $state<string | null | undefined>(undefined);
 	let helper = $state<string | null>(null);
+	/** Steps of the bottoming assistant that he leaves out this time. */
+	let stepsOff = $state.raw<string[]>([]);
 	const isBare = $derived(meetOf(draft).protection === "none");
 	const wantedPrep = $derived(
 		prep === undefined
@@ -128,6 +139,7 @@
 			);
 			prep = known?.prep;
 			helper = known?.helper ?? null;
+			stepsOff = (plan && prepById(`${PREP_OF}${plan.id}`)?.off) ?? [];
 		});
 	});
 
@@ -294,6 +306,15 @@
 					},
 					id,
 				);
+			if (assistantOn() && draft.assist && draft.at !== null) {
+				const ready = prepById(`${PREP_OF}${id}`);
+				if (ready === null || ready.at !== draft.at)
+					await saveHealth(
+						newPrep({ at: draft.at, plan: id, off: stepsOff }),
+						`${PREP_OF}${id}`,
+					);
+				else await changePrep(ready, { off: stepsOff });
+			}
 			open = false;
 			if (draft.remind && canRemind) void allowReminders();
 		} catch (error) {
@@ -470,6 +491,22 @@
 						</Button>
 					{/if}
 				</section>
+				{#if assistantThere()}
+					<PlanAssistant
+						at={draft.time === "time" ? draft.at : null}
+						role={draft.role}
+						assist={draft.assist}
+						off={stepsOff}
+						onRole={(role) => change({ role })}
+						onAssist={(assist) => {
+							change({ assist });
+							const own = medicineFor("erection");
+							if (assist && assistant().useHelper && own !== null)
+								helper = own.id;
+						}}
+						onOff={(off) => (stepsOff = off)}
+					/>
+				{/if}
 				{#if healthOn()}
 					<PlanHealth
 						at={draft.at}

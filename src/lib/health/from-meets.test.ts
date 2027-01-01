@@ -6,6 +6,7 @@ import {
 	type Plan,
 	planSchema,
 } from "#lib/private-history/model.ts";
+import type { Prep } from "./model";
 import { changesFromMeets } from "./from-meets";
 import { DAY, HOUR } from "./rules";
 
@@ -67,6 +68,26 @@ describe("what Health learns from the meets", () => {
 					...{ prep: "pill", helper: null },
 				},
 			},
+		]);
+	});
+
+	it("gets him ready for a plan in which he wants that", () => {
+		const plans = [plan({ assist: true })];
+		const made = changesFromMeets({ ...none, plans, prep: null });
+		const ready = made.find(({ id }) => id === "prep-of:p");
+		expect(ready?.item).toMatchObject({
+			...{ kind: "prep", at: now + DAY, plan: "p", later: 0 },
+		});
+		const preps = [{ ...(ready!.item as Prep), id: "prep-of:p" }];
+		const ids = (with_: ReturnType<typeof plan>[]) =>
+			changesFromMeets({ ...none, plans: with_, preps, prep: null })
+				.filter(({ id }) => id === "prep-of:p")
+				.map(({ item }) => item);
+		expect(ids(plans)).toEqual([]);
+		expect(ids([plan({ assist: false })])).toEqual([null]);
+		expect(ids([])).toEqual([null]);
+		expect(ids([plan({ assist: true, at: now + 2 * DAY })])).toMatchObject([
+			{ at: now + 2 * DAY },
 		]);
 	});
 

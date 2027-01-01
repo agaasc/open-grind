@@ -36,11 +36,11 @@ test("turns single features off and on, with what needs them", async ({
 	await openGrid(page);
 	await page.goto("/settings/app");
 	const row = main(page).getByRole("link", { name: /^Extra Features/ });
-	await expect(row).toContainText("35 of 36 on");
+	await expect(row).toContainText("36 of 37 on");
 	await row.scrollIntoViewIfNeeded();
 	await shot(page, "1-row");
 	await row.click();
-	await expect(page.getByRole("switch")).toHaveCount(37);
+	await expect(page.getByRole("switch")).toHaveCount(38);
 	await shot(page, "2-page");
 
 	// Off until someone asks for it.
@@ -125,7 +125,7 @@ test("goes to the original and back to the same choice", async ({ page }) => {
 	await openGrid(page);
 	await expect(chip.first()).toBeVisible();
 	await extras(page);
-	await expect(page.getByRole("switch", { checked: true })).toHaveCount(34);
+	await expect(page.getByRole("switch", { checked: true })).toHaveCount(35);
 	await expect(
 		page.getByRole("switch", { name: "Search", exact: true }),
 	).not.toBeChecked();
