@@ -8,7 +8,10 @@
 	import { isTagKeyOfferedNow } from "#lib/api/feature-flags-state.svelte.ts";
 	import { getProfile } from "#lib/api/users/profiles.ts";
 	import { getTags } from "#lib/api/users/tags.ts";
-	import { loadTags } from "#lib/chat-details/chat-details.svelte.ts";
+	import {
+		loadTags,
+		tagNames,
+	} from "#lib/chat-details/chat-details.svelte.ts";
 	import NameListEditor from "#lib/components/private-history/NameListEditor.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Input } from "#lib/components/ui/input/index.ts";
@@ -32,6 +35,7 @@
 		BAREBACK,
 		CONDOMS,
 		DONT_CARE,
+		meaningOf,
 		wishOfTag,
 	} from "#lib/private-history/words.ts";
 	import { fold } from "#lib/search/match.ts";
@@ -41,7 +45,6 @@
 	const DISTANCES = [1, 2, 3, 5, 10, 15, 20, 30, 50, 100, 200];
 
 	const settings = $derived(privateHistory.settings);
-	const levelOf = (key: string) => settings.wishes[key] ?? DONT_CARE;
 
 	let catalog = $state.raw<ReturnType<typeof tagCatalog> | null>(null);
 	getTags()
@@ -54,6 +57,31 @@
 		)
 		.catch((error: unknown) => console.error("Failed to load tags", error));
 	void loadTags();
+
+	/** His own tags that Grindr has as well, by another key. */
+	const samed = $derived.by(() => {
+		const texts = tagNames();
+		const offered = new Set(
+			(catalog?.categories ?? []).flatMap(({ tags }) =>
+				tags.map(({ key }) => wishOfTag(key)),
+			),
+		);
+		return new Map(
+			settings.tastes.flatMap((tag): [string, string][] => {
+				const own = wishOfTag(tag);
+				const theirs = meaningOf(tag, texts);
+				return own !== theirs && offered.has(theirs)
+					? [[own, theirs]]
+					: [];
+			}),
+		);
+	});
+	const ownKeysOf = (key: string) =>
+		[...samed].flatMap(([own, theirs]) => (theirs === key ? [own] : []));
+	const levelOf = (key: string) =>
+		[key, ...ownKeysOf(key)]
+			.map((one) => settings.wishes[one])
+			.find((level) => level !== undefined) ?? DONT_CARE;
 
 	type Item = { key: string; name: string };
 	type Group = { title: string; items: Item[] };
@@ -94,10 +122,9 @@
 			{
 				title: t("added.meets.into.group.own"),
 				items: once(
-					settings.tastes.map((tag) => ({
-						key: wishOfTag(tag),
-						name: tag,
-					})),
+					settings.tastes
+						.filter((tag) => !samed.has(wishOfTag(tag)))
+						.map((tag) => ({ key: wishOfTag(tag), name: tag })),
 				),
 			},
 			{
@@ -178,7 +205,17 @@
 				{name}
 				level={levelOf(key)}
 				onChange={(level) =>
-					update({ wishes: { ...settings.wishes, [key]: level } })}
+					update({
+						wishes: {
+							...settings.wishes,
+							...Object.fromEntries(
+								[key, ...ownKeysOf(key)].map((one) => [
+									one,
+									level,
+								]),
+							),
+						},
+					})}
 			/>
 			{#if key === DISTANCE}
 				<div class="flex gap-2">

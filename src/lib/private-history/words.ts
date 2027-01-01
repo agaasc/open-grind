@@ -43,3 +43,60 @@ export function wishOfTag(tag: string): string {
 	const same = SAME[name] ?? name;
 	return same === BAREBACK || same === CONDOMS ? same : `tag:${same}`;
 }
+
+/** More words for the same, only to offer and to show it once. */
+const ALIKE: Record<string, string> = {
+	bottoming: `tag:${I_BOTTOMED.toLowerCase()}`,
+	topping: `tag:${I_TOPPED.toLowerCase()}`,
+	handjob: "tag:hand job",
+	blowjob: "tag:oral",
+	"blow job": "tag:oral",
+	rimjob: "tag:rimming",
+	"rim job": "tag:rimming",
+	dominant: "tag:dom",
+	submissive: "tag:sub",
+	foot: "tag:feet",
+	cuddles: "tag:cuddling",
+	// Other than for a wish, this is more than a kiss.
+	"making out": "tag:making out",
+	"make out": "tag:making out",
+};
+
+/** Hookbook and some others put an emoji before it. */
+const plain = (tag: string) =>
+	tag
+		.replace(/^[^\p{L}\p{N}]+/u, "")
+		.replaceAll(/[\s_-]+/gu, " ")
+		.trim()
+		.toLowerCase() || tag.trim();
+
+/**
+ * Two tags that mean the same give the same, whether one is of Grindr and the
+ * other his own. Grindr's may be written in any language, by their key.
+ */
+export function meaningOf(
+	tag: string,
+	texts: ReadonlyMap<string, string> = new Map(),
+): string {
+	const name = plain(tag);
+	const alike = ALIKE[name];
+	if (alike !== undefined) return alike;
+	if (texts.has(tag)) return wishOfTag(tag);
+	for (const [key, text] of texts)
+		if (plain(text) === name) return wishOfTag(key);
+	return wishOfTag(name);
+}
+
+/** The first of those that mean the same. */
+export function onceEach(
+	tags: readonly string[],
+	texts?: ReadonlyMap<string, string>,
+): string[] {
+	const seen = new Set<string>();
+	return tags.filter((tag) => {
+		const meaning = meaningOf(tag, texts);
+		if (seen.has(meaning)) return false;
+		seen.add(meaning);
+		return true;
+	});
+}

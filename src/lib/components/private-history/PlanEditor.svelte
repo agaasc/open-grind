@@ -31,7 +31,7 @@
 		saveHealth,
 	} from "#lib/health/health.svelte.ts";
 	import { t } from "#lib/i18n/index.ts";
-	import { HIS_PLACE } from "#lib/private-history/words.ts";
+	import { HIS_PLACE, meaningOf } from "#lib/private-history/words.ts";
 	import { agreedWith } from "#lib/meets/match.svelte.ts";
 	import { planNames, planWhen } from "#lib/meets/plan-text.svelte.ts";
 	import {
@@ -240,13 +240,14 @@
 			...settings.tastes,
 			...tagNames().values(),
 		];
-		const seen = new Set(offered.map((name) => name.toLowerCase()));
+		const texts = tagNames();
+		const seen = new Set(offered.map((name) => meaningOf(name, texts)));
 		return names
 			.filter((name) => {
-				const lower = name.toLowerCase();
-				if (seen.has(lower) || !fold(name).includes(needle))
+				const meaning = meaningOf(name, texts);
+				if (seen.has(meaning) || !fold(name).includes(needle))
 					return false;
-				seen.add(lower);
+				seen.add(meaning);
 				return true;
 			})
 			.slice(0, MOST_FOUND);

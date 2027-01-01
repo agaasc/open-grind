@@ -7,6 +7,8 @@ import {
 	I_BOTTOMED,
 	I_TOPPED,
 	LIKE,
+	meaningOf,
+	onceEach,
 	VERSION,
 	wishOfTag,
 } from "./words.ts";
@@ -361,6 +363,52 @@ export type PrivateRecords = {
 	upgraded: PrivateRecord[];
 };
 
+/** Each tag once in the settings, and everywhere by the same name. */
+function withTagsOnce(read: PrivateRecords): PrivateRecords {
+	const { settings } = read;
+	const seen = new Set<string>();
+	const tagGroups = settings.tagGroups.flatMap(({ name, tags }) => {
+		const left = onceEach(tags).filter((tag) => !seen.has(meaningOf(tag)));
+		for (const tag of left) seen.add(meaningOf(tag));
+		return left.length === 0 && tags.length > 0
+			? []
+			: [{ name, tags: left }];
+	});
+	const dateTags = onceEach(settings.dateTags);
+	const tastes = onceEach(settings.tastes);
+	const namesOf = (tags: readonly string[]) => {
+		const names = new Map(tags.map((tag) => [meaningOf(tag), tag]));
+		return (tag: string) =>
+			tags.includes(tag) ? tag : (names.get(meaningOf(tag)) ?? tag);
+	};
+	const didName = namesOf([
+		...dateTags,
+		...tagGroups.flatMap(({ tags }) => tags),
+	]);
+	const tasteName = namesOf(tastes);
+	return {
+		...read,
+		settings: { ...settings, tagGroups, dateTags, tastes },
+		meetings: read.meetings.map((meeting) => ({
+			...meeting,
+			did: onceEach(meeting.did.map(didName)),
+		})),
+		plans: read.plans.map((plan) => ({
+			...plan,
+			agreed: onceEach(plan.agreed),
+		})),
+		people: read.people.map((person) => ({
+			...person,
+			tastes: Object.fromEntries(
+				Object.entries(person.tastes).map(([tag, taste]) => [
+					tasteName(tag),
+					taste,
+				]),
+			),
+		})),
+	};
+}
+
 export function readPrivateRecords(records: unknown): PrivateRecords {
 	const read: PrivateRecords = {
 		people: [],
@@ -393,7 +441,7 @@ export function readPrivateRecords(records: unknown): PrivateRecords {
 				break;
 		}
 	}
-	return read;
+	return withTagsOnce(read);
 }
 
 export function recordKey(record: PrivateRecord): string {

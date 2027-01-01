@@ -1623,6 +1623,7 @@ export interface Messages {
 	"added.private.settings.addGroup": undefined;
 	"added.private.settings.addPlace": undefined;
 	"added.private.settings.addTag": undefined;
+	"added.private.settings.already": { name: string };
 	"added.private.settings.chats": undefined;
 	"added.private.settings.code": undefined;
 	"added.private.settings.confirm": undefined;
@@ -3655,6 +3656,7 @@ export interface RichMessages {
 	"added.private.person.linkId": { id: "placeholder" };
 	"added.private.person.linkIdKnown": { name: "placeholder" };
 	"added.private.picture.use": { number: "placeholder" };
+	"added.private.settings.already": { name: "placeholder" };
 	"added.private.settings.counts": { meetings: "placeholder"; people: "placeholder" };
 	"added.private.settings.remove": { name: "placeholder" };
 	"added.private.stars.a11y.average": { stars: "placeholder" };

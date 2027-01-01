@@ -348,6 +348,9 @@
 						</h3>
 						<NameListEditor
 							names={tags}
+							others={settings.tagGroups.flatMap((group) =>
+								group.name === name ? [] : group.tags,
+							)}
 							placeholder={t("added.private.settings.addTag")}
 							onChange={(changed) =>
 								changeTags({ group: name, tags: changed })}

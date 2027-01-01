@@ -1,18 +1,23 @@
 <script lang="ts">
 	import XIcon from "phosphor-svelte/lib/XIcon";
+	import { toast } from "svelte-sonner";
 
 	import { Button } from "#lib/components/ui/button/index.ts";
 	import { Input } from "#lib/components/ui/input/index.ts";
 	import { t } from "#lib/i18n/index.ts";
+	import { meaningOf } from "#lib/private-history/words.ts";
 
 	const MAX_LENGTH = 40;
 
 	let {
 		names,
+		others = [],
 		placeholder,
 		onChange,
 	}: {
 		names: readonly string[];
+		/** In another list already. */
+		others?: readonly string[];
 		placeholder: string;
 		onChange: (names: string[]) => void;
 	} = $props();
@@ -24,7 +29,11 @@
 		const name = added.trim();
 		if (name === "") return;
 		added = "";
-		if (!names.includes(name)) onChange([...names, name]);
+		const known = [...names, ...others].find(
+			(one) => meaningOf(one) === meaningOf(name),
+		);
+		if (known === undefined) onChange([...names, name]);
+		else toast(t("added.private.settings.already", { name: known }));
 	}
 </script>
 

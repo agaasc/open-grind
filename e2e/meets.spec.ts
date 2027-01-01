@@ -534,3 +534,48 @@ test("everyone has one name and one picture everywhere", async ({ page }) => {
 	await linked.getByRole("link", { name: "Open profile" }).click();
 	await expect(here(page).getByText("Stavros K").first()).toBeVisible();
 });
+
+test("offers every tag once, whatever it is called", async ({ page }) => {
+	await installTauriShim(page, { platform: "ios" });
+	await seedJournal(page, {
+		plans: [
+			{
+				...{ id: "p", people: ["leo"], at: Date.now() + 3 * HOUR },
+				...{ time: "time", agreed: ["Pits", "Armpits"] },
+			},
+		],
+		people: [{ id: "leo", name: "Leo" }],
+		settings: {
+			tagGroups: [
+				{ name: "Action", tags: ["I bottomed", "Bottoming", "Oral"] },
+				{ name: "Kink", tags: ["Armpits", "pits", "Feet", "🦶 Feet"] },
+			],
+		},
+	});
+	await openGrid(page);
+	await openMeets(page, "Next");
+	await page.getByRole("button", { name: /Leo/ }).first().click();
+	await page.getByRole("button", { name: "Change" }).first().click();
+	const agreed = page.getByRole("group", { name: "What we agreed" });
+	await expect(agreed.getByRole("button")).toHaveText(["Pits"]);
+	await agreed
+		.locator("..")
+		.getByRole("button", { name: "Add", exact: true })
+		.click();
+	const search = page.getByRole("searchbox", { name: "Search tags…" });
+	const found = page
+		.getByRole("group", { name: "Search tags…" })
+		.getByRole("button");
+	await search.fill("e");
+	await expect(found.first()).toBeVisible();
+	const names = (await found.allInnerTexts()).map((name) =>
+		name.toLowerCase(),
+	);
+	expect(new Set(names).size).toBe(names.length);
+	await search.fill("feet");
+	await expect(found).toHaveText(["Feet"]);
+	await search.fill("pits");
+	await expect(found).toHaveCount(0);
+	await search.fill("bottom");
+	await expect(found).toHaveText(["I bottomed"]);
+});

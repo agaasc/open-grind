@@ -5,6 +5,7 @@
 	import { Badge } from "#lib/components/ui/badge/index.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { tagTextByKey } from "#lib/model/users/tags.ts";
+	import { meaningOf, onceEach } from "#lib/private-history/words.ts";
 
 	let {
 		tags,
@@ -18,8 +19,6 @@
 		isStarred?: (tag: string) => boolean;
 	} = $props();
 
-	const all = $derived([...new Set([...(tags ?? []), ...more])]);
-
 	let textByKey = $state.raw(new Map<string, string>());
 	$effect(() => {
 		let superseded = false;
@@ -31,6 +30,17 @@
 				console.error("Failed to load tags", error),
 			);
 		return () => (superseded = true);
+	});
+	/** What he says himself stays as it is. */
+	const all = $derived.by(() => {
+		const own = [...new Set(tags ?? [])];
+		const said = new Set(own.map((tag) => meaningOf(tag, textByKey)));
+		return [
+			...own,
+			...onceEach(more, textByKey).filter(
+				(tag) => !said.has(meaningOf(tag, textByKey)),
+			),
+		];
 	});
 </script>
 
