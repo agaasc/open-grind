@@ -44,7 +44,9 @@
 	const first = $derived(
 		at === null
 			? null
-			: (prepLines(newPrep({ at, off }), Date.now())[0]?.from ?? null),
+			: (prepLines(newPrep({ at, off }), Date.now()).find(
+					({ state }) => state === "next",
+				)?.from ?? null),
 	);
 	const firstText = $derived(
 		first === null
