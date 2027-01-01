@@ -41,7 +41,11 @@
 		const day = new Date(today);
 		return day.setDate(day.getDate() + 1);
 	});
-	const first = $derived(prepLines(newPrep({ at }), Date.now())[0]);
+	const first = $derived(
+		prepLines(newPrep({ at }), Date.now()).find(
+			({ state }) => state === "next",
+		),
+	);
 	const today = $derived(rinsesToday(healthItems("prep"), Date.now()));
 </script>
 

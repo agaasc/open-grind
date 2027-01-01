@@ -50,7 +50,7 @@
 			</span>
 			<span class="block text-sm text-muted-foreground">
 				{t("added.health.bottom.first", {
-					time: formatClockTime(lines[0]?.from ?? startsAt(prep)),
+					time: formatClockTime(next?.from ?? startsAt(prep)),
 				})}{who ? `, ${who}` : ""}
 			</span>
 		</span>
