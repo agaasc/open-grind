@@ -6,7 +6,7 @@ const all = { original: false, off: [], on: [] };
 
 describe("extra features", () => {
 	it("are all on at first, and after something unreadable", () => {
-		expect(allExtras).toHaveLength(36);
+		expect(allExtras).toHaveLength(37);
 		for (const stored of [null, "", "[", "null", '{"off":3}'])
 			expect(readChoice(stored)).toEqual(all);
 		expect(readChoice('{"off":["city","later"]}').off).toEqual(["city"]);
