@@ -30,6 +30,14 @@ export const subpages: Readonly<Record<string, SubpageRoute>> = {
 		back: "/vault",
 	},
 	[`${base}/into`]: { title: "added.meets.into.title", back: "/settings" },
+	[`${base}/bottoming`]: {
+		title: "added.health.bottom.title",
+		back: "/settings/health",
+	},
+	[`${base}/bottoming/[prepId]`]: {
+		title: "added.health.bottom.title",
+		back: "/health",
+	},
 	[`${base}/health`]: {
 		title: "added.health.settings.title",
 		back: "/settings",
