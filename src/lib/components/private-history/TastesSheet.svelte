@@ -17,6 +17,7 @@
 		type Tastes,
 	} from "#lib/private-history/model.ts";
 	import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
+	import { meaningOf } from "#lib/private-history/words.ts";
 	import { deepEqual } from "#lib/util/deep-equal.ts";
 
 	let {
@@ -69,7 +70,7 @@
 		if (typed === "") return;
 		own = "";
 		const known = offered.find(
-			(tag) => tag.toLowerCase() === typed.toLowerCase(),
+			(tag) => meaningOf(tag) === meaningOf(typed),
 		);
 		const tag = known ?? typed;
 		draft = { ...draft, [tag]: "likes" };

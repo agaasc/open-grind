@@ -82,7 +82,7 @@ describe("a meeting of an earlier version", () => {
 		expect(
 			meeting({ did: { me: ["Topping"], him: [], both: ["Topping"] } })
 				.did,
-		).toEqual(["I topped", "Topping"]);
+		).toEqual(["I topped"]);
 	});
 });
 

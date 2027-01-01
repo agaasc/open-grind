@@ -16,7 +16,12 @@ import {
 } from "#lib/model/users/profiles.ts";
 import { protectionNames } from "#lib/private-history/describe.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
-import { BAREBACK, CONDOMS, wishOfTag } from "#lib/private-history/words.ts";
+import {
+	BAREBACK,
+	CONDOMS,
+	onceEach,
+	wishOfTag,
+} from "#lib/private-history/words.ts";
 import { getNow } from "#lib/util/now.ts";
 import { formatDistance } from "#lib/util/units.ts";
 import { knownProfile } from "./known.svelte.ts";
@@ -175,14 +180,14 @@ export function agreedWith(people: readonly string[]): string[] {
 	if (people.length !== 1 || profileId === null) return [];
 	const { safe, tags } = knownOf({ profileId, metres: null });
 	const level = (key: string) => wishes[key] ?? 2;
-	return [
+	const names = [
 		...(safe ?? []),
 		...[...tags].flatMap(([key, likes]) => (likes ? [key] : [])),
 	]
 		.filter((key) => level(key) >= 2)
 		.sort((a, b) => level(b) - level(a))
-		.slice(0, MOST_AGREED)
 		.map(wishName);
+	return onceEach(names, tagNames()).slice(0, MOST_AGREED);
 }
 
 /** What he says about his health, in his own profile or words. */

@@ -13,6 +13,7 @@
 		matchFor,
 		wishName,
 	} from "#lib/meets/match.svelte.ts";
+	import { onceEach } from "#lib/private-history/words.ts";
 	import { wishOfPosition } from "#lib/meets/match.ts";
 	import { planNames, planWhen } from "#lib/meets/plan-text.svelte.ts";
 	import { letDowns } from "#lib/meets/plans.ts";
@@ -49,14 +50,14 @@
 						profileId === null
 							? null
 							: matchFor({ profileId, metres: null }),
-					likes: [
+					likes: onceEach([
 						...(known?.position
 							? [wishName(wishOfPosition(known.position))]
 							: []),
 						...[...(known?.safe ?? [])].map(wishName),
 						...liked(true),
-					],
-					dislikes: liked(false),
+					]),
+					dislikes: onceEach(liked(false)),
 					health: healthSaid(knownProfile(profileId)),
 				},
 			];

@@ -5,13 +5,17 @@ import {
 	personSchema,
 	type PrivateSettings,
 } from "#lib/private-history/model.ts";
-import { HIS_PLACE, THEIR_PLACE_BEFORE } from "#lib/private-history/words.ts";
+import {
+	HIS_PLACE,
+	meaningOf,
+	THEIR_PLACE_BEFORE,
+} from "#lib/private-history/words.ts";
 import type { Hookbook } from "./model";
 
 /** The same every time, so that a second import finds the first. */
 const idOf = (id: string) => `hb-${id}`;
 
-const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const same = (a: string, b: string) => meaningOf(a) === meaningOf(b);
 
 /** Hookbook calls his place that of a partner. */
 const placeOf = (place: string) =>

@@ -218,6 +218,7 @@
 			"tags": "Edit tags",
 			"places": "Edit places",
 			"addTag": "New tag",
+			"already": "“{{name}}” is there already",
 			"addGroup": "New group",
 			"addPlace": "New place",
 			"add": "Add",
