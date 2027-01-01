@@ -28,7 +28,8 @@ const atMinutes = (day: number, minutes: number): number =>
 	new Date(day).setHours(0, minutes, 0, 0);
 
 export const isDaily = ({ use, times }: Medicine): boolean =>
-	times.length > 0 && !["prepOnDemand", "doxy", "erection"].includes(use);
+	times.length > 0 &&
+	!["prepOnDemand", "doxy", "erection", "stool"].includes(use);
 
 /** What is taken every day, for the days between, the soonest first. */
 export function dailyDoses({

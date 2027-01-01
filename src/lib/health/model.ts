@@ -7,6 +7,8 @@ export const medicineKinds = [
 	"prepOnDemand",
 	"doxy",
 	"erection",
+	/** Loperamide, for the bottoming assistant. */
+	"stool",
 	"other",
 ] as const;
 export type MedicineKind = (typeof medicineKinds)[number];
@@ -124,6 +126,8 @@ const sexSchema = z.object({
 	kind: z.literal("sex"),
 	at: z.number(),
 	meet: z.string().nullable().default(null),
+	/** Then it starts no clock. */
+	condom: z.boolean().optional(),
 });
 
 /**
@@ -137,6 +141,79 @@ const plannedSchema = z.object({
 	/** The id of his medicine, null when he does not want it for this one. */
 	prep: z.string().nullable().default(null),
 	helper: z.string().nullable().default(null),
+});
+
+export const stepKinds = ["meal", "toilet", "rinse", "stop", "own"] as const;
+const stepSchema = z.object({
+	id: z.string(),
+	kind: z.enum(stepKinds),
+	/** Empty for the words of the app. */
+	name: z.string().default(""),
+	text: z.string().default(""),
+	/** Minutes before the meet, or after the meal. */
+	anchor: z.enum(["meet", "meal"]).default("meet"),
+	from: z.number(),
+	until: z.number().nullable().default(null),
+	on: z.boolean().default(true),
+	remind: z.boolean().default(true),
+});
+export type AssistantStep = z.infer<typeof stepSchema>;
+
+export const defaultSteps: readonly AssistantStep[] = [
+	stepSchema.parse({ id: "meal", kind: "meal", from: 180 }),
+	stepSchema.parse({
+		...{ id: "toilet", kind: "toilet", anchor: "meal" },
+		...{ from: 30, until: 60 },
+	}),
+	stepSchema.parse({ id: "rinse", kind: "rinse", from: 90, until: 45 }),
+	stepSchema.parse({ id: "stop", kind: "stop", from: 45 }),
+];
+
+const foodSchema = z.array(z.string()).nullable().default(null);
+/** The bottoming assistant, everything of it can be changed. */
+const assistantSchema = z.object({
+	kind: z.literal("assistant"),
+	on: z.boolean().default(false),
+	/** Offers itself in a plan in which he bottoms. */
+	ask: z.boolean().default(true),
+	steps: z.array(stepSchema).default([...defaultSteps]),
+	rinses: z.number().default(2),
+	waitSeconds: z.number().default(450),
+	/** In one day, whatever happens. */
+	most: z.number().default(3),
+	/** Of his own medicines, none as long as he does not want it. */
+	useHelper: z.boolean().default(false),
+	useStool: z.boolean().default(false),
+	/** Minutes before the meet, null for with the meal. */
+	stoolBefore: z.number().nullable().default(null),
+	discreet: z.boolean().default(true),
+	loud: z.boolean().default(false),
+	/** Null for the lists of the app. */
+	good: foodSchema,
+	skip: foodSchema,
+	fast: foodSchema,
+});
+
+export const looks = ["clear", "particles", "lot"] as const;
+const rinseSchema = z.object({ at: z.number(), look: z.enum(looks) });
+export type PrepRinse = z.infer<typeof rinseSchema>;
+
+/** Getting ready for one meet, or for none that he planned. */
+const prepSchema = z.object({
+	kind: z.literal("prep"),
+	at: z.number(),
+	plan: z.string().nullable().default(null),
+	/** Minutes that were added on the way. */
+	later: z.number().default(0),
+	/** Steps he does not want this time. */
+	off: z.array(z.string()).default([]),
+	/** When each was done. */
+	done: z.record(z.string(), z.number()).default({}),
+	rinses: z.array(rinseSchema).default([]),
+	skipWait: z.boolean().default(false),
+	/** "One more, only today" */
+	extra: z.boolean().default(false),
+	stopped: z.boolean().default(false),
 });
 
 export const healthLocks = ["tab", "app", "min1", "min5", "min15"] as const;
@@ -173,6 +250,8 @@ const itemSchema = z.discriminatedUnion("kind", [
 	sexSchema,
 	plannedSchema,
 	settingsSchema,
+	assistantSchema,
+	prepSchema,
 ]);
 export type HealthItem = z.infer<typeof itemSchema>;
 export type HealthKind = HealthItem["kind"];
@@ -185,6 +264,8 @@ export type Planned = ItemOf<"planned">;
 export type Sex = ItemOf<"sex">;
 export type Told = ItemOf<"told">;
 export type HealthSettings = ItemOf<"settings">;
+export type Assistant = ItemOf<"assistant">;
+export type Prep = ItemOf<"prep">;
 export type WithId<T> = T & { id: string };
 
 /** Null once it was deleted, so that other devices hear of it. */
@@ -205,6 +286,11 @@ export type Health = z.infer<typeof healthSchema>;
 export const SETTINGS_ID = "settings";
 export const defaultHealthSettings = settingsSchema.parse({
 	kind: "settings",
+});
+
+export const ASSISTANT_ID = "assistant";
+export const defaultAssistant = assistantSchema.parse({
+	kind: "assistant",
 });
 
 const isKept = (entry: Health[string]): entry is Kept =>
@@ -243,3 +329,12 @@ export function mergeHealth(ours: Health, theirs: Health): Health {
 /** The same dose on two devices is one entry, so it is not counted twice. */
 export const doseId = (medicine: string, due: number): string =>
 	`${medicine}@${due}`;
+
+export function assistantOf(health: Health): Assistant {
+	const entry = health[ASSISTANT_ID];
+	return entry !== undefined &&
+		isKept(entry) &&
+		entry.item?.kind === "assistant"
+		? entry.item
+		: defaultAssistant;
+}

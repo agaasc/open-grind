@@ -177,6 +177,9 @@ export const planOutcomes = [
 ] as const;
 export type PlanOutcome = (typeof planOutcomes)[number];
 
+export const roles = ["bottom", "vers", "top"] as const;
+export type Role = (typeof roles)[number];
+
 export const planSchema = z.object({
 	kind: z.literal("plan"),
 	v: versionSchema,
@@ -190,6 +193,10 @@ export const planSchema = z.object({
 	until: z.number().nullable().default(null),
 	/** On the mornings of such days it asks what there is to log. */
 	askToLog: z.boolean().default(true),
+	/** What he himself is in it, null when he did not say. */
+	role: z.enum(roles).nullable().default(null),
+	/** The bottoming assistant gets him ready. */
+	assist: z.boolean().default(false),
 	/** For all of these days, 0 while they are not rated. */
 	stars: z.int().min(0).max(MAX_STARS).default(0),
 	place: z.string().default(""),

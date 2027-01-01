@@ -2,6 +2,7 @@
 	import GearIcon from "phosphor-svelte/lib/GearIcon";
 	import PlusIcon from "phosphor-svelte/lib/PlusIcon";
 
+	import AddSheet from "#lib/components/health/bottoming/AddSheet.svelte";
 	import MedicineEditor from "#lib/components/health/MedicineEditor.svelte";
 	import TestDayEditor from "#lib/components/health/TestDayEditor.svelte";
 	import ProgressiveBlur from "#lib/components/shared/ProgressiveBlur.svelte";
@@ -51,6 +52,7 @@
 
 	let addingMedicine = $state(false);
 	let addingTest = $state(false);
+	let adding = $state(false);
 
 	let container: HTMLDivElement | null = $state(null);
 	restoreScrollOnce({
@@ -114,11 +116,11 @@
 						aria-label={t(
 							adds === "test"
 								? "added.health.test.title"
-								: "added.health.today.addMedicine",
+								: "added.health.bottom.add",
 						)}
 						onclick={() => {
 							if (adds === "test") addingTest = true;
-							else addingMedicine = true;
+							else adding = true;
 						}}
 					>
 						<PlusIcon weight="bold" class="size-5.5" />
@@ -158,6 +160,11 @@
 	</div>
 </div>
 {#if healthLock.open}
+	<AddSheet
+		bind:open={adding}
+		onmedicine={() => (addingMedicine = true)}
+		ontest={() => (addingTest = true)}
+	/>
 	<MedicineEditor medicine={null} bind:open={addingMedicine} />
 	<TestDayEditor test={null} bind:open={addingTest} />
 {/if}

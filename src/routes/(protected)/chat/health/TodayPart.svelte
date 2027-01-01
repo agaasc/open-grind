@@ -6,6 +6,7 @@
 	import SunIcon from "phosphor-svelte/lib/SunIcon";
 	import ProhibitIcon from "phosphor-svelte/lib/ProhibitIcon";
 
+	import AssistantCard from "#lib/components/health/bottoming/AssistantCard.svelte";
 	import HealthSheet from "#lib/components/health/HealthSheet.svelte";
 	import MedicineEditor from "#lib/components/health/MedicineEditor.svelte";
 	import Row from "#lib/components/health/Row.svelte";
@@ -32,6 +33,7 @@
 		openDoxy,
 		ownHealthSettings,
 		pepHint,
+		preps,
 		plannedMeets,
 		saveHealth,
 		takeNow,
@@ -41,7 +43,7 @@
 	} from "#lib/health/health.svelte.ts";
 	import { BEFORE_MEET, DOXY, HELPER } from "#lib/health/notices.ts";
 	import { nextErectionHelper } from "#lib/health/doses.ts";
-	import type { Medicine, WithId } from "#lib/health/model.ts";
+	import type { Medicine, Prep, WithId } from "#lib/health/model.ts";
 	import { DOXY_WINDOW, HOUR, onDemandStart } from "#lib/health/rules.ts";
 	import { longDay, names, whoSince } from "#lib/health/who.svelte.ts";
 	import {
@@ -69,6 +71,7 @@
 	const who = names();
 	const all = $derived(medicines());
 
+	const ready = $derived(preps(now).slice(0, 3));
 	const taken = (id: string) =>
 		healthItems("dose").some((dose) => dose.id === id);
 	const meets = $derived(
@@ -80,7 +83,10 @@
 					? null
 					: medicineById(meet.prep);
 			const helper =
-				meet.helper === null || taken(`${HELPER}${meet.id}`)
+				meet.helper === null ||
+				taken(`${HELPER}${meet.id}`) ||
+				// The assistant has it among its steps.
+				ready.some(({ plan }) => plan === meet.id)
 					? null
 					: medicineById(meet.helper);
 			return prep === null && helper === null
@@ -88,6 +94,8 @@
 				: [{ ...meet, prep, helper, who: with_ }];
 		}),
 	);
+	const withWhom = ({ plan }: Prep): string =>
+		who(privateHistory.plans.find(({ id }) => id === plan)?.people ?? []);
 	const test = $derived(nextTestDay());
 	const wait = $derived(waitUntil(now));
 
@@ -198,6 +206,10 @@
 		})}
 	/>
 {/if}
+
+{#each ready as prep (prep.id)}
+	<AssistantCard {prep} {now} who={withWhom(prep)} />
+{/each}
 
 {#each due as dose (dose.id)}
 	<article
@@ -345,14 +357,14 @@
 	</article>
 {/if}
 
-{#if all.length === 0}
+{#if all.length === 0 && ready.length === 0}
 	<section class="flex flex-col items-center gap-4 py-10 text-center">
 		<h2 class="text-lg font-semibold">{t("added.health.today.none")}</h2>
 		<Button size="lg" onclick={onadd}>
 			{t("added.health.today.addMedicine")}
 		</Button>
 	</section>
-{:else if due.length === 0 && doxy === null}
+{:else if all.length > 0 && due.length === 0 && doxy === null && ready.length === 0}
 	<p
 		class="rounded-2xl bg-secondary p-4 text-center font-semibold"
 		role="status"

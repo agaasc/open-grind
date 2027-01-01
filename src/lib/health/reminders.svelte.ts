@@ -10,6 +10,8 @@ import { sendsReminders } from "#lib/mymeets/reminders.svelte.ts";
 import { privateHistory } from "#lib/private-history/private-history.svelte.ts";
 import { extra } from "#lib/extras/extras.svelte.ts";
 import { addDays, dailyDoses } from "./doses";
+import { startsAt } from "./bottoming";
+import { stepNotices } from "./bottoming.svelte";
 import { changesFromMeets } from "./from-meets";
 import {
 	changeHealth,
@@ -80,8 +82,11 @@ export function healthWaiting(now: number): Waiting[] {
 					healthItems("dose").some(
 						(dose) => dose.id === `${start}${id}`,
 					);
+				const ready = healthItems("prep").find(
+					({ plan }) => plan === id,
+				);
 				return {
-					...{ id, at },
+					...{ id, at: ready ? startsAt(ready) : at },
 					prep:
 						prep === null || taken("before:")
 							? null
@@ -101,6 +106,7 @@ export function healthWaiting(now: number): Waiting[] {
 			const at = lowOn(medicine, now);
 			return at === null ? [] : [{ medicine, at }];
 		}),
+		steps: stepNotices(now),
 		settings: ownHealthSettings(),
 		...{ alarms, now },
 	});
@@ -110,6 +116,7 @@ export function healthWaiting(now: number): Waiting[] {
 function wordsFor(one: Waiting) {
 	const { lockedText, nameOnButton, snoozeMinutes } = ownHealthSettings();
 	const { medicine, pills, group } = one;
+	if (one.words) return { ...one.words, buttons: null };
 	if (one.kind !== "dose" || medicine === null)
 		return {
 			title: t("added.health.notice.other"),
@@ -175,6 +182,7 @@ export function followMeets(): () => void {
 				...untrack(() => ({
 					sex: healthItems("sex"),
 					planned: healthItems("planned"),
+					preps: healthItems("prep"),
 					prep: medicineFor("prepOnDemand")?.id ?? null,
 				})),
 				now: Date.now(),

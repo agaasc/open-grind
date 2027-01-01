@@ -1,9 +1,12 @@
 <script lang="ts">
 	import CaretRightIcon from "phosphor-svelte/lib/CaretRightIcon";
 	import CoffeeIcon from "phosphor-svelte/lib/CoffeeIcon";
+	import DropIcon from "phosphor-svelte/lib/DropIcon";
 	import FlameIcon from "phosphor-svelte/lib/FlameIcon";
 
+	import PrepareSheet from "#lib/components/health/bottoming/PrepareSheet.svelte";
 	import { Button } from "#lib/components/ui/button/index.ts";
+	import { assistantOn } from "#lib/health/health.svelte.ts";
 	import { formatClockTime, formatDate } from "#lib/i18n/format.ts";
 	import { t } from "#lib/i18n/index.ts";
 	import { planNames, stayEnds } from "#lib/meets/plan-text.svelte.ts";
@@ -36,6 +39,7 @@
 			: `${formatDate({ date: at, preset: "weekday" })}, ${formatClockTime(at)}`;
 	});
 
+	let preparing = $state(false);
 	let logging = $state(false);
 	let begun = $state.raw<ReturnType<typeof beginSession> | null>(null);
 	function log(kind: "sex" | "date") {
@@ -87,6 +91,16 @@
 			{t("added.meets.stay.date")}
 		</Button>
 	</div>
+	{#if assistantOn()}
+		<Button
+			variant="ghost"
+			class="bg-background"
+			onclick={() => (preparing = true)}
+		>
+			<DropIcon weight="bold" />
+			{t("added.health.bottom.later")}
+		</Button>
+	{/if}
 	{#if sex.length > 0}
 		<span class="text-sm">
 			{t("added.meets.stay.so", { count: timesSex(sex) })},
@@ -95,3 +109,4 @@
 	{/if}
 </section>
 <MeetingEditor meeting={null} {stay} start={begun} bind:open={logging} />
+<PrepareSheet bind:open={preparing} />

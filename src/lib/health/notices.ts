@@ -19,7 +19,9 @@ const MOST_AGAIN = 8;
 export type Waiting = {
 	/** The id of what it answers, see `GROUPS`. */
 	group: string;
-	kind: "dose" | "test" | "vaccine" | "low";
+	kind: "dose" | "test" | "vaccine" | "low" | "step";
+	/** Said as they are, for what is not a medicine. */
+	words?: { title: string; body: string };
 	medicine: WithId<Medicine> | null;
 	pills: number;
 	times: number[];
@@ -80,6 +82,7 @@ export function waitingFor({
 	nextTest,
 	vaccines,
 	low,
+	steps = [],
 	settings,
 	alarms,
 	now,
@@ -99,6 +102,13 @@ export function waitingFor({
 	nextTest: number | null;
 	vaccines: readonly { id: string; at: number }[];
 	low: readonly { medicine: WithId<Medicine>; at: number }[];
+	/** Of the bottoming assistant. */
+	steps?: readonly {
+		group: string;
+		at: number;
+		loud: boolean;
+		words: { title: string; body: string };
+	}[];
 	settings: HealthSettings;
 	/** Whether iOS lets the app ring, else the last one is only loud. */
 	alarms: boolean;
@@ -188,6 +198,12 @@ export function waitingFor({
 		found.push({
 			...plain(`${LOW}${medicine.id}`, "low", [tenOClock(at)]),
 			medicine,
+		});
+
+	for (const { group, at, loud, words } of steps)
+		found.push({
+			...{ ...plain(group, "step", [at]), loudLast: loud },
+			words,
 		});
 
 	return within(
