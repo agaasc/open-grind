@@ -16,7 +16,6 @@ vi.mock("#lib/app-data/preferences.svelte.ts", () => ({
 }));
 vi.mock("#lib/extras/extras.svelte.ts", () => ({ extra: () => true }));
 vi.mock("#lib/phones/phones.svelte.ts", () => ({ chatsWith: () => [] }));
-vi.mock("./private-history.svelte", () => ({}));
 vi.mock("#lib/private-history/private-history.svelte.ts", () => ({
 	privateHistory: {
 		get open() {
